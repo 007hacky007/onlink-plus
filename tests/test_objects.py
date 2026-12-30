@@ -154,3 +154,19 @@ def test_the_switch_in_a_header_is_refused(tree):
     (tree / "uplink/src/a.h").write_text("#ifdef MOD_PORT\n#define A 5\n#endif\n")
     with pytest.raises(InputError, match="uplink/src/a.h.*header"):
         compile_tree(workspace(), tree, port=True)
+
+
+def test_object_that_another_build_deletes_meanwhile_is_built_again(tree, cache, monkeypatch):
+    def compiled(folder, jobs, *_):
+        for job in jobs:
+            job.out.write_bytes(b"object")
+            job.out.with_suffix(".d").write_text(f"{job.out.name}: {job.source}\n")
+        return [""] * len(jobs)
+
+    monkeypatch.setattr("modtools.objects.compile_batch", compiled)
+    names = ["uplink/src/b.cpp"]
+    (first,) = cache.build(tree, names, FLAGS, [], {})[0].values()
+    mark = cache._used
+    monkeypatch.setattr(cache, "_used", lambda *paths: (first.unlink(missing_ok=True), mark(*paths)))
+    objects, errors = cache.build(tree, names, FLAGS, [], {})
+    assert not errors and objects[names[0]].read_bytes() == b"object"

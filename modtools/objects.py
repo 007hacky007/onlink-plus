@@ -104,8 +104,11 @@ class Cache:
             for build in self._builds(name, base):
                 path = self.directory / build["object"]
                 if path.exists() and all(content(f) == h for f, h in build["files"].items()):
+                    try:
+                        self._used(path, self._index(name, base))
+                    except FileNotFoundError:  # another build has just cleaned up
+                        continue
                     objects[name] = path
-                    self._used(path, self._index(name, base))
                     break
             else:
                 missing.append(name)
