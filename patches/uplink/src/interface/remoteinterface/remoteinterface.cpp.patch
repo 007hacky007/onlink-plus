@@ -1,11 +1,11 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/remoteinterface.cpp
 base-sha256 629896857bb58a01b3a4cc55f2bf3eae0be44a36d1a7aef43c479217f952e1cf
-result-sha256 1c63d2dde8fe814323226b3ef9890c3be8218e8f7097a184a61135e9999339a0
+result-sha256 206323432b257692e37f0c16334b0d7e64db0566f943b77284581085af80c1c6
 @@ 25 0 1 -
 +#include "world/computer/securitysystem.h"
 @@ 70 2 0 -
-@@ 76 0 10 -
+@@ 76 0 11 -
 +#include "interface/remoteinterface/gatewayselectscreen_interface.h"
 +#include "interface/remoteinterface/nameserverscreen_interface.h"
 +#include "interface/remoteinterface/medicalscreen_interface.h"
@@ -14,6 +14,7 @@ result-sha256 1c63d2dde8fe814323226b3ef9890c3be8218e8f7097a184a61135e9999339a0
 +#include "interface/remoteinterface/vdpinscreen_interface.h"
 +#include "interface/remoteinterface/tokenscreen_interface.h"
 +#include "interface/remoteinterface/retinascreen_interface.h"
++#include "interface/remoteinterface/newseditscreen_interface.h"
 +#include "interface/remoteinterface/freightscreen_interface.h"
 +#include "interface/remoteinterface/vsecscreen_interface.h"
 @@ 88 0 4 RemoteInterface::RemoteInterface
@@ -177,10 +178,11 @@ result-sha256 1c63d2dde8fe814323226b3ef9890c3be8218e8f7097a184a61135e9999339a0
 +			case OID_VSECSCREEN			:			screen = new VsecScreenInterface ();		break;
 @@ 315 2 1 RemoteInterface::RunScreen
 +					case SCREEN_CHANGEGATEWAY	:   screen = new GatewaySelectScreenInterface ( true );	break;
-@@ 320 0 6 RemoteInterface::RunScreen
+@@ 320 0 7 RemoteInterface::RunScreen
 +					case SCREEN_NAMESERVERSCREEN:	screen = new NameServerScreenInterface ();		break;
 +					case SCREEN_MEDICALSCREEN	:	screen = new MedicalScreenInterface ();			break;
 +					case SCREEN_FREIGHTSCREEN	:	screen = new FreightScreenInterface ();			break;
++					case SCREEN_NEWSEDITSCREEN	:	screen = new NewsEditScreenInterface ();		break;
 +					case SCREEN_PHONESCREEN		:	screen = new PhoneScreenInterface ();			break;
 +					case SCREEN_GATEWAYSELECT	:	screen = new GatewaySelectScreenInterface ( false );	break;
 +					case SCREEN_MAILSCREEN		:	screen = new MailScreenInterface ();			break;

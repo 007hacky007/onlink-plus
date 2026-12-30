@@ -20,6 +20,7 @@
 
 #include "world/world.h"
 #include "world/person.h"
+#include "world/connection.h"
 #include "world/player.h"
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
@@ -27,6 +28,7 @@
 #include "world/computer/recordbank.h"
 
 #include "world/generator/medical.h"
+#include "world/generator/newsdatabase.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/retina.h"
 
@@ -112,7 +114,13 @@ Person *Retina::OnDuty ()
 
 	if ( editor.empty () || !CanWork ( editor.c_str () ) ) Change ();
 
-	if ( now->After ( &nextduty ) ) {
+	// Nobody goes home while the player is there
+
+	Player *player = game->GetWorld ()->GetPlayer ();
+	Computer *database = game->GetWorld ()->GetComputer ( COMPUTERNAME_NEWSDATABASE );
+	bool const there = player->IsConnected () && database && strcmp ( player->GetConnection ()->GetTarget (), database->ip ) == 0;
+
+	if ( now->After ( &nextduty ) && !there ) {
 		{
 			CrissCross::System::MutexHolder lock ( &m );
 			while ( now->After ( &nextduty ) ) nextduty.AdvanceDay ( DAYS_EDITORDUTY );

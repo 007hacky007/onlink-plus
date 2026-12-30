@@ -266,16 +266,14 @@ void generateFreightDatabaseScreens ( Computer *comp )
 
 }
 
-void Freight::Ensure ()
+Computer *CreatePublicDatabase ( char const *name, char const *wantedip, int tracespeed )
 {
-
-	if ( Database () ) return;
 
 	World *world = game->GetWorld ();
 
 	// In an old world somebody else can have the address
 
-	std::string ip = IP_FREIGHTDATABASE;
+	std::string ip = wantedip;
 	if ( world->GetVLocation ( ip.c_str () ) ) {
 		VLocation *other = WorldGenerator::GenerateLocation ();
 		ip = other->ip;
@@ -288,15 +286,13 @@ void Freight::Ensure ()
 
 	Computer *comp = new Computer ();
 	comp->SetTYPE ( COMPUTER_TYPE_UNKNOWN );
-	comp->SetName ( COMPUTERNAME_FREIGHTDATABASE );
+	comp->SetName ( name );
 	comp->SetCompanyName ( "Government" );
 	comp->SetIP ( ip.c_str () );
 	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
-	comp->SetTraceSpeed ( TRACESPEED_FREIGHTDATABASE );
+	comp->SetTraceSpeed ( tracespeed );
 	comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_LEGAL );
 	comp->SetIsTargetable ( false );
-	comp->security.AddSystem ( SECURITY_TYPE_PROXY, 1 );
-	comp->security.AddSystem ( SECURITY_TYPE_MONITOR, 1 );
 	world->CreateComputer ( comp );
 
 	LogInRecord *admin = new LogInRecord ();
@@ -305,6 +301,18 @@ void Freight::Ensure ()
 	admin->setSecurity ( 1 );
 	comp->recordbank.AddRecord ( admin );
 
+	return comp;
+
+}
+
+void Freight::Ensure ()
+{
+
+	if ( Database () ) return;
+
+	Computer *comp = CreatePublicDatabase ( COMPUTERNAME_FREIGHTDATABASE, IP_FREIGHTDATABASE, TRACESPEED_FREIGHTDATABASE );
+	comp->security.AddSystem ( SECURITY_TYPE_PROXY, 1 );
+	comp->security.AddSystem ( SECURITY_TYPE_MONITOR, 1 );
 	generateFreightDatabaseScreens ( comp );
 	Update ();
 

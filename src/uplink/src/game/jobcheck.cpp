@@ -73,6 +73,8 @@
 #include "world/computer/recordbank.h"
 #include "world/computer/securitysystem.h"
 #include "world/generator/freight.h"
+#include "world/generator/newsdatabase.h"
+#include "world/generator/newsgenerator.h"
 #include "world/generator/medical.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/worldgenerator.h"
@@ -1524,6 +1526,142 @@ static void RetinaCheck ( char const *step )
 }
 
 
+// ============================================================================
+// The news database
+
+static int SharesTogether ()
+{
+
+	int sum = 0;
+	DArray <Company *> *companies = game->GetWorld ()->companies.ConvertToDArray ();
+	for ( size_t i = 0; i < companies->size (); ++i )
+		if ( companies->valid (i) ) sum += companies->get (i)->GetSharePrice ();
+	delete companies;
+	return sum;
+
+}
+
+static void Press ( char const *step )
+{
+
+	static int shares = 0;
+	static std::string oldname, files;							// In the arrest, and the headline of the other one
+
+	World *world = game->GetWorld ();
+	Retina &retina = world->plotgenerator.retina;
+	Computer *comp = world->GetComputer ( COMPUTERNAME_NEWSDATABASE );
+	LList <News *> &news = Uplink ()->news;
+
+	if ( strcmp ( step, "state" ) == 0 ) {
+
+		int computers = 0;
+		DArray <Computer *> *all = world->computers.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size (); ++i )
+			if ( all->valid (i) && strcmp ( all->get (i)->name, COMPUTERNAME_NEWSDATABASE ) == 0 ) ++computers;
+		delete all;
+		if ( !comp ) { printf ( "Driver: check database 0 0 0 0 0 0\n" ); return; }
+		printf ( "Driver: check database %d, proxy %d, firewall %d, monitor %d, speed %d, listed %d\n", computers,
+				 (int) comp->security.GetSystemType ( SECURITY_TYPE_PROXY )->level, (int) comp->security.GetSystemType ( SECURITY_TYPE_FIREWALL )->level,
+				 (int) comp->security.GetSystemType ( SECURITY_TYPE_MONITOR )->level, comp->tracespeed, world->GetVLocation ( comp->ip )->listed );
+
+	}
+	else if ( strcmp ( step, "stories" ) == 0 ) {
+
+		while ( news.size () ) Uplink ()->DeleteNews ( 0 );
+		shares = SharesTogether ();
+
+		News *plot = new News ();
+		plot->SetHeadline ( "The whale is back" );
+		plot->SetDetails ( "Nobody knows why." );
+		Uplink ()->CreateNews ( plot );
+
+		Person *arrested = world->GetPerson ( retina.OnDuty ()->name );		// Anybody would do
+		oldname = arrested->name;
+		NewsGenerator::Arrested ( arrested, NULL, "hacking" );
+
+		std::vector <Computer *> mainframes = Sniffable ( COMPUTER_TYPE_CENTRALMAINFRAME, 0, 1000 );
+		size_t robbed = 0;
+		while ( !mainframes [robbed]->istargetable ) ++robbed;				// Not one of a plot
+		NewsGenerator::AllFilesStolen ( mainframes [robbed], "0", 40 );
+		files = news.get (0)->headline;
+
+		((LogInRecord *) comp->recordbank.GetRecordFromName ( RECORDBANK_ADMIN ))->setPassword ( "rosebud" );
+		Me ()->GiveOrRemoveCode ( comp->ip, RECORDBANK_ADMIN, "rosebud" );
+		comp->traceaction = 0;
+
+	}
+	else if ( strcmp ( step, "open" ) == 0 ) {
+		comp->security.GetSystemType ( SECURITY_TYPE_PROXY )->enabled = false;
+		comp->security.GetSystemType ( SECURITY_TYPE_FIREWALL )->enabled = false;
+	}
+	else if ( strcmp ( step, "tell" ) == 0 ) {
+
+		std::string named = "nobody";
+		bool old = false, stolen = false, plot = false;
+		int planted = 0;
+		for ( size_t i = 0; i < news.size (); ++i ) {
+			News *story = news.get (i);
+			if ( story->NEWSTYPE == NEWS_TYPE_ARREST ) named = NewsDatabase::NameIn ( story );
+			old = old || strstr ( story->GetDetails (), oldname.c_str () ) != NULL;
+			stolen = stolen || files == story->headline;
+			plot = plot || strcmp ( story->headline, "The whale is back" ) == 0;
+			planted += story->NEWSTYPE == NEWS_TYPE_PLANTED;
+		}
+		printf ( "Driver: check stories arrest names %s, old name %s, files story %s, plot story %s, planted %d\n", named.c_str (),
+				 old ? "yes" : "no", stolen ? "yes" : "no", plot ? "yes" : "no", planted );
+
+	}
+	else if ( strcmp ( step, "file" ) == 0 )
+		Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank.insert (
+			NewsDatabase::MakeFile ( "story_1234.txt", "The whale has left", "Nobody has seen the whale since." ) );
+	else if ( strcmp ( step, "expire" ) == 0 ) {
+		for ( size_t i = 0; i < news.size (); ++i )
+			if ( news.get (i)->NEWSTYPE == NEWS_TYPE_ARREST ) news.get (i)->date.AdvanceDay ( -40 );
+		Uplink ()->ExpireOldStuff ();
+	}
+	else if ( strcmp ( step, "shares" ) == 0 ) printf ( "Driver: check shares moved %d\n", SharesTogether () - shares );
+	else if ( strcmp ( step, "logs" ) == 0 ) {
+		int changed = 0, withdrawn = 0, submitted = 0;
+		for ( size_t i = 0; i < comp->logbank.logs.size (); ++i ) {
+			AccessLog *log = comp->logbank.logs.valid (i) ? comp->logbank.logs.get (i) : NULL;
+			if ( !log || !log->data1 ) continue;
+			changed += strcmp ( log->data1, "Changed a story" ) == 0;
+			withdrawn += strcmp ( log->data1, "Withdrew a story" ) == 0;
+			submitted += strcmp ( log->data1, "Submitted a story" ) == 0;
+		}
+		printf ( "Driver: check logs changed %d, withdrawn %d, submitted %d\n", changed, withdrawn, submitted );
+	}
+	else if ( strcmp ( step, "leave" ) == 0 ) {
+		Leave ();
+		comp->logbank.empty ();
+		world->GetVLocation ( IP_INTERNIC )->GetComputer ()->logbank.empty ();
+	}
+	else if ( strcmp ( step, "week" ) == 0 ) {
+		std::string const before = retina.OnDuty ()->name;
+		comp->traceaction = 0;
+		Go ( comp->ip );
+		retina.nextduty.SetDate ( &(world->date) );
+		retina.nextduty.AdvanceDay ( -1 );
+		bool const inside = before == retina.OnDuty ()->name;
+		Press ( "leave" );
+		printf ( "Driver: check week inside %s, outside %s\n", inside ? "same" : "another", before == retina.OnDuty ()->name ? "same" : "another" );
+	}
+	else if ( strcmp ( step, "noticed" ) == 0 ) {
+		std::string const before = retina.OnDuty ()->name;
+		AccessLog *log = new AccessLog ();
+		log->SetProperties ( &(world->date), "1.2.3.4", "PLAYER", LOG_SUSPICIOUS );
+		comp->logbank.empty ();
+		comp->logbank.AddLog ( log );
+		comp->SetTraceAction ( COMPUTER_TRACEACTION_WARNINGMAIL );
+		comp->CheckForSecurityBreaches ();
+		printf ( "Driver: check noticed %s\n", before == retina.OnDuty ()->name ? "same" : "another" );
+		comp->logbank.empty ();
+	}
+	else printf ( "Driver: check new press %s is unknown\n", step );
+
+}
+
+
 void JobCheck ( char const *what, char const *step )
 {
 
@@ -1536,6 +1674,7 @@ void JobCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "harvest" ) == 0 )		Harvest ( step );
 	else if ( strcmp ( what, "lan" ) == 0 )			Lan ( step );
 	else if ( strcmp ( what, "retina" ) == 0 )		RetinaCheck ( step );
+	else if ( strcmp ( what, "press" ) == 0 )		Press ( step );
 	else											printf ( "Driver: check new %s %s is unknown\n", what, step );
 
 }

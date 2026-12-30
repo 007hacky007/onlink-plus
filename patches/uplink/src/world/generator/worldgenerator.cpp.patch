@@ -1,16 +1,17 @@
 uplink-patch 2
 file uplink/src/world/generator/worldgenerator.cpp
 base-sha256 fcfc653cdcfd169b248a8c5d3fd561eb2582f36857e491bea5b768bc063d844e
-result-sha256 7478389e8242795242fe0959d2744845e35cbb67e24a64b01de39d46b32470ad
+result-sha256 35e3ab8cf37df0fd7e4bc4efb449239702782b94f35986cbb00722b3b76f6ceb
 @@ 8 0 1 -
 +#include <sstream>
 @@ 16 0 2 -
 +#include "unrar.h"
 +#include "app/resource.h"
 @@ 27 1 0 -
-@@ 34 0 3 -
+@@ 34 0 4 -
 +#include "world/generator/medical.h"
 +#include "world/generator/freight.h"
++#include "world/generator/newsdatabase.h"
 +#include "world/generator/computergenerator.h"
 @@ 75 7 9 WorldGenerator::Initialise
 +	char worldmaps [3] [12] = { "", "_defcon", "_defcon_hd" };
@@ -29,8 +30,9 @@ result-sha256 7478389e8242795242fe0959d2744845e35cbb67e24a64b01de39d46b32470ad
 +	Person::ShufflePhotos ();
 +	GenerateSpecifics ();								// The player as well
 +	GenerateRandomWorld ();
-@@ 102 0 1 WorldGenerator::GenerateAll
+@@ 102 0 2 WorldGenerator::GenerateAll
 +	Freight::Ensure ();
++	NewsDatabase::Ensure ();
 @@ 127 3 3 WorldGenerator::GenerateValidMapPos
 +			for ( int i = vls->size () - 1; i >= 0; i-- ) {
 +				if ( vls->valid (i) ) {

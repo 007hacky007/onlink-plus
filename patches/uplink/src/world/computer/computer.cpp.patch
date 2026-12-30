@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/computer.cpp
 base-sha256 68beb1a819b3f69f1723735b8c292d1bca8b9dc3f76c6c14207811de6664a759
-result-sha256 cf1f68938f7d04c2b0fb3cb342b2af04fc189c7c55a3860a9d5d826cd1ea1702
+result-sha256 b61b33e7fad233e7add035bd8753204fa55d959da018a8b0dd20ae0c4ac49146
 @@ 12 0 3 -
 +#include "world/generator/puzzle.h"
 +#include "world/generator/recordgenerator.h"
@@ -11,6 +11,8 @@ result-sha256 cf1f68938f7d04c2b0fb3cb342b2af04fc189c7c55a3860a9d5d826cd1ea1702
 +#include "world/computer/computerscreen/vdpinscreen.h"
 @@ 25 0 1 -
 +#include "world/generator/computergenerator.h"
+@@ 28 0 1 -
++#include "world/generator/newsdatabase.h"
 @@ 37 0 1 -
 +static CrissCross::System::Mutex m;
 @@ 38 1 2 Computer::Computer
@@ -325,10 +327,11 @@ result-sha256 cf1f68938f7d04c2b0fb3cb342b2af04fc189c7c55a3860a9d5d826cd1ea1702
 +						Mission *m = game->GetWorld ()->GetPlayer ()->missions.get (l);
 @@ 257 1 1 Computer::CheckForSecurityBreaches
 +						if ( m->TYPE == MISSION_TRACEUSER && strcmp ( m->completionA, ip ) == 0 ) 
-@@ 267 1 4 Computer::CheckForSecurityBreaches
+@@ 267 1 5 Computer::CheckForSecurityBreaches
 +					if ( strcmp ( al->fromname, "PLAYER" ) == 0 ) {
 +						game->GetWorld ()->plotgenerator.backdoors.Noticed ( ip );
 +						game->GetWorld ()->plotgenerator.sniffers.Noticed ( ip );
++						if ( strcmp ( name, COMPUTERNAME_NEWSDATABASE ) == 0 ) game->GetWorld ()->plotgenerator.retina.Noticed ();
 +					}
 @@ 286 1 0 Computer::CheckForSecurityBreaches
 @@ 299 1 1 Computer::CheckForSecurityBreaches

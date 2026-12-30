@@ -41,5 +41,9 @@ public:
 
 void generateFreightDatabaseScreens ( Computer *comp );
 
+// A computer of the government that is on every list, with an administrator and without locks or screens
+
+Computer *CreatePublicDatabase ( char const *name, char const *wantedip, int tracespeed );
+
 
 #endif
