@@ -259,3 +259,76 @@ def test_company_page_shows_partners_only(clients):
     names = said(report, "check clients page")[0].split(";")
     assert shown(report, "companyscreen_partner 0") + shown(report, "companyscreen_partner 1") == names[:2]
     assert not any(name in line for line in report if "companyscreen" in line for name in names[2:])
+
+
+# Striking back
+
+STRIKE = "check world strikes "
+STRIKES = {
+    "letters": f"{STRIKE}letter\n",
+    "distance": f"{STRIKE}beginner\n{STRIKE}distance\n",
+    "lists": (
+        f"{STRIKE}calm\n{STRIKE}list\nclick hud_status\npause 1000\nclick status_relations\npause 500\ntext relations_row 0\n"
+        f"picture blacklist\nclick relations_title\n{STRIKE}delete\n{STRIKE}list\n{STRIKE}wait\n{STRIKE}list\n{STRIKE}gone\n"
+    ),
+    "saved": f"{STRIKE}plan\n",
+}
+
+
+@pytest.fixture(scope="module")
+def strikes(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("strikes")
+    with ThreadPoolExecutor(3) as pool:
+        played = {name: pool.submit(play_steps, folder, steps, name=name) for name, steps in STRIKES.items()}
+    return lambda name, home=False: played[name].result()[home]
+
+
+def test_hostile_company_writes_first(strikes):
+    letters = [line.split(";") for line in said(strikes("letters"), "check strikes letter")]
+    assert len(letters) == 3
+    for (count, company, victim, sender, subject, body), reason in zip(
+        letters, ["You were in our computers.", "we got nothing for it.", "the computers of our partner "], strict=True
+    ):
+        assert count == "1" and sender.startswith("internal@") and subject == "We know who you are"
+        assert reason in body and body.count(company) == 1 and "Internal Services Machine" in body
+        assert victim in body
+    assert said(strikes("letters"), "check strikes list") == ["0 then 4, file yes"] * 3
+
+
+def test_strikes_keep_their_distance(strikes):
+    count, companies, days, own = numbers(said(strikes("distance"), "check strikes distance")[0])
+    assert 7 <= count <= 9 and companies == 4 and days >= 7 and own >= 14
+
+
+def test_beginner_is_spared(strikes):
+    assert said(strikes("distance"), "check strikes beginner") == ["0 mails, 0 strikes"]
+
+
+def test_who_makes_peace_in_time_is_spared(strikes):
+    assert said(strikes("lists"), "check strikes calm") == ["0"]
+
+
+def test_blacklist_closes_partners_and_theirs(strikes):
+    """Who trusts the player is only friendly for a while, and the number that is saved stays."""
+    assert said(strikes("lists"), "check strikes on")[0] == "4 names, 0 wrong, partner Friendly, saved 60, file yes"
+    assert shown(strikes("lists"), "relations_row 0")[0].endswith(" / Friendly, you are on a blacklist")
+
+
+def test_deleting_the_file_ends_it_at_once(strikes):
+    assert said(strikes("lists"), "check strikes deleted") == ["0 refuse, partner Trusts you"]
+
+
+def test_it_ends_after_ten_days_and_the_file_goes(strikes):
+    assert said(strikes("lists"), "check strikes after") == ["9 days: 4 refuse, file yes", "11 days: 0 refuse, file no"]
+
+
+def test_company_that_is_gone_takes_its_list_along(strikes):
+    assert said(strikes("lists"), "check strikes gone") == ["0 refuse"]
+
+
+def test_strike_survives_saving(strikes, tmp_path):
+    assert said(strikes("saved"), "check strikes planned") == ["4 refuse"]
+    steps = f"{STRIKE}show\n{STRIKE}day\n{STRIKE}show\n"
+    again = play_steps(tmp_path, steps, strikes("saved", home=True), "strikes-again")[0]
+    before, after = (numbers(line) for line in said(again, "check strikes show"))
+    assert before == [4, 1] and after[0] > 4 and after[1] == 2
