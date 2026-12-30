@@ -148,7 +148,8 @@ def test_three_days_at_once_are_three_steps_and_are_saved(games, tmp_path):
     assert later[:2] == [1, 3] and 3 * 17 * 0.3 * 10 <= later[2] <= 3 * 17 * 1.7 * 10  # tenths
     report, _ = play_steps(tmp_path, "check new sniff loaded\ncheck new sniff state\ndate 1\npause 3000\ncheck new sniff state\n", home)
     again, next_day = (numbers(line) for line in said(report, "check sniff"))
-    assert again == later and next_day[1] == 4 and next_day[2] > later[2]
+    assert again[:2] == later[:2] and abs(again[2] - later[2]) <= 1  # saved in hundredths
+    assert next_day[1] == 4 and next_day[2] > later[2]
 
 
 def test_player_installs_collects_and_removes(games):
