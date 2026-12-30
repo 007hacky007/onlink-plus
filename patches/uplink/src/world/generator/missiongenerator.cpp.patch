@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/missiongenerator.cpp
 base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
-result-sha256 97ce5b6ce68675cf36890c26328e12dd5848d93d393ec9492ac09b104c43e528
+result-sha256 9740516c427d046b08c5cde06383c3cacd4de6dba48660965e293743fea71be8
 @@ 11 0 1 -
 +#include <sstream>
 @@ 16 0 1 -
@@ -441,8 +441,8 @@ result-sha256 97ce5b6ce68675cf36890c26328e12dd5848d93d393ec9492ac09b104c43e528
 +Mission *MissionGenerator::GenerateTier5Mission ( Company *employer )
 +{
 +
-+	int types [6] = { MISSION_REMOVECOMPUTER, MISSION_STEALFILE, MISSION_DESTROYFILE, MISSION_PLANTFILE, MISSION_SHIPPING, MISSION_NEWS };
-+	int chances [6] = { 27, 15, 18, 15, 10, 15 };
++	int types [6] = { MISSION_REMOVECOMPUTER, MISSION_STEALFILE, MISSION_DESTROYFILE, MISSION_PLANTFILE, MISSION_NEWS, MISSION_SHIPPING };
++	int chances [6] = { 27, 15, 18, 15, 15, 10 };			// Who stands further in front comes a little more often
 +
 +	int type = GenerateTierMissionType ( 5, types, chances, 6 );
 +
