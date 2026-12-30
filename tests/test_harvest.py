@@ -50,7 +50,51 @@ check new sniff shown
 picture analyser
 """
 
+# A job of tier 4, both visits under a trace and with bought tools only
+VISIT = """
+check new harvest route
+pause 300
+wait useridscreen_proceed
+"""
+RUN = f"""
+check new agent 4
+check new harvest accept
+{VISIT}check run Password_Breaker 1
+pause 300
+click useridscreen_code
+wait useridscreen_code = rosebud
+pause 200
+click useridscreen_proceed
+pause 1000
+check run Packet_Sniffer 1
+wait packetsniffer_go *
+click packetsniffer_go *
+wait packetsniffer_status * = Collecting*
+check trace
+check new harvest leave
+pause 1000
+date 4
+pause 3000
+{VISIT}click useridscreen_code 0
+pause 800
+click useridscreen_proceed
+pause 1000
+wait packetsniffer_collect *
+click packetsniffer_collect *
+wait packetsniffer_status * = Copied*
+click packetsniffer_remove *
+wait packetsniffer_go *
+check trace
+check new harvest leave
+check new harvest report
+"""
+
 GAMES = {
+    "run": RUN,
+    "jobs": "check new agent 5\ncheck new harvest many\ncheck new harvest tiers\ncheck new harvest extra\ncheck new harvest little\n"
+            "check new harvest old\ncheck new harvest foreign\ncheck new harvest found\ncheck new harvest safe\n",
+    "talk": "check new agent 5\ncheck new harvest talk\nwait contact_question 3 = I want more money*\nwait contact_question 6 = OK, agreed*\n"
+            "wait contact_question 7 = No thanks*\nbuttons\npicture talk\n",
     "tool": TOOL,
     "days": "check new sniff all\n",
     "keep": "check new sniff place 1\ncheck new sniff install\ncheck new sniff leave\ncheck new sniff state\n"
@@ -63,7 +107,7 @@ GAMES = {
 @pytest.fixture(scope="module")
 def games(tmp_path_factory):
     folder = tmp_path_factory.mktemp("harvest")
-    with ThreadPoolExecutor(4) as pool:
+    with ThreadPoolExecutor(7) as pool:
         yield {name: pool.submit(play_steps, folder, steps, None, name) for name, steps in GAMES.items()}
 
 
@@ -151,3 +195,50 @@ def test_one_capture_in_three_holds_a_login(games):
 def test_administrator_may_be_there_when_the_bar_is_nearly_full(games):
     calm, warned = numbers(said(games["rest"].result()[0], "check warned")[0])
     assert calm == 0 and 60 < warned < 140  # of 200 visits
+
+
+def test_thousand_harvest_jobs_can_be_done(games):
+    made, impossible, twice, smallest, largest, three = numbers(said(games["jobs"].result()[0], "check harvests")[0])
+    assert (made, impossible, twice) == (1000, 0, 0)
+    assert 45 <= smallest and largest <= 59 and 280 <= three <= 390
+
+
+def test_harvest_is_offered_in_tier_4(games):
+    found, made = numbers(said(games["jobs"].result()[0], "check share")[0])
+    assert made > 300 and 0.10 < found / made < 0.40
+
+
+def test_harvest_from_start_to_end(games):
+    report = games["run"].result()[0]
+    agreed, days = numbers(said(report, "check agreed")[0])
+    assert agreed > 0 and days == 14
+    assert said(report, "check report") == [f"yes, paid {agreed}, missions 0"]
+    assert len(said(report, "check trace")) == 2 and all(line.startswith("runs") for line in said(report, "check trace"))
+
+
+def test_extra_traffic_pays(games):
+    base, six, nine = numbers(said(games["jobs"].result()[0], "check extra")[0])
+    assert six == pytest.approx(base * 1.30, abs=1) and nine == pytest.approx(base * 1.45, abs=1)
+
+
+def test_too_little_is_refused(games):
+    assert said(games["jobs"].result()[0], "check little") == ["no, missing 1 yes, missions 1"]
+
+
+def test_only_new_traffic_of_that_system_counts(games):
+    assert said(games["jobs"].result()[0], "check old") == ["no, missions 1"]
+    assert said(games["jobs"].result()[0], "check foreign") == ["no, missions 1"]
+
+
+def test_found_sniffer_ends_the_job(games):
+    assert said(games["jobs"].result()[0], "check found missions") == ["0, mails 1, rating down yes"]
+
+
+def test_who_has_the_traffic_already_can_still_send_it(games):
+    assert said(games["jobs"].result()[0], "check safe") == ["missions 1, then yes"]
+
+
+def test_no_payment_in_advance(games):
+    report = games["talk"].result()[0]
+    assert any("[contact_question 6]" in line for line in report)
+    assert not any("[contact_question 4]" in line or "[contact_question 5]" in line for line in report)
