@@ -1,13 +1,15 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/filecopier.cpp
 base-sha256 79eb6f89cc01d05bd13d5932da6b19cbfce6163e8623603d3c7adf00ddeee249
-result-sha256 5b1ab3f6118f79bf37a163f72788abfabca4328721f85c9a36b30760a10ade8c
+result-sha256 95618bd4e077f32046106899bffbe047f967e1b896b1ce85a770f806ac86fec7
 @@ 24 0 1 -
 +#include "interface/asecrypt.h"
 @@ 29 0 3 -
 +#include "world/vlocation.h"
 +#include "world/computer/computer.h"
 +#include "world/computer/gateway.h"
+@@ 31 0 1 -
++#include "world/generator/filetexts.h"
 @@ 40 1 0 FileCopier::FileCopier
 @@ 42 2 0 FileCopier::FileCopier
 @@ 55 1 1 FileCopier::GetState
@@ -29,6 +31,11 @@ result-sha256 5b1ab3f6118f79bf37a163f72788abfabca4328721f85c9a36b30760a10ade8c
 +	else if ( status == FILECOPIER_WAITINGFORTARGET ) {
 @@ 132 1 1 FileCopier::SetTarget
 +		Data *data = source->get (sourceindex);	
+@@ 137 0 4 FileCopier::SetTarget
++
++		// What stands in it is noted in the file itself, so the next copy reads the same
++
++		if ( remotefile ) FileTexts::Mark ( data, game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->GetComputer () );
 @@ 151 4 18 FileCopier::SetTarget
 +			if ( db->IsValidPlacement ( datacopy->size, memoryindex ) == 0 ) {
 +

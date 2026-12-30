@@ -1,0 +1,68 @@
+/*
+
+  File texts
+
+	What stands in the files that the player copies.  The first copy notes
+	in the file whose it is and which text it has, so it always reads the
+	same.  Now and then there is something useful in it
+
+  */
+
+#ifndef _included_filetexts_h
+#define _included_filetexts_h
+
+#include <string>
+
+class Company;
+class Computer;
+class Data;
+class DataFormat;
+
+
+class FileTexts
+{
+
+public:
+
+	enum { NOTHING, LOGIN, RIVAL, PROTOTYPE, NOTE, JOB };		// Why a file is worth reading. JOB is no hint, only what the client wanted
+
+protected:
+
+	struct Mark_
+	{
+		std::string company;						// Empty = of nobody
+		int seed;
+		int hint;
+		std::string argument;						// Address,name,code of a login, or the name of a company
+	};
+
+	int counter;									// Texts come in turn, so that none is back soon
+	int jobcounter;
+
+protected:
+
+	static bool Parse ( Data const *data, Mark_ &mark );
+	static std::string Compose ( Mark_ const &mark );
+	static std::string Noise ( std::string const &text, int seed );
+	static bool DrawHint ( Company *company, Computer *source, Mark_ &mark );
+
+public:
+
+	FileTexts ();
+
+	static int const LINES = 12;
+	static int const COLUMNS = 52;
+
+	static bool Ordinary ( Data const *data );					// Not of a story, a sniffer or the like
+	static void Mark ( Data *file, Computer *source );			// Only where nothing is noted yet
+	static bool Readable ( Data const *data );					// Neither encrypted nor compressed nor damaged
+	static std::string Read ( Data const *data );
+	static int Hint ( Data const *data, std::string &note );	// What "Copy to notes" writes, NOTHING = there is no such button
+
+	void Load ( DataFormat *data );
+	void Save ( DataFormat *data ) const;
+
+};
+
+
+#endif

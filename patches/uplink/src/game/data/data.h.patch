@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/data/data.h
 base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
-result-sha256 4abc6fa8ffcba18f20ad9e4f51fff977d6d84a6730e6798dd1fa2685bc80594e
+result-sha256 363558b0c54c1a85db31e7abea1c6501348425c069331ceb9588f26247b2dfb5
 @@ 26 2 2 -
 +#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
 +#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
@@ -155,13 +155,16 @@ result-sha256 4abc6fa8ffcba18f20ad9e4f51fff977d6d84a6730e6798dd1fa2685bc80594e
 +#define		FREQUENCY_GIVEMISSIONTONPC			(int) NumberGenerator::RandomNormalNumber ( 600.0f, 120.0f )
 @@ 391 1 1 -
 +#define		FREQUENCY_ADDINTERESTONLOANS		duedate.DaysThisMonth ( duedate.GetMonth () ) DAYS
-@@ 414 2 5 -
+@@ 414 2 3 -
 +#define NUM_GENERICUPGRADES 5				// Sold by every company with software
-+#define NUM_STARTINGSOFTWAREUPGRADES 164
++#define FILEHINT_CHANCE 8								// One file in so many says something useful
++#define FILEHINT_DAYS 30								// Between two of one company
+@@ 417 0 6 -
++#define NUM_STARTINGSOFTWAREUPGRADES 165
 +#define NUM_STARTINGHARDWAREUPGRADES 43
 +#define NUM_UPLINKLABSSOFTWAREUPGRADES 15		// Sold by Uplink Laboratories
 +#define NUM_UPLINKLABSHARDWAREUPGRADES 16
-@@ 417 0 1 -
++
 +extern const ComputerUpgrade GENERIC_UPGRADES   [];
 @@ 419 0 2 -
 +extern const ComputerUpgrade UPLINKLABS_SOFTWARE_UPGRADES [];

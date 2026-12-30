@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/taskmanager.cpp
 base-sha256 3de4d4664de77019e52f34ea9080b2db7b132cc8778e4e553619420117c9ef26
-result-sha256 057ebf709beb98b7bffc52df7561283dcfb68c1b272f2f17e9f283bb15fc4e96
+result-sha256 1de2a51e8aba5d778b190689a641fa43a0301f49abe5a9928db09c96e4c5fc12
 @@ 5 0 1 -
 +#include "app/opengl_interface.h"
 @@ 10 0 4 -
@@ -9,6 +9,8 @@ result-sha256 057ebf709beb98b7bffc52df7561283dcfb68c1b272f2f17e9f283bb15fc4e96
 +#include "world/computer/computer.h"
 +#include "world/computer/gateway.h"
 +#include "world/generator/namegenerator.h"
+@@ 19 0 1 -
++#include "interface/taskmanager/fileviewer.h"
 @@ 24 0 5 -
 +#include "interface/taskmanager/encrypter.h"
 +#include "interface/taskmanager/compressor.h"
@@ -97,9 +99,11 @@ result-sha256 057ebf709beb98b7bffc52df7561283dcfb68c1b272f2f17e9f283bb15fc4e96
 +		gateway->AllocateRAM ( program->compressed ? program->size + program->compressed : program->size / 2 + program->size % 2 );
 +
 +	}
-@@ 84 0 2 TaskManager::RunSoftware
+@@ 84 0 4 TaskManager::RunSoftware
 +																task->SetFollowMouse ( true ); }
 +	else if ( strcmp ( name, FileCatalogue::GetName () ) == 0 ) { task = new FileCatalogue ();
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "File_Viewer" ) == 0 ) {			task = new FileViewer ();
 @@ 97 2 5 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "Proxy_Disable" ) == 0 ) {	task = new SecurityDisable ( SECURITY_TYPE_PROXY ); }
 +	else if ( strcmp ( name, "Firewall_Disable" ) == 0 ) {	task = new SecurityDisable ( SECURITY_TYPE_FIREWALL ); }

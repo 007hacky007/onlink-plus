@@ -185,7 +185,7 @@ char const *Sniffers::Install ( Computer *comp, int system, float version )
 
 }
 
-std::string Sniffers::GiveLogin ( Computer *comp )
+bool Sniffers::FindLogin ( Computer *comp, std::string &ip, std::string &name, std::string &code )
 {
 
 	Player *player = game->GetWorld ()->GetPlayer ();
@@ -214,11 +214,22 @@ std::string Sniffers::GiveLogin ( Computer *comp )
 	}
 	delete places;
 
-	if ( others.empty () ) return "";
+	if ( others.empty () ) return false;
 	int const index = NumberGenerator::RandomNumber ( (int) others.size () );
-	LogInRecord *login = logins [index];
-	player->GiveOrRemoveCode ( others [index]->ip, login->getName (), login->getPassword () );
-	return std::string ( others [index]->ip ) + "  " + login->getName () + " / " + login->getPassword ();
+	ip = others [index]->ip;
+	name = logins [index]->getName ();
+	code = logins [index]->getPassword ();
+	return true;
+
+}
+
+std::string Sniffers::GiveLogin ( Computer *comp )
+{
+
+	std::string ip, name, code;
+	if ( !FindLogin ( comp, ip, name, code ) ) return "";
+	game->GetWorld ()->GetPlayer ()->GiveOrRemoveCode ( ip.c_str (), name.c_str (), code.c_str () );
+	return ip + "  " + name + " / " + code;
 
 }
 

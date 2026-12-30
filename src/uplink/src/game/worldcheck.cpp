@@ -36,6 +36,7 @@
 #include "world/world.h"
 #include "world/connection.h"
 #include "world/message.h"
+#include "world/note.h"
 #include "world/player.h"
 #include "world/vlocation.h"
 #include "world/company/companyuplink.h"
@@ -48,7 +49,9 @@
 #include "world/computer/logbank.h"
 #include "world/computer/recordbank.h"
 #include "world/generator/backdoors.h"
+#include "world/generator/filetexts.h"
 #include "world/generator/missiongenerator.h"
+#include "world/generator/namegenerator.h"
 #include "world/generator/newsgenerator.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/retina.h"
@@ -57,9 +60,23 @@
 
 #include "interface/interface.h"
 #include "interface/remoteinterface/remoteinterface.h"
+#include "interface/taskmanager/filecopier.h"
+#include "interface/taskmanager/taskmanager.h"
 
 #include "mmgr.h"
 
+
+// As if the player ran the viewer and clicked on the file
+
+static void FileViewerOpen ( int index )
+{
+
+	TaskManager *tasks = game->GetInterface ()->GetTaskManager ();
+	if ( !SvbGetTask ( "File_Viewer" ) ) tasks->RunSoftware ( "File_Viewer", 1.0f );
+	tasks->SetTargetProgram ( SvbLookupPID ( SvbGetTask ( "File_Viewer" ) ) );
+	tasks->SetProgramTarget ( &(game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank), "hud_memory", index );
+
+}
 
 static Player *Me ()
 {
@@ -436,12 +453,199 @@ static void PcControl ( char const *step )
 
 }
 
+// ============================================================================
+// File Viewer
+
+static std::vector <Computer *> Servers ()							// Of ordinary companies, all kinds that keep files
+{
+
+	std::vector <Computer *> found;
+	DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+	for ( size_t i = 0; i < all->size (); ++i )
+		if ( all->valid (i) && all->get (i)->isrunning && ( all->get (i)->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE || all->get (i)->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME ) &&
+			 game->GetWorld ()->GetCompany ( all->get (i)->companyname ) ) found.push_back ( all->get (i) );
+	delete all;
+	return found;
+
+}
+
+static Data *NewFile ( Computer *comp )
+{
+
+	Data *file = new Data ();
+	file->SetTitle ( NameGenerator::GenerateDataName ( comp->companyname, DATATYPE_DATA ) );
+	file->SetDetails ( DATATYPE_DATA, 1 );
+	return file;
+
+}
+
+static std::string OneLine ( std::string text )
+{
+
+	for ( size_t i = 0; i < text.size (); ++i ) if ( text [i] == '\n' ) text [i] = '|';
+	return text;
+
+}
+
+static void Files ( char const *step )
+{
+
+	Gateway *gateway = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
+	std::vector <Computer *> const servers = Servers ();
+	Company *company = game->GetWorld ()->GetCompany ( servers [0]->companyname );
+
+	if ( strcmp ( step, "texts" ) == 0 ) {						// 48 in a row are all of them
+		for ( int i = 0; i < 48; ++i ) {
+			company->SetHinted ();
+			Data *file = NewFile ( servers [0] );
+			FileTexts::Mark ( file, servers [0] );
+			printf ( "Driver: check files text %s\n", OneLine ( FileTexts::Read ( file ) ).c_str () );
+			file->Deleteme ( true );
+		}
+		printf ( "Driver: check files names %s;%s;%s\n", company->name, company->boss, company->administrator );
+	}
+	else if ( strcmp ( step, "job" ) == 0 ) {					// 20 jobs to copy a file
+		for ( int i = 0; i < 20; ++i ) {
+			Computer *target = servers [i];
+			Company *employer = game->GetWorld ()->GetCompany ( servers [i + 20]->companyname );
+			Mission *mission = employer == game->GetWorld ()->GetCompany ( target->companyname ) ? NULL : MissionGenerator::Generate_StealSingleFile ( employer, target, 1 );
+			if ( !mission ) continue;
+			for ( size_t j = 0; j < Uplink ()->missions.size (); ++j )
+				if ( Uplink ()->missions.get (j) == mission ) { Uplink ()->RemoveMission ( (int) j ); break; }
+			Me ()->GiveMission ( mission );
+			Data *file = target->databank.get ( mission->completionB );
+			file->SetEncryption ( 0 );
+			file->SetCompression ( 0 );
+			FileTexts::Mark ( file, target );
+			printf ( "Driver: check files job %s;%s;%s\n", employer->name, strstr ( mission->description, "research" ) ? "research" : "data", OneLine ( FileTexts::Read ( file ) ).c_str () );
+		}
+	}
+	else if ( strcmp ( step, "chance" ) == 0 ) {				// Of 800 files, each time as if the last hint was long ago
+		int hints = 0, possible = 0;
+		for ( int i = 0; i < 800; ++i ) {
+			Computer *comp = servers [i % servers.size ()];
+			std::string ip, name, code, note;
+			if ( Sniffers::FindLogin ( comp, ip, name, code ) ) ++possible;
+			game->GetWorld ()->GetCompany ( comp->companyname )->hinted = false;
+			Data *file = NewFile ( comp );
+			FileTexts::Mark ( file, comp );
+			if ( FileTexts::Hint ( file, note ) != FileTexts::NOTHING ) ++hints;
+			file->Deleteme ( true );
+		}
+		printf ( "Driver: check files chance %d of 800, %d possible, %d servers\n", hints, possible, (int) servers.size () );
+	}
+	else if ( strcmp ( step, "limit" ) == 0 ) {					// 100 files of one company with other computers, now and a month later
+		Computer *comp = NULL;
+		std::string ip, name, code, note;
+		for ( size_t i = 0; i < servers.size () && !comp; ++i ) if ( Sniffers::FindLogin ( servers [i], ip, name, code ) ) comp = servers [i];
+		game->GetWorld ()->GetCompany ( comp->companyname )->hinted = false;
+		for ( int round = 0; round < 3; ++round ) {
+			int hints = 0;
+			for ( int i = 0; i < 100; ++i ) {
+				Data *file = NewFile ( comp );
+				FileTexts::Mark ( file, comp );
+				if ( FileTexts::Hint ( file, note ) != FileTexts::NOTHING ) ++hints;
+				file->Deleteme ( true );
+			}
+			printf ( "Driver: check files limit day %d: %d\n", round * 16, hints );
+			game->GetWorld ()->date.AdvanceDay ( 16 );
+		}
+	}
+	else if ( strcmp ( step, "logins" ) == 0 ) {				// 50 hints: whose accounts are they?
+		int wrong = 0, count = 0;
+		for ( size_t i = 0; i < servers.size () && count < 50; ++i ) {
+			std::string ip, name, code;
+			if ( !Sniffers::FindLogin ( servers [i], ip, name, code ) ) continue;
+			++count;
+			Computer *other = At ( ip.c_str () );
+			LogInRecord *login = (LogInRecord *) other->recordbank.GetRecordFromName ( name.c_str () );
+			if ( !login || code != login->getPassword () || login->getSecurity () == 1 || name == RECORDBANK_ADMIN || other == servers [i] ||
+				 other->TYPE == COMPUTER_TYPE_PUBLICBANKSERVER || strcmp ( other->companyname, servers [i]->companyname ) != 0 ) ++wrong;
+		}
+		printf ( "Driver: check files logins %d, %d wrong\n", count, wrong );
+	}
+	else if ( strcmp ( step, "give" ) == 0 ) {					// A plain file, one with a hint, an encrypted one, one of a sniffer, a sample
+		Computer *comp = NULL;
+		std::string ip, name, code, note;
+		for ( size_t i = 0; i < servers.size () && !comp; ++i ) if ( Sniffers::FindLogin ( servers [i], ip, name, code ) ) comp = servers [i];
+		company = game->GetWorld ()->GetCompany ( comp->companyname );
+		company->SetHinted ();
+		Data *plain = NewFile ( comp );
+		plain->SetTitle ( "Plain-data-1" );
+		FileTexts::Mark ( plain, comp );
+		Data *useful = NULL;
+		while ( !useful ) {
+			company->hinted = false;
+			useful = NewFile ( comp );
+			useful->SetTitle ( "Useful-data-1" );
+			FileTexts::Mark ( useful, comp );
+			if ( FileTexts::Hint ( useful, note ) == FileTexts::NOTHING ) { useful->Deleteme ( true ); useful = NULL; }
+		}
+		Data *locked = new Data ( useful );
+		locked->SetTitle ( "Locked-data-1" );
+		locked->SetEncryption ( 1 );
+		Data *captured = new Data ();
+		captured->SetTitle ( "capture_000001" );
+		captured->SetDetails ( DATATYPE_DATA, 1, 0, 0, 0, 1.0f, SOFTWARETYPE_NONE, "1.2.3.4;-1;20260101000000" );
+		FileTexts::Mark ( captured, comp );
+		Data *all [] = { plain, useful, locked, captured };
+		for ( int i = 0; i < 4; ++i ) gateway->databank.insert ( all [i] );
+		printf ( "Driver: check files gave %s;%s;%s;%s\n", company->name, company->boss, company->administrator, OneLine ( note ).c_str () );
+		printf ( "Driver: check files captured %s\n", captured->contents );
+	}
+	else if ( strncmp ( step, "at", 2 ) == 0 )					// The block of the memory window that shows this file
+		for ( int i = 0; i < gateway->databank.GetSize (); ++i ) {
+			Data *data = gateway->databank.get (i);
+			if ( data && strncmp ( data->title, step + 3, strlen ( step + 3 ) ) == 0 ) { FileViewerOpen ( i ); break; }
+		}
+	else if ( strcmp ( step, "decrypt" ) == 0 ) gateway->databank.get ( "Locked-data-1" )->SetEncryption ( 0 );
+	else if ( strcmp ( step, "copy" ) == 0 ) {					// By the File Copier's way: the file on the server gets the same text
+		size_t place = 0;
+		Data *file = NewFile ( servers [0] );
+		file->SetTitle ( "Copied-data-1" );
+		while ( place < servers.size () && !servers [place]->databank.insert ( file ) ) ++place;	// The first with some room
+		UplinkAssert ( place < servers.size () );
+		Computer *comp = servers [place];
+		Route ( comp, 3 );
+		EclRegisterButton ( 10, 10, 10, 10, "", "", "fileserverscreen_check" );
+		int const pid = SvbRegisterTask ( "File_Copier", new FileCopier () );
+		int index = 0;
+		while ( comp->databank.get ( index ) != file ) ++index;
+		FileCopier *copier = (FileCopier *) SvbGetTask ( pid );
+		copier->SetVersion ( 3.0f );
+		copier->SetTarget ( &(comp->databank), "fileserverscreen_check", index );
+		for ( int i = 0; i < 40; ++i ) copier->Tick ( 1000 );
+		copier->SetTarget ( &(gateway->databank), "hud_memory", -1 );
+		Data *copy = gateway->databank.get ( "Copied-data-1" );
+		printf ( "Driver: check files copied %s, same %s\n", copy && copy->contents ? "marked" : "empty", copy && copy->contents && file->contents && strcmp ( copy->contents, file->contents ) == 0 ? "yes" : "no" );
+		EclRemoveButton ( "fileserverscreen_check" );
+		Leave ();
+	}
+	else if ( strcmp ( step, "shown" ) == 0 ) {					// The lines of the window
+		std::string lines;
+		int const pid = SvbLookupPID ( SvbGetTask ( "File_Viewer" ) );
+		for ( int i = 0; i < FileTexts::LINES; ++i ) {
+			char name [64];
+			UplinkSnprintf ( name, sizeof ( name ), "fileviewer_line %d %d", pid, i );
+			EclButton *line = EclGetButton ( name );
+			if ( line && *line->caption ) lines += ( lines.empty () ? "" : "|" ) + std::string ( line->caption );
+		}
+		printf ( "Driver: check files shown %s\n", lines.c_str () );
+	}
+	else if ( strcmp ( step, "notes" ) == 0 ) {
+		LList <Note *> &notes = Me ()->notes;
+		printf ( "Driver: check files notes %d, last %s\n", (int) notes.size (), notes.size () ? OneLine ( notes.get ( notes.size () - 1 )->GetBody () ).c_str () : "none" );
+	}
+
+}
+
 void WorldCheck ( char const *what, char const *step )
 {
 
 	if ( strcmp ( what, "busy" ) == 0 )				Busy ( atoi ( step ) );
 	else if ( strcmp ( what, "pcforce" ) == 0 )		PcForce ( step );
 	else if ( strcmp ( what, "music" ) == 0 )		Music ();
+	else if ( strcmp ( what, "files" ) == 0 )		Files ( step );
 	else if ( strcmp ( what, "biometrics" ) == 0 )	Biometrics ( step );
 	else if ( strcmp ( what, "pccontrol" ) == 0 )	PcControl ( step );
 	else if ( strcmp ( what, "save" ) == 0 )		for ( int i = 0; i < atoi ( step ); ++i ) { game->GetWorld ()->Dirty (); SaveNow (); }

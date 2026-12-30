@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/databank.h
 base-sha256 1cf6372e690d5e7c80fec801608f6b369fa6b301121ca713eb54623a329feb21
-result-sha256 337666cb9bef36763be0a80c170cb205fa3939f5eb4fef052589aae57daee631
+result-sha256 37cb096d67c012c2ca8bcca5243783f416382334bc15d0944e7b565518ced479
 @@ 16 0 1 -
 +#include "world/date.h"
 @@ 26 0 2 -
@@ -76,7 +76,7 @@ result-sha256 337666cb9bef36763be0a80c170cb205fa3939f5eb4fef052589aae57daee631
 +	char *contents;						// Text of the file, or NULL
 @@ 117 1 1 -
 +	Data ( Data const *copyme );
-@@ 120 4 9 -
+@@ 120 4 10 -
 +	void SetTitle ( char const *newtitle );
 +	void SetDetails ( int newTYPE, size_t newsize, 
 +					  int newencrypted = 0, int newcompressed = 0, int newcorrupt = 0,
@@ -86,6 +86,7 @@ result-sha256 337666cb9bef36763be0a80c170cb205fa3939f5eb4fef052589aae57daee631
 +	void SetEncryption ( int newencrypted );
 +	void SetCorrupt ( int newcorrupt );
 +	void SetPosition ( int newposition );
++	void SetContents ( char const *newcontents );
 @@ 127 3 2 -
 +	void Load  ( DataFormat *data );
 +	DataFormat *Save ( bool &children, bool &removed );

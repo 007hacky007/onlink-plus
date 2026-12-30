@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/plotgenerator.cpp
 base-sha256 2acb21d56e819e5b970f153d5948c8b8d6549dc8c416f62fe66992519628ff1f
-result-sha256 ffaedb831ee216d752f2d63adb09294b4d2f4f68bad24237796600dc6aa68f22
+result-sha256 05c79a21f8b8774fcae3c6e90ee786b46f93a33fca4fce4d763bfdf9c40b4da7
 @@ 2 0 1 -
 +#include <sstream>
 @@ 12 0 1 -
@@ -3988,7 +3988,7 @@ result-sha256 ffaedb831ee216d752f2d63adb09294b4d2f4f68bad24237796600dc6aa68f22
 +void PlotGenerator::Load ( DataFormat *data )
 @@ 4800 1 1 PlotGenerator::Load
 +	saveid = data->getID ();
-@@ 4802 2 8 PlotGenerator::Load
+@@ 4802 2 9 PlotGenerator::Load
 +	sidestory.Load ( data );
 +	nagi.Load ( data );
 +	backdoors.Load ( data );
@@ -3996,6 +3996,7 @@ result-sha256 ffaedb831ee216d752f2d63adb09294b4d2f4f68bad24237796600dc6aa68f22
 +	jobs.Load ( data );
 +	sniffers.Load ( data );
 +	retina.Load ( data );
++	filetexts.Load ( data );
 +	spamwarned = ( data->getInt ( "spamwarned" ) != 0 );
 @@ 4805 21 81 PlotGenerator::Load
 +	act = data->getInt ( "act" );
@@ -4089,7 +4090,7 @@ result-sha256 ffaedb831ee216d752f2d63adb09294b4d2f4f68bad24237796600dc6aa68f22
 +	DataFormat *data = new DataFormat ( "plotgenerator", saveid );
 @@ 4888 3 1 PlotGenerator::Save
 +	CrissCross::System::MutexHolder lock ( &plotmu );
-@@ 4892 3 47 PlotGenerator::Save
+@@ 4892 3 48 PlotGenerator::Save
 +	data->insert ( "act", act );
 +	data->insert ( "scene", scene );
 +	data->insert ( "act1scene3agent", act1scene3agent, DataFormat::TYPE_STRING );
@@ -4136,6 +4137,7 @@ result-sha256 ffaedb831ee216d752f2d63adb09294b4d2f4f68bad24237796600dc6aa68f22
 +	jobs.Save ( data );
 +	sniffers.Save ( data );
 +	retina.Save ( data );
++	filetexts.Save ( data );
 +	data->insert ( "spamwarned", spamwarned );
 @@ 4896 62 1 PlotGenerator::Save
 +	return data;

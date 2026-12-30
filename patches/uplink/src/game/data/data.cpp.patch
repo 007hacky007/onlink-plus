@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 3a952abe88f63812d5a0801e82bf2f447cf54e4746c4e93ee3fc891a4781487d
+result-sha256 913f5e8da769609b0988710feff32b530fbb9543bdca32aa66c3217d9a3b4285
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -267,12 +267,17 @@ result-sha256 3a952abe88f63812d5a0801e82bf2f447cf54e4746c4e93ee3fc891a4781487d
 +                                                                                        "Disables an Active Server Encryption System with a security level of 5 or below\n"
 +                                                                                        "This action will be detected immediately",
 +
-@@ 228 0 4 -
+@@ 227 0 4 -
++
 +							"File_Copier",				1,		1000,	1,		2,	"FILE COPIER V2.0\n"
 =224 2
 +                                                                                        "This version automatically places downloaded files into your databank.",
-+
-@@ 232 5 0 -
+@@ 233 4 5 -
++							"File_Viewer",				1,		500,	1,		1,  	"FILE VIEWER V1.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Shows what is written in the data files of your memory\n"
++                                                                                        "Encrypted and compressed files have to be repaired first\n"
++                                                                                        "Now and then somebody writes down what they should not",
 @@ 263 2 2 -
 +							"Firewall_Disable",			6,		2000,	1,		1,	"FIREWALL DISABLE V1.0\n"
 +                                                                                        "TYPE: software.Disabler\n\n"

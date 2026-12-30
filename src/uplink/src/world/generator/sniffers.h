@@ -57,6 +57,9 @@ public:
 	static int Detector ( Computer const *comp );			// 1 to 3, 0 = no place for a sniffer
 	static bool Possible ( Computer *comp, int system );
 
+	// Of somebody who works on another computer of that company, never an administrator or a customer
+	static bool FindLogin ( Computer *comp, std::string &ip, std::string &name, std::string &code );
+
 	// Parts of the text inside a captured file
 
 	static std::string Source ( char const *contents );		// Address;system
