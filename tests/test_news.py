@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from tests.jobs import numbers, play_steps, said
+from tests.jobs import numbers, old_save, play_steps, said  # noqa: F401
 
 pytestmark = [pytest.mark.container, pytest.mark.inputs, pytest.mark.xdist_group("news")]
 
@@ -49,7 +49,114 @@ check new retina state
 check trace
 """
 
+NEWS = "199.173.225.44"
+MENU = f"""
+connect {NEWS}
+wait messagescreen_click *
+click messagescreen_click *
+wait menuscreentext 1 *
+pause 1300
+"""
+EDIT = """
+click newsedit_story {story}
+pause 2300
+"""
+CLEAR = "key backspace\n" * 12
+# Three stories: 0 files stolen from a company, 1 an arrest, 2 one of a plot
+PRESS = f"""
+check new agent 5
+check new press stories
+check new retina right
+{MENU}click menuscreentext 2 *
+pause 1000
+picture menu
+click menuscreentext 1 *
+wait highsecurity_systemtitle 0
+click highsecurity_systemtitle 0
+wait useridscreen_code
+click useridscreen_code 0
+pause 800
+click useridscreen_proceed
+wait highsecurity_systemtitle 1
+click highsecurity_systemtitle 1
+wait retinascreen_strip
+check run Retina_Printer 3
+pause 300
+check new retina choose
+pause 300
+click retinaprinter_print *
+wait highsecurity_proceed
+click retinaprinter_close *
+click highsecurity_proceed
+wait menuscreentext 2 *
+pause 1300
+click menuscreentext 2 *
+wait newsedit_close
+{EDIT.format(story=1)}click newsedit_withdraw
+wait msgbox_text = Denied*
+click msgbox_close
+gone msgbox_text
+check new press open
+{EDIT.format(story=2)}click newsedit_withdraw
+wait msgbox_text = Only the publisher*
+click msgbox_close
+gone msgbox_text
+{EDIT.format(story=1)}click newsedit_newname
+type Nobody Atall
+click newsedit_change
+wait msgbox_text = Nobody*
+click msgbox_close
+gone msgbox_text
+click newsedit_newname
+{CLEAR}type Clair Patterson
+pause 300
+picture edit
+click newsedit_change
+wait msgbox_text = The story*
+click msgbox_close
+gone msgbox_text
+check new press tell
+{EDIT.format(story=0)}click newsedit_withdraw
+wait msgbox_text = The story*
+click msgbox_close
+gone msgbox_text
+check new press tell
+check new press file
+click newsedit_submit 0
+wait msgbox_text = The story*
+click msgbox_close
+gone msgbox_text
+check new press tell
+click newsedit_submit 0
+wait msgbox_text = This story*
+click msgbox_close
+gone msgbox_text
+click newsedit_story 1
+pause 300
+check new press expire
+click newsedit_withdraw
+wait msgbox_text = This story*
+click msgbox_close
+gone msgbox_text
+click newsedit_close
+wait menuscreentext 0 *
+pause 1300
+click menuscreentext 0 *
+wait news_exit
+click news_story 0
+pause 2300
+text news_details box
+picture read
+click news_exit
+wait menuscreentext 0 *
+check new press shares
+check new press logs
+check new press leave
+"""
+
 GAMES = {
+    "press": PRESS,
+    "state": "check new press state\ncheck new press noticed\ncheck new press week\n",
     "duty": "check new agent 5\ncheck new retina duty\ncheck new retina gone\ncheck new retina time\n",
     "sample": SAMPLE,
     "social": f"check new retina nomedical\n{SOCIAL}click retina_download\nwait msgbox_text = Copied*\nclick msgbox_close\n",
@@ -108,3 +215,42 @@ def test_print_is_kept_for_a_week(games, tmp_path):
     later, _ = play_steps(tmp_path, "check new retina prints\ndate 6\npause 1000\ncheck new retina prints\n"
                                     "date 2\npause 1000\ncheck new retina prints\n", home, "later")
     assert said(later, "check prints") == ["1", "1", "0"]
+
+
+def test_news_database_is_in_new_and_old_worlds(games, tmp_path, old_save):  # noqa: F811
+    first, home = play_steps(tmp_path, "check new press state\n", old_save, "first")
+    again, _ = play_steps(tmp_path, "check new press state\n", home, "again")
+    for report in (games["state"].result()[0], first, again):
+        computers, proxy, firewall, monitor, speed, listed = numbers(said(report, "check database")[0])
+        assert computers == 1 and (proxy, firewall, monitor) == (3, 3, 3) and listed == 1
+        assert speed == pytest.approx(10, rel=0.1)
+
+
+def test_everybody_reads_editors_edit(games):
+    # PRESS clicks on "Edit the news" before the login as well, and is still in the menu
+    assert said(games["press"].result()[0], "check logs") == ["changed 1, withdrawn 1, submitted 1"]
+
+
+def test_stories_are_changed_withdrawn_and_submitted(games):
+    changed, withdrawn, submitted = said(games["press"].result()[0], "check stories")
+    assert changed == "arrest names Clair Patterson, old name no, files story yes, plot story yes, planted 0"
+    assert withdrawn == "arrest names Clair Patterson, old name no, files story no, plot story yes, planted 0"
+    assert submitted == "arrest names Clair Patterson, old name no, files story no, plot story yes, planted 1"
+
+
+def test_changed_news_stand_on_the_public_page(games):
+    assert any(line.startswith("text") and "Nobody has seen the whale since." in line for line in games["press"].result()[0])
+
+
+def test_story_that_expired_cannot_be_edited(games):
+    assert games["press"].result()[0][-1].startswith("done")  # the page says so, see PRESS
+
+
+def test_share_prices_do_not_move(games):
+    assert said(games["press"].result()[0], "check shares") == ["moved 0"]
+
+
+def test_editor_stays_while_the_player_is_there_and_goes_after_a_noticed_hack(games):
+    report = games["state"].result()[0]
+    assert said(report, "check week") == ["inside same, outside another"]
+    assert said(report, "check noticed") == ["another"]
