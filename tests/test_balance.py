@@ -134,3 +134,13 @@ def test_other_numbers_are_those_of_the_design(number):
         "MINCOMPANYSIZE_ARPGUARD": 65, "ARP_PASSWORDSECONDS": 15, "ARP_INSTALLSECONDS": 5, "ROUTE_GRACESECONDS": 10,
     }
     assert {name: number(name) for name in design} == design
+
+
+@pytest.mark.parametrize(("tool", "costs", "sizes"), [
+    ("Token_Cloner", [4000, 9000, 16000], [2, 2, 3]),
+    ("Packet_Sniffer", [9000, 19000, 38000], [3, 3, 4]),
+])
+def test_shop_has_the_new_tools(tool, costs, sizes):
+    text = (DATA / "data.cpp").read_text(encoding="latin-1")
+    rows = re.findall(rf'"{tool}",\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),', text)
+    assert [tuple(map(int, row)) for row in rows] == [(4, *row) for row in zip(costs, sizes, (1, 2, 3), strict=True)]

@@ -1,0 +1,153 @@
+"""Packet Sniffer, Intrusion Detector and the jobs that collect traffic.
+
+Checks that do not disturb each other share a game, and the games run side by side.
+"""
+
+import random
+import re
+from concurrent.futures import ThreadPoolExecutor
+from statistics import mean
+
+import pytest
+
+from tests.jobs import numbers, old_save, play_steps, said  # noqa: F401
+from tests.test_play import TREE
+
+pytestmark = [pytest.mark.container, pytest.mark.inputs, pytest.mark.xdist_group("harvest")]
+
+TOOL = """
+check new agent 5
+check new sniff place 1
+check run Packet_Sniffer 1
+wait packetsniffer_go *
+click packetsniffer_go *
+wait packetsniffer_status * = Collecting*
+check new sniff state
+pause 6000
+picture stream
+check new sniff leave
+pause 1000
+date 2
+pause 1000
+wait packetsniffer_post * = 2 GQ*
+picture list
+check new sniff back
+wait packetsniffer_collect *
+click packetsniffer_collect *
+pause 500
+check new sniff state
+click packetsniffer_remove *
+wait packetsniffer_go *
+check new sniff state
+check run IP_Probe 3
+wait probe_go *
+click probe_go *
+wait probe_display * = Results*
+click hud_analyser
+wait analyser_system 0
+pause 5000
+check new sniff shown
+picture analyser
+"""
+
+GAMES = {
+    "tool": TOOL,
+    "days": "check new sniff all\n",
+    "keep": "check new sniff place 1\ncheck new sniff install\ncheck new sniff leave\ncheck new sniff state\n"
+            "date 3\npause 3000\ncheck new sniff state\n",
+    "rest": "check new sniff levels\ncheck new sniff six\ncheck new sniff gone\ncheck new sniff full\ncheck new sniff sentry\n"
+            "check new sniff found\ncheck new sniff noticed\ncheck new sniff warned\ncheck new sniff logins\n",
+}
+
+
+@pytest.fixture(scope="module")
+def games(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("harvest")
+    with ThreadPoolExecutor(4) as pool:
+        yield {name: pool.submit(play_steps, folder, steps, None, name) for name, steps in GAMES.items()}
+
+
+def simulate(level, version, runs=6000):
+    """How many of a hundred sniffers are found in the first four days, and on which day on average."""
+    text = (TREE / "uplink/src/game/data/data.h").read_text(encoding="latin-1")
+    number = {name: float(value) for name, value in re.findall(r"^#define\s+(SNIFFER_\w+)\s+([\d.]+)", text, re.MULTILINE)}
+    daily = number["SNIFFER_BASE"] + number["SNIFFER_PERLEVEL"] * level - number["SNIFFER_PERVERSION"] * (version - 1)
+    chance = random.Random(7)
+    days = []
+    for _ in range(runs):
+        suspicion, day = 0.0, 0
+        while suspicion < 100:
+            suspicion += max(number["SNIFFER_LEAST"], daily) * chance.uniform(number["SNIFFER_LOW"], number["SNIFFER_HIGH"])
+            day += 1
+        days.append(day)
+    return 100 * sum(day <= 4 for day in days) / runs, mean(days)
+
+
+def test_suspicion_in_the_game_is_that_of_the_design(games):
+    lines = said(games["days"].result()[0], "check sniffer")
+    assert len(lines) == 9
+    for line in lines:
+        level, version, runs, early, middle = numbers(line)
+        expected_early, expected_middle = simulate(level, version)
+        assert runs == 2000 and abs(early - expected_early) <= 4 and abs(middle - expected_middle) < 0.4, line
+
+
+def test_detector_follows_from_the_kind_and_size(games):
+    # Internal services below and from size 60, networks up to and from size 65, mainframe, public server
+    assert numbers(said(games["rest"].result()[0], "check levels")[0]) == [1, 2, 2, 3, 3, 0]
+
+
+def test_three_days_at_once_are_three_steps_and_are_saved(games, tmp_path):
+    report, home = games["keep"].result()
+    fresh, later = (numbers(line) for line in said(report, "check sniff"))
+    assert fresh[:3] == [1, 0, 0]
+    assert later[:2] == [1, 3] and 3 * 17 * 0.3 * 10 <= later[2] <= 3 * 17 * 1.7 * 10  # tenths
+    report, _ = play_steps(tmp_path, "check new sniff loaded\ncheck new sniff state\ndate 1\npause 3000\ncheck new sniff state\n", home)
+    again, next_day = (numbers(line) for line in said(report, "check sniff"))
+    assert again == later and next_day[1] == 4 and next_day[2] > later[2]
+
+
+def test_player_installs_collects_and_removes(games):
+    placed, emptied, removed = (numbers(line) for line in said(games["tool"].result()[0], "check sniff"))
+    assert placed[:2] == [1, 0] and placed[3] == 0
+    assert emptied[:2] == [1, 0] and emptied[3:5] == [1, 2]  # one file of 2 GQ, the sniffer stays
+    assert removed[0] == 0 and removed[3:5] == [1, 2]
+
+
+def test_probe_and_analyser_show_the_detector(games):
+    assert said(games["tool"].result()[0], "check shown") == ["probe yes, analyser yes"]
+
+
+def test_sixth_sniffer_is_refused(games):
+    assert said(games["rest"].result()[0], "check six") == ["Five are enough, posts 5"]
+
+
+def test_computer_that_is_gone_takes_its_sniffer_along(games):
+    assert said(games["rest"].result()[0], "check gone") == ["posts 4"]
+
+
+def test_capture_waits_when_the_memory_is_full(games):
+    assert said(games["rest"].result()[0], "check full") == ["Not enough free memory, days 3"]
+
+
+def test_sentry_does_not_bring_it_back(games):
+    assert said(games["rest"].result()[0], "check sentry") == ["posts 0, new files 0"]
+
+
+def test_found_sniffer_marks_its_log(games):
+    assert said(games["rest"].result()[0], "check found") == ["posts 0, suspicious 1", "posts 0, suspicious 0"]  # log there, log deleted
+
+
+def test_noticed_hack_adds_to_the_suspicion(games):
+    assert said(games["rest"].result()[0], "check noticed") == ["before 0, after 25"]
+
+
+def test_one_capture_in_three_holds_a_login(games):
+    captures, logins, usable, short = numbers(said(games["rest"].result()[0], "check logins")[0])
+    assert captures == 300 and 70 < logins < 130 and usable == logins
+    assert short == 0  # not after a single day
+
+
+def test_administrator_may_be_there_when_the_bar_is_nearly_full(games):
+    calm, warned = numbers(said(games["rest"].result()[0], "check warned")[0])
+    assert calm == 0 and 60 < warned < 140  # of 200 visits
