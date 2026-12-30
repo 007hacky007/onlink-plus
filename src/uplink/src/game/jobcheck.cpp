@@ -28,11 +28,62 @@
 #include "game/game.h"
 #include "game/data/data.h"
 
+#define protected public
+#include "world/generator/plotgenerator.h"
+#include "world/generator/tokens.h"
+#include "interface/taskmanager/tokencloner.h"
+#undef protected
+
 #include "world/world.h"
+#include "world/connection.h"
 #include "world/person.h"
 #include "world/player.h"
+#include "world/vlocation.h"
+#include "world/computer/computer.h"
+#include "world/computer/computerscreen/tokenscreen.h"
+#include "world/generator/medical.h"
+
+#include "interface/interface.h"
+#include "interface/remoteinterface/remoteinterface.h"
+#include "interface/remoteinterface/remoteinterfacescreen.h"
+#include "interface/taskmanager/taskmanager.h"
 
 #include "mmgr.h"
+
+
+static Player *Me ()
+{
+
+	return game->GetWorld ()->GetPlayer ();
+
+}
+
+static void Go ( char const *ip )
+{
+
+	Connection *connection = Me ()->GetConnection ();
+	if ( connection->Connected () ) connection->Disconnect ();
+	connection->Reset ();
+	connection->AddVLocation ( Me ()->localhost );
+	connection->AddVLocation ( IP_INTERNIC );
+	connection->AddVLocation ( ip );
+	connection->Connect ();
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+
+}
+
+static void Leave ()
+{
+
+	Me ()->GetConnection ()->Disconnect ();
+	Me ()->GetConnection ()->Reset ();
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+
+}
+
+
+// ============================================================================
+// Faces
 
 
 static void Faces ()
@@ -69,10 +120,103 @@ static void Faces ()
 }
 
 
+// ============================================================================
+// Token locks
+
+static int const LOCKPAGE = 20;								// Behind the pages that the database has
+static int const MENUPAGE = 4;
+
+static void Token ( char const *what )
+{
+
+	static Date shown;
+
+	Tokens &tokens = game->GetWorld ()->plotgenerator.tokens;
+	RemoteInterface *remote = game->GetInterface ()->GetRemoteInterface ();
+	Computer *comp = game->GetWorld ()->GetComputer ( COMPUTERNAME_MEDICALDATABASE );
+
+	if ( strcmp ( what, "codes" ) == 0 ) {
+
+		Date date ( 0, 0, 12, 1, 1, 2010 );
+		int same = 0;
+		std::string const first = Tokens::CodeAt ( comp->ip, Tokens::Step ( &date ) );
+		while ( Tokens::CodeAt ( comp->ip, Tokens::Step ( &date ) ) == first ) {
+			date.AdvanceSecond ( 1 );
+			++same;
+		}
+
+		int changed = 0;
+		std::string before = first;
+		for ( int i = 1; i <= 2000; ++i ) {
+			std::string const code = Tokens::CodeAt ( comp->ip, Tokens::Step ( &date ) );
+			if ( code != before ) ++changed;
+			before = code;
+			date.AdvanceSecond ( 5 );
+		}
+
+		printf ( "Driver: check codes same %d, changed %d of 2000, digits %d, other lock %d\n", same, changed,
+				 (int) first.size (), Tokens::CodeAt ( IP_INTERNIC, Tokens::Step ( &date ) ) != Tokens::CodeAt ( comp->ip, Tokens::Step ( &date ) ) );
+
+	}
+	else if ( strcmp ( what, "lock" ) == 0 || strcmp ( what, "traced" ) == 0 || strcmp ( what, "early" ) == 0 ) {
+
+		if ( !comp->screens.valid ( LOCKPAGE ) ) {
+			TokenScreen *screen = new TokenScreen ();
+			screen->SetMainTitle ( comp->name );
+			screen->SetSubTitle ( "Token required" );
+			screen->SetNextPage ( MENUPAGE );
+			comp->AddComputerScreen ( screen, LOCKPAGE );
+		}
+
+		static int const action = comp->traceaction;
+		comp->traceaction = *what == 't' ? action : 0;
+		tokens.Forget ( comp->ip );
+		Go ( comp->ip );
+		remote->RunScreen ( LOCKPAGE );
+		shown.SetDate ( &(game->GetWorld ()->date) );
+
+		if ( *what != 'e' ) return;
+
+		game->GetInterface ()->GetTaskManager ()->RunSoftware ( "Token_Cloner", 1.0f );
+		TokenCloner *cloner = (TokenCloner *) SvbGetTask ( "Token_Cloner" );
+		int opened = 0, kept = 0;
+		for ( int i = 0; i < 400; ++i ) {
+			remote->RunScreen ( LOCKPAGE );
+			tokens.Hear ( comp->ip );
+			tokens.entries.back ().count = Tokens::CodesNeeded ( 1.0f ) - 1;
+			cloner->ip = comp->ip;
+			cloner->UseNow ();
+			if ( remote->GetInterfaceScreen ()->ScreenID () != SCREEN_TOKENSCREEN ) ++opened;
+			else if ( tokens.Heard ( comp->ip ) ) ++kept;
+		}
+		SvbRemoveTask ( cloner );
+		printf ( "Driver: check early %d of %d, kept %d\n", opened, 400, kept );
+		Leave ();
+
+	}
+	else if ( strcmp ( what, "state" ) == 0 ) {
+
+		int seconds = 0;
+		while ( seconds < 600 && shown.Before ( &(game->GetWorld ()->date) ) ) {
+			shown.AdvanceSecond ( 1 );
+			++seconds;
+		}
+		RemoteInterfaceScreen *screen = remote->GetInterfaceScreen ();
+		printf ( "Driver: check token heard %d, open %d, after %d\n", tokens.Heard ( comp->ip ),
+				 Me ()->IsConnected () && screen && screen->ScreenID () != SCREEN_TOKENSCREEN, seconds );
+
+	}
+	else if ( strcmp ( what, "leave" ) == 0 ) Leave ();
+	else printf ( "Driver: check new token %s is unknown\n", what );
+
+}
+
+
 void JobCheck ( char const *what, char const *step )
 {
 
 	if ( strcmp ( what, "faces" ) == 0 )			Faces ();
+	else if ( strcmp ( what, "token" ) == 0 )		Token ( step );
 	else											printf ( "Driver: check new %s %s is unknown\n", what, step );
 
 }

@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 f2dbd7090505f546edb216e6ac7120b0c761b23fd975390eabd031a66c5227d6
+result-sha256 8ec149e3a3376d3be005f1e7fc466df4f4fa3ddbc245670f9b0fd98eb7b94332
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 4 -
@@ -425,7 +425,7 @@ result-sha256 f2dbd7090505f546edb216e6ac7120b0c761b23fd975390eabd031a66c5227d6
 @@ 493 2 2 -
 +							"Proxy_Disable",			6,		10000,	3,		5,	"PROXY DISABLE V5.0\n"
 +                                                                                        "TYPE: software.Disabler\n\n"
-@@ 497 1 75 -
+@@ 497 1 93 -
 +
 +							"Sentry_Bypass",			5,		5000,	1,		1,	"SENTRY BYPASS V1.0\n"
 +                                                                                        "TYPE: software.Bypasser\n\n"
@@ -485,6 +485,24 @@ result-sha256 f2dbd7090505f546edb216e6ac7120b0c761b23fd975390eabd031a66c5227d6
 +							"SYS_VDPINView",			13,		7500,	5,		1,	"VDPIN VIEW V1.0\n"
 +                                                                                        "TYPE: software.SystemUpgrade\n\n"
 +                                                                                        "Upgrades your system so that you are able to view the status of VDPIN and VSEC Systems\n",
++
++							"Token_Cloner",			4,		4000,	2,		1,	"TOKEN CLONER V1.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Listens to a token lock and works out the code that comes next\n"
++                                                                                        "Has to hear 5 codes, which takes 25 seconds. A faster processor does not help\n"
++                                                                                        "The lock can be left and opened later, codes stay good for a day",
++
++							"Token_Cloner",			4,		9000,	2,		2,	"TOKEN CLONER V2.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Listens to a token lock and works out the code that comes next\n"
++                                                                                        "Has to hear 4 codes, which takes 20 seconds. A faster processor does not help\n"
++                                                                                        "The lock can be left and opened later, codes stay good for a day",
++
++							"Token_Cloner",			4,		16000,	3,		3,	"TOKEN CLONER V3.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Listens to a token lock and works out the code that comes next\n"
++                                                                                        "Has to hear 3 codes, which takes 15 seconds. A faster processor does not help\n"
++                                                                                        "The lock can be left and opened later, codes stay good for a day",
 +
 +							"Trace_Jammer",			3,		8000,	2,		1,	"TRACE JAMMER V1.0\n"
 +                                                                                        "TYPE: software.Security\n\n"

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/taskmanager.cpp
 base-sha256 3de4d4664de77019e52f34ea9080b2db7b132cc8778e4e553619420117c9ef26
-result-sha256 60b6fe846356a4dd9e5c8ec959435de853307f15d57c28d2d800c8caf791b5fb
+result-sha256 30151c4dda7e4ee3d97c7b7b41ddb96216d5a34d848004d76e54239f6087eaa4
 @@ 5 0 1 -
 +#include "app/opengl_interface.h"
 @@ 10 0 4 -
@@ -26,10 +26,11 @@ result-sha256 60b6fe846356a4dd9e5c8ec959435de853307f15d57c28d2d800c8caf791b5fb
 +#include "interface/taskmanager/tracejammer.h"
 +#include "interface/taskmanager/darwinmonitor.h"
 +#include "interface/taskmanager/compiler.h"
-@@ 42 0 3 -
+@@ 42 0 4 -
 +#include "interface/taskmanager/lanagent.h"
 +#include "interface/taskmanager/lanspike.h"
 +#include "interface/taskmanager/backdoor.h"
++#include "interface/taskmanager/tokencloner.h"
 @@ 47 0 3 -
 +#include "interface/localinterface/hud_interface.h"
 +#include "interface/localinterface/keymapper_interface.h"
@@ -108,7 +109,7 @@ result-sha256 60b6fe846356a4dd9e5c8ec959435de853307f15d57c28d2d800c8caf791b5fb
 @@ 122 0 2 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Agent" ) == 0 ) {	task = new LanAgent ();
 +																task->SetFollowMouse ( true ); }
-@@ 124 0 39 TaskManager::RunSoftware
+@@ 124 0 40 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Spike" ) == 0 ) {	task = new LanSpike ();
 +																task->SetFollowMouse ( true ); }
 +	else if ( strcmp ( name, "Decompressor" ) == 0 ) {	task = new Decompressor ();
@@ -137,6 +138,7 @@ result-sha256 60b6fe846356a4dd9e5c8ec959435de853307f15d57c28d2d800c8caf791b5fb
 +	else if ( strcmp ( name, "VSEC_Cracker" ) == 0 ) {	task = new VsecCrack (); }
 +	else if ( strcmp ( name, "Trace_Jammer" ) == 0 ) {	task = new TraceJammer (); }
 +	else if ( strcmp ( name, "Backdoor" ) == 0 ) {	task = new BackdoorTask (); }
++	else if ( strcmp ( name, "Token_Cloner" ) == 0 ) {	task = new TokenCloner (); }
 +	else if ( strcmp ( name, "Note_Viewer" ) == 0 ) {			task = new NoteViewer (); }
 +	else if ( strcmp ( name, "Library_Compiler" ) == 0 ) {	task = new Compiler ( COMPILER_LIBRARY );
 +																task->SetFollowMouse ( true ); }

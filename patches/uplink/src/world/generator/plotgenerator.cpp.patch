@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/plotgenerator.cpp
 base-sha256 2acb21d56e819e5b970f153d5948c8b8d6549dc8c416f62fe66992519628ff1f
-result-sha256 78b6349607136db8cb05a01245fba963df1265ee935b18067e21e214007e2c18
+result-sha256 8aebab4bd10caf5c7ff93a3c01775009d3f227cc8e4aad6a712403888f6d0d48
 @@ 2 0 1 -
 +#include <sstream>
 @@ 12 0 1 -
@@ -3981,10 +3981,11 @@ result-sha256 78b6349607136db8cb05a01245fba963df1265ee935b18067e21e214007e2c18
 +void PlotGenerator::Load ( DataFormat *data )
 @@ 4800 1 1 PlotGenerator::Load
 +	saveid = data->getID ();
-@@ 4802 2 4 PlotGenerator::Load
+@@ 4802 2 5 PlotGenerator::Load
 +	sidestory.Load ( data );
 +	nagi.Load ( data );
 +	backdoors.Load ( data );
++	tokens.Load ( data );
 +	spamwarned = ( data->getInt ( "spamwarned" ) != 0 );
 @@ 4805 21 81 PlotGenerator::Load
 +	act = data->getInt ( "act" );
@@ -4078,7 +4079,7 @@ result-sha256 78b6349607136db8cb05a01245fba963df1265ee935b18067e21e214007e2c18
 +	DataFormat *data = new DataFormat ( "plotgenerator", saveid );
 @@ 4888 3 1 PlotGenerator::Save
 +	CrissCross::System::MutexHolder lock ( &plotmu );
-@@ 4892 3 43 PlotGenerator::Save
+@@ 4892 3 44 PlotGenerator::Save
 +	data->insert ( "act", act );
 +	data->insert ( "scene", scene );
 +	data->insert ( "act1scene3agent", act1scene3agent, DataFormat::TYPE_STRING );
@@ -4121,6 +4122,7 @@ result-sha256 78b6349607136db8cb05a01245fba963df1265ee935b18067e21e214007e2c18
 +	sidestory.Save ( data );
 +	nagi.Save ( data );
 +	backdoors.Save ( data );
++	tokens.Save ( data );
 +	data->insert ( "spamwarned", spamwarned );
 @@ 4896 62 1 PlotGenerator::Save
 +	return data;

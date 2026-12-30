@@ -1,17 +1,18 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/remoteinterface.cpp
 base-sha256 629896857bb58a01b3a4cc55f2bf3eae0be44a36d1a7aef43c479217f952e1cf
-result-sha256 36b170afc0ab97386ad0f5b52d85af22494318dae582e9a579f74c3a9ad3ad7f
+result-sha256 7b04b116909a186ac757632870db189ea6be854773e2c44eff3205f9a8ddf47d
 @@ 25 0 1 -
 +#include "world/computer/securitysystem.h"
 @@ 70 2 0 -
-@@ 76 0 7 -
+@@ 76 0 8 -
 +#include "interface/remoteinterface/gatewayselectscreen_interface.h"
 +#include "interface/remoteinterface/nameserverscreen_interface.h"
 +#include "interface/remoteinterface/medicalscreen_interface.h"
 +#include "interface/remoteinterface/mailscreen_interface.h"
 +#include "interface/remoteinterface/phonescreen_interface.h"
 +#include "interface/remoteinterface/vdpinscreen_interface.h"
++#include "interface/remoteinterface/tokenscreen_interface.h"
 +#include "interface/remoteinterface/vsecscreen_interface.h"
 @@ 88 0 4 RemoteInterface::RemoteInterface
 +	RemoteInterfaceScreen::InitRemoteVariables ();
@@ -167,8 +168,9 @@ result-sha256 36b170afc0ab97386ad0f5b52d85af22494318dae582e9a579f74c3a9ad3ad7f
 +
 @@ 269 0 1 RemoteInterface::RunScreen
 +	Dirty ();
-@@ 290 0 2 RemoteInterface::RunScreen
+@@ 290 0 3 RemoteInterface::RunScreen
 +			case OID_VDPINSCREEN		:			screen = new VdpinScreenInterface ();		break;
++			case OID_TOKENSCREEN		:			screen = new TokenScreenInterface ();		break;
 +			case OID_VSECSCREEN			:			screen = new VsecScreenInterface ();		break;
 @@ 315 2 1 RemoteInterface::RunScreen
 +					case SCREEN_CHANGEGATEWAY	:   screen = new GatewaySelectScreenInterface ( true );	break;
