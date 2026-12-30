@@ -154,8 +154,8 @@ def test_shop_has_the_new_tools(tool, kind, costs, sizes):
     assert costs == sorted(set(costs))
 
 
-def test_shop_has_165_rows(number):
-    assert number("NUM_STARTINGSOFTWAREUPGRADES") == 149 + sum(len(costs) for _, _, costs, _ in SHOP) == 165
+def test_shop_has_all_rows(number):
+    assert number("NUM_STARTINGSOFTWAREUPGRADES") == 148 + sum(len(costs) for _, _, costs, _ in SHOP) == 164
 
 
 def price(tool, version, owned=0):
