@@ -29,6 +29,7 @@ public:
 	static void GenerateMails		  ( Computer *computer );
 
 	static void SpamForPlayer ();								// Some of the time, called two or three times a day
+	static void ExpireMails ();									// Old advertisements, and old mail of the other agents
 	static void GenerateSpam ( Person *person, bool infected );						// An infected one always has a virus
 
 protected:

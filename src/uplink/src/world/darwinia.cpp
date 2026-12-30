@@ -465,6 +465,13 @@ void Darwinia::Deleteme ( bool children )
 
 }
 
+void Darwinia::DirtyIslands ()
+{
+
+	for ( int i = 0; i < DARWINIA_NUMISLANDS; ++i ) islands [i].Dirty ();
+
+}
+
 void Darwinia::Load ( DataFormat *data )
 {
 
@@ -473,6 +480,7 @@ void Darwinia::Load ( DataFormat *data )
 	for ( int i = 0; i < DARWINIA_NUMISLANDS; ++i ) {
 
 		DataFormat *island = app->sync.loadObject ( app->savegameid, "island", i + 1 );
+		if ( !island ) continue;
 		islands [i].Load ( island );
 		delete island;
 

@@ -1,9 +1,12 @@
 uplink-patch 2
 file uplink/src/world/generator/missiongenerator.cpp
 base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
-result-sha256 9740516c427d046b08c5cde06383c3cacd4de6dba48660965e293743fea71be8
-@@ 11 0 1 -
+result-sha256 1a463aee7f2fc4f485433fc66e1811f69b13dff569fb0b9545f96bf8023a42e2
+@@ 11 0 4 -
 +#include <sstream>
++#include <set>
++#include <string>
++#include <vector>
 @@ 16 0 1 -
 +#include "options/options.h"
 @@ 38 0 4 -
@@ -38,7 +41,7 @@ result-sha256 9740516c427d046b08c5cde06383c3cacd4de6dba48660965e293743fea71be8
 @@ 102 0 2 MissionGenerator::Shutdown
 +
 +	if ( newgenerator ) return;
-@@ 112 0 190 MissionGenerator::GenerateMission
+@@ 112 0 282 MissionGenerator::GenerateMission
 +void MissionGenerator::InitialiseTiering ()
 +{
 +
@@ -184,6 +187,98 @@ result-sha256 9740516c427d046b08c5cde06383c3cacd4de6dba48660965e293743fea71be8
 +	if ( cu->missions.size () > 0 )
 +	for ( int i = cu->missions.size () - 1; i >= 0; i-- )
 +		cu->missions.get ( i )->Update ();
++
++}
++
++// All addresses that this mission is about
++
++static void AddPlaces ( Mission const *mission, std::set <std::string> &places )
++{
++
++	char const *const texts [] = { mission->completionA, mission->completionB, mission->completionC, mission->completionD, mission->completionE };
++	for ( int i = 0; i < 5; ++i ) {
++		char ip [SIZE_VLOCATION_IP];
++		if ( sscanf ( texts [i], "%23s", ip ) == 1 && game->GetWorld ()->GetVLocation ( ip ) ) places.insert ( ip );
++	}
++	for ( size_t i = 0; i < mission->links.size (); ++i ) places.insert ( mission->links.get (i) );
++
++}
++
++void MissionGenerator::ExpireFiles ()
++{
++
++	World *world = game->GetWorld ();
++	std::set <std::string> places;
++
++	CompanyUplink *cu = (CompanyUplink *) world->GetCompany ( "Uplink" );
++	UplinkAssert ( cu );
++	for ( size_t i = 0; i < cu->missions.size (); ++i ) AddPlaces ( cu->missions.get (i), places );
++
++	DArray <Person *> *people = world->people.ConvertToDArray ();
++	for ( size_t i = 0; i < people->size (); ++i ) {
++		if ( !people->valid (i) ) continue;
++		int const OID = people->get (i)->GetOBJECTID ();
++		if ( OID != OID_AGENT && OID != OID_PLAYER ) continue;
++		LList <Mission *> &missions = ( (Agent *) people->get (i) )->missions;
++		for ( size_t j = 0; j < missions.size (); ++j ) AddPlaces ( missions.get (j), places );
++	}
++	delete people;
++
++	for ( size_t i = 0; i < world->plotgenerator.sniffers.Count (); ++i ) places.insert ( world->plotgenerator.sniffers.Get ( i )->ip );
++	if ( world->GetPlayer ()->IsConnected () ) places.insert ( world->GetPlayer ()->remotehost );
++
++	Date expiredate;
++	expiredate.SetDate ( &world->date );
++	expiredate.AdvanceMinute ( -TIME_TOEXPIREFILES );
++
++	DArray <Computer *> *computers = world->computers.ConvertToDArray ();
++	for ( size_t i = 0; i < computers->size (); ++i ) {
++
++		if ( !computers->valid (i) ) continue;
++		Computer *comp = computers->get (i);
++
++		if ( comp->TYPE == COMPUTER_TYPE_EMPTYFILESERVER ) {
++
++			// The client has fetched the files and closed the account
++
++			if ( places.count ( comp->ip ) ) continue;
++			for ( size_t j = comp->recordbank.records.size (); j-- > 0; ) {
++				Record *record = comp->recordbank.records.get (j);
++				if ( strncmp ( record->getName (), "temp", 4 ) == 0 ) comp->recordbank.RemoveRecord ( record->getName () );
++			}
++			if ( comp->databank.NumDataFiles () > 0 && comp->databank.OnlyOrdinary () ) {
++				comp->databank.Forget ();
++				comp->databank.setGenerate ( false );
++			}
++			continue;
++
++		}
++
++		if ( comp->TYPE & ( COMPUTER_TYPE_LOCALMACHINE | COMPUTER_TYPE_PERSONALCOMPUTER | COMPUTER_TYPE_GATEWAY | COMPUTER_TYPE_EBS ) ) continue;
++
++		// The same files lie on its gateway and on its server, all of them change together
++
++		std::vector <Computer *> group ( 1, comp );
++		char const *const others [] = { comp->gatewayip, comp->serverip };
++		for ( int j = 0; j < 2; ++j ) {
++			VLocation *vl = *others [j] ? world->GetVLocation ( others [j] ) : NULL;
++			if ( vl && vl->GetComputer () ) group.push_back ( vl->GetComputer () );
++		}
++
++		bool files = false, needed = false;
++		for ( size_t j = 0; j < group.size (); ++j ) {
++			DataBank &bank = group [j]->databank;
++			files = files || bank.NumDataFiles () > 0;
++			needed = needed || places.count ( group [j]->ip ) || world->plotgenerator.backdoors.Has ( group [j]->ip ) ||
++					 !group [j]->isrunning || bank.formatted ||
++					 !bank.OnlyOrdinary () || !bank.lastused.Before ( &expiredate );
++		}
++
++		if ( files && !needed )
++			for ( size_t j = 0; j < group.size (); ++j ) group [j]->databank.Forget ();
++
++	}
++	delete computers;
 +
 +}
 +
@@ -808,10 +903,8 @@ result-sha256 9740516c427d046b08c5cde06383c3cacd4de6dba48660965e293743fea71be8
 +	size_t totalsize = 0;
 +
 +	for ( size_t i = 0; i < numfiles; ++i ) {
-@@ 458 3 3 MissionGenerator::Generate_StealAllFiles
-+		UplinkSnprintf ( datatitle, sizeof ( datatitle ), "%c%c%c%c-%s %lu.dat", target->companyname [0], target->companyname [1],
-+																				 target->companyname [2], target->companyname [3],
-+																				 missiontypestring [missiontype], i );
+@@ 458 3 1 MissionGenerator::Generate_StealAllFiles
++		UplinkSnprintf ( datatitle, sizeof ( datatitle ), "%.4s-%s %lu.dat", target->companyname, missiontypestring [missiontype], i );
 @@ 462 1 1 MissionGenerator::Generate_StealAllFiles
 +		size_t size = (int) NumberGenerator::RandomNormalNumber ( 10, 5 );
 @@ 469 2 1 MissionGenerator::Generate_StealAllFiles
@@ -1088,9 +1181,8 @@ result-sha256 9740516c427d046b08c5cde06383c3cacd4de6dba48660965e293743fea71be8
 +
 +	char const *missiontypestring [4] = { "rsrch", "corp", "custmr", "softw" };
 @@ 863 1 0 MissionGenerator::Generate_DestroyAllFiles
-@@ 869 2 2 MissionGenerator::Generate_DestroyAllFiles
-+																				target->companyname [2], target->companyname [3],
-+																				missiontypestring [missiontype], i );
+@@ 868 3 1 MissionGenerator::Generate_DestroyAllFiles
++		UplinkSnprintf ( datatitle, sizeof ( datatitle ), "%.4s-%s %d.dat", target->companyname, missiontypestring [missiontype], i );
 @@ 873 1 0 MissionGenerator::Generate_DestroyAllFiles
 @@ 879 2 1 MissionGenerator::Generate_DestroyAllFiles
 +		size_t index = target->databank.FindValidPlacement ( file );
@@ -2524,8 +2616,8 @@ result-sha256 9740516c427d046b08c5cde06383c3cacd4de6dba48660965e293743fea71be8
 +	}
 @@ 2956 9 1 MissionGenerator::IsMissionComplete_StealAllFiles
 +	char const *missiontypestring [4] = { "rsrch", "corp", "custmr", "softw" };
-@@ 2969 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
-+																  missiontypestring [missiontype] );
+@@ 2967 3 1 MissionGenerator::IsMissionComplete_StealAllFiles
++	UplinkSnprintf ( stolendatatitle, sizeof ( stolendatatitle ), "%.4s-%s", target->companyname, missiontypestring [missiontype] );
 @@ 2986 1 2 MissionGenerator::IsMissionComplete_StealAllFiles
 +	size_t found = 0;
 +	size_t foundcorrupt = 0;

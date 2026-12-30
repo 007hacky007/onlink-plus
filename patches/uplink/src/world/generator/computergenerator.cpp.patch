@@ -1,8 +1,8 @@
 uplink-patch 3
 file uplink/src/world/generator/computergenerator.cpp
 base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-result-sha256 e098c2c32f25ed97ea89ad7f8f915a806d4a266fb1cc934e49c08c0efea76ace
-@@ 1 0 3030 -
+result-sha256 60bc9d984bcae5de7415280d0318a4511ebbc5edcbbed58ff3cd6bb83e2af25d
+@@ 1 0 3031 -
 +// ComputerGenerator.cpp: builds the computers of the world and their screens
 +
 +#include <strstream>
@@ -2888,6 +2888,7 @@ result-sha256 e098c2c32f25ed97ea89ad7f8f915a806d4a266fb1cc934e49c08c0efea76ace
 +	}
 +
 +	comp->databank.RandomizeDataPlacement ();
++	comp->databank.setUsed ();
 +
 +	if ( gateway ) {
 +		if ( gateway->databank.GetSize () < comp->databank.GetSize () ) gateway->databank.setSize ( comp->databank.GetSize () );

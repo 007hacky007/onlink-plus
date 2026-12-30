@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/connection.cpp
 base-sha256 d0f83b85565181b38294dad57e55d6f33017f4f5e8f885d8b7ddc977b5f342da
-result-sha256 867bd73be03bc6b42140965a23a51eac9e4c1b7ac54e41be3456a90050c56b27
+result-sha256 7e52afb26128f5be34c217826da5f5889c88bb3fd2fe7e924ff4e97d9099db12
 @@ 8 0 4 -
 +#include "game/data/data.h"
 +
@@ -207,7 +207,7 @@ result-sha256 867bd73be03bc6b42140965a23a51eac9e4c1b7ac54e41be3456a90050c56b27
 +				SvbRemoveTask ( task->task );
 +
 +		}
-@@ 222 1 16 Connection::Connect
+@@ 222 1 17 Connection::Connect
 +	//
 +	// Special case if this is the Player
 +	//
@@ -221,6 +221,7 @@ result-sha256 867bd73be03bc6b42140965a23a51eac9e4c1b7ac54e41be3456a90050c56b27
 +			game->GetWorld ()->plotgenerator.PlayerVisitsPlotSites ();
 +
 +		game->GetWorld ()->plotgenerator.surprises.PlayerConnects ();
++		if ( !comp->databank.generate ) comp->databank.setUsed ();
 +
 +	}
 +

@@ -1,11 +1,11 @@
 uplink-patch 1
 file uplink/src/world/computer/bankaccount.h
 base-sha256 1536927f0cf93a317e368e99071921320ba0f07df0db365bc68771a8553b3419
-result-sha256 99371d9a2ed4ed09cdc5d1aad8589316e2e74c26dda27af0b453e015ac4bad92
+result-sha256 671dbec470664a591d9a06856ff59158982a0bc3db86735928698057c43d3755
 @@ 27 0 5 -
 +protected:
 +
-+	int lastAuditBalance;
++	int lastAuditBalance;									// Before the oldest log that is still there
 +	Date lastaudit;
 +
 @@ 40 1 1 -
@@ -15,10 +15,11 @@ result-sha256 99371d9a2ed4ed09cdc5d1aad8589316e2e74c26dda27af0b453e015ac4bad92
 +	void SetSecurity	 ( char const *newpassword, int newsecurity );
 @@ 48 1 1 -
 +	void ChangeBalance	 ( int amount, char const *description = NULL );	
-@@ 56 1 4 -
+@@ 56 1 5 -
 +	Person *GetPerson () const;									// The player, if nobody else has that name
 +
 +	void ChangeLoan	  ( int amount );							// Changes the balance as well
++	void ExpireLogs ();										// Forgets old ones, but not what they did to the balance
 +	void CheckBalance ( char *bankip );					// Looks for money that no log explains
 @@ 61 1 1 -
 +								int amount, Person *person, Date const *date = NULL );		// date = NULL means now

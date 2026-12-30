@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/bankaccount.cpp
 base-sha256 2c1fff702eb492da53b745d8a423a276918fdd69df19eef20782e1f390ead317
-result-sha256 430a62b05bd94b9fc4b37bae7d90550333634a70c2c039d6ead7900054088052
+result-sha256 6a9510812e59b6fdabf33ded2fe622010f062ad2312f751065fe75f4b8f4ad0b
 @@ 14 0 1 -
 +#include "world/scheduler/arrestevent.h"
 @@ 25 0 2 -
@@ -176,53 +176,53 @@ result-sha256 430a62b05bd94b9fc4b37bae7d90550333634a70c2c039d6ead7900054088052
 @@ 416 2 93 -
 +}
 +
++// What a log says about the balance
++
++static int Change ( AccessLog const *log )
++{
++
++	int amount = 0;
++	if ( log->data2 ) sscanf ( log->data2, "%d", &amount );
++
++	if ( log->TYPE == LOG_TYPE_TRANSFERTO   || log->TYPE == LOG_TYPE_DEBIT  ) return -amount;
++	if ( log->TYPE == LOG_TYPE_TRANSFERFROM || log->TYPE == LOG_TYPE_CREDIT ) return amount;
++	return 0;
++
++}
++
++void BankAccount::ExpireLogs ()
++{
++
++	Date expiredate;
++	expiredate.SetDate ( &(game->GetWorld ()->date) );
++	expiredate.AdvanceMinute ( -TIME_TOEXPIREACCOUNTLOGS );
++
++	int change = 0;
++	bool old = false;
++	for ( size_t i = 0; i < log.logs.size (); ++i )
++		if ( log.logs.valid (i) && log.logs.get (i)->date.Before ( &expiredate ) ) {
++			change += Change ( log.logs.get (i) );
++			old = true;
++		}
++
++	if ( !old ) return;
++	log.Prune ( &expiredate );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	lastaudit.SetDate ( &(game->GetWorld ()->date) );
++	lastAuditBalance += change;
++	Dirty ();
++
++}
++
 +void BankAccount::CheckBalance ( char *bankip )
 +{
 +
-+	int expected = lastAuditBalance;
-+
-+	// Forget what happened before the last look
-+
-+	Date testdate;
-+	testdate.SetDate ( &(game->GetWorld ()->date) );
-+	testdate.AdvanceDay ( -14 );
-+
-+	if ( testdate.Before ( &lastaudit ) ) {
-+
-+		log.Prune ( &lastaudit );
-+
-+		CrissCross::System::MutexHolder lock ( &m );
-+		lastaudit.SetDate ( &(game->GetWorld ()->date) );
-+		lastAuditBalance = balance;
-+		Dirty ();
-+
-+	}
-+
 +	// What should be there according to the logs
 +
-+	for ( size_t i = 0; i < log.logs.size (); ++i ) {
-+		if ( log.logs.valid (i) ) {
-+
-+			AccessLog *thislog = log.logs.get (i);
-+			UplinkAssert (thislog);
-+
-+			if ( thislog->TYPE == LOG_TYPE_TRANSFERTO || thislog->TYPE == LOG_TYPE_DEBIT ) {
-+
-+				int amount = 0;
-+				sscanf ( thislog->data2, "%d", &amount );
-+				expected -= amount;
-+
-+			}
-+			else if ( thislog->TYPE == LOG_TYPE_TRANSFERFROM || thislog->TYPE == LOG_TYPE_CREDIT ) {
-+
-+				int amount = 0;
-+				sscanf ( thislog->data2, "%d", &amount );
-+				expected += amount;
-+
-+			}
-+
-+		}
-+	}
++	int expected = lastAuditBalance;
++	for ( size_t i = 0; i < log.logs.size (); ++i )
++		if ( log.logs.valid (i) ) expected += Change ( log.logs.get (i) );
 +
 +	if ( balance - loan != expected ) {
 +

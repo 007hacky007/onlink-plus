@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/scheduler/notificationevent.cpp
 base-sha256 3e3ec4d715fdacdc1e3732f5bb1e00b5fd147e3f6dab2a3ce922d62a669d8656
-result-sha256 ec16829356e3339755c1e833d9514c5ed7d719662d82be5ba7809712f86e9456
+result-sha256 33f9277dc6d1d68ed5416f5135a17c61621c46b33624e10a8a3205d1ed641076
 @@ 2 1 1 -
 +#include <sstream>
 @@ 23 0 4 -
@@ -27,10 +27,16 @@ result-sha256 ec16829356e3339755c1e833d9514c5ed7d719662d82be5ba7809712f86e9456
 +		if ( d_computers->valid (i) )
 +			d_computers->get (i)->CheckForSecurityBreaches ();
 @@ 217 14 0 NotificationEvent::BuyAgentList
-@@ 241 3 3 NotificationEvent::ExpireOldStuff
+@@ 241 3 5 NotificationEvent::ExpireOldStuff
 +	for ( size_t i = 0; i < d_computers->size (); ++i )
-+		if ( d_computers->valid (i) )
++		if ( d_computers->valid (i) ) {
 +			d_computers->get (i)->ManageOldLogs ();
++			if ( d_computers->get (i)->GetOBJECTID () == OID_BANKCOMPUTER ) ( (BankComputer *) d_computers->get (i) )->ExpireAccountLogs ();
++		}
+@@ 247 0 3 NotificationEvent::ExpireOldStuff
++	MissionGenerator::ExpireFiles ();
++	MailGenerator::ExpireMails ();
++
 @@ 249 1 1 NotificationEvent::ExpireOldStuff
 +	// Expire old news stories and missions
 @@ 253 37 2 NotificationEvent::ExpireOldStuff

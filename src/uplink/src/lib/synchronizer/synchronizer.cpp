@@ -302,8 +302,14 @@ void Synchronizer::synchronize ( SynchronizedFile *file )
 		else {
 			DataFormat *data = object->Save ( children, removed );
 			if ( data ) {
-				if ( !removed || data->getID () != 0 || !data->hasid )
-					object->saveid = file->plugin->insertObject ( data, removed );
+				if ( !removed || data->getID () != 0 || !data->hasid ) {
+
+					// Lists that belong to a removed object are removed after it, and look for its number
+
+					int const id = file->plugin->insertObject ( data, removed );
+					if ( !removed ) object->saveid = id;
+
+				}
 				delete data;
 			}
 		}

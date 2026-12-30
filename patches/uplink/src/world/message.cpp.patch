@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/message.cpp
 base-sha256 f4919d455400c153fb165a9b1dc79ea2eb7592e4b94cd45824e27aacba8ad89a
-result-sha256 ef2697973cbc93896db39c9e83147e18cd2ea948397d812835fe3c6579b91407
+result-sha256 cf883ed25f1730af592837129395c83d362853c46589ca5a2229211b309dfe6b
 @@ 19 0 2 -
 +static CrissCross::System::Mutex m;
 +
@@ -88,8 +88,14 @@ result-sha256 ef2697973cbc93896db39c9e83147e18cd2ea948397d812835fe3c6579b91407
 @@ 147 1 2 Message::Send
 +	if ( !newdate ) newdate = &(game->GetWorld ()->date);
 +	SetDate ( newdate );
-@@ 149 1 1 Message::Send
+@@ 149 1 2 Message::Send
 +	Person *person = game->GetWorld ()->GetMailTarget ( to );
++	if ( !person ) person = game->GetWorld ()->GetPerson ( to );				// Not every name is an address
+@@ 164 1 4 Message::Send
++		if ( strcmp ( from, "MAIL SERVER" ) != 0 ) msg->Send ();
++		else msg->Deleteme ( true );
++
++		Deleteme ( true );														// Nobody has it
 @@ 170 1 1 Message::Load
 +void Message::Load ( DataFormat *object )
 @@ 173 1 1 Message::Load

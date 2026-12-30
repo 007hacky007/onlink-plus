@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/world.cpp
 base-sha256 e1962905c792663a03a5610f59a0c9e0c2021c3da1387c8980a13783a0d5e482
-result-sha256 66be148749a6c368ca2a5d35b8ba30505d322f2d3f61725cefda9f56a883163e
+result-sha256 bf49cb7bff67d8bb4eddf0984cb783d15b023fd3e43ce15e26eb36f769ceb175
 @@ 8 1 5 -
 +#include <sstream>
 +
@@ -130,9 +130,10 @@ result-sha256 66be148749a6c368ca2a5d35b8ba30505d322f2d3f61725cefda9f56a883163e
 +	gatewaydefs.empty ();
 @@ 141 1 1 World::CreateVLocation
 +void World::GenerateWorld ()
-@@ 144 1 4 World::CreateVLocation
+@@ 144 1 5 World::CreateVLocation
 +	Dirty ();
 +	for ( int i = 0; i < 6; ++i ) tech [i].Dirty ();
++	plotgenerator.darwinia->DirtyIslands ();
 +	plotgenerator.darwinia->Dirty ();
 +	plotgenerator.Dirty ();
 @@ 146 0 15 World::CreateVLocation
@@ -534,10 +535,14 @@ result-sha256 66be148749a6c368ca2a5d35b8ba30505d322f2d3f61725cefda9f56a883163e
 +	g_console->WriteLine ( "Loading people... done" );
 @@ 410 1 1 World::Load
 +	scheduler.Load ();
-@@ 412 1 39 World::Load
+@@ 412 1 43 World::Load
 +	DataFormat *object = app->sync.loadObject ( app->savegameid, "plotgenerator", 1 );
 +	UplinkAssert ( object );
 +	plotgenerator.Load ( object );
++	delete object;
++
++	object = app->sync.loadObject ( app->savegameid, "darwinia", 1 );
++	if ( object ) plotgenerator.darwinia->Load ( object );
 +	delete object;
 +
 +	LoadTech ();

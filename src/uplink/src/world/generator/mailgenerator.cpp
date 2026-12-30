@@ -11,6 +11,7 @@
 #include "app/text_stream_readers.h"
 
 #include "game/game.h"
+#include "game/data/data.h"
 
 #include "world/world.h"
 #include "world/message.h"
@@ -327,6 +328,47 @@ void MailGenerator::SpamForPlayer ()
 	}
 
 	GenerateSpam ( player, NumberGenerator::RandomNumber ( 4 ) == 0 );
+
+}
+
+void MailGenerator::ExpireMails ()
+{
+
+	if ( spamtitles.size () == 0 ) Initialise ();
+
+	Date expiredate;
+	expiredate.SetDate ( &(game->GetWorld ()->date) );
+	expiredate.AdvanceMinute ( -TIME_TOEXPIREMAILS );
+
+	DArray <Person *> *people = game->GetWorld ()->people.ConvertToDArray ();
+
+	for ( size_t i = 0; i < people->size (); ++i ) {
+
+		if ( !people->valid (i) ) continue;
+		Person *person = people->get (i);
+		bool const player = person == game->GetWorld ()->GetPlayer ();
+		if ( !player && person->GetOBJECTID () != OID_AGENT ) continue;
+
+		// The player keeps everything but advertisements. Nobody looks at the mail of the others,
+		// unless there are codes in it
+
+		for ( size_t j = person->messages.size (); j-- > 0; ) {
+
+			Message *message = person->messages.get (j);
+			if ( !message || !message->date.Before ( &expiredate ) ) continue;
+
+			bool old = !player && message->codes.size () == 0 && !message->get ();
+			if ( player )
+				for ( size_t k = 0; k < spamtitles.size () && !old; ++k )
+					old = strcmp ( message->GetSubject (), spamtitles.get (k) ) == 0;
+
+			if ( old ) person->RemoveMessage ( (int) j );
+
+		}
+
+	}
+
+	delete people;
 
 }
 

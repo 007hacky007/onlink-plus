@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/agent.cpp
 base-sha256 d924feed419042b760088b25fee5ea1f6af99f76c79f5e69f4f34a6b25be8e60
-result-sha256 f9e03adfc89cd9d14ee9a81d572f677a1515d11a75ab9871f25bc4bab83a0227
+result-sha256 5ce9c8d516544f574f597f35923f50a1b5178d849e76c89a591ad36c1f352e66
 @@ 19 0 1 -
 +#include "eclipse.h"
 @@ 20 0 1 -
@@ -86,8 +86,12 @@ result-sha256 f9e03adfc89cd9d14ee9a81d572f677a1515d11a75ab9871f25bc4bab83a0227
 +	InsertItem ( (LList <UplinkObject *> *) &missions, missions.size (), mission, this );
 @@ 88 0 1 Agent::GiveMission
 +	if ( mission->payment > 0 ) {
-@@ 90 0 1 Agent::GiveMission
+@@ 90 0 5 Agent::GiveMission
 +	}
++
++	// The other agents never look at their links and codes again
++
++	if ( strcmp ( name, "PLAYER" ) != 0 ) return;
 @@ 95 2 2 Agent::GiveMission
 +	for ( size_t li = 0; li < mission->links.size (); ++li )
 +		GiveLink ( mission->links.get (li) );
@@ -107,8 +111,8 @@ result-sha256 f9e03adfc89cd9d14ee9a81d572f677a1515d11a75ab9871f25bc4bab83a0227
 +
 +	}
 @@ 114 3 2 Agent::GiveMission
-+	if ( mission->TYPE == MISSION_PLANTFILE && strcmp ( name, "PLAYER" ) == 0 ) MissionGenerator::SendFileToPlant ( mission, this );
-+	if ( strcmp ( name, "PLAYER" ) == 0 ) Jobs::Accepted ( mission );
++	if ( mission->TYPE == MISSION_PLANTFILE ) MissionGenerator::SendFileToPlant ( mission, this );
++	Jobs::Accepted ( mission );
 @@ 120 1 89 Agent::ParseAccessCode
 +void Agent::RemoveMission ( size_t index )
 +{

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/data/data.h
 base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
-result-sha256 c54b346938de86cf5e0c543244284f2faeb2b2f889d22e278c59681ecefc4d64
+result-sha256 151e8fc21e39ebe2ca005b31f63fc3ef939e91b4f57279ae5db1dd52094ca3f6
 @@ 26 2 2 -
 +#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
 +#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
@@ -144,6 +144,10 @@ result-sha256 c54b346938de86cf5e0c543244284f2faeb2b2f889d22e278c59681ecefc4d64
 +#define		ROUTE_GRACESECONDS								10				// Without the Latency Masker
 +
 +#define		PROB_HARDWAREOFFER								8				// One shipping job in
+@@ 375 0 3 -
++#define		TIME_TOEXPIREACCOUNTLOGS			60 DAYS								// The same for those of a bank account
++#define		TIME_TOEXPIREMAILS					30 DAYS								// Advertisements, and all mail of other agents
++#define		TIME_TOEXPIREFILES					40 DAYS								// Then a company has other files, if nobody has been there
 @@ 386 2 2 -
 +#define		FREQUENCY_GENERATENEWMISSION		(int) NumberGenerator::RandomNormalNumber ( 360.0f, 120.0f )		// Minutes
 +#define		FREQUENCY_CHECKFORSECURITYBREACHES	(int) NumberGenerator::RandomNormalNumber ( 240.0f, 120.0f )

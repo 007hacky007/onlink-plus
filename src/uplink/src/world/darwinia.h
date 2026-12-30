@@ -90,6 +90,7 @@ protected:
 public:
 
 	Darwinia ();
+	void DirtyIslands ();						// In their order, that is how they are found again
 	~Darwinia ();
 
 	void SetStatus ( int island, int newstatus );

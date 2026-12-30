@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/generator/missiongenerator.h
 base-sha256 d61e9cb7945cd99ae6147f1d9287b8666422bb4e026201ad7320f4f64277b0ab
-result-sha256 f01a540806cde65c167296f3747245b2699cd17495527f442948e0bb25024adf
+result-sha256 be50dc469a303123053012b52ffe02847d219e260f31e9824e0ec079806f6e9e
 @@ 7 0 2 -
 +
 +#include <string>
@@ -35,10 +35,11 @@ result-sha256 f01a540806cde65c167296f3747245b2699cd17495527f442948e0bb25024adf
 @@ 50 0 2 -
 +	static Mission *Generate_Tutorial_Mission ();									// The first one, without risk
 +
-@@ 51 0 6 -
+@@ 51 0 7 -
 +	static void InitialiseTiering ();								// Counts the missions of every tier
 +	static void Adjust ();											// Makes missions until every tier has some
 +	static void UpdateMissions ();
++	static void ExpireFiles ();										// Made for missions that are over
 +	static void GenerateSimpleStartingMission ();
 +	static void RemoveFromTierList ( Mission *mis );
 +	static bool IsIPTargetOfMissions ( char const *ip );		// Was it used for a mission lately?
