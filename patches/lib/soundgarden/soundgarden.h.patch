@@ -1,7 +1,7 @@
 uplink-patch 1
 file lib/soundgarden/soundgarden.h
 base-sha256 7f33ae68810a30797e9a4a7bc5e65428a511ecfc681a0c6477cc416ba61bb530
-result-sha256 a6b6a1008ddff28e1f31142eb23e6cd1755764ac3a36e2a3050e333320795c31
+result-sha256 18096c8880186b2c7ec79a93a4ad86f930b3a2c67d568c8790aea726ae8a7326
 @@ 30 3 1 SgPlaySound
 +void SgPlaySound ( char const *filename, bool synchronised );		// A file of the game, also from its archives
 @@ 34 2 3 SgPlaySound
@@ -13,3 +13,10 @@ result-sha256 a6b6a1008ddff28e1f31142eb23e6cd1755764ac3a36e2a3050e333320795c31
 +void SgPlaylist_AddSong ( char const *playlist, char const *songname, bool first );
 +void SgPlaylist_RemSong ( char const *playlist, char const *songname );
 +void SgPlaylist_Play ( char const *playlist );
+@@ 55 0 6 SgSetModVolume
++void SgPlaylist_PreviousSong ();								// In the order of the list
++void SgPlaylist_PlaySong ( char const *songname );				// One of the current playlist, or of "main"
++char const *SgPlaylist_CurrentSong ();							// NULL when nothing plays
++
++int SgPlaylist_NumSongs ( char const *playlist );
++char const *SgPlaylist_GetSong ( char const *playlist, int index );	// NULL behind the end

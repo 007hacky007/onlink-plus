@@ -20,6 +20,7 @@
 
 #include "eclipse.h"
 #include "gucci.h"
+#include "sgplaylist.h"
 #include "vanbakel.h"
 
 #include "app/app.h"
@@ -46,9 +47,12 @@
 #include "world/computer/lancomputer.h"
 #include "world/computer/logbank.h"
 #include "world/computer/recordbank.h"
+#include "world/generator/backdoors.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/newsgenerator.h"
 #include "world/generator/numbergenerator.h"
+#include "world/generator/retina.h"
+#include "world/generator/sniffers.h"
 #include "world/generator/worldgenerator.h"
 
 #include "interface/interface.h"
@@ -291,10 +295,155 @@ static void Busy ( int days )
 
 }
 
+// ============================================================================
+// PC Force
+
+static void PcForce ( char const *step )
+{
+
+	Gateway *gateway = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
+
+	if ( strcmp ( step, "connect" ) == 0 || strcmp ( step, "lifter" ) == 0 ) {
+		int const TYPE = *step == 'c' ? COMPUTER_TYPE_PERSONALCOMPUTER : COMPUTER_TYPE_LIFTER;
+		Computer *comp = NULL;
+		DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size () && !comp; ++i )
+			if ( all->valid (i) && all->get (i)->TYPE == TYPE && all->get (i)->isrunning ) comp = all->get (i);
+		delete all;
+		if ( !comp ) { printf ( "Driver: check pcforce found no computer\n" ); return; }
+		gateway->GiveHUDUpgrade ( HUDUPGRADE_PCFORCE );
+		comp->traceaction = 0;
+		Route ( comp, 5 );
+	}
+	else if ( strcmp ( step, "crack" ) == 0 )					// As the four programs do it
+		At ( Me ()->remotehost )->SetiTSR ( At ( Me ()->remotehost )->iTSR | 0xF00 );
+	else if ( strcmp ( step, "forget" ) == 0 ) {
+		DeleteFile ( gateway, "PC_MainMenuInject" );
+		DeleteFile ( gateway, "PC_AdminMenuInject" );
+		DeleteFile ( gateway, "PC_ConsoleEnable" );
+	}
+	else if ( strcmp ( step, "state" ) == 0 ) {
+		long const open = At ( Me ()->remotehost )->iTSR;
+		printf ( "Driver: check pcforce open%s%s%s%s\n", open & 0x10 ? " login" : "", open & 0x20 ? " main" : "",
+				 open & 0x40 ? " admin" : "", open & 0x80 ? " console" : "" );
+	}
+	else printf ( "Driver: check world pcforce %s is unknown\n", step );
+
+}
+
+// ============================================================================
+// Music
+
+extern char currentsong [256];
+SgPlaylist *SgPlaylist_GetPlaylist ( char const *pname );
+
+static void Music ()
+{
+
+	printf ( "Driver: check music %d songs, volume %d, plays %s\n", SgPlaylist_GetPlaylist ( "main" )->NumSongs (),
+			 app->GetOptions ()->GetOptionValue ( "sound_volume" ), currentsong );
+
+}
+
+// ============================================================================
+// Biometrics and PC Control
+
+static Computer *FirstOf ( int TYPE, Computer const *but = NULL )
+{
+
+	Computer *found = NULL;
+	DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+	for ( size_t i = 0; i < all->size () && !found; ++i )
+		if ( all->valid (i) && all->get (i)->TYPE == TYPE && all->get (i)->isrunning && all->get (i) != but ) found = all->get (i);
+	delete all;
+	return found;
+
+}
+
+static void Biometrics ( char const *step )
+{
+
+	Gateway *gateway = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
+
+	if ( strcmp ( step, "fill" ) == 0 ) {
+
+		// Two samples, one of them printed, a print without its sample, and a recorded voice
+
+		Retina &retina = game->GetWorld ()->plotgenerator.retina;
+		std::vector <Person *> people;
+		DArray <Person *> *all = game->GetWorld ()->people.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size () && people.size () < 3; ++i )
+			if ( all->valid (i) && all->get (i)->GetOBJECTID () == OID_PERSON && all->get (i)->istargetable ) people.push_back ( all->get (i) );
+		delete all;
+		gateway->databank.insert ( Retina::MakeSample ( people [0] ) );
+		gateway->databank.insert ( Retina::MakeSample ( people [1] ) );
+		retina.KeepPrint ( people [1] );
+		retina.KeepPrint ( people [2] );
+		Computer *phone = FirstOf ( COMPUTER_TYPE_VOICEPHONESYSTEM );
+		Data *voice = new Data ();
+		voice->SetTitle ( ( std::string ( phone->ip ) + " " + phone->companyname ).c_str () );
+		voice->SetDetails ( DATATYPE_DATA, 1 );
+		gateway->databank.insert ( voice );
+		printf ( "Driver: check biometrics %s;%s;%s;%s\n", people [0]->name, people [1]->name, people [2]->name, phone->companyname );
+
+	}
+	else if ( strcmp ( step, "tools" ) == 0 ) {
+		LList <TaskWrapper *> *tasks = SvbGetTaskList ();
+		printf ( "Driver: check biometrics runs" );
+		for ( size_t i = 0; i < tasks->size (); ++i ) if ( tasks->valid (i) ) printf ( " %s", tasks->get (i)->name );
+		printf ( "\n" );
+	}
+
+}
+
+static void PcControl ( char const *step )
+{
+
+	Backdoors &backdoors = game->GetWorld ()->plotgenerator.backdoors;
+	Sniffers &sniffers = game->GetWorld ()->plotgenerator.sniffers;
+	Computer *server = FirstOf ( COMPUTER_TYPE_INTERNALSERVICESMACHINE );
+	static std::string const firstip = FirstOf ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, server )->ip;	// It can be gone later
+	Computer *first = At ( firstip.c_str () );
+
+	if ( strcmp ( step, "fill" ) == 0 ) {
+		Me ()->SaveConnection ();
+		Route ( first, 2 );
+		backdoors.Install ( first, 3.0f );
+		Route ( server, 2 );
+		sniffers.Install ( server, -1, 3.0f );
+		Leave ();
+		printf ( "Driver: check pccontrol %s;%s\n", first->name, server->name );
+	}
+	else if ( strcmp ( step, "route" ) == 0 ) {					// What the player saves on the map
+		Route ( first, 4 );
+		Me ()->GetConnection ()->Disconnect ();
+		Connection *connection = Me ()->GetConnection ();
+		connection->Reset ();
+		std::vector <VLocation *> others;
+		DArray <VLocation *> *all = game->GetWorld ()->locations.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size () && others.size () < 3; ++i )
+			if ( all->valid (i) && all->get (i)->listed && !strchr ( all->get (i)->ip, '-' ) && all->get (i)->GetComputer () && all->get (i)->GetComputer ()->isrunning &&
+				 all->get (i)->GetComputer () != first && all->get (i)->GetComputer () != server ) others.push_back ( all->get (i) );
+		delete all;
+		for ( size_t i = 0; i < others.size (); ++i ) connection->AddVLocation ( others [i]->ip );
+		Me ()->SaveConnection ();
+		connection->Reset ();
+	}
+	else if ( strcmp ( step, "gone" ) == 0 ) first->SetIsRunning ( false );
+	else if ( strcmp ( step, "where" ) == 0 )
+		printf ( "Driver: check pccontrol %s, %d computers, %s\n", Me ()->IsConnected () ? "connected" : "not connected",
+				 (int) Me ()->GetConnection ()->GetSize (), At ( Me ()->remotehost ) ? At ( Me ()->remotehost )->name : "nobody" );
+
+}
+
 void WorldCheck ( char const *what, char const *step )
 {
 
 	if ( strcmp ( what, "busy" ) == 0 )				Busy ( atoi ( step ) );
+	else if ( strcmp ( what, "pcforce" ) == 0 )		PcForce ( step );
+	else if ( strcmp ( what, "music" ) == 0 )		Music ();
+	else if ( strcmp ( what, "biometrics" ) == 0 )	Biometrics ( step );
+	else if ( strcmp ( what, "pccontrol" ) == 0 )	PcControl ( step );
 	else if ( strcmp ( what, "save" ) == 0 )		for ( int i = 0; i < atoi ( step ); ++i ) { game->GetWorld ()->Dirty (); SaveNow (); }
 	else											printf ( "Driver: check world %s %s is unknown\n", what, step );
 

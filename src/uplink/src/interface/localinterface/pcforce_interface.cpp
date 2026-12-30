@@ -149,6 +149,25 @@ void PcForceInterface::ClickHashButton ( EclButton *button )
 
 }
 
+bool PcForceInterface::Has ( char const *program )
+{
+
+	return game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank.ContainsData ( program );
+
+}
+
+bool PcForceInterface::Needs ( char const *program )
+{
+
+	if ( Has ( program ) ) return false;
+
+	char message [128];
+	UplinkSnprintf ( message, sizeof ( message ), "You do not have %s in your memory.", program );
+	create_msgbox ( "Error", message );
+	return true;
+
+}
+
 void PcForceInterface::InjectLogin ( EclButton *button )
 {
 
@@ -222,6 +241,7 @@ void PcForceInterface::InjectMain ( EclButton *button )
 	if ( ( comp->TYPE & COMPUTER_TYPE_PERSONALCOMPUTER ) && ( comp->iTSR & TSR_WRITE ) )
 	{
 
+		if ( Needs ( "PC_MainMenuInject" ) ) return;
 		comp->RunTSR ( TSR_INJECTMAIN );
 		comp->LoadTSR ();
 
@@ -285,6 +305,7 @@ void PcForceInterface::InjectAdmin ( EclButton *button )
 		 ( comp->iTSR & TSR_ADMIN ) )
 	{
 
+		if ( Needs ( "PC_AdminMenuInject" ) ) return;
 		comp->RunTSR ( TSR_INJECTADMIN );
 		comp->LoadTSR ();
 
@@ -296,11 +317,8 @@ void PcForceInterface::InjectAdmin ( EclButton *button )
 	else if ( comp->TYPE & COMPUTER_TYPE_GATEWAY )
 		create_msgbox ( "Error", "Unable to inject admin menu.\nHost is running an unknown system" );
 
-	else if ( !( comp->TYPE & ( COMPUTER_TYPE_PERSONALCOMPUTER | COMPUTER_TYPE_LIFTER | COMPUTER_TYPE_ACCESSCONTROL ) ) )
-		create_msgbox ( "Error", "Not Connected to a Personal Computer" );
-
 	else
-		create_msgbox ( "Error", "You do not have an Admin Menu Enabler." );
+		create_msgbox ( "Error", "Not Connected to a Personal Computer" );
 
 }
 
@@ -348,6 +366,7 @@ void PcForceInterface::InjectConsole ( EclButton *button )
 	if ( ( comp->TYPE & COMPUTER_TYPE_PERSONALCOMPUTER ) && ( comp->iTSR & TSR_ROOT ) )
 	{
 
+		if ( Needs ( "PC_ConsoleEnable" ) ) return;
 		comp->RunTSR ( TSR_INJECTCONSOLE );
 		comp->LoadTSR ();
 

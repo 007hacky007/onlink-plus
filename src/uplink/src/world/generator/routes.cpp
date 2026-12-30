@@ -196,6 +196,18 @@ bool Routes::Open ()
 
 }
 
+bool Routes::OpenTo ( char const *ip )
+{
+
+	Player *player = game->GetWorld ()->GetPlayer ();
+	player->GetConnection ()->Disconnect ();
+	player->LoadConnection ();
+	player->GetConnection ()->RemoveVLocation ( ip );
+	player->GetConnection ()->AddVLocation ( ip );
+	return Open ();
+
+}
+
 void Routes::Update ()
 {
 

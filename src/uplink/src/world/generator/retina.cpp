@@ -250,6 +250,26 @@ bool Retina::HasPrint ( Person const *person ) const
 
 }
 
+std::vector <std::string> Retina::Printed () const
+{
+
+	std::vector <std::string> people;
+	for ( std::map <std::string, Date>::const_iterator i = prints.begin (); i != prints.end (); ++i )
+		if ( i->second.After ( &(game->GetWorld ()->date) ) ) people.push_back ( i->first );
+	return people;
+
+}
+
+int Retina::PrintDays ( Person const *person ) const
+{
+
+	if ( !HasPrint ( person ) ) return 0;
+	Date until;
+	until.SetDate ( &(prints.find ( person->name )->second) );
+	return until.DaysSince ( game->GetWorld ()->date ) + 1;
+
+}
+
 
 // ============================================================================
 // Names and dates, each closed by ;

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/hud_interface.h
 base-sha256 25796e73a5e04d2315c8ba0db5fed8f4be3d2d170501b45e6109488ff21f017f
-result-sha256 43cab71651472738bda8ba6f585fbe1478e1f2957c40060b1e12405371764412
+result-sha256 59ea2e17dbe23443ef34f44bf8f0fe48c38317697ce3a5177704b8b7157fb4ed
 @@ 24 1 1 -
 +    unsigned char number;
 @@ 31 1 2 -
@@ -12,7 +12,7 @@ result-sha256 43cab71651472738bda8ba6f585fbe1478e1f2957c40060b1e12405371764412
 @@ 51 1 2 -
 +	bool frozen;												// Only the pictures of the buttons change
 +    unsigned char visibleUpgrades[8];                                    // Entries corrispond to visual position on screen. 
-@@ 56 10 11 -
+@@ 56 10 15 -
 +	static void MainMenuClick     ( EclButton *button );
 +	static void SoftwareClick	  ( EclButton *button );
 +	static void DiallerClick      ( EclButton *button );
@@ -21,6 +21,10 @@ result-sha256 43cab71651472738bda8ba6f585fbe1478e1f2957c40060b1e12405371764412
 +	static void MemoryClick       ( EclButton *button );
 +	static void StatusClick       ( EclButton *button );
 +	static void FinanceClick	  ( EclButton *button );
++	static void OpenOrClose		  ( EclButton *button, int SCREENCODE );
++	static void MusicClick		  ( EclButton *button );
++	static void BiometricsClick	  ( EclButton *button );
++	static void PcControlClick	  ( EclButton *button );
 +	static void AnalyserClick	  ( EclButton *button );
 +    static void IRCClick          ( EclButton *button );
 +    static void LANClick          ( EclButton *button );

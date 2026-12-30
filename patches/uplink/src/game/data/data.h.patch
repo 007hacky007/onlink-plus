@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/data/data.h
 base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
-result-sha256 151e8fc21e39ebe2ca005b31f63fc3ef939e91b4f57279ae5db1dd52094ca3f6
+result-sha256 4abc6fa8ffcba18f20ad9e4f51fff977d6d84a6730e6798dd1fa2685bc80594e
 @@ 26 2 2 -
 +#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
 +#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
@@ -157,7 +157,7 @@ result-sha256 151e8fc21e39ebe2ca005b31f63fc3ef939e91b4f57279ae5db1dd52094ca3f6
 +#define		FREQUENCY_ADDINTERESTONLOANS		duedate.DaysThisMonth ( duedate.GetMonth () ) DAYS
 @@ 414 2 5 -
 +#define NUM_GENERICUPGRADES 5				// Sold by every company with software
-+#define NUM_STARTINGSOFTWAREUPGRADES 165
++#define NUM_STARTINGSOFTWAREUPGRADES 164
 +#define NUM_STARTINGHARDWAREUPGRADES 43
 +#define NUM_UPLINKLABSSOFTWAREUPGRADES 15		// Sold by Uplink Laboratories
 +#define NUM_UPLINKLABSHARDWAREUPGRADES 16

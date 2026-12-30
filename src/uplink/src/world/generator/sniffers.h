@@ -36,6 +36,7 @@ public:
 		int days;								// GigaQuads that wait there
 		float suspicion;						// Found at 100
 		Date nextday;
+		Date since;
 	};
 
 protected:

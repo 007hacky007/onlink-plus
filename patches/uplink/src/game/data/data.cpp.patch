@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 76c8b45be34051aed0fe6fb37b0256c2813faddbb4261cb274ae4354339b1d29
+result-sha256 3a952abe88f63812d5a0801e82bf2f447cf54e4746c4e93ee3fc891a4781487d
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -300,10 +300,11 @@ result-sha256 76c8b45be34051aed0fe6fb37b0256c2813faddbb4261cb274ae4354339b1d29
 +                            "HUD_IRC-Client",           11,      4000,   2,      1,      "IRC CLIENT V1.0\n"
 @@ 299 6 1 -
 +							"HUD_LANView",				11,		50000,	5,		1,	"LAN VIEW V1.0\n"
-@@ 309 1 6 -
-+							"HUD_PcForce",				11,		60000,	5,		1,	"PC FORCE V1.0\n"
+@@ 309 1 7 -
++							"HUD_PcForce",				11,		20000,	5,		1,	"PC FORCE V1.0\n"
 +                                                                                        "TYPE: software.HUDUpgrade\n\n"
-+                                                                                        "Upgrades your HUD so that you can analyse and access PCs.\n"
++                                                                                        "Upgrades your HUD so that you can analyse and access PCs. The login screen is included.\n"
++                                                                                        "The other screens need PC_MainMenuInject, PC_AdminMenuInject and PC_ConsoleEnable in your memory.\n\n"
 +                                                                                        "This upgrade is required before you can install and run any PC software.",
 +
 +							"IP_Lookup",				15,		500,	1,		1,  	"IP LOOKUP V1.0\n"
@@ -414,7 +415,7 @@ result-sha256 76c8b45be34051aed0fe6fb37b0256c2813faddbb4261cb274ae4354339b1d29
 +                                                                                        "Requires administrator access. Run it at home to see what your sniffers have, and come back for it\n"
 +                                                                                        "Suits an Intrusion Detector of every level",
 +
-@@ 446 1 57 -
+@@ 446 1 54 -
 +                                                                                        "Not as fast as a Dictionary Hacker but is guaranteed to find the password eventually",
 +
 +							"Password_Breaker",			4,		9000,	3,		2,	"PASSWORD BREAKER V2.0\n"
@@ -434,24 +435,21 @@ result-sha256 76c8b45be34051aed0fe6fb37b0256c2813faddbb4261cb274ae4354339b1d29
 +                                                                                        "Upgrades your system so that you are able to use hyper-drive CPUs\n\n"
 +                                                                                        "This patch requires nano drive support.",
 +
-+							"PC_AdminMenuInject",		0,		30000,	2,		1,	"ADMIN MENU INJECT V1.0\n"
++							"PC_AdminMenuInject",		10,		15000,	2,		1,	"ADMIN MENU INJECT V1.0\n"
 +                                                                                        "TYPE: software.PCTool\n\n"
 +                                                                                        "Searches the catalog B-tree of a personal system for the administration menu screen.\n\n"
-+                                                                                        "You will require system access in order to use this tool properly.",
++                                                                                        "You will require HUD_PcForce and system access in order to use this tool properly. "
++                                                                                        "It opens the menu of lifting and access control servers as well.",
 +
-+							"PC_ConsoleEnable",			0,		50000,	4,		1,	"CONSOLE ENABLE V1.0\n"
++							"PC_ConsoleEnable",			10,		20000,	4,		1,	"CONSOLE ENABLE V1.0\n"
 +                                                                                        "TYPE: software.PCTool\n\n"
-+                                                                                        "Enables the console system on a PC and places a flag for HUD_PCForce to access.\n\n"
++                                                                                        "Enables the console system on a PC and places a flag for HUD_PcForce to access.\n\n"
 +                                                                                        "You will need root access in order for this upgrade to function properly.",
 +
-+							"PC_LoginEnable",			0,		500,	1,		1,	"LOGIN SCREEN ENABLE V1.0\n"
++							"PC_MainMenuInject",		10,		5000,	1,		1,	"MAIN MENU INJECT V1.0\n"
 +                                                                                        "TYPE: software.PCTool\n\n"
-+                                                                                        "Forceably enables the login screen of any PC\n\n"
-+                                                                                        "This program is included with the HUD_PCForce upgrade.",
-+
-+							"PC_MainMenuInject",		0,		5000,	1,		1,	"MAIN MENU INJECT V1.0\n"
-+                                                                                        "TYPE: software.PCTool\n\n"
-+                                                                                        "Searches the catalog B-tree of a personal system for the main menu screen.",
++                                                                                        "Searches the catalog B-tree of a personal system for the main menu screen.\n\n"
++                                                                                        "You will require HUD_PcForce and write access in order to use this tool properly.",
 +
 +							"PC_md2Crack",				10,		5000,	2,		1,	"MD2 CRACK V1.0\n"
 +                                                                                        "TYPE: software.PCTool\n\n"

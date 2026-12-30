@@ -30,6 +30,7 @@ public:
 	static bool Accepts ( Connection const *connection, int &delay, int &limit );
 
 	static bool Open ();													// The line of the player.  False when the target refuses it
+	static bool OpenTo ( char const *ip );									// Through the connection that the player has saved
 	static void Update ();													// Cuts it when the masker was closed for too long
 
 	static void PlaceLimits ();												// In a new world

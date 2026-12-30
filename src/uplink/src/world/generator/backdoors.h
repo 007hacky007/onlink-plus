@@ -31,6 +31,7 @@ protected:
 		std::string ip;
 		std::string name;						// Of the account
 		Date found;								// When the administrator sees it
+		Date since;
 	};
 
 	std::vector <Entry> entries;
@@ -44,6 +45,8 @@ public:
 
 	static bool Possible ( Computer *comp );				// Has user accounts and is not the player's
 	bool Has ( char const *ip ) const;
+	size_t Count () const;
+	bool Get ( size_t index, std::string &ip, Date &since ) const;
 
 	void Install ( Computer *comp, float version );
 	void Noticed ( char const *ip );						// Somebody has seen a hack there and looks closer

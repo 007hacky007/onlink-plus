@@ -28,6 +28,7 @@ protected:
 	static void NextPageClick     ( EclButton *button );
 	static void ClickHashButton   ( EclButton *button );
 
+	static bool Needs ( char const *program );		// Tells the player that it is missing
 	static void InjectLogin   ( EclButton *button );
 	static void InjectMain    ( EclButton *button );
 	static void InjectAdmin   ( EclButton *button );
@@ -53,6 +54,9 @@ public:
 
 	PcForceInterface ();
 	~PcForceInterface ();
+
+	static bool Has ( char const *program );		// In the memory of the gateway
+
 
 	void Create ();
 	void Remove ();

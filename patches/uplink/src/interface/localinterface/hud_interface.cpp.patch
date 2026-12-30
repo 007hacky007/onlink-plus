@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/hud_interface.cpp
 base-sha256 4f664cc7c2f0035a173f89be6af962da5cd8c1ffd25b5f06cbb7cdcd3120acae
-result-sha256 cf5a2e611f01e2ffb9eee58f6c5ed7d242a2d68ab03fa39a24625038b3c1072a
+result-sha256 5f4d483c987a4ae235fa68425326eb3126e2314dc66f9dbdde4704a803d058d7
 @@ 31 0 1 -
 +#include "interface/localinterface/keymapper_interface.h"
 @@ 41 0 1 -
@@ -122,8 +122,8 @@ result-sha256 cf5a2e611f01e2ffb9eee58f6c5ed7d242a2d68ab03fa39a24625038b3c1072a
 +
 +	if ( newfrozen ) {
 +
-+		button_assignbitmap ( "hud_pc", "hud/pc_d.png" );
-+		button_assignbitmap ( "hud_bio", "hud/bio_d.png" );
++		button_assignbitmaps ( "hud_pc", "hud/pc_d.png", "hud/pc_d.png", "hud/pc_d.png" );
++		button_assignbitmaps ( "hud_bio", "hud/bio_d.png", "hud/bio_d.png", "hud/bio_d.png" );
 +		button_assignbitmaps ( "hud_keypad", "hud/connect_d.png", "hud/connect_d.png", "hud/connect_d.png" );
 +		button_assignbitmaps ( "hud_notepad", "hud/notepad_d.png", "hud/notepad_d.png", "hud/notepad_d.png" );
 +		button_assignbitmaps ( "hud_hardware", "hud/hardware_d.png", "hud/hardware_d.png", "hud/hardware_d.png" );
@@ -132,7 +132,7 @@ result-sha256 cf5a2e611f01e2ffb9eee58f6c5ed7d242a2d68ab03fa39a24625038b3c1072a
 +		button_assignbitmaps ( "hud_finance", "hud/finance_d.png", "hud/finance_d.png", "hud/finance_d.png" );
 +		button_assignbitmaps ( "hud_todo", "hud/todo_d.png", "hud/todo_d.png", "hud/todo_d.png" );
 +		button_assignbitmaps ( "hud_inbox", "hud/email_d.png", "hud/email_d.png", "hud/email_d.png" );
-+		button_assignbitmap ( "hud_music", "hud/music_d.png" );
++		button_assignbitmaps ( "hud_music", "hud/music_d.png", "hud/music_d.png", "hud/music_d.png" );
 +
 +		for ( int i = 0; i < 8; i++ ) {
 +			HUDInterfaceUpgrade *upgrade = GetUpgrade ( 1 << i );
@@ -143,8 +143,8 @@ result-sha256 cf5a2e611f01e2ffb9eee58f6c5ed7d242a2d68ab03fa39a24625038b3c1072a
 +	}
 +	else {
 +
-+		button_assignbitmap ( "hud_pc", "hud/pc_d.png" );
-+		button_assignbitmap ( "hud_bio", "hud/bio_d.png" );
++		button_assignbitmaps ( "hud_pc", "hud/pc.png", "hud/pc_h.png", "hud/pc_c.png" );
++		button_assignbitmaps ( "hud_bio", "hud/bio.png", "hud/bio_h.png", "hud/bio_c.png" );
 +		button_assignbitmaps ( "hud_keypad", "hud/connect.png", "hud/connect_h.png", "hud/connect_c.png" );
 +		button_assignbitmaps ( "hud_notepad", "hud/notepad.png", "hud/notepad_h.png", "hud/notepad_c.png" );
 +		button_assignbitmaps ( "hud_hardware", "hud/hardware.png", "hud/hardware_h.png", "hud/hardware_c.png" );
@@ -153,7 +153,7 @@ result-sha256 cf5a2e611f01e2ffb9eee58f6c5ed7d242a2d68ab03fa39a24625038b3c1072a
 +		button_assignbitmaps ( "hud_finance", "hud/finance.png", "hud/finance_h.png", "hud/finance_c.png" );
 +		button_assignbitmaps ( "hud_todo", "hud/todo.png", "hud/todo_h.png", "hud/todo_c.png" );
 +		button_assignbitmaps ( "hud_inbox", "hud/email.png", "hud/email_h.png", "hud/email_c.png" );
-+		button_assignbitmap ( "hud_music", "hud/music_d.png" );
++		button_assignbitmaps ( "hud_music", "hud/music.png", "hud/music_h.png", "hud/music_c.png" );
 +
 +		for ( int i = 0; i < 8; i++ ) {
 +			HUDInterfaceUpgrade *upgrade = GetUpgrade ( 1 << i );
@@ -216,8 +216,42 @@ result-sha256 cf5a2e611f01e2ffb9eee58f6c5ed7d242a2d68ab03fa39a24625038b3c1072a
 +	else if ( GetHUD ()->IsFrozen () )
 +		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
 @@ 157 1 1 HUDInterface::SendMailClick
++void HUDInterface::OpenOrClose ( EclButton *button, int SCREENCODE )
+@@ 160 1 71 HUDInterface::SendMailClick
++	LocalInterface *panel = game->GetInterface ()->GetLocalInterface ();
++
++	if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) panel->GetInterfaceScreen () )->SetMapping ( button->name );
++
++	else
++		panel->RunScreen ( panel->InScreen () == SCREENCODE ? SCREEN_NONE : SCREENCODE );
++
++}
++
++void HUDInterface::MusicClick ( EclButton *button )
++{
++
++	OpenOrClose ( button, SCREEN_MUSIC );
++
++}
++
++void HUDInterface::BiometricsClick ( EclButton *button )
++{
++
++	OpenOrClose ( button, SCREEN_BIOMETRICS );
++
++}
++
++void HUDInterface::PcControlClick ( EclButton *button )
++{
++
++	OpenOrClose ( button, SCREEN_PCCONTROL );
++
++}
++
 +void HUDInterface::InboxClick ( EclButton *button )
-@@ 160 1 37 HUDInterface::SendMailClick
++{
++
 +	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
 +		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
 +
@@ -368,7 +402,7 @@ result-sha256 cf5a2e611f01e2ffb9eee58f6c5ed7d242a2d68ab03fa39a24625038b3c1072a
 +		case SCREEN_MISSION:			 HighlightToolbarButton ( "hud_todo" );				break;
 +		case SCREEN_SENDMAIL:			 HighlightToolbarButton ( "hud_inbox" );				break;
 +		case SCREEN_INBOX:			 HighlightToolbarButton ( "hud_inbox" );				break;
-@@ 397 5 8 HUDInterface::MoveSelecter
+@@ 397 5 11 HUDInterface::MoveSelecter
 +		case SCREEN_IRC:			HighlightToolbarButton ( "hud_ircclient" );				break;
 +		case SCREEN_LAN:			HighlightToolbarButton ( "hud_lanview" );				break;
 +		case SCREEN_PCFORCE:		HighlightToolbarButton ( "hud_pcforce" );				break;
@@ -376,6 +410,9 @@ result-sha256 cf5a2e611f01e2ffb9eee58f6c5ed7d242a2d68ab03fa39a24625038b3c1072a
 +		case SCREEN_COMPILER:		HighlightToolbarButton ( "hud_programmer" );			break;
 +		case SCREEN_KEYMAPPER:		HighlightToolbarButton ( "hud_keymap" );				break;
 +		case SCREEN_TODO:			 HighlightToolbarButton ( "hud_todo" );				break;
++		case SCREEN_MUSIC:			HighlightToolbarButton ( "hud_music" );					break;
++		case SCREEN_BIOMETRICS:		HighlightToolbarButton ( "hud_bio" );					break;
++		case SCREEN_PCCONTROL:		HighlightToolbarButton ( "hud_pc" );					break;
 +		case SCREEN_NOTEPAD:
 @@ 403 5 8 HUDInterface::MoveSelecter
 +			if ( screenindex == -1 )
@@ -406,13 +443,13 @@ result-sha256 cf5a2e611f01e2ffb9eee58f6c5ed7d242a2d68ab03fa39a24625038b3c1072a
 @@ 513 1 1 HUDInterface::Create
 +		button_assignbitmaps ( "hud_software", "hud/software.png", "hud/software_h.png", "hud/software_c.png" );
 @@ 518 2 18 HUDInterface::Create
-+		EclRegisterButton ( 60, screenh - 70, 24, 24, "PC Control", "Shows your PC controller", "hud_pc" );
-+		button_assignbitmap ( "hud_pc", "hud/pc_d.png" );
-+		EclRegisterButtonCallbacks ( "hud_pc", ToolbarButtonDraw, NULL, NULL, NULL );
++		EclRegisterButton ( 60, screenh - 70, 24, 24, "PC Control", "Shows the computers that you control", "hud_pc" );
++		button_assignbitmaps ( "hud_pc", "hud/pc.png", "hud/pc_h.png", "hud/pc_c.png" );
++		EclRegisterButtonCallbacks ( "hud_pc", ToolbarButtonDraw, PcControlClick, button_click, button_highlight );
 +
-+		EclRegisterButton ( 60, screenh - 42, 24, 24, "Biometrics", "Shows your biometic controller", "hud_bio" );
-+		button_assignbitmap ( "hud_bio", "hud/bio_d.png" );
-+		EclRegisterButtonCallbacks ( "hud_bio", ToolbarButtonDraw, NULL, NULL, NULL );
++		EclRegisterButton ( 60, screenh - 42, 24, 24, "Biometrics", "Shows your retina samples and voice recordings", "hud_bio" );
++		button_assignbitmaps ( "hud_bio", "hud/bio.png", "hud/bio_h.png", "hud/bio_c.png" );
++		EclRegisterButtonCallbacks ( "hud_bio", ToolbarButtonDraw, BiometricsClick, button_click, button_highlight );
 +
 +		EclRegisterButton ( 60, screenh - 70, 24, 24, "Connection Manager", "Show the connection manager", "hud_keypad" );
 +		button_assignbitmaps ( "hud_keypad", "hud/connect.png", "hud/connect_h.png", "hud/connect_c.png" );
@@ -445,8 +482,8 @@ result-sha256 cf5a2e611f01e2ffb9eee58f6c5ed7d242a2d68ab03fa39a24625038b3c1072a
 +		EclRegisterButtonCallbacks ( "hud_keymap", ToolbarButtonDraw, KeyMapperClick, button_click, button_highlight );
 +
 +		EclRegisterButton ( 60, screenh - 42, 24, 24, "Music List", "Shows your music controller", "hud_music" );
-+		button_assignbitmap ( "hud_music", "hud/music_d.png" );
-+		EclRegisterButtonCallbacks ( "hud_music", ToolbarButtonDraw, NULL, NULL, NULL );
++		button_assignbitmaps ( "hud_music", "hud/music.png", "hud/music_h.png", "hud/music_c.png" );
++		EclRegisterButtonCallbacks ( "hud_music", ToolbarButtonDraw, MusicClick, button_click, button_highlight );
 +
 +		EclRegisterMovement ( "hud_pc", 60, screenh - 70, 200 );
 +		EclRegisterMovement ( "hud_bio", 60, screenh - 42, 200 );

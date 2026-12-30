@@ -76,6 +76,23 @@ bool Backdoors::Has ( char const *ip ) const
 
 }
 
+size_t Backdoors::Count () const
+{
+
+	return entries.size ();
+
+}
+
+bool Backdoors::Get ( size_t index, std::string &ip, Date &since ) const
+{
+
+	if ( index >= entries.size () ) return false;
+	ip = entries [index].ip;
+	since.SetDate ( &(entries [index].since) );
+	return true;
+
+}
+
 void Backdoors::Install ( Computer *comp, float version )
 {
 
@@ -113,6 +130,7 @@ void Backdoors::Install ( Computer *comp, float version )
 	// 3 to 7 days, 6 to 14, or 12 to 28
 
 	int const shortest = version >= 3.0f ? 12 : version >= 2.0f ? 6 : 3;
+	entry.since.SetDate ( &(game->GetWorld ()->date) );
 	entry.found.SetDate ( &(game->GetWorld ()->date) );
 	entry.found.AdvanceHour ( 24 * shortest + NumberGenerator::RandomNumber ( 24 * ( shortest + shortest / 3 ) ) );
 
@@ -208,7 +226,7 @@ void Backdoors::Hurry ()
 
 }
 
-// One text for all: address;account;date|
+// One text for all: address;account;date found;date installed|
 
 void Backdoors::Load ( DataFormat *data )
 {
@@ -231,7 +249,10 @@ void Backdoors::Load ( DataFormat *data )
 		Entry entry;
 		entry.ip = part.substr ( 0, name );
 		entry.name = part.substr ( name + 1, date - name - 1 );
-		entry.found.SetDate ( part.substr ( date + 1 ).c_str () );
+		size_t const since = part.find ( ';', date + 1 );
+		entry.found.SetDate ( part.substr ( date + 1, since == std::string::npos ? since : since - date - 1 ).c_str () );
+		if ( since == std::string::npos )	entry.since.SetDate ( &(game->GetWorld ()->date) );
+		else								entry.since.SetDate ( part.substr ( since + 1 ).c_str () );
 		entries.push_back ( entry );
 
 	}
@@ -244,7 +265,7 @@ void Backdoors::Save ( DataFormat *data ) const
 	CrissCross::System::MutexHolder lock ( &m );
 	std::string text;
 	for ( size_t i = 0; i < entries.size (); ++i )
-		text += entries [i].ip + ";" + entries [i].name + ";" + entries [i].found.GetSaveString () + "|";
+		text += entries [i].ip + ";" + entries [i].name + ";" + entries [i].found.GetSaveString () + ";" + entries [i].since.GetSaveString () + "|";
 
 	data->insert ( "backdoors", text.c_str (), DataFormat::TYPE_STRING );
 

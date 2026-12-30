@@ -57,6 +57,8 @@ public:
 	static float Speed ( float version );
 	void KeepPrint ( Person const *person );
 	bool HasPrint ( Person const *person ) const;
+	std::vector <std::string> Printed () const;		// Everybody with a print that is still good
+	int PrintDays ( Person const *person ) const;	// That are left of it, the last one counts as a whole
 
 	void Load ( DataFormat *data );
 	void Save ( DataFormat *data ) const;

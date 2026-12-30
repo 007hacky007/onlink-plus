@@ -1,8 +1,8 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/localinterface.h
 base-sha256 2077c51a768d5e538a898d22fa99ec9069d9ab86e7500f21666b286db88acc1c
-result-sha256 fa3c80e46f5b0c25e80f60330017abfed88ec52f8e7823776e9025c1c45ee9d3
-@@ 30 12 21 -
+result-sha256 3c952bda939953afe26772f7e8c7f8773952d18b28791e64d0add59ffe9ea4d6
+@@ 30 12 24 -
 +#define  SCREEN_CONNECTION	5
 +#define  SCREEN_NOTEPAD		6
 +#define  SCREEN_MEMORY		7
@@ -24,6 +24,9 @@ result-sha256 fa3c80e46f5b0c25e80f60330017abfed88ec52f8e7823776e9025c1c45ee9d3
 +#define  SCREEN_LINKOPTIONS	24
 +#define  SCREEN_KEYMAPPER	25
 +#define  SCREEN_TODO		26
++#define  SCREEN_MUSIC		27
++#define  SCREEN_BIOMETRICS	28
++#define  SCREEN_PCCONTROL	29
 @@ 72 1 1 -
 +	bool IsVisible () const;
 @@ 75 1 1 -

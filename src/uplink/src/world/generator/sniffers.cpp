@@ -163,6 +163,7 @@ char const *Sniffers::Install ( Computer *comp, int system, float version )
 	post.version = version;
 	post.days = 0;
 	post.suspicion = 0.0f;
+	post.since.SetDate ( &(game->GetWorld ()->date) );
 	post.nextday.SetDate ( &(game->GetWorld ()->date) );
 	post.nextday.AdvanceDay ( 1 );
 
@@ -367,7 +368,10 @@ void Sniffers::Load ( DataFormat *data )
 		post.version = (float) atoi ( fields [2].c_str () );
 		post.days = atoi ( fields [3].c_str () );
 		post.suspicion = atoi ( fields [4].c_str () ) / 100.0f;		// No point or comma, whatever the language is
-		post.nextday.SetDate ( part.c_str () );
+		size_t const since = part.find ( ';' );
+		post.nextday.SetDate ( part.substr ( 0, since ).c_str () );
+		if ( since == std::string::npos )	post.since.SetDate ( &(game->GetWorld ()->date) );
+		else								post.since.SetDate ( part.substr ( since + 1 ).c_str () );
 		posts.push_back ( post );
 
 	}
@@ -383,7 +387,7 @@ void Sniffers::Save ( DataFormat *data ) const
 		char numbers [96];
 		UplinkSnprintf ( numbers, sizeof ( numbers ), ";%d;%d;%d;%d;", posts [i].system, (int) posts [i].version, posts [i].days,
 						 (int) ( posts [i].suspicion * 100 + 0.5f ) );
-		text += posts [i].ip + numbers + posts [i].nextday.GetSaveString () + "|";
+		text += posts [i].ip + numbers + posts [i].nextday.GetSaveString () + ";" + posts [i].since.GetSaveString () + "|";
 	}
 	data->insert ( "sniffers", text.c_str (), DataFormat::TYPE_STRING );
 
