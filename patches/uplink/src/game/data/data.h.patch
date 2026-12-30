@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/data/data.h
 base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
-result-sha256 fecc9ec793933c40295f17971d59e972f66ceae43798f7fc6287a1b2bf4ca18a
+result-sha256 cd4261dbc8fd636513ee0255a47aa4f6550fdef81623fed83d8265aebc33c161
 @@ 26 2 2 -
 +#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
 +#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
@@ -171,7 +171,7 @@ result-sha256 fecc9ec793933c40295f17971d59e972f66ceae43798f7fc6287a1b2bf4ca18a
 +#define RELATION_DISTRUSTS -20
 +#define RELATION_FRIENDLY 20
 +#define RELATION_TRUSTS 50
-@@ 417 0 19 -
+@@ 417 0 26 -
 +#define RELATION_CIRCLE 40								// Percent of the new jobs are of companies that like the player
 +#define RELATION_CIRCLE_LEAST 3						// As soon as there are so many
 +#define RELATION_RIVAL_TARGET 50						// Percent of the targets are rivals of the client
@@ -181,6 +181,13 @@ result-sha256 fecc9ec793933c40295f17971d59e972f66ceae43798f7fc6287a1b2bf4ca18a
 +#define BONUS_STANDING_MAX 15							// Opinion and reputation together
 +#define BONUS_MAX 25									// Everything together
 +#define PROB_CONTRACT_TRUSTS 40						// Percent, after a mission
++
++#define STRIKE_COMPANY_DAYS 14						// At least so many between two strikes of one company
++#define STRIKE_ALL_DAYS 7								// And of all together
++#define STRIKE_MINRATING 4							// Confident
++#define BLACKLIST_DAYS 10
++#define BLACKLIST_SIZE 6								// Partners, and their partners
++#define BLACKLIST_OPINION -15							// Counts for those on the list
 +
 +#define FILEHINT_CHANCE 8								// One file in so many says something useful
 +#define FILEHINT_DAYS 30								// Between two of one company

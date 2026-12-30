@@ -45,10 +45,11 @@ static bool Better ( Company const *a, Company const *b )
 void RelationsInterface::Read ()
 {
 
+	Relations const &relations = game->GetWorld ()->plotgenerator.relations;
 	std::vector <Company *> companies;
 	DArray <Company *> *all = game->GetWorld ()->companies.ConvertToDArray ();
 	for ( size_t i = 0; i < all->size (); ++i )
-		if ( all->valid (i) && Relations::Level ( all->get (i) ) != Relations::NEUTRAL ) companies.push_back ( all->get (i) );
+		if ( all->valid (i) && ( Relations::Level ( all->get (i) ) != Relations::NEUTRAL || relations.Blacklisted ( all->get (i) ) ) ) companies.push_back ( all->get (i) );
 	delete all;
 	std::sort ( companies.begin (), companies.end (), Better );
 
@@ -56,6 +57,7 @@ void RelationsInterface::Read ()
 		Row row;
 		row.title = companies [i]->name;
 		row.details = Relations::Word ( Relations::Level ( companies [i] ) );
+		if ( relations.Blacklisted ( companies [i] ) ) row.details += ", you are on a blacklist";
 		rows.push_back ( row );
 	}
 

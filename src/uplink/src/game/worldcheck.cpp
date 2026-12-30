@@ -16,6 +16,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -1128,6 +1129,147 @@ static void Clients ( char const *step )
 
 }
 
+// ============================================================================
+// Striking back
+
+static void Hours ( int hours )
+{
+
+	game->GetWorld ()->date.AdvanceHour ( hours );
+	game->GetWorld ()->plotgenerator.relations.Update ();
+
+}
+
+static int Refusing ()												// Companies that hire nobody whose name is on a list
+{
+
+	Relations const &relations = game->GetWorld ()->plotgenerator.relations;
+	std::vector <Company *> const companies = Companies ();
+	int count = 0;
+	for ( size_t i = 0; i < companies.size (); ++i ) if ( relations.Blacklisted ( companies [i] ) && Relations::Refuses ( companies [i] ) ) ++count;
+	return count;
+
+}
+
+static void Strikes ( char const *step )
+{
+
+	World *world = game->GetWorld ();
+	Relations &relations = world->plotgenerator.relations;
+	std::vector <Company *> const companies = Companies ();
+	Company *company = companies [0];
+	Computer *server = world->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( company->name ) );
+	std::string const file = Relations::ListName ();
+
+	if ( strcmp ( step, "letter" ) == 0 ) {							// After a break-in, a lost job and one at a partner's
+		for ( int i = 0; i < 3; ++i ) {
+			Forget ();
+			Company *victim = i < 2 ? company : Named ( Relations::Partners ( company ) [0] );
+			world->date.AdvanceDay ( 20 );
+			victim->SetOpinion ( -45 );
+			company->SetOpinion ( -45 );
+			Me ()->rating.SetUplinkRating ( 4 );
+			if ( i == 1 ) Relations::Failed ( TestMission ( company, MISSION_DESTROYFILE ) );
+			else Relations::Discovered ( world->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( victim->name ) ) );
+			if ( i == 2 ) victim->SetOpinion ( 0 );
+			size_t const mails = Me ()->messages.size ();
+			Hours ( 1 );
+			Message const *last = Me ()->messages.get ( Me ()->messages.size () - 1 );
+			printf ( "Driver: check strikes letter %d;%s;%s;%s;%s;%s\n", (int) ( Me ()->messages.size () - mails ), company->name, victim->name, last->from, last->GetSubject (), OneLine ( last->GetBody () ).c_str () );
+			Hours ( 22 );
+			int const before = Refusing ();
+			Hours ( 2 );
+			printf ( "Driver: check strikes list %d then %d, file %s\n", before, Refusing (), server->databank.ContainsData ( file.c_str () ) ? "yes" : "no" );
+			DeleteFile ( server, file.c_str () );
+			Hours ( 1 );
+		}
+	}
+	else if ( strcmp ( step, "distance" ) == 0 ) {					// 60 days with four of them
+		Forget ();
+		Me ()->rating.SetUplinkRating ( 8 );
+		std::map <std::string, Date> last;
+		int count = 0, nearest = 1000, own = 1000;
+		Date latest;
+		for ( int day = 0; day < 60; ++day ) {
+			for ( int i = 0; i < 4; ++i ) companies [i]->SetOpinion ( -80 );
+			for ( int i = 0; i < 4; ++i ) Hours ( 6 );
+			std::map <std::string, Date> const &struck = relations.Strikes ();
+			for ( std::map <std::string, Date>::const_iterator i = struck.begin (); i != struck.end (); ++i ) {
+				Date when = i->second;
+				if ( last.count ( i->first ) && !when.After ( &last [i->first] ) ) continue;
+				if ( last.count ( i->first ) ) own = std::min ( own, when.DaysSince ( last [i->first] ) );
+				if ( count ) nearest = std::min ( nearest, when.DaysSince ( latest ) );
+				last [i->first] = when;
+				latest = when;
+				++count;
+			}
+		}
+		printf ( "Driver: check strikes distance %d strikes of %d companies, %d days, %d days for the same\n", count, (int) last.size (), nearest, own );
+	}
+	else if ( strcmp ( step, "beginner" ) == 0 ) {
+		Forget ();
+		company->SetOpinion ( -80 );
+		Me ()->rating.SetUplinkRating ( 3 );
+		size_t const mails = Me ()->messages.size ();
+		for ( int day = 0; day < 30; ++day ) Hours ( 24 );
+		printf ( "Driver: check strikes beginner %d mails, %d strikes\n", (int) ( Me ()->messages.size () - mails ), (int) relations.Strikes ().size () );
+	}
+	else if ( strcmp ( step, "calm" ) == 0 ) {						// Somebody works for them in the last hours
+		Forget ();
+		Me ()->rating.SetUplinkRating ( 8 );
+		company->SetOpinion ( -55 );
+		Hours ( 1 );
+		company->SetOpinion ( -45 );
+		Hours ( 30 );
+		printf ( "Driver: check strikes calm %d\n", (int) relations.Blacklists ().size () );
+	}
+	else if ( strcmp ( step, "list" ) == 0 ) {						// Who is on it, and what it means
+		Forget ();
+		Company *partner = Named ( Relations::Partners ( company ) [0] );
+		partner->SetOpinion ( 60 );
+		relations.Strike ( company, Relations::STRIKE_BLACKLIST );
+		std::vector <std::string> const names = relations.Blacklists ().find ( company->name )->second.names;
+		std::vector <std::string> const partners = Relations::Partners ( company );
+		int wrong = 0;
+		for ( size_t i = 0; i < names.size (); ++i ) {
+			bool good = Has ( partners, names [i].c_str () );
+			for ( size_t j = 0; j < partners.size (); ++j ) good = good || Has ( Relations::Partners ( Named ( partners [j] ) ), names [i].c_str () );
+			if ( !good || names [i] == company->name || !Relations::Refuses ( Named ( names [i] ) ) ) ++wrong;
+		}
+		printf ( "Driver: check strikes on %d names, %d wrong, partner %s, saved %d, file %s\n", (int) names.size (), wrong,
+				 Relations::Word ( Relations::Level ( partner ) ), partner->opinion, server->databank.ContainsData ( file.c_str () ) ? "yes" : "no" );
+	}
+	else if ( strcmp ( step, "delete" ) == 0 ) {
+		DeleteFile ( server, file.c_str () );
+		Hours ( 0 );
+		Company *partner = Named ( Relations::Partners ( company ) [0] );
+		printf ( "Driver: check strikes deleted %d refuse, partner %s\n", Refusing (), Relations::Word ( Relations::Level ( partner ) ) );
+	}
+	else if ( strcmp ( step, "wait" ) == 0 ) {						// 9 days, then two more
+		for ( int i = 0; i < 2; ++i ) {
+			Hours ( i ? 48 : 216 );
+			printf ( "Driver: check strikes after %d days: %d refuse, file %s\n", i ? 11 : 9, Refusing (), server->databank.ContainsData ( file.c_str () ) ? "yes" : "no" );
+		}
+	}
+	else if ( strcmp ( step, "gone" ) == 0 ) {						// The company is no more
+		world->companies.erase ( company->name );
+		Hours ( 1 );
+		printf ( "Driver: check strikes gone %d refuse\n", Refusing () );
+	}
+	else if ( strcmp ( step, "plan" ) == 0 ) {						// To be saved: a list, and somebody else who has written
+		Forget ();
+		Me ()->rating.SetUplinkRating ( 8 );
+		relations.Strike ( companies [1], Relations::STRIKE_BLACKLIST );
+		world->date.AdvanceDay ( 8 );
+		company->SetOpinion ( -80 );
+		Hours ( 0 );
+		printf ( "Driver: check strikes planned %d refuse\n", Refusing () );
+	}
+	else if ( strcmp ( step, "show" ) == 0 ) printf ( "Driver: check strikes show %d refuse, %d lists\n", Refusing (), (int) relations.Blacklists ().size () );
+	else if ( strcmp ( step, "day" ) == 0 ) Hours ( 25 );
+
+}
+
 void WorldCheck ( char const *what, char const *step )
 {
 
@@ -1136,6 +1278,7 @@ void WorldCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "music" ) == 0 )		Music ();
 	else if ( strcmp ( what, "relations" ) == 0 )	RelationsCheck ( step );
 	else if ( strcmp ( what, "clients" ) == 0 )		Clients ( step );
+	else if ( strcmp ( what, "strikes" ) == 0 )		Strikes ( step );
 	else if ( strcmp ( what, "files" ) == 0 )		Files ( step );
 	else if ( strcmp ( what, "biometrics" ) == 0 )	Biometrics ( step );
 	else if ( strcmp ( what, "pccontrol" ) == 0 )	PcControl ( step );

@@ -32,18 +32,38 @@ class Relations
 public:
 
 	enum { HOSTILE, DISTRUSTS, NEUTRAL, FRIENDLY, TRUSTS };
+	enum { STRIKE_BLACKLIST, STRIKE_BOUNTY };
+
+	struct Blacklist {
+		Date ends;
+		std::vector <std::string> names;			// Who does not hire the player
+	};
 
 protected:
+
+	struct Plan {
+		std::string company;						// Empty = nobody is up to anything
+		int kind;
+		Date date;
+	};
 
 	Date nextdecay;
 	std::map <std::string, Date> found;				// Companies that have found the player, and when
 	std::set <std::string> known;					// "A;B": rivals that the player has heard of, both in the order of the alphabet
+	std::map <std::string, std::string> reasons;	// Why a company is angry: "in", "failed", or "partner" and a name
+	std::map <std::string, Date> struck;			// When a company did something last
+	std::map <std::string, Blacklist> blacklists;	// By the company that made it
+	Plan plan;
 	mutable CrissCross::System::Mutex m;			// All this is saved by another thread
 
 protected:
 
 	static bool Counts ( Mission const *mission );	// Neither a fine nor part of a story
 	static std::vector <std::string> Existing ( std::string const &names );
+	void Remember ( Company const *company, std::string const &reason );
+	void MakePlan ();
+	void CheckBlacklists ();
+	void RemoveBlacklist ( std::string const &name );
 	static void ChangeAll ( std::vector <std::string> const &names, int amount );
 
 public:
@@ -67,6 +87,14 @@ public:
 	static void ContractDone ( Company *employer );
 	static void Failed ( Mission const *mission );
 	static void Discovered ( Computer const *comp );						// Once a day for each company
+
+	// Striking back
+
+	bool Blacklisted ( Company const *company ) const;
+	static std::string ListName ();											// Of the file
+	void Strike ( Company *company, int kind );
+	std::map <std::string, Date> const &Strikes () const { return struck; }
+	std::map <std::string, Blacklist> const &Blacklists () const { return blacklists; }
 
 	// Jobs
 

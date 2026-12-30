@@ -16,11 +16,13 @@
 #include "game/data/data.h"
 
 #include "world/world.h"
+#include "world/message.h"
 #include "world/player.h"
 #include "world/vlocation.h"
 #include "world/company/company.h"
 #include "world/company/mission.h"
 #include "world/computer/computer.h"
+#include "world/computer/databank.h"
 #include "world/generator/contracts.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/namegenerator.h"
@@ -59,6 +61,9 @@ static std::vector <Company *> AllOrdinary ()
 
 Relations::Relations ()
 {
+
+	plan.kind = STRIKE_BLACKLIST;
+
 }
 
 bool Relations::Ordinary ( Company const *company )
@@ -184,7 +189,8 @@ void Relations::Learn ( std::string const &company, std::string const &rival )
 int Relations::Level ( Company const *company )
 {
 
-	int const opinion = company ? company->opinion : 0;
+	int opinion = company ? company->opinion : 0;
+	if ( company && game->GetWorld ()->plotgenerator.relations.Blacklisted ( company ) ) opinion += BLACKLIST_OPINION;
 	if ( opinion <= RELATION_HOSTILE )		return HOSTILE;
 	if ( opinion <= RELATION_DISTRUSTS )	return DISTRUSTS;
 	if ( opinion >= RELATION_TRUSTS )		return TRUSTS;
@@ -255,7 +261,10 @@ void Relations::Failed ( Mission const *mission )
 {
 
 	UplinkAssert ( mission );
-	if ( Counts ( mission ) ) Change ( Find ( mission->employer ), RELATION_FAILED );
+	Company *employer = Find ( mission->employer );
+	if ( !Counts ( mission ) || !Ordinary ( employer ) ) return;
+	Change ( employer, RELATION_FAILED );
+	game->GetWorld ()->plotgenerator.relations.Remember ( employer, "failed" );
 
 }
 
@@ -282,8 +291,185 @@ void Relations::Discovered ( Computer const *comp )
 	game->GetWorld ()->plotgenerator.Dirty ();
 
 	Change ( company, RELATION_CAUGHT );
-	ChangeAll ( Partners ( company ), RELATION_CAUGHT_PARTNER );
+	relations.Remember ( company, "in" );
+	std::vector <std::string> const partners = Partners ( company );
+	ChangeAll ( partners, RELATION_CAUGHT_PARTNER );
+	for ( size_t i = 0; i < partners.size (); ++i ) relations.Remember ( Find ( partners [i] ), std::string ( "partner" ) + company->name );
 	ChangeAll ( Rivals ( company ), RELATION_CAUGHT_RIVAL );
+
+}
+
+// ============================================================================
+// Striking back
+
+
+void Relations::Remember ( Company const *company, std::string const &reason )
+{
+
+	if ( !company ) return;
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		reasons [company->name] = reason;
+	}
+	game->GetWorld ()->plotgenerator.Dirty ();
+
+}
+
+bool Relations::Blacklisted ( Company const *company ) const
+{
+
+	UplinkAssert ( company );
+	for ( std::map <std::string, Blacklist>::const_iterator i = blacklists.begin (); i != blacklists.end (); ++i )
+		if ( std::find ( i->second.names.begin (), i->second.names.end (), company->name ) != i->second.names.end () ) return true;
+	return false;
+
+}
+
+std::string Relations::ListName ()
+{
+
+	return ( std::string ( "blacklist_" ) + game->GetWorld ()->GetPlayer ()->handle ).substr ( 0, SIZE_DATA_TITLE - 1 );
+
+}
+
+static Computer *ServerOf ( std::string const &company )
+{
+
+	return game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( company.c_str () ) );
+
+}
+
+static void Mail ( Company const *company, char const *subject, std::string const &body )
+{
+
+	Message *message = new Message ();
+	message->SetTo ( "PLAYER" );
+	message->SetFrom ( ( std::string ( "internal@" ) + NameGenerator::GenerateEmailDomain ( company->name ) + ".net" ).c_str () );
+	message->SetSubject ( subject );
+	message->SetBody ( body.c_str () );
+	message->Send ();
+
+}
+
+// One company at a time writes to the player what it will do tomorrow
+
+void Relations::MakePlan ()
+{
+
+	if ( !plan.company.empty () || game->GetWorld ()->GetPlayer ()->rating.uplinkrating < STRIKE_MINRATING ) return;
+
+	Date tomorrow;
+	tomorrow.SetDate ( &(game->GetWorld ()->date) );
+	tomorrow.AdvanceDay ( 1 );
+	for ( std::map <std::string, Date>::const_iterator i = struck.begin (); i != struck.end (); ++i )
+		if ( tomorrow.DaysSince ( i->second ) < STRIKE_ALL_DAYS ) return;
+
+	std::vector <Company *> angry;
+	DArray <Company *> *all = game->GetWorld ()->companies.ConvertToDArray ();
+	for ( size_t i = 0; i < all->size (); ++i ) {
+		Company *company = all->valid (i) ? all->get (i) : NULL;
+		if ( !company || company->opinion > RELATION_HOSTILE || !Ordinary ( company ) || Partners ( company ).empty () || !ServerOf ( company->name ) ) continue;
+		std::map <std::string, Date>::const_iterator const last = struck.find ( company->name );
+		if ( last == struck.end () || tomorrow.DaysSince ( last->second ) >= STRIKE_COMPANY_DAYS ) angry.push_back ( company );
+	}
+	delete all;
+	if ( angry.empty () ) return;
+
+	Company const *company = angry [NumberGenerator::RandomNumber ( (int) angry.size () )];
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		plan.company = company->name;
+		plan.kind = STRIKE_BLACKLIST;
+		plan.date.SetDate ( &tomorrow );
+	}
+	game->GetWorld ()->plotgenerator.Dirty ();
+
+	std::map <std::string, std::string>::const_iterator const found = reasons.find ( company->name );
+	std::string const reason = found == reasons.end () ? "" : found->second;
+	std::string body =
+		reason == "in"								? "You were in our computers. You did not cover your tracks well enough.\n\n" :
+		reason == "failed"							? "You accepted our work and our trust, and we got nothing for it.\n\n" :
+		reason.compare ( 0, 7, "partner" ) == 0		? "You were in the computers of our partner " + reason.substr ( 7 ) + ". They have told us everything.\n\n" :
+													  "We have heard more than enough about you.\n\n";
+	body += "Tomorrow our partners get a list, and theirs too. None of them will hire you for the next ";
+	body += "10 days. The list is a file on our Internal Services Machine, in case you wonder where your name stands.\n\n";
+	body += std::string ( "The management of " ) + company->name + "\n";
+	Mail ( company, "We know who you are", body );
+
+}
+
+void Relations::Strike ( Company *company, int kind )
+{
+
+	UplinkAssert ( company );
+
+	Blacklist list;
+	list.ends.SetDate ( &(game->GetWorld ()->date) );
+	list.ends.AdvanceDay ( BLACKLIST_DAYS );
+
+	// First its partners, then those of the partners
+
+	std::vector <std::string> const partners = Partners ( company );
+	std::vector <std::string> all = partners;
+	for ( size_t i = 0; i < partners.size (); ++i ) {
+		std::vector <std::string> const theirs = Partners ( Find ( partners [i] ) );
+		all.insert ( all.end (), theirs.begin (), theirs.end () );
+	}
+	for ( size_t i = 0; i < all.size () && list.names.size () < BLACKLIST_SIZE; ++i )
+		if ( all [i] != company->name && std::find ( list.names.begin (), list.names.end (), all [i] ) == list.names.end () ) list.names.push_back ( all [i] );
+
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		struck [company->name].SetDate ( &(game->GetWorld ()->date) );
+	}
+	game->GetWorld ()->plotgenerator.Dirty ();
+
+	Computer *server = ServerOf ( company->name );
+	if ( !server ) return;
+	std::string const name = ListName ();
+	if ( !server->databank.ContainsData ( name.c_str () ) ) {
+		Data *file = new Data ();
+		file->SetTitle ( name.c_str () );
+		file->SetDetails ( DATATYPE_DATA, 1 );
+		if ( server->databank.FindValidPlacement ( 1 ) == (size_t) -1 ) server->databank.setSize ( server->databank.GetSize () + 2 );
+		server->databank.insert ( file );
+	}
+
+	CrissCross::System::MutexHolder lock ( &m );
+	blacklists [company->name] = list;
+
+}
+
+void Relations::RemoveBlacklist ( std::string const &name )
+{
+
+	Computer *server = ServerOf ( name );
+	std::string const title = ListName ();
+	for ( size_t i = 0; server && i < server->databank.GetDataSize (); ++i ) {
+		Data *file = server->databank.GetDataFile (i);
+		if ( file && title == file->title ) server->databank.RemoveDataFile (i);
+	}
+
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		blacklists.erase ( name );
+	}
+	game->GetWorld ()->plotgenerator.Dirty ();
+
+}
+
+// A list lives as long as its file and its company, and 10 days at most
+
+void Relations::CheckBlacklists ()
+{
+
+	std::vector <std::string> over;
+	for ( std::map <std::string, Blacklist>::const_iterator i = blacklists.begin (); i != blacklists.end (); ++i ) {
+		Computer *server = ServerOf ( i->first );
+		if ( !Find ( i->first ) || !server || !server->databank.ContainsData ( ListName ().c_str () ) || !game->GetWorld ()->date.Before ( &(i->second.ends) ) )
+			over.push_back ( i->first );
+	}
+	for ( size_t i = 0; i < over.size (); ++i ) RemoveBlacklist ( over [i] );
 
 }
 
@@ -373,6 +559,7 @@ char const *Relations::Refuses ( Company const *client )
 {
 
 	if ( !Ordinary ( client ) ) return NULL;
+	if ( game->GetWorld ()->plotgenerator.relations.Blacklisted ( client ) ) return "Your name is on a list that we got from a partner. No.";
 	if ( Level ( client ) == HOSTILE ) return "We remember what you did to us. Find another client.";
 	return NULL;
 
@@ -437,10 +624,33 @@ void Relations::Update ()
 			for ( std::map <std::string, Date>::iterator i = found.begin (); i != found.end (); )
 				if ( i->second.Before ( &limit ) ) found.erase ( i++ );
 				else ++i;
+
+			// Nobody asks for the reason once the anger is gone
+
+			for ( std::map <std::string, std::string>::iterator i = reasons.begin (); i != reasons.end (); )
+				if ( !Find ( i->first ) || Find ( i->first )->opinion >= 0 ) reasons.erase ( i++ );
+				else ++i;
+			for ( std::map <std::string, Date>::iterator i = struck.begin (); i != struck.end (); )
+				if ( now->DaysSince ( i->second ) > 2 * STRIKE_COMPANY_DAYS ) struck.erase ( i++ );
+				else ++i;
 		}
 		game->GetWorld ()->plotgenerator.Dirty ();
 
 	}
+
+	CheckBlacklists ();
+
+	if ( !plan.company.empty () && !now->Before ( &plan.date ) ) {
+		Company *company = Find ( plan.company );
+		int const kind = plan.kind;
+		{
+			CrissCross::System::MutexHolder lock ( &m );
+			plan.company = "";
+		}
+		game->GetWorld ()->plotgenerator.Dirty ();
+		if ( company && company->opinion <= RELATION_HOSTILE ) Strike ( company, kind );	// Or they have calmed down
+	}
+	MakePlan ();
 
 }
 
@@ -453,6 +663,10 @@ void Relations::Load ( DataFormat *data )
 
 	found.clear ();
 	known.clear ();
+	reasons.clear ();
+	struck.clear ();
+	blacklists.clear ();
+	plan.company = "";
 	char const *text = data->getData ( "relations" );
 	std::string rest = text ? text : "";
 
@@ -472,6 +686,18 @@ void Relations::Load ( DataFormat *data )
 		if ( fields.size () >= 2 && fields [0] == "decay" )			nextdecay.SetDate ( fields [1].c_str () );
 		else if ( fields.size () >= 3 && fields [0] == "found" )	found [fields [1]].SetDate ( fields [2].c_str () );
 		else if ( fields.size () >= 3 && fields [0] == "known" )	known.insert ( fields [1] + ";" + fields [2] );
+		else if ( fields.size () >= 3 && fields [0] == "reason" )	reasons [fields [1]] = fields [2];
+		else if ( fields.size () >= 3 && fields [0] == "struck" )	struck [fields [1]].SetDate ( fields [2].c_str () );
+		else if ( fields.size () >= 4 && fields [0] == "plan" ) {
+			plan.company = fields [1];
+			plan.kind = atoi ( fields [2].c_str () );
+			plan.date.SetDate ( fields [3].c_str () );
+		}
+		else if ( fields.size () >= 3 && fields [0] == "blacklist" ) {
+			Blacklist &list = blacklists [fields [1]];
+			list.ends.SetDate ( fields [2].c_str () );
+			list.names.assign ( fields.begin () + 3, fields.end () );
+		}
 
 	}
 
@@ -487,6 +713,16 @@ void Relations::Save ( DataFormat *data ) const
 		text += "found;" + i->first + ";" + i->second.GetSaveString () + ";\n";
 
 	for ( std::set <std::string>::const_iterator i = known.begin (); i != known.end (); ++i ) text += "known;" + *i + ";\n";
+
+	for ( std::map <std::string, std::string>::const_iterator i = reasons.begin (); i != reasons.end (); ++i ) text += "reason;" + i->first + ";" + i->second + ";\n";
+	for ( std::map <std::string, Date>::const_iterator i = struck.begin (); i != struck.end (); ++i )
+		text += "struck;" + i->first + ";" + i->second.GetSaveString () + ";\n";
+	if ( !plan.company.empty () ) text += "plan;" + plan.company + ( plan.kind == STRIKE_BOUNTY ? ";1;" : ";0;" ) + plan.date.GetSaveString () + ";\n";
+	for ( std::map <std::string, Blacklist>::const_iterator i = blacklists.begin (); i != blacklists.end (); ++i ) {
+		text += "blacklist;" + i->first + ";" + i->second.ends.GetSaveString () + ";";
+		for ( size_t j = 0; j < i->second.names.size (); ++j ) text += i->second.names [j] + ";";
+		text += "\n";
+	}
 
 	data->insert ( "relations", text.c_str (), DataFormat::TYPE_STRING );
 
