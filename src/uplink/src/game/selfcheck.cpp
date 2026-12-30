@@ -56,6 +56,7 @@
 void BugCheck ( char const *bug );
 void MoreCheck ( char const *what, char const *step );
 void BuyCheck ( char const *title, int version );
+void JobCheck ( char const *what, char const *step );
 
 static bool IsPublic ( char const *ip )
 {
@@ -598,6 +599,7 @@ void SelfCheck ( char const *what )
 	if ( strcmp ( name, "addresses" ) == 0 )		CheckAddresses ();
 	else if ( strcmp ( name, "bug" ) == 0 )			BugCheck ( word );
 	else if ( strcmp ( name, "more" ) == 0 )		MoreCheck ( word, step );
+	else if ( strcmp ( name, "new" ) == 0 )			JobCheck ( word, step );
 	else if ( strcmp ( name, "buy" ) == 0 )			BuyCheck ( word, number );
 	else if ( strcmp ( name, "locks" ) == 0 )		CheckLocks ();
 	else if ( strcmp ( name, "give" ) == 0 )		Give ( word, number );

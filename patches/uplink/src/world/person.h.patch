@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/person.h
 base-sha256 697f70b27ea394e9e2033a4d0ec40bef6c800acc0aeabc57591321bc445f3966
-result-sha256 8f5996f2a93612989bad2bc89dd3ad95d36cc5e9a300ef63f291b43288bd9bc0
+result-sha256 7318668ef62b1ade291755f59b41d0fb4590d6ecc5f9cd1a0836bbe5c100cc86
 @@ 35 0 3 -
 +class BankComputer;
 +
@@ -30,7 +30,7 @@ result-sha256 8f5996f2a93612989bad2bc89dd3ad95d36cc5e9a300ef63f291b43288bd9bc0
 +	void SetName	    ( char const *newname );
 @@ 75 0 1 -
 +	void SetGender      ( bool newfemale );
-@@ 77 3 10 -
+@@ 77 3 13 -
 +	void SetEyeIndex    ( int newindex );
 +	void SetEyeColour   ( int newcolour );
 +	void SetHairColour  ( int newcolour );
@@ -38,6 +38,9 @@ result-sha256 8f5996f2a93612989bad2bc89dd3ad95d36cc5e9a300ef63f291b43288bd9bc0
 +	void SetPhysicalLocation ( int newlocation );
 +	void SetOriginLocation   ( int newlocation );
 +	void SetVitals      ( bool newfemale );		// Makes up everything about the body and origin
++
++	static void ShufflePhotos ();							// All pictures can be dealt again
++	static int DealPhoto ( bool female, int age );			// None comes twice before all were used
 +	void SetLocalHost   ( char const *newip );
 +	void SetRemoteHost  ( char const *newip );
 +	void SetPhoneNumber ( char const *newphone );	

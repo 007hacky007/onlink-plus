@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/worldgenerator.cpp
 base-sha256 fcfc653cdcfd169b248a8c5d3fd561eb2582f36857e491bea5b768bc063d844e
-result-sha256 fbf724afcc9db7ca802dd6b69e1888cfe93d7c4df9fb5ea01b9e1387488257bb
+result-sha256 a90ade5c813a3c4ec22572cbfd5d520f879a67eff1013842b0eb55ef0c259dcc
 @@ 8 0 1 -
 +#include <sstream>
 @@ 16 0 2 -
@@ -24,7 +24,8 @@ result-sha256 fbf724afcc9db7ca802dd6b69e1888cfe93d7c4df9fb5ea01b9e1387488257bb
 @@ 84 1 0 WorldGenerator::Initialise
 @@ 91 1 1 WorldGenerator::Shutdown
 +	// The map mask stays in memory
-@@ 98 3 2 WorldGenerator::GenerateAll
+@@ 98 3 3 WorldGenerator::GenerateAll
++	Person::ShufflePhotos ();
 +	GenerateSpecifics ();								// The player as well
 +	GenerateRandomWorld ();
 @@ 127 3 3 WorldGenerator::GenerateValidMapPos

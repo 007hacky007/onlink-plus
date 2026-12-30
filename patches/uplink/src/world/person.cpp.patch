@@ -1,11 +1,12 @@
 uplink-patch 1
 file uplink/src/world/person.cpp
 base-sha256 fad1674b40b6a76a79382288d86dca14c1bf97bad122c6e0ac68a6198b23e653
-result-sha256 54fc6fcb41383896e30966773e723afa36112d619f2d658309c342d607a0acf1
-@@ 6 0 3 -
+result-sha256 c81d92bf90557dfb47fae1868a57a596da937fdc3f5c3a66713a8856d3faec7f
+@@ 6 0 4 -
 +
 +#include <sstream>
 +#include <string>
++#include <vector>
 @@ 18 0 3 -
 +#include "world/computer/computer.h"
 +#include "interface/remoteinterface/remoteinterface.h"
@@ -118,7 +119,7 @@ result-sha256 54fc6fcb41383896e30966773e723afa36112d619f2d658309c342d607a0acf1
 +	CrissCross::System::MutexHolder lock ( &m );
 +	eyecolour = newcolour;
 +	Dirty ();
-@@ 109 1 123 Person::SetPhoneNumber
+@@ 109 1 169 Person::SetPhoneNumber
 +void Person::SetHairColour ( int newcolour )
 +{
 +
@@ -155,6 +156,53 @@ result-sha256 54fc6fcb41383896e30966773e723afa36112d619f2d658309c342d607a0acf1
 +
 +}
 +
++// How old the people on the pictures look: y up to 34, m up to 54, o older.
++// First the pictures 1 to 25 and 101 to 132, then those of women, 26 to 50 and 201 to 228
++
++static char const *const PHOTO_AGES [2] = {
++	"yyymmoymm" "yyyyyyyyy" "ymmmyyy"
++	"yyyoomyym" "yomyyymyo" "mmyymyymy" "yymyy",
++	"yymyyyyyy" "myyyyyyyy" "yymymyy"
++	"yomyyymym" "ymyyyyymm" "yyyyymmym" "m" };
++
++static std::vector <int> photopack [2];						// Places in the texts above, not dealt yet
++
++void Person::ShufflePhotos ()
++{
++
++	for ( int sex = 0; sex < 2; ++sex ) {
++		photopack [sex].clear ();
++		for ( size_t i = 0; i < strlen ( PHOTO_AGES [sex] ); ++i ) photopack [sex].push_back ( (int) i );
++	}
++
++}
++
++int Person::DealPhoto ( bool female, int age )
++{
++
++	int const sex = female ? 1 : 0;
++	std::vector <int> &pack = photopack [sex];
++	if ( pack.empty () ) {
++		for ( size_t i = 0; i < strlen ( PHOTO_AGES [sex] ); ++i ) pack.push_back ( (int) i );
++	}
++
++	// One of the right age, or any other when those are gone
++
++	char const group = age < 35 ? 'y' : age < 55 ? 'm' : 'o';
++	std::vector <size_t> fitting;
++	for ( size_t i = 0; i < pack.size (); ++i )
++		if ( PHOTO_AGES [sex] [pack [i]] == group ) fitting.push_back ( i );
++
++	size_t const chosen = fitting.empty () ? NumberGenerator::RandomNumber ( (int) pack.size () )
++										   : fitting [NumberGenerator::RandomNumber ( (int) fitting.size () )];
++	int const place = pack [chosen];
++	pack.erase ( pack.begin () + chosen );
++
++	if ( place < 25 ) return place + ( female ? 26 : 1 );
++	return place - 25 + ( female ? 201 : 101 );
++
++}
++
 +void Person::SetVitals ( bool newfemale )
 +{
 +
@@ -163,8 +211,7 @@ result-sha256 54fc6fcb41383896e30966773e723afa36112d619f2d658309c342d607a0acf1
 +	female = newfemale;
 +	age = (int) NumberGenerator::RandomNormalNumber ( 30.0, 20.0 );
 +
-+	photoindex = NumberGenerator::RandomNumber ( 26 );
-+	if ( photoindex != 0 ) photoindex += female ? 25 : 0;
++	photoindex = DealPhoto ( female, age );
 +
 +	voiceindex = female ? 5 : 1;
 +	voiceindex += NumberGenerator::RandomNumber ( 4 );
