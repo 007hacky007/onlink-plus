@@ -37,11 +37,15 @@
 #include "world/generator/tokens.h"
 #include "world/generator/jobs.h"
 #include "world/generator/sniffers.h"
+#include "world/generator/retina.h"
 #include "world/generator/surprises.h"
 #include "world/generator/missiongenerator.h"
 #include "interface/taskmanager/tokencloner.h"
 #include "interface/taskmanager/arppoisoner.h"
 #include "interface/taskmanager/lanscan.h"
+#include "interface/taskmanager/retinaprinter.h"
+#include "interface/remoteinterface/medicalscreen_interface.h"
+#include "interface/remoteinterface/socialsecurityscreen_interface.h"
 #include "interface/localinterface/lan_interface.h"
 #undef protected
 
@@ -64,6 +68,8 @@
 #include "world/computer/lanmonitor.h"
 #include "world/computer/computerscreen/passwordscreen.h"
 #include "world/computer/computerscreen/tokenscreen.h"
+#include "world/computer/computerscreen/genericscreen.h"
+#include "world/computer/computerscreen/retinascreen.h"
 #include "world/computer/recordbank.h"
 #include "world/computer/securitysystem.h"
 #include "world/generator/freight.h"
@@ -1302,6 +1308,222 @@ static void Lan ( char const *step )
 }
 
 
+// ============================================================================
+// Retina Scanner and Printer
+
+static bool Replaced ( Retina &retina, std::string const &gone )
+{
+
+	Person *next = retina.OnDuty ();
+	return next && gone != next->name && std::find ( retina.editors.begin (), retina.editors.end (), gone ) == retina.editors.end ();
+
+}
+
+static void RetinaCheck ( char const *step )
+{
+
+	static std::string shown;							// Whose record is open
+	static size_t files = 0;
+
+	World *world = game->GetWorld ();
+	Retina &retina = world->plotgenerator.retina;
+	RemoteInterface *remote = game->GetInterface ()->GetRemoteInterface ();
+	DataBank &memory = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
+
+	if ( strcmp ( step, "duty" ) == 0 ) {
+
+		Date before;
+		before.SetDate ( &(world->date) );
+		std::string last = retina.OnDuty ()->name;
+		world->date.AdvanceMinute ( 1 );
+		int run = 0, runs = 0, least = 99, most = 0;
+		for ( int day = 0; day < 140; ++day ) {
+			world->date.AdvanceDay ( 1 );
+			++run;
+			if ( last == retina.OnDuty ()->name ) continue;
+			last = retina.editor;
+			least = std::min ( least, run );
+			most = std::max ( most, run );
+			run = 0;
+			++runs;
+		}
+		world->date.SetDate ( &before );
+		retina.nextduty.SetDate ( &before );
+		retina.nextduty.AdvanceDay ( DAYS_EDITORDUTY );
+
+		int noticed = 0, known = 0;
+		for ( int i = 0; i < 50; ++i ) {
+			last = retina.OnDuty ()->name;
+			retina.Noticed ();
+			noticed += last != retina.OnDuty ()->name;
+		}
+		for ( size_t i = 0; i < retina.editors.size (); ++i ) {
+			Person *person = world->GetPerson ( retina.editors [i].c_str () );
+			known += person->GetOBJECTID () != OID_PERSON || !person->istargetable;
+		}
+		printf ( "Driver: check duty editors %d, days %d to %d, noticed %d, known %d\n", (int) retina.editors.size (), least, most, noticed / 50, known );
+
+	}
+	else if ( strcmp ( step, "gone" ) == 0 ) {
+
+		std::string name = retina.OnDuty ()->name;
+		world->GetPerson ( name.c_str () )->SetStatus ( PERSON_STATUS_INJAIL );
+		bool const jail = Replaced ( retina, name );
+		name = retina.editor;
+		world->GetPerson ( name.c_str () )->SetStatus ( PERSON_STATUS_DEAD );
+		bool const dead = Replaced ( retina, name );
+		name = retina.editor;
+		Retina::Archive ()->recordbank.RemoveRecord ( name.c_str () );
+		bool const record = Replaced ( retina, name );
+		name = retina.editor = "Nobody Atall";
+		retina.editors [0] = name;
+		bool const person = Replaced ( retina, name );
+		printf ( "Driver: check gone jail %s, dead %s, no record %s, no person %s, editors %d\n", jail ? "yes" : "no", dead ? "yes" : "no",
+				 record ? "yes" : "no", person ? "yes" : "no", (int) retina.editors.size () );
+
+	}
+	else if ( strcmp ( step, "medical" ) == 0 || strcmp ( step, "social" ) == 0 ) {
+
+		bool const medical = *step == 'm';
+		Computer *comp = world->GetComputer ( medical ? COMPUTERNAME_MEDICALDATABASE : "International Social Security Database" );
+		comp->traceaction = 0;
+		Go ( comp->ip );
+		remote->SetSecurity ( RECORDBANK_ADMIN, 1 );
+		shown = retina.OnDuty ()->name;
+		int const wanted = medical ? SCREEN_MEDICALSCREEN : SCREEN_SOCSECSCREEN;
+		for ( size_t i = 0; i < comp->screens.size (); ++i )
+			if ( comp->screens.valid (i) && comp->screens.get (i)->GetOBJECTID () == OID_GENERICSCREEN &&
+				 ((GenericScreen *) comp->screens.get (i))->SCREEN_TYPE == wanted ) { remote->RunScreen ( (int) i, comp ); break; }
+
+		// Without all the pages before it
+
+		int record = -1;
+		for ( size_t i = 0; i < comp->recordbank.records.size (); ++i )
+			if ( comp->recordbank.records.valid (i) && shown == comp->recordbank.GetRecord ( (int) i )->getName () ) record = (int) i;
+		if ( medical ) {
+			MedicalScreenInterface *screen = (MedicalScreenInterface *) remote->GetInterfaceScreen ();
+			screen->SetSearchName ( shown.c_str () );
+			screen->recordindex = record;
+		}
+		else {
+			std::vector <char> name ( shown.begin (), shown.end () );
+			name.push_back ( 0 );
+			SocialSecurityScreenInterface *screen = (SocialSecurityScreenInterface *) remote->GetInterfaceScreen ();
+			screen->SetSearchName ( &name [0] );
+			screen->recordindex = record;
+		}
+
+	}
+	else if ( strcmp ( step, "shown" ) == 0 ) {
+
+		bool const medical = remote->GetInterfaceScreen ()->ScreenID () == SCREEN_MEDICALSCREEN;
+		EclButton *name = EclGetButton ( medical ? "medical_name" : "ss_name" );
+		printf ( "Driver: check record %s, right person %s, sample %s\n", medical ? "medical" : "social", name && shown == name->caption ? "yes" : "no",
+				 EclGetButton ( "retina_download" ) ? "yes" : "no" );
+
+	}
+	else if ( strcmp ( step, "full" ) == 0 ) {
+
+		for ( bool room = true; room; ) {
+			Data *data = new Data ();
+			data->SetTitle ( "ballast" );
+			data->SetDetails ( DATATYPE_DATA, 1 );
+			room = memory.insert ( data );
+			if ( !room ) data->Deleteme ( true );
+		}
+		files = memory.NumDataFiles ();
+
+	}
+	else if ( strcmp ( step, "room" ) == 0 ) {
+
+		for ( size_t i = 0; i < memory.GetDataSize (); ++i )
+			if ( memory.GetDataFile (i) && strcmp ( memory.GetDataFile (i)->title, "ballast" ) == 0 ) memory.RemoveDataFile (i);
+		files = memory.NumDataFiles ();
+
+	}
+	else if ( strcmp ( step, "files" ) == 0 ) {
+
+		int samples = 0;
+		Data *sample = NULL;
+		for ( size_t i = 0; i < memory.GetDataSize (); ++i )
+			if ( Retina::IsSample ( memory.GetDataFile (i) ) ) { ++samples; sample = memory.GetDataFile (i); }
+		int const lost = (int) files + samples - (int) memory.NumDataFiles ();
+		if ( sample ) printf ( "Driver: check files samples %d, size %d, named %s, lost %d\n", samples, (int) sample->size,
+							   shown == sample->contents && Retina::SampleName ( world->GetPerson ( shown.c_str () ) ) == sample->title ? "yes" : "no", lost );
+		else printf ( "Driver: check files samples %d, lost %d\n", samples, lost );
+
+	}
+	else if ( strcmp ( step, "right" ) == 0 || strcmp ( step, "wrong" ) == 0 ) {
+
+		shown = retina.OnDuty ()->name;
+		if ( *step == 'w' )
+			for ( size_t i = 0; i < retina.editors.size (); ++i )
+				if ( retina.editors [i] != retina.editor ) shown = retina.editors [i];
+		memory.insert ( Retina::MakeSample ( world->GetPerson ( shown.c_str () ) ) );
+
+	}
+	else if ( strcmp ( step, "lock" ) == 0 ) {
+
+		Computer *comp = world->GetComputer ( COMPUTERNAME_MEDICALDATABASE );
+		RetinaScreen *screen = new RetinaScreen ();
+		screen->SetMainTitle ( comp->name );
+		screen->SetSubTitle ( "Retina scan required" );
+		screen->SetNextPage ( MENUPAGE );
+		comp->AddComputerScreen ( screen, LOCKPAGE );
+		Go ( comp->ip );
+		remote->RunScreen ( LOCKPAGE );
+
+	}
+	else if ( strcmp ( step, "choose" ) == 0 ) {
+
+		for ( size_t i = 0; i < memory.GetSize (); ++i )
+			if ( Retina::IsSample ( memory.get (i) ) ) {
+				game->GetInterface ()->GetTaskManager ()->SetProgramTarget ( &memory, "memory_title", (int) i );
+				break;
+			}
+
+	}
+	else if ( strcmp ( step, "state" ) == 0 )
+		printf ( "Driver: check state open %s\n", remote->GetInterfaceScreen ()->ScreenID () != SCREEN_RETINASCREEN ? "yes" : "no" );
+	else if ( strcmp ( step, "prints" ) == 0 ) {
+		int kept = 0;
+		DArray <Person *> *people = world->people.ConvertToDArray ();
+		for ( size_t i = 0; i < people->size (); ++i )
+			if ( people->valid (i) && retina.HasPrint ( people->get (i) ) ) ++kept;
+		delete people;
+		printf ( "Driver: check prints %d\n", kept );
+	}
+	else if ( strcmp ( step, "leave" ) == 0 ) {
+		Leave ();
+		world->GetComputer ( COMPUTERNAME_MEDICALDATABASE )->logbank.empty ();
+		world->GetVLocation ( IP_INTERNIC )->GetComputer ()->logbank.empty ();
+	}
+	else if ( strcmp ( step, "nomedical" ) == 0 ) world->GetComputer ( COMPUTERNAME_MEDICALDATABASE )->SetIsRunning ( false );
+	else if ( strcmp ( step, "time" ) == 0 ) {
+
+		RetinaCheck ( "right" );
+		printf ( "Driver: check steps" );
+		for ( int i = 1; i <= 3; ++i ) {
+			RetinaCheck ( "lock" );
+			retina.prints.clear ();
+			game->GetInterface ()->GetTaskManager ()->RunSoftware ( "Retina_Printer", (float) i );
+			RetinaPrinter *printer = (RetinaPrinter *) SvbGetTask ( "Retina_Printer" );
+			printer->LoadSample ( retina.OnDuty () );
+			printer->Start ();
+			int steps = 0;
+			while ( !printer->ip.empty () ) { printer->Tick ( 1 ); ++steps; }
+			SvbRemoveTask ( printer );
+			printf ( " %d", steps );
+		}
+		printf ( "\n" );
+		Leave ();
+
+	}
+	else printf ( "Driver: check new retina %s is unknown\n", step );
+
+}
+
+
 void JobCheck ( char const *what, char const *step )
 {
 
@@ -1313,6 +1535,7 @@ void JobCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "sniff" ) == 0 )		Sniff ( step );
 	else if ( strcmp ( what, "harvest" ) == 0 )		Harvest ( step );
 	else if ( strcmp ( what, "lan" ) == 0 )			Lan ( step );
+	else if ( strcmp ( what, "retina" ) == 0 )		RetinaCheck ( step );
 	else											printf ( "Driver: check new %s %s is unknown\n", what, step );
 
 }

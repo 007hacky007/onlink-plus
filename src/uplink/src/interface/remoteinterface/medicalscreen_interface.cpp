@@ -21,6 +21,7 @@
 #include "world/computer/recordbank.h"
 #include "world/computer/computerscreen/genericscreen.h"
 #include "world/generator/medical.h"
+#include "world/generator/retina.h"
 
 #include "interface/interface.h"
 #include "interface/remoteinterface/remoteinterface.h"
@@ -101,6 +102,16 @@ void MedicalScreenInterface::ShowRecord ()
 
 }
 
+void MedicalScreenInterface::RetinaClick ( EclButton *button )
+{
+
+	MedicalScreenInterface *thisint = (MedicalScreenInterface *) GetInterfaceScreen ( SCREEN_MEDICALSCREEN );
+	MedicalRecord *record = thisint->wanted.empty () ? thisint->GetShown () : NULL;
+	Person *person = record ? game->GetWorld ()->GetPerson ( record->getName () ) : NULL;
+	if ( person ) Retina::DownloadSample ( person );
+
+}
+
 void MedicalScreenInterface::SetSearchName ( char const *newname )
 {
 
@@ -134,7 +145,13 @@ void MedicalScreenInterface::Update ()
 	bool const found = ( wanted == name );
 	delete [] name;
 
-	if ( found )	wanted = "";
+	if ( found ) {
+		wanted = "";
+		if ( game->GetWorld ()->GetPerson ( record->getName () ) ) {
+			EclRegisterButton ( 30, 300, 128, 15, "Copy retina scan", "Copy the biometric file of this person into your memory, 2 GigaQuads", "retina_download" );
+			EclRegisterButtonCallback ( "retina_download", RetinaClick );
+		}
+	}
 	else			recordindex = GetComputerScreen ()->GetComputer ()->recordbank.FindNextRecord ( OID_MEDICALRECORD, recordindex );
 
 }
@@ -241,7 +258,7 @@ void MedicalScreenInterface::Remove ()
 
 	if ( !IsVisible () ) return;
 
-	char const *names [] = { "medical_maintitle", "medical_subtitle", "medical_photo", "medical_commit", "medical_close" };
+	char const *names [] = { "medical_maintitle", "medical_subtitle", "medical_photo", "medical_commit", "medical_close", "retina_download" };
 	for ( size_t i = 0; i < sizeof ( names ) / sizeof ( names [0] ); ++i ) EclRemoveButton ( names [i] );
 
 	for ( int i = 0; i < NUM_BOXES; ++i ) {

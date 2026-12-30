@@ -1,11 +1,12 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/socialsecurityscreen_interface.h
 base-sha256 f7c632601eb3bcd6e40d4f2703fc2f0bcf28f8b4e895edacb1e4d3a39e6b69da
-result-sha256 8fdc8d0bb25aef26743e1d178cd544001c34d47a0d6f48db67ff1a745f2bbc52
+result-sha256 039c49c59e4dda169e1d53989a938b181cbe23d5ae2b4358a1fe91839ad8296c
 @@ 35 1 1 -
 +	static void DetailsDraw ( EclButton *button, bool highlighted, bool clicked );
-@@ 37 2 2 -
+@@ 37 2 3 -
 +	static void CommitClick			( EclButton *button );
++	static void RetinaClick			( EclButton *button );
 +	static void CloseClick			( EclButton *button );
 @@ 51 1 1 -
 +	bool IsVisible () const;

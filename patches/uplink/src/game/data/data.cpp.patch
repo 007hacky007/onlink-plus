@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 5b6489b3de70b3844fe2a261393ecc5a2c929d0cb3632d92eb9d7823b26757f0
+result-sha256 48a0d73f8abdcc0f7d8770c92d80326d9c7f6c75567fa58a98a014102f3c551c
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -468,7 +468,25 @@ result-sha256 5b6489b3de70b3844fe2a261393ecc5a2c929d0cb3632d92eb9d7823b26757f0
 @@ 493 2 2 -
 +							"Proxy_Disable",			6,		10000,	3,		5,	"PROXY DISABLE V5.0\n"
 +                                                                                        "TYPE: software.Disabler\n\n"
-@@ 497 1 93 -
+@@ 497 1 111 -
++
++							"Retina_Printer",			15,		12000,	4,		1,	"RETINA PRINTER V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Draws the scan of an eye on a retina scanner. It needs a sample of that eye in your memory\n"
++                                                                                        "Samples are kept in medical and social records\n"
++                                                                                        "Every print has to be made again",
++
++							"Retina_Printer",			15,		20000,	4,		2,	"RETINA PRINTER V2.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Draws the scan of an eye on a retina scanner. It needs a sample of that eye in your memory\n"
++                                                                                        "Samples are kept in medical and social records\n"
++                                                                                        "60 percent faster than version 1, and a finished print can be used for a week",
++
++							"Retina_Printer",			15,		32000,	5,		3,	"RETINA PRINTER V3.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Draws the scan of an eye on a retina scanner. It needs a sample of that eye in your memory\n"
++                                                                                        "Samples are kept in medical and social records\n"
++                                                                                        "More than twice as fast as version 1, and a finished print can be used for a week",
 +
 +							"Sentry_Bypass",			5,		5000,	1,		1,	"SENTRY BYPASS V1.0\n"
 +                                                                                        "TYPE: software.Bypasser\n\n"

@@ -1,10 +1,24 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/socialsecurityscreen_interface.cpp
 base-sha256 ac92e1006555ff7f9b35766113186c652699198fd5498bd8050364218c180060
-result-sha256 c6296407ad39e18920768c5d625428648d81c5a303ce5f4383a5b55ef056286c
+result-sha256 eb2ee7a2079d357fa44daf40830efef7ddd9df3223ce67377700a0b033066857
 @@ 8 0 1 -
 +#include "app/serialise.h"
-@@ 45 1 1 SocialSecurityScreenInterface::CommitClick
+@@ 20 0 1 -
++#include "world/generator/retina.h"
+@@ 45 1 13 SocialSecurityScreenInterface::CommitClick
++void SocialSecurityScreenInterface::RetinaClick ( EclButton *button )
++{
++
++	SocialSecurityScreenInterface *thisint = (SocialSecurityScreenInterface *) GetInterfaceScreen ( SCREEN_SOCSECSCREEN );
++	if ( thisint->searchname || thisint->recordindex == -1 ) return;
++
++	Record *record = thisint->GetComputerScreen ()->GetComputer ()->recordbank.GetRecord ( thisint->recordindex );
++	Person *person = game->GetWorld ()->GetPerson ( record->getName () );
++	if ( person ) Retina::DownloadSample ( person );
++
++}
++
 +void SocialSecurityScreenInterface::CommitClick ( EclButton *button )
 @@ 61 1 1 SocialSecurityScreenInterface::CommitClick
 +		SocialRecord *rec = (SocialRecord *) comp->recordbank.GetRecord ( sssi->recordindex );
@@ -22,6 +36,8 @@ result-sha256 c6296407ad39e18920768c5d625428648d81c5a303ce5f4383a5b55ef056286c
 @@ 142 2 2 SocialSecurityScreenInterface::Create
 +		EclMakeButtonEditable ( "ss_num", EclButton::EDITABLE_LINES );
 +		EclMakeButtonEditable ( "ss_dob", EclButton::EDITABLE_LINES );
+@@ 190 0 1 SocialSecurityScreenInterface::Remove
++		EclRemoveButton ( "retina_download" );
 @@ 201 1 1 SocialSecurityScreenInterface::SetSearchName
 +	recordindex = comp->recordbank.FindNextRecord ( OID_SOCIALRECORD );
 @@ 205 4 1 SocialSecurityScreenInterface::SetSearchName
@@ -70,6 +86,14 @@ result-sha256 c6296407ad39e18920768c5d625428648d81c5a303ce5f4383a5b55ef056286c
 +				UpdateScreen ();
 @@ 302 1 1 SocialSecurityScreenInterface::Update
 +			char const *thisname = rec->getName ();
+@@ 318 0 7 SocialSecurityScreenInterface::Update
++				// The medical database has the biometric files, if there is one
++
++				if ( Retina::Archive () == comp && game->GetWorld ()->GetPerson ( thisname ) ) {
++					EclRegisterButton ( 30, 300, 128, 15, "Copy retina scan", "Copy the biometric file of this person into your memory, 2 GigaQuads", "retina_download" );
++					EclRegisterButtonCallback ( "retina_download", RetinaClick );
++				}
++
 @@ 323 2 1 SocialSecurityScreenInterface::Update
 +				recordindex = comp->recordbank.FindNextRecord ( OID_SOCIALRECORD, recordindex );
 @@ 337 1 1 SocialSecurityScreenInterface::IsVisible

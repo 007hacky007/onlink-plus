@@ -1,11 +1,11 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/remoteinterface.cpp
 base-sha256 629896857bb58a01b3a4cc55f2bf3eae0be44a36d1a7aef43c479217f952e1cf
-result-sha256 db7215c3ded7d15e3f51ccf1c6776eb13576625a9dd7da8bb3b73e169ae69f8c
+result-sha256 1c63d2dde8fe814323226b3ef9890c3be8218e8f7097a184a61135e9999339a0
 @@ 25 0 1 -
 +#include "world/computer/securitysystem.h"
 @@ 70 2 0 -
-@@ 76 0 9 -
+@@ 76 0 10 -
 +#include "interface/remoteinterface/gatewayselectscreen_interface.h"
 +#include "interface/remoteinterface/nameserverscreen_interface.h"
 +#include "interface/remoteinterface/medicalscreen_interface.h"
@@ -13,6 +13,7 @@ result-sha256 db7215c3ded7d15e3f51ccf1c6776eb13576625a9dd7da8bb3b73e169ae69f8c
 +#include "interface/remoteinterface/phonescreen_interface.h"
 +#include "interface/remoteinterface/vdpinscreen_interface.h"
 +#include "interface/remoteinterface/tokenscreen_interface.h"
++#include "interface/remoteinterface/retinascreen_interface.h"
 +#include "interface/remoteinterface/freightscreen_interface.h"
 +#include "interface/remoteinterface/vsecscreen_interface.h"
 @@ 88 0 4 RemoteInterface::RemoteInterface
@@ -169,9 +170,10 @@ result-sha256 db7215c3ded7d15e3f51ccf1c6776eb13576625a9dd7da8bb3b73e169ae69f8c
 +
 @@ 269 0 1 RemoteInterface::RunScreen
 +	Dirty ();
-@@ 290 0 3 RemoteInterface::RunScreen
+@@ 290 0 4 RemoteInterface::RunScreen
 +			case OID_VDPINSCREEN		:			screen = new VdpinScreenInterface ();		break;
 +			case OID_TOKENSCREEN		:			screen = new TokenScreenInterface ();		break;
++			case OID_RETINASCREEN		:			screen = new RetinaScreenInterface ();		break;
 +			case OID_VSECSCREEN			:			screen = new VsecScreenInterface ();		break;
 @@ 315 2 1 RemoteInterface::RunScreen
 +					case SCREEN_CHANGEGATEWAY	:   screen = new GatewaySelectScreenInterface ( true );	break;

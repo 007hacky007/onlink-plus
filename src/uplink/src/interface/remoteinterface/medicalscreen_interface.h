@@ -32,6 +32,7 @@ protected:
 
 	static void ValueDraw ( EclButton *button, bool highlighted, bool clicked );
 	static void CommitClick ( EclButton *button );
+	static void RetinaClick ( EclButton *button );
 	static void CloseClick ( EclButton *button );
 
 	MedicalRecord *GetShown () const;
