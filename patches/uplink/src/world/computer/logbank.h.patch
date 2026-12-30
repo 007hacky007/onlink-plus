@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/logbank.h
 base-sha256 ecc5d57b91ee4737a80f392b7c71c1caeab6cd825fc5a706d3d097bbd6feb82f
-result-sha256 71a5f139195f24afbabe78b92f5f93e7b807943c43c39c905d89336abdc8fea2
+result-sha256 44f4cf17d89ea11e5e01317734e03d0d48d16e3de28ff38fd418214e872334e3
 @@ 25 0 2 -
 +class Computer;
 +
@@ -19,12 +19,15 @@ result-sha256 71a5f139195f24afbabe78b92f5f93e7b807943c43c39c905d89336abdc8fea2
 +	void RemoveModification ( int uplinkrating, int index );		// Brings the original log back, if the rating is good enough
 +	void Prune ( Date *date );									// Removes logs from before the date and closes the gaps
 @@ 42 2 0 -
-@@ 45 1 7 -
+@@ 45 1 10 -
 +	bool LogModified ( int index ) const;							// Did somebody replace this log?
 +
 +	LList <Computer *> *TraceLog ( char const *first_ip, Date const *date, int uplinkrating, int *companysize, bool *lan, bool mark = true );
 +													// Where the suspicious logs come from.  Delete the result.
 +													// The last two are both NULL, or both the highest values so far
++
++	bool LeadsToPlayer ( char const *first_ip, Date const *date ) const;
++													// The same by what stands in the logs now, and nothing is changed
 +
 +	void empty ();
 @@ 49 3 3 -

@@ -1,14 +1,20 @@
 uplink-patch 1
 file uplink/src/world/company/company.h
 base-sha256 152086305eec44512156aca6272a519f6e8f3cba6ee90c3fb1ca37016a5e2275
-result-sha256 ce27e056490e95bc968141a7c6963d308e23dce695cca0085ca803c94c4dffc2
+result-sha256 8ad8bbe41ee404da58bfc8c0da0d8b0b71a8f8f33866e08722135953a6323906
+@@ 18 0 2 -
++#include <string>
++
 @@ 30 0 1 -
 +#define COMPANYTYPE_ISP         5					// Internet provider
-@@ 57 0 8 -
+@@ 57 0 11 -
 +	char *logo;									// Image shown on its computers.  Not saved, can be NULL
 +
 +	bool recentAttack;							// Its staff have to be warned
 +	Date recentAttackDate;
++
++	int opinion;								// Of the player, see relations.h
++	std::string partners, rivals;				// Two names each, with ; between them. Empty = none
 +
 +	bool hinted;								// One of its files has told the player something useful
 +	Date hintdate;
@@ -17,10 +23,12 @@ result-sha256 ce27e056490e95bc968141a7c6963d308e23dce695cca0085ca803c94c4dffc2
 +	void SetName ( char const *newname );	
 @@ 64 1 1 -
 +	void setSize ( int newsize );
-@@ 69 2 5 -
+@@ 69 2 7 -
 +	void SetBoss ( char const *bossname );
 +	void SetAdmin ( char const *adminname );
 +
++	void SetOpinion ( int newopinion );
++	void SetNeighbours ( std::string const &newpartners, std::string const &newrivals );
 +	void SetHinted ();							// Today
 +	void ReportAttack ();						// Somebody got caught in one of its computers
 @@ 75 3 3 -

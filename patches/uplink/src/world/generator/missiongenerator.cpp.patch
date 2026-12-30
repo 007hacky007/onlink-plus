@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/missiongenerator.cpp
 base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
-result-sha256 1a463aee7f2fc4f485433fc66e1811f69b13dff569fb0b9545f96bf8023a42e2
+result-sha256 ddb5f52dbbe56477b0f61fe6b95dc116594046cbd04cbdbcbd5653891e1e9b24
 @@ 11 0 4 -
 +#include <sstream>
 +#include <set>
@@ -17,8 +17,9 @@ result-sha256 1a463aee7f2fc4f485433fc66e1811f69b13dff569fb0b9545f96bf8023a42e2
 @@ 39 0 2 -
 +#include "world/generator/computergenerator.h"
 +#include "world/generator/jobs.h"
-@@ 40 0 1 -
+@@ 40 0 2 -
 +#include "world/generator/contracts.h"
++#include "world/generator/relations.h"
 @@ 55 1 3 -
 +BTree <Mission *> MissionGenerator::rejectedips;
 +DArray <int> MissionGenerator::missionpertier;
@@ -3084,10 +3085,11 @@ result-sha256 1a463aee7f2fc4f485433fc66e1811f69b13dff569fb0b9545f96bf8023a42e2
 +			if ( !needed ) vl->SetDisplayed ( false );
 +
 +		}
-@@ 4027 1 5 MissionGenerator::MissionCompleted
+@@ 4027 1 6 MissionGenerator::MissionCompleted
 +    SgPlaySound ( "sounds/success.wav", false );
 +
 +	game->GetWorld ()->plotgenerator.sidestory.MissionCompleted ( mission );
++	Relations::Done ( mission );
 +	ContractGenerator::MissionCompleted ( mission );
 +	Surprises::MissionCompleted ( mission );
 @@ 4031 1 1 MissionGenerator::MissionNotCompleted
@@ -3104,6 +3106,8 @@ result-sha256 1a463aee7f2fc4f485433fc66e1811f69b13dff569fb0b9545f96bf8023a42e2
 @@ 4045 3 0 MissionGenerator::MissionNotCompleted
 @@ 4050 1 1 MissionGenerator::MissionFailed
 +void MissionGenerator::MissionFailed ( Mission *mission, Person *person, char const *reason )
+@@ 4058 0 1 MissionGenerator::MissionFailed
++	Relations::Failed ( mission );
 @@ 4075 9 8 MissionGenerator::MissionFailed
 +	    std::ostringstream body;
 +		body << "You have failed the following mission: " << std::endl

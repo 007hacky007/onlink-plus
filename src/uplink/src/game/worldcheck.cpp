@@ -15,6 +15,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -54,7 +55,9 @@
 #include "world/generator/namegenerator.h"
 #include "world/generator/newsgenerator.h"
 #include "world/generator/numbergenerator.h"
+#include "world/generator/relations.h"
 #include "world/generator/retina.h"
+#include "world/generator/routes.h"
 #include "world/generator/sniffers.h"
 #include "world/generator/worldgenerator.h"
 
@@ -603,7 +606,7 @@ static void Files ( char const *step )
 		size_t place = 0;
 		Data *file = NewFile ( servers [0] );
 		file->SetTitle ( "Copied-data-1" );
-		while ( place < servers.size () && !servers [place]->databank.insert ( file ) ) ++place;	// The first with some room
+		while ( place < servers.size () && ( Routes::Limit ( servers [place] ) || !servers [place]->databank.insert ( file ) ) ) ++place;	// Any route, some room
 		UplinkAssert ( place < servers.size () );
 		Computer *comp = servers [place];
 		Route ( comp, 3 );
@@ -614,7 +617,8 @@ static void Files ( char const *step )
 		FileCopier *copier = (FileCopier *) SvbGetTask ( pid );
 		copier->SetVersion ( 3.0f );
 		copier->SetTarget ( &(comp->databank), "fileserverscreen_check", index );
-		for ( int i = 0; i < 40; ++i ) copier->Tick ( 1000 );
+		for ( int i = 0; i < 40 && SvbGetTask ( pid ); ++i ) copier->Tick ( 1000 );
+		UplinkAssert ( SvbGetTask ( pid ) );
 		copier->SetTarget ( &(gateway->databank), "hud_memory", -1 );
 		Data *copy = gateway->databank.get ( "Copied-data-1" );
 		printf ( "Driver: check files copied %s, same %s\n", copy && copy->contents ? "marked" : "empty", copy && copy->contents && file->contents && strcmp ( copy->contents, file->contents ) == 0 ? "yes" : "no" );
@@ -639,12 +643,277 @@ static void Files ( char const *step )
 
 }
 
+// ============================================================================
+// Relations
+
+static std::vector <Company *> Companies ()							// With partners and rivals
+{
+
+	std::vector <Company *> found;
+	DArray <Company *> *all = game->GetWorld ()->companies.ConvertToDArray ();
+	for ( size_t i = 0; i < all->size (); ++i )
+		if ( all->valid (i) && !all->get (i)->partners.empty () ) found.push_back ( all->get (i) );
+	delete all;
+	return found;
+
+}
+
+static Company *Named ( std::string const &name )
+{
+
+	return game->GetWorld ()->GetCompany ( name.c_str () );
+
+}
+
+static bool Has ( std::vector <std::string> const &names, char const *name )
+{
+
+	return std::find ( names.begin (), names.end (), name ) != names.end ();
+
+}
+
+static void Forget ()												// Nobody has an opinion
+{
+
+	DArray <Company *> *all = game->GetWorld ()->companies.ConvertToDArray ();
+	for ( size_t i = 0; i < all->size (); ++i ) if ( all->valid (i) ) all->get (i)->SetOpinion ( 0 );
+	delete all;
+
+}
+
+static std::string Opinions ( Company *company )
+{
+
+	std::string text;
+	std::vector <std::string> names = Relations::Partners ( company ), rivals = Relations::Rivals ( company );
+	names.insert ( names.end (), rivals.begin (), rivals.end () );
+	names.insert ( names.begin (), company->name );
+	for ( size_t i = 0; i < names.size (); ++i ) {
+		char number [16];
+		UplinkSnprintf ( number, sizeof ( number ), "%s%d", i ? " " : "", Named ( names [i] )->opinion );
+		text += number;
+	}
+	return text;
+
+}
+
+static Mission *TestMission ( Company const *employer, int TYPE )
+{
+
+	Mission *mission = new Mission ();
+	mission->SetTYPE ( TYPE );
+	mission->SetEmployer ( employer->name );
+	mission->SetContact ( "internal@uplinkcorp.net" );
+	mission->SetCompletion ( IP_INTERNIC, "nothing", NULL, NULL, NULL );
+	mission->SetDescription ( "Test" );
+	mission->SetDetails ( "Test" );
+	mission->SetFullDetails ( "Test" );
+	mission->SetPayment ( 1000, 1100 );
+	return mission;
+
+}
+
+static void Finish ( Mission *mission )
+{
+
+	Message *report = new Message ();
+	report->SetTo ( mission->contact );
+	report->SetFrom ( "PLAYER" );
+	report->SetSubject ( "Test" );
+	report->SetBody ( "Test" );
+	MissionGenerator::MissionCompleted ( mission, Me (), report );
+	report->Deleteme ( true );
+
+}
+
+// A visit of the player that somebody notices.  Returns what is in all logs of the route
+
+static std::string AllLogs ( std::vector <std::string> const &route )
+{
+
+	std::string text;
+	for ( size_t i = 0; i < route.size (); ++i ) {
+		LogBank *bank = &(At ( route [i].c_str () )->logbank);
+		for ( size_t j = 0; j < bank->logs.size (); ++j ) {
+			if ( !bank->logs.valid (j) ) continue;
+			AccessLog *log = bank->logs.get (j);
+			char number [64];
+			UplinkSnprintf ( number, sizeof ( number ), "%d %d %d;", log->TYPE, log->SUSPICIOUS, log->originallog ? log->originallog->TYPE : 99 );
+			text += route [i] + " " + log->fromip + " " + log->fromname + " " + log->date.GetSaveString () + " " + number;
+		}
+	}
+	return text;
+
+}
+
+static std::vector <std::string> Visit ( Computer *target )
+{
+
+	Route ( target, 3 );
+	std::vector <std::string> route;
+	Connection *connection = Me ()->GetConnection ();
+	for ( size_t i = 0; i < connection->vlocations.size (); ++i ) route.push_back ( connection->vlocations.get (i) );
+	LogBank *bank = &(target->logbank);
+	for ( size_t i = 0; i < bank->logs.size (); ++i )
+		if ( bank->logs.valid (i) && strcmp ( bank->logs.get (i)->fromname, "PLAYER" ) == 0 ) bank->logs.get (i)->SetSuspicious ( LOG_SUSPICIOUS );
+	Leave ();
+	return route;
+
+}
+
+static void Notice ( Computer *target )
+{
+
+	target->CheckForSecurityBreaches ();
+	target->CheckForSecurityBreaches ();
+
+}
+
+static void RelationsCheck ( char const *step )
+{
+
+	World *world = game->GetWorld ();
+	std::vector <Company *> const companies = Companies ();
+	Company *company = companies [0];
+	Computer *target = world->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( company->name ) );
+	target->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_WARNINGMAIL );
+
+	if ( strcmp ( step, "rings" ) == 0 ) {
+		int wrong = 0, others = 0, count = 0;
+		DArray <Company *> *all = world->companies.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size (); ++i ) {
+			if ( !all->valid (i) ) continue;
+			Company *one = all->get (i);
+			++count;
+			std::vector <std::string> const partners = Relations::Partners ( one ), rivals = Relations::Rivals ( one );
+			if ( !Relations::Ordinary ( one ) ) {
+				if ( !partners.empty () || !rivals.empty () ) ++others;
+				continue;
+			}
+			bool good = partners.size () == 2 && rivals.size () == 2 && partners [0] != partners [1] && rivals [0] != rivals [1];
+			for ( size_t j = 0; j < partners.size (); ++j )
+				good = good && partners [j] != one->name && !Has ( rivals, partners [j].c_str () ) && Has ( Relations::Partners ( Named ( partners [j] ) ), one->name );
+			for ( size_t j = 0; j < rivals.size (); ++j ) good = good && rivals [j] != one->name && Has ( Relations::Rivals ( Named ( rivals [j] ) ), one->name );
+			if ( !good ) ++wrong;
+		}
+		int special = 0;
+		char const *const names [] = { "Government", "Uplink", "ARC", "Arunmor", "Uplink Laboratories", "Protovision", "OCP" };
+		for ( int i = 0; i < 7; ++i ) if ( Named ( names [i] ) && Relations::Ordinary ( Named ( names [i] ) ) ) ++special;
+		for ( size_t i = 0; i < all->size (); ++i )
+			if ( all->valid (i) && ( all->get (i)->TYPE == COMPANYTYPE_FINANCIAL || all->get (i)->TYPE == COMPANYTYPE_ISP ) && Relations::Ordinary ( all->get (i) ) ) ++special;
+		delete all;
+		printf ( "Driver: check relations rings %d ordinary of %d, %d wrong, %d others, %d special\n", (int) companies.size (), count, wrong, others, special );
+	}
+	else if ( strcmp ( step, "digest" ) == 0 ) {
+		unsigned int sum = 0;
+		for ( size_t i = 0; i < companies.size (); ++i ) {
+			std::string const text = companies [i]->name + companies [i]->partners + companies [i]->rivals;
+			for ( size_t j = 0; j < text.size (); ++j ) sum = sum * 31 + (unsigned char) text [j];
+			sum += companies [i]->opinion * 7;
+		}
+		printf ( "Driver: check relations digest %u of %d\n", sum, (int) companies.size () );
+	}
+	else if ( strcmp ( step, "events" ) == 0 ) {
+		Forget (); Finish ( TestMission ( company, MISSION_DESTROYFILE ) );
+		printf ( "Driver: check relations done %s\n", Opinions ( company ).c_str () );
+		Mission *part = TestMission ( company, MISSION_DESTROYFILE );
+		part->SetCompletion ( IP_INTERNIC, "nothing", NULL, NULL, "CONTRACT 1 3 900 Nobody" );
+		Forget (); Relations::Done ( part );
+		printf ( "Driver: check relations part %s\n", Opinions ( company ).c_str () );
+		Mission *last = TestMission ( company, MISSION_DESTROYFILE );
+		last->SetCompletion ( IP_INTERNIC, "nothing", NULL, NULL, "CONTRACT 3 3 900 Nobody" );
+		Forget (); Finish ( last );
+		printf ( "Driver: check relations contract %s\n", Opinions ( company ).c_str () );
+		Forget (); MissionGenerator::MissionFailed ( TestMission ( company, MISSION_DESTROYFILE ), Me (), "Test" );
+		printf ( "Driver: check relations failed %s\n", Opinions ( company ).c_str () );
+		Forget (); Relations::Discovered ( target );
+		printf ( "Driver: check relations caught %s\n", Opinions ( company ).c_str () );
+		Forget ();
+		MissionGenerator::MissionFailed ( TestMission ( company, MISSION_SPECIAL ), Me (), "Test" );
+		Relations::Failed ( TestMission ( company, MISSION_PAYFINE ) );
+		Relations::Done ( TestMission ( company, MISSION_PAYFINE ) );
+		Relations::Done ( TestMission ( Named ( "ARC" ), MISSION_DESTROYFILE ) );
+		Relations::Done ( TestMission ( Named ( "Government" ), MISSION_DESTROYFILE ) );
+		printf ( "Driver: check relations nothing %s, %d %d\n", Opinions ( company ).c_str (), Named ( "ARC" )->opinion, Named ( "Government" )->opinion );
+		for ( int i = 0; i < 30; ++i ) Relations::Change ( company, 10 );
+		int const most = company->opinion;
+		for ( int i = 0; i < 30; ++i ) Relations::Change ( company, -10 );
+		printf ( "Driver: check relations limits %d %d\n", most, company->opinion );
+	}
+	else if ( strcmp ( step, "trace" ) == 0 ) {						// To the end, while connected
+		Forget ();
+		Route ( target, 3 );
+		Me ()->GetConnection ()->BeginTrace ();
+		Me ()->GetConnection ()->traceprogress = (int) Me ()->GetConnection ()->GetSize () - 1;
+		Me ()->Update ();
+		printf ( "Driver: check relations trace %s\n", Opinions ( company ).c_str () );
+		Notice ( target );											// The logs of the same visit
+		printf ( "Driver: check relations once %s\n", Opinions ( company ).c_str () );
+		world->date.AdvanceDay ( 2 );
+		Visit ( target );
+		Notice ( target );
+		printf ( "Driver: check relations again %s\n", Opinions ( company ).c_str () );
+	}
+	else if ( strcmp ( step, "trail" ) == 0 ) {						// Five visits: untouched, and with the log of the first bounce deleted by each version
+		for ( int version = 0; version <= 4; ++version ) {
+			Forget ();
+			world->date.AdvanceDay ( 2 );
+			target->logbank.empty ();
+			std::vector <std::string> const route = Visit ( target );
+			if ( version ) CleanLogs ( At ( route [1].c_str () ), version );
+			std::string const before = AllLogs ( route );
+			for ( size_t i = 0; i < target->logbank.logs.size (); ++i )
+				if ( target->logbank.logs.valid (i) ) target->logbank.LeadsToPlayer ( target->ip, &(target->logbank.logs.get (i)->date) );
+			bool const same = before == AllLogs ( route );
+			Notice ( target );
+			printf ( "Driver: check relations trail version %d: %s, logs %s\n", version, Opinions ( company ).c_str (), same ? "same" : "changed" );
+		}
+		for ( int version = 1; version <= 4; ++version ) {			// On the target itself
+			Forget ();
+			world->date.AdvanceDay ( 2 );
+			target->logbank.empty ();
+			Visit ( target );
+			CleanLogs ( target, version );
+			Notice ( target );
+			printf ( "Driver: check relations target version %d: %s\n", version, Opinions ( company ).c_str () );
+		}
+	}
+	else if ( strcmp ( step, "fade" ) == 0 ) {
+		Forget ();
+		Company *other = Named ( Relations::Partners ( company ) [0] );
+		company->SetOpinion ( 10 );
+		other->SetOpinion ( -10 );
+		world->plotgenerator.relations.Update ();
+		for ( int i = 0; i < 2; ++i ) {
+			world->date.AdvanceDay ( 25 );							// In one jump
+			world->plotgenerator.relations.Update ();
+			printf ( "Driver: check relations fade %d %d\n", company->opinion, other->opinion );
+		}
+	}
+	else if ( strcmp ( step, "gone" ) == 0 ) {
+		std::string const partner = Relations::Partners ( company ) [0], rival = Relations::Rivals ( company ) [0];
+		world->companies.erase ( partner.c_str () );
+		world->companies.erase ( rival.c_str () );
+		Forget ();
+		Finish ( TestMission ( company, MISSION_DESTROYFILE ) );
+		Relations::Discovered ( target );
+		printf ( "Driver: check relations gone %d partners, %d rivals, %s\n", (int) Relations::Partners ( company ).size (), (int) Relations::Rivals ( company ).size (), Opinions ( company ).c_str () );
+	}
+	else if ( strcmp ( step, "job" ) == 0 ) {						// For giving it up in its window
+		Forget ();
+		Me ()->GiveMission ( TestMission ( company, MISSION_DESTROYFILE ) );
+	}
+	else if ( strcmp ( step, "show" ) == 0 ) printf ( "Driver: check relations show %s\n", Opinions ( company ).c_str () );
+
+}
+
 void WorldCheck ( char const *what, char const *step )
 {
 
 	if ( strcmp ( what, "busy" ) == 0 )				Busy ( atoi ( step ) );
 	else if ( strcmp ( what, "pcforce" ) == 0 )		PcForce ( step );
 	else if ( strcmp ( what, "music" ) == 0 )		Music ();
+	else if ( strcmp ( what, "relations" ) == 0 )	RelationsCheck ( step );
 	else if ( strcmp ( what, "files" ) == 0 )		Files ( step );
 	else if ( strcmp ( what, "biometrics" ) == 0 )	Biometrics ( step );
 	else if ( strcmp ( what, "pccontrol" ) == 0 )	PcControl ( step );

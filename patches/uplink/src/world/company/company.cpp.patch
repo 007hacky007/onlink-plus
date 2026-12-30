@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/company/company.cpp
 base-sha256 5e5115b214ce89c517ba5292664f2b5609b9e16bedeb455a4b051a9f5cd66054
-result-sha256 bc5a5476e4a60593c682d07942adde26b556433e52215690aba506846d578fbf
+result-sha256 94995511011aa8197f99da50aea8cf1218774766fd4a9b7be3eaa52c3728fc55
 @@ 12 0 1 -
 +#include "game/data/data.h"
 @@ 15 0 7 -
@@ -15,10 +15,11 @@ result-sha256 bc5a5476e4a60593c682d07942adde26b556433e52215690aba506846d578fbf
 @@ 18 0 2 -
 +
 +static CrissCross::System::Mutex m;
-@@ 35 0 4 Company::Company
+@@ 35 0 5 Company::Company
 +	logo = NULL;
 +	recentAttack = false;
 +	recentAttackDate = Date ();
++	opinion = 0;
 +	hinted = false;
 @@ 43 1 1 Company::SetName
 +void Company::SetName ( char const *newname )
@@ -106,7 +107,7 @@ result-sha256 bc5a5476e4a60593c682d07942adde26b556433e52215690aba506846d578fbf
 +		UplinkSnprintf ( key, sizeof ( key ), "sharehistory_%i", i );
 +		sharehistory [i] = data->getInt ( key );
 +	}
-@@ 192 1 13 Company::Load
+@@ 192 1 19 Company::Load
 +	lastmonthset = data->getInt ( "lastmonthset" );
 +
 +	text = data->getData ( "recentAttack" );
@@ -114,6 +115,12 @@ result-sha256 bc5a5476e4a60593c682d07942adde26b556433e52215690aba506846d578fbf
 +
 +	text = data->getData ( "recentAttackDate" );
 +	if ( text ) recentAttackDate.SetDate ( text );
++
++	opinion = data->getInt ( "opinion" );
++	text = data->getData ( "partners" );
++	partners = text ? text : "";
++	text = data->getData ( "rivals" );
++	rivals = text ? text : "";
 +
 +	text = data->getData ( "hintdate" );
 +	hinted = text && *text;
@@ -139,23 +146,45 @@ result-sha256 bc5a5476e4a60593c682d07942adde26b556433e52215690aba506846d578fbf
 +		UplinkSnprintf ( key, sizeof ( key ), "sharehistory_%i", i );
 +		data->insert ( key, sharehistory [i] );
 +	}
-@@ 210 2 4 Company::Save
+@@ 210 2 7 Company::Save
 +	data->insert ( "lastmonthset", lastmonthset );
 +	data->insert ( "recentAttack", recentAttack );
 +	data->insert ( "recentAttackDate", recentAttackDate.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "opinion", opinion );
++	data->insert ( "partners", partners.c_str (), DataFormat::TYPE_STRING );
++	data->insert ( "rivals", rivals.c_str (), DataFormat::TYPE_STRING );
 +	data->insert ( "hintdate", hinted ? hintdate.GetSaveString () : "", DataFormat::TYPE_STRING );
 @@ 213 3 1 Company::Save
 +	return data;
 @@ 219 1 1 Company::Print
++void Company::SetOpinion ( int newopinion )
+@@ 222 4 3 Company::Print
++	CrissCross::System::MutexHolder lock ( &m );
++	opinion = newopinion;
++	Dirty ();
+@@ 227 3 1 Company::Print
++}
+@@ 231 1 229 Company::Print
++void Company::SetNeighbours ( std::string const &newpartners, std::string const &newrivals )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	partners = newpartners;
++	rivals = newrivals;
++	Dirty ();
++
++}
++
 +void Company::SetHinted ()
-@@ 222 4 4 Company::Print
++{
++
 +	CrissCross::System::MutexHolder lock ( &m );
 +	hinted = true;
 +	hintdate.SetDate ( &(game->GetWorld ()->date) );
 +	Dirty ();
-@@ 227 3 1 Company::Print
++
 +}
-@@ 231 1 209 Company::Print
++
 +void Company::ReportAttack ()
 +{
 +

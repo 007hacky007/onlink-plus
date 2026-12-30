@@ -1,9 +1,12 @@
 uplink-patch 1
 file uplink/src/world/computer/logbank.cpp
 base-sha256 07a7b738d0d722b456170e6527e1123e28bb475252e397ea36ecb471fee64c8a
-result-sha256 84bf07524387bfc4d71494fdd18bbdd8fc6f35f5f0dc7280d2f451ad275f0241
-@@ 2 1 1 -
+result-sha256 58b407aaef8e5b245f3e4e35d12d1bed029e830ef396088e69c6990699b948ee
+@@ 2 1 4 -
++#include <algorithm>
 +#include <sstream>
++#include <string>
++#include <vector>
 @@ 14 0 2 -
 +#include "world/company/company.h"
 +#include "world/vlocation.h"
@@ -397,21 +400,75 @@ result-sha256 84bf07524387bfc4d71494fdd18bbdd8fc6f35f5f0dc7280d2f451ad275f0241
 @@ 281 19 0 LogBank::Load
 @@ 305 3 1 LogBank::Load
 +	return result;
-@@ 311 1 1 LogBank::Save
+@@ 311 1 3 LogBank::Save
++// The log of this route on another computer, NULL when somebody has deleted or changed it
++
++static AccessLog const *NextLog ( LogBank const *bank, char const *fromname, char const *route )
+@@ 314 1 5 LogBank::Save
++	for ( size_t i = 0; i < bank->logs.size (); ++i ) {
++		AccessLog const *log = bank->logs.valid (i) ? bank->logs.get (i) : NULL;
++		if ( log && log->TYPE == LOG_TYPE_BOUNCE && log->data2 && strcmp ( log->data2, route ) == 0 && strcmp ( log->fromname, fromname ) == 0 ) return log;
++	}
++	return NULL;
+@@ 316 5 1 LogBank::Save
++}
+@@ 322 2 2 LogBank::Save
++bool LogBank::LeadsToPlayer ( char const *first_ip, Date const *date ) const
++{
+@@ 325 1 2 LogBank::Save
++	UplinkAssert ( first_ip );
++	UplinkAssert ( date );
+@@ 327 1 5 LogBank::Save
++	Date lowerdate, upperdate;
++	lowerdate.SetDate ( date );
++	upperdate.SetDate ( date );
++	lowerdate.AdvanceSecond ( -10 );
++	upperdate.AdvanceSecond ( 10 );
+@@ 329 1 1 LogBank::Save
++	for ( size_t i = 0; i < logs.size (); ++i ) {
+@@ 331 2 3 LogBank::Save
++		AccessLog const *log = logs.valid (i) ? logs.get (i) : NULL;
++		if ( !log || log->TYPE == LOG_TYPE_DELETED || log->SUSPICIOUS < LOG_SUSPICIOUS || !log->data2 ||
++			 log->date.Before ( &lowerdate ) || log->date.After ( &upperdate ) ) continue;
+@@ 334 2 1 LogBank::Save
++		// A connection has at most as many steps as the world has computers
+@@ 337 2 4 LogBank::Save
++		std::string const route = log->data2;
++		std::string const name = log->fromname;
++		std::vector <std::string> done;
++		done.push_back ( first_ip );
+@@ 340 1 1 LogBank::Save
++		while ( log ) {
+@@ 342 1 3 LogBank::Save
++			std::string const ip = log->fromip;
++			if ( std::find ( done.begin (), done.end (), ip ) != done.end () ) break;
++			done.push_back ( ip );
+@@ 344 7 5 LogBank::Save
++			VLocation *vl = game->GetWorld ()->GetVLocation ( ip.c_str () );
++			Computer *comp = vl ? vl->GetComputer () : NULL;
++			if ( !comp ) break;
++			if ( ( comp->TYPE & COMPUTER_TYPE_LOCALMACHINE ) && strcmp ( comp->companyname, "PLAYER" ) == 0 ) return true;
++			log = NextLog ( &(comp->logbank), name.c_str (), route.c_str () );
+@@ 355 2 1 LogBank::Save
++	return false;
+@@ 360 1 1 LogBank::Print
 +void LogBank::Load ( DataFormat *data )
-@@ 314 1 1 LogBank::Save
+@@ 363 3 24 LogBank::Print
 +	UplinkObject::Load ( data );
-@@ 316 5 2 LogBank::Save
++
 +	formatted = ( data->getInt ( "formatted" ) != 0 );
 +	generate = ( data->getInt ( "generate" ) != 0 );
-@@ 322 2 2 LogBank::Save
++
 +	int size = data->getInt ( "size" );
 +	if ( size > 0 && size <= 100000 ) logs.setSize ( size );
-@@ 325 32 1 LogBank::Save
++
 +	LoadDArray ( (DArray <UplinkObject *> *) &logs, this, OID_ACCESSLOG );
-@@ 360 1 1 LogBank::Print
++
++}
++
 +DataFormat *LogBank::Save ( bool &children, bool &removed )
-@@ 363 3 9 LogBank::Print
++{
++
 +	CrissCross::System::MutexHolder lock ( &m );
 +
 +	DataFormat *data = UplinkObject::Save ( children, removed );

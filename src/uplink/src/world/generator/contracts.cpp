@@ -28,6 +28,7 @@
 #include "world/generator/missiongenerator.h"
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
+#include "world/generator/relations.h"
 #include "world/generator/routes.h"
 #include "world/generator/sidestory.h"
 #include "world/generator/worldgenerator.h"
@@ -281,6 +282,7 @@ void ContractGenerator::MissionCompleted ( Mission const *mission )
 
 		player->ChangeBalance ( bonus, "Contract bonus" );
 		player->rating.ChangeUplinkScore ( mission->difficulty );
+		Relations::ContractDone ( employer );
 		Write ( mission->contact, "Contract fulfilled", body.str () );
 		return;
 

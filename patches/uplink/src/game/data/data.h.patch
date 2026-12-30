@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/data/data.h
 base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
-result-sha256 363558b0c54c1a85db31e7abea1c6501348425c069331ceb9588f26247b2dfb5
+result-sha256 a6585960a5cfe8c899ff979c251cc365e2c0fc2daf5b24367b46b3a1301dc75b
 @@ 26 2 2 -
 +#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
 +#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
@@ -155,11 +155,26 @@ result-sha256 363558b0c54c1a85db31e7abea1c6501348425c069331ceb9588f26247b2dfb5
 +#define		FREQUENCY_GIVEMISSIONTONPC			(int) NumberGenerator::RandomNormalNumber ( 600.0f, 120.0f )
 @@ 391 1 1 -
 +#define		FREQUENCY_ADDINTERESTONLOANS		duedate.DaysThisMonth ( duedate.GetMonth () ) DAYS
-@@ 414 2 3 -
+@@ 414 2 15 -
 +#define NUM_GENERICUPGRADES 5				// Sold by every company with software
++#define RELATION_JOB 10								// What a company thinks of the player, -100 to 100
++#define RELATION_JOB_PARTNER 3
++#define RELATION_PART 5								// Of a contract
++#define RELATION_CONTRACT 10							// The whole one, on top
++#define RELATION_CONTRACT_PARTNER 5
++#define RELATION_FAILED -15
++#define RELATION_CAUGHT -25							// It knows that the player broke in
++#define RELATION_CAUGHT_PARTNER -10
++#define RELATION_CAUGHT_RIVAL 5
++#define RELATION_DECAY_DAYS 5							// For every step back to 0
++#define RELATION_HOSTILE -50							// From here on
++#define RELATION_DISTRUSTS -20
++#define RELATION_FRIENDLY 20
++#define RELATION_TRUSTS 50
+@@ 417 0 9 -
 +#define FILEHINT_CHANCE 8								// One file in so many says something useful
 +#define FILEHINT_DAYS 30								// Between two of one company
-@@ 417 0 6 -
++
 +#define NUM_STARTINGSOFTWAREUPGRADES 165
 +#define NUM_STARTINGHARDWAREUPGRADES 43
 +#define NUM_UPLINKLABSSOFTWAREUPGRADES 15		// Sold by Uplink Laboratories
