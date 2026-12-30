@@ -1,0 +1,194 @@
+uplink-patch 1
+file uplink/src/world/rating.cpp
+base-sha256 7dc53d288378b55892a9bc5bb100e107a8facdd0306dadec7e2b6a93d5e1da51
+result-sha256 c57202e5f3fd514212695f336e08880f474c477e7026fee6c18ed50a60adc26b
+@@ 3 0 2 -
++
++#include <sstream>
+@@ 20 0 2 -
++#include "world/scheduler/runplotsceneevent.h"
++#include "world/generator/numbergenerator.h"
+@@ 22 0 2 -
++
++static CrissCross::System::Mutex m;
+@@ 27 0 2 Rating::Rating
++	owner = NULL;
++
+@@ 28 0 2 Rating::Rating
++	uplinkscore = 0;
++
+@@ 29 2 0 Rating::Rating
+@@ 34 2 0 Rating::Rating
+@@ 59 1 1 Rating::SetOwner
++void Rating::SetOwner ( Person *newowner )
+@@ 62 2 1 Rating::SetOwner
++	owner = newowner;
+@@ 70 3 1 Rating::SetUplinkRating
++	if ( rating >= 0 && rating < NUM_UPLINKRATINGS ) {
+@@ 74 2 11 Rating::SetUplinkRating
++		CrissCross::System::MutexHolder lock ( &m );
++
++		uplinkrating = rating;
++		uplinkscore = UPLINKRATING [rating].score;
++
++		if ( uplinkrating > creditrating )
++			creditrating = uplinkrating;
++
++		Dirty ();
++
++	}
+@@ 79 1 1 Rating::GetUplinkRating
++char *Rating::GetUplinkRating () const
+@@ 90 0 3 Rating::SetNeuromancerRating
++
++	CrissCross::System::MutexHolder lock ( &m );
++
+@@ 93 0 2 -
++	Dirty ();
++
+@@ 95 1 1 Rating::GetNeuromancerRating
++char *Rating::GetNeuromancerRating () const
+@@ 108 0 2 Rating::ChangeUplinkScore
++	CrissCross::System::MutexHolder lock ( &m );
++
+@@ 109 1 1 Rating::ChangeUplinkScore
++	if ( amount < 0 && uplinkscore < UPLINKRATING [2].score ) uplinkscore = UPLINKRATING [2].score;
+@@ 111 1 0 Rating::ChangeUplinkScore
+@@ 115 2 1 Rating::ChangeUplinkScore
++		if ( uplinkscore >= UPLINKRATING [i].score && uplinkscore < UPLINKRATING [i + 1].score ) {
+@@ 122 3 2 Rating::ChangeUplinkScore
++	if ( uplinkscore >= UPLINKRATING [NUM_UPLINKRATINGS - 1].score )
++		uplinkrating = NUM_UPLINKRATINGS - 1;
+@@ 126 3 2 Rating::ChangeUplinkScore
++	if ( uplinkscore < UPLINKRATING [2].score ) {
++		uplinkscore = UPLINKRATING [2].score;
+@@ 132 0 2 Rating::ChangeUplinkScore
++	Dirty ();
++
+@@ 133 1 1 Rating::ChangeUplinkScore
++    if ( strcmp ( owner->name, "PLAYER" ) == 0 ) {
+@@ 136 1 1 Rating::ChangeUplinkScore
++            if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade (HUDUPGRADE_CONNECTIONANALYSIS) ) {
+@@ 142 3 3 Rating::ChangeUplinkScore
++                m->SetBody ( "Firstly allow us to congratulate you on your recent successes. We have been following your "
++                             "career with interest. As an up-and-coming Agent, you will find a number "
++                             "of new opportunities are now available to you. At this point we feel we should give "
+@@ 147 2 2 Rating::ChangeUplinkScore
++                             "that are more secure than before. These systems can be difficult to attack.\n\n"
++                             "Most of our Agents now use the HUD-Connection-Analyser to get around these systems. "
+@@ 150 1 1 Rating::ChangeUplinkScore
++                             "systems, and can be purchased from Uplink Internal Services. It is designed to be used "
+@@ 160 1 1 Rating::ChangeUplinkScore
++	// A good agent is drawn into the plot
+@@ 162 1 1 Rating::ChangeUplinkScore
++	if ( strcmp ( owner->name, "PLAYER" ) == 0 ) {
+@@ 164 1 1 Rating::ChangeUplinkScore
++		if ( uplinkrating >= 9 ) {
+@@ 166 2 3 Rating::ChangeUplinkScore
++			Date rundate;
++			rundate.SetDate ( &(game->GetWorld ()->date) );
++			rundate.AdvanceHour ( NumberGenerator::RandomNumber ( 3 ) + 2 );
+@@ 169 1 4 Rating::ChangeUplinkScore
++			RunPlotSceneEvent *event = new RunPlotSceneEvent ();
++			event->SetPlotActAndScene ( 1, 1, 2 );
++			event->SetRunDate ( &rundate );
++			game->GetWorld ()->scheduler.ScheduleEvent ( event );
+@@ 171 2 1 Rating::ChangeUplinkScore
++		}
+@@ 174 36 1 Rating::ChangeUplinkScore
++	}
+@@ 218 1 1 Rating::ChangeUplinkScore
++		if ( owner ) {
+@@ 220 1 1 Rating::ChangeUplinkScore
++			char *agenthandle = strcmp ( owner->name, "PLAYER" ) != 0 ? owner->name : ((Player *) owner)->handle;
+@@ 222 5 4 Rating::ChangeUplinkScore
++			std::ostringstream body;
++			body << "Congratulations Agent " << agenthandle << " - you have reached the next Uplink Rating."
++				 << std::endl << std::endl
++				 << "Your rating is now " << GetUplinkRating () << ".";
+@@ 229 2 2 Rating::ChangeUplinkScore
++			msg->SetFrom ( "internal@uplink.net" );
++			msg->SetTo ( owner->name );
+@@ 232 1 1 Rating::ChangeUplinkScore
++			msg->SetBody ( body.str ().c_str () );
+@@ 234 3 0 Rating::ChangeUplinkScore
+@@ 251 1 1 Rating::ChangeUplinkScore
++		if ( owner ) {
+@@ 253 8 10 Rating::ChangeUplinkScore
++			char *agenthandle = strcmp ( owner->name, "PLAYER" ) != 0 ? owner->name : ((Player *) owner)->handle;
++
++			std::ostringstream body;
++			body << "This is a warning Agent " << agenthandle << " - your performance recently has been unsatisfactory."
++				 << std::endl
++				 << "As such we have been forced to review your case, and have decided to decrease your Uplink rating."
++				 << std::endl << std::endl
++				 << "Your rating is now " << GetUplinkRating () << ". We hope this is sufficient punishment to make our point clear."
++				 << std::endl
++				 << "Uplink Corporation will not tolerate failure.";
+@@ 263 2 2 Rating::ChangeUplinkScore
++			msg->SetFrom ( "internal@uplink.net" );
++			msg->SetTo ( owner->name );
+@@ 266 1 1 Rating::ChangeUplinkScore
++			msg->SetBody ( body.str ().c_str () );
+@@ 268 3 0 Rating::ChangeUplinkScore
+@@ 285 0 4 Rating::ChangeNeuromancerScore
++
++	if ( amount == 0 ) return;
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 304 1 1 Rating::ChangeNeuromancerScore
++	if ( neuromancerscore < NEUROMANCERRATING [0].score )
+@@ 306 1 0 Rating::ChangeNeuromancerScore
+@@ 308 1 1 Rating::ChangeNeuromancerScore
++	Dirty ();
+@@ 313 1 0 Rating::ChangeNeuromancerScore
+@@ 315 1 1 Rating::ChangeNeuromancerScore
++		if ( owner ) {
+@@ 320 1 1 Rating::ChangeNeuromancerScore
++													strcmp ( owner->name, "PLAYER" ) != 0 ? owner->name : ((Player *) owner)->handle,
+@@ 324 2 2 Rating::ChangeNeuromancerScore
++			msg->SetFrom ( "internal@uplink.net" );
++			msg->SetTo ( owner->name );
+@@ 337 1 1 Rating::ChangeNeuromancerScore
++		if ( owner ) {
+@@ 345 2 2 Rating::ChangeNeuromancerScore
++			msg->SetFrom ( "internal@uplink.net" );
++			msg->SetTo ( owner->name );
+@@ 352 5 0 Rating::ChangeNeuromancerScore
+@@ 365 0 1 Rating::SetCreditRating
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 366 0 1 Rating::SetCreditRating
++	Dirty ();
+@@ 372 1 3 Rating::ChangeCreditRating
++	CrissCross::System::MutexHolder lock ( &m );
++	creditrating += amount;
++	Dirty ();
+@@ 376 1 1 Rating::Load
++void Rating::Load ( DataFormat *data )
+@@ 379 1 1 Rating::Load
++	saveid = data->getID ();
+@@ 381 11 5 Rating::Load
++	uplinkscore = data->getInt ( "uplinkscore" );
++	neuromancerscore = data->getInt ( "neuromancerscore" );
++	uplinkrating = data->getInt ( "uplinkrating" );
++	neuromancerrating = data->getInt ( "neuromancerrating" );
++	creditrating = data->getInt ( "creditrating" );
+@@ 395 1 1 Rating::Save
++DataFormat *Rating::Save ( bool &children, bool &removed )
+@@ 398 1 1 Rating::Save
++	Clean ();								// First, what changes from now on is saved again
+@@ 400 1 1 Rating::Save
++	DataFormat *data = new DataFormat ( "rating", saveid );
+@@ 402 5 1 Rating::Save
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 408 1 5 Rating::Save
++	data->insert ( "uplinkscore", uplinkscore );
++	data->insert ( "neuromancerscore", neuromancerscore );
++	data->insert ( "uplinkrating", uplinkrating );
++	data->insert ( "neuromancerrating", neuromancerrating );
++	data->insert ( "creditrating", creditrating );
+@@ 410 1 1 -
++	removed = deleteme;
+@@ 412 7 1 Rating::Print
++	return data;
+@@ 426 7 0 -

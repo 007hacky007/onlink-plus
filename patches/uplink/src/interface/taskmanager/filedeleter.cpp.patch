@@ -1,0 +1,70 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/filedeleter.cpp
+base-sha256 25e57af33eb06c75f2c3f10a9814dd98fd7870b2053b2d9a57f11b27c715edc9
+result-sha256 ae2e5811d62f7247396b046dc377126cea0dacf5a0773498fe1aa537454656f3
+@@ 24 0 1 -
++#include "interface/remoteinterface/remoteinterface.h"
+@@ 29 0 3 -
++#include "world/vlocation.h"
++#include "world/computer/computer.h"
++#include "world/computer/gateway.h"
+@@ 39 3 0 FileDeleter::FileDeleter
+@@ 79 1 1 FileDeleter::SetTarget
++void FileDeleter::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+@@ 96 1 1 FileDeleter::SetTarget
++			if ( ((DataBank *) uo)->get (uoi) ) {
+@@ 101 1 1 FileDeleter::SetTarget
++				Data *data = source->get (sourceindex);
+@@ 104 1 10 FileDeleter::SetTarget
++				if ( SvbGetTask ( source->get (sourceindex)->title ) && strcmp ( data->title, "File_Deleter" ) != 0 &&
++					 source == &game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_FILES )->databank ) {
++
++					create_msgbox ( "Error", "Cannot delete a file while it is running" );
++	source = NULL;
++                return;
++
++				}
++
++				numticksrequired = (float) data->size * TICKSREQUIRED_DELETE;
+@@ 109 1 1 FileDeleter::SetTarget
++				EclButton *button = EclGetButton ( uos );
+@@ 119 133 0 FileDeleter::SetTarget
+@@ 278 1 1 FileDeleter::Tick
++				ResetTargetProgram ( pid );
+@@ 293 1 13 FileDeleter::Tick
++			Computer *comp = game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->GetComputer ();
++
++			// The files of an encrypted computer are only noise without its key
++
++			if ( remotefile && comp->security.IsRunning_Encryption () && game->GetInterface ()->GetRemoteInterface ()->security_level < 3 ) {
++
++					status = FILEDELETER_FINISHED;
++				EclRegisterCaptionChange ( sprogress, "Error." );
++                return;
++
++			}
++
++			Data *data = source->get (sourceindex);
+@@ 304 2 2 FileDeleter::Tick
++				UplinkAssert ( EclGetButton(sprogress) );
++				EclGetButton ( sprogress )->width = (int) ( 120 * ( (float) progress / (float) numticksrequired ) );
+@@ 315 1 2 FileDeleter::Tick
++					DataBank *playerDatabank = &game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_FILES )->databank;
++					UplinkAssert (playerDatabank);
+@@ 317 1 8 FileDeleter::Tick
++					// A sentry keeps the files of its server for later
++
++					if ( playerDatabank == source )
++					source->remove (sourceindex);
++					else
++						source->remove ( sourceindex, comp->security.IsRunning_Sentry () );
++
++					ResetTargetProgram ( pid );
+@@ 340 1 1 FileDeleter::Tick
++			UplinkAssert ( EclGetButton(sprogress) );
+@@ 345 1 1 FileDeleter::Tick
++			ResetTargetProgram ( pid );
+@@ 371 1 1 FileDeleter::CreateInterface
++		button_assignbitmap ( stitle, "software/del.png" );
+@@ 380 1 1 FileDeleter::CreateInterface
++		button_assignbitmaps ( sclose, "close.png", "close_h.png", "close_c.png" );

@@ -1,0 +1,441 @@
+uplink-patch 1
+file lib/eclipse/eclipse.cpp
+base-sha256 98510e4d906f0c62931d07740ff6fe2258d5c08860d6590b715c21442387d681
+result-sha256 13e0e2475e516bd2e5d8b46a09b1d2a6a62143cd54062d6e1efaa55289a0b76c
+@@ 20 0 2 -
++
++#include "app/miscutils.h"
+@@ 29 1 1 -
++local LList <EclButton *> buttons;
+@@ 32 0 1 -
++local char *currentSelect = 0;						// The button that gets the keys
+@@ 59 1 0 -
+@@ 63 4 4 -
++local void (*default_draw)      (EclButton *, bool, bool) = NULL;
++local void (*default_mouseup)   (EclButton *) = NULL;
++local void (*default_mousedown) (EclButton *) = NULL;
++local void (*default_mousemove) (EclButton *) = NULL;
+@@ 70 1 1 -
++local void (*superhighlight_draw) (EclButton *, bool, bool) = NULL;
+@@ 78 15 2 EclReset
++	delete [] currenthighlight;
++	delete [] currentclick;
+@@ 95 7 0 EclReset
+@@ 103 9 4 EclReset
++	while ( buttons.valid ( 0 ) ) {
++		EclButton *button = buttons.get ( 0 );
++		EclRemoveButton ( button->name );
++	}
+@@ 113 1 1 EclReset
++	buttons.empty ();
+@@ 115 1 1 EclReset
++	superhighlight_borderwidth = 0;
+@@ 117 5 2 EclReset
++	EclDirtyClear ();
++	EclDirtyRectangle ( 0, 0, width, height );
+@@ 123 10 0 EclReset
+@@ 136 1 1 EclRegisterButton
++  			 			 char const *caption, char const *name )
+@@ 149 1 1 EclRegisterButton
++	EclButton *button = new EclButton ( x, y, width, height, caption, name );
+@@ 162 1 1 EclRegisterButton
++						 char const *caption, char const *tooltip, char const *name )
+@@ 171 1 1 EclRegisterImageButton
++							  char const *caption, char const *tooltip, char const *name )
+@@ 179 1 1 EclRegisterImageButton
++	EclButton *button = new EclButton ( x, y, width, height, caption, name );
+@@ 190 1 1 EclRemoveButton
++void EclRemoveButton ( char const *name )
+@@ 194 2 0 EclRemoveButton
+@@ 197 1 3 EclRemoveButton
++	if ( buttons.valid ( index ) ) {
++
++		EclButton *button = buttons [index];
+@@ 200 1 1 EclRemoveButton
++			delete [] currenthighlight;
+@@ 202 1 1 EclRemoveButton
++		}
+@@ 205 1 1 EclRemoveButton
++			delete [] currentclick;
+@@ 207 1 6 EclRemoveButton
++		}
++
++		if ( EclIsSelected ( name ) ) {
++			delete [] currentSelect;
++			currentSelect = NULL;
++		}
+@@ 210 1 1 EclRemoveButton
++			EclSuperUnHighlight ( name );
+@@ 212 11 4 EclRemoveButton
++		for ( size_t i = anims.size () - 1; i < anims.size (); i-- )
++			if ( anims.valid ( i ) )
++				if ( strcmp ( name, anims [i]->buttonname ) == 0 )
++					EclRemoveAnimation ( i );
+@@ 226 9 2 EclRemoveButton
++		buttons.remove ( index );
++		delete button;
+@@ 240 1 1 EclButtonBringToFront
++void EclButtonBringToFront ( char const *name )
+@@ 247 1 1 EclButtonBringToFront
++		EclButton *button = buttons [index];
+@@ 263 1 1 EclButtonSendToBack
++void EclButtonSendToBack   ( char const *name )
+@@ 270 1 1 EclButtonSendToBack
++		EclButton *button = buttons [index];
+@@ 287 4 4 EclRegisterDefaultButtonCallbacks
++void EclRegisterDefaultButtonCallbacks ( void (*draw) (EclButton *, bool, bool),
++										 void (*mouseup) (EclButton *),
++										 void (*mousedown) (EclButton *),
++										 void (*mousemove) (EclButton *) )
+@@ 300 4 4 EclRegisterButtonCallbacks
++void EclRegisterButtonCallbacks ( char const *name, void (*draw) (EclButton *, bool, bool), 
++								  void (*mouseup) (EclButton *), 
++								  void (*mousedown) (EclButton *),
++								  void (*mousemove) (EclButton *) )
+@@ 308 1 1 EclRegisterButtonCallbacks
++	if ( buttons.valid ( index ) ) {
+@@ 310 1 1 EclRegisterButtonCallbacks
++		if ( draw ) buttons [index]->RegisterDrawFunction ( draw );
+@@ 316 7 0 EclRegisterButtonCallbacks
+@@ 326 2 2 EclRegisterButtonCallback
++void EclRegisterButtonCallback ( char const *name, 
++								 void (*mouseup) (EclButton *) )
+@@ 342 1 1 EclMakeButtonEditable
++void EclMakeButtonEditable ( char const *name, EclButton::EditableType type, size_t maxlength )
+@@ 345 2 2 EclMakeButtonEditable
++	EclButton *button = EclGetButton ( name );
++
+@@ 348 3 3 EclMakeButtonEditable
++		button->editable = type;
++		button->maxlength = maxlength;
++		button->returntrigger = true;
+@@ 352 7 0 EclMakeButtonEditable
+@@ 362 1 1 EclMakeButtonUnEditable
++void EclMakeButtonUnEditable ( char const *name )
+@@ 365 10 3 EclMakeButtonUnEditable
++	EclButton *button = EclGetButton ( name );
++	if ( button ) button->editable = EclButton::NOT_EDITABLE;
++
+@@ 377 1 1 EclIsButtonEditable
++bool EclIsButtonEditable ( char const *name )
+@@ 380 2 2 EclIsButtonEditable
++	EclButton *button = EclGetButton ( name );
++	return button ? button->editable != EclButton::NOT_EDITABLE : false;
+@@ 383 4 12 EclIsButtonEditable
++}
++
++bool EclIsButtonReturnTrigger ( char const *name )
++{
++
++	EclButton *button = EclGetButton ( name );
++	if ( !button ) return false;
++
++	int type = button->editable;
++
++	if ( type > EclButton::EDITABLE_TEXT ) return true;
++	if ( type > EclButton::NOT_EDITABLE )  return button->returntrigger;
+@@ 392 0 46 EclHighlightNextEditableButton
++void EclSetButtonClearCaption ( char const *name, bool clear )
++{
++
++	EclButton *button = EclGetButton ( name );
++	if ( button ) button->clearcaption = clear;
++
++}
++
++void EclSelectButton ( char const *name )
++{
++
++	if ( !EclIsSelected ( name ) ) {
++
++		EclUnSelectButton ();
++
++		if ( EclGetButton ( name )->editable != EclButton::NOT_EDITABLE )
++			currentSelect = cc_newstr ( name );
++
++	}
++
++}
++
++void EclUnSelectButton ()
++{
++
++	delete [] currentSelect;
++	currentSelect = NULL;
++
++}
++
++bool EclIsSelected ( char const *name )
++{
++
++	return ( currentSelect && strcmp ( currentSelect, name ) == 0 );
++
++}
++
++char *EclGetSelectedButton ()
++{
++
++	return currentSelect;
++
++}
++
++// The buttons are in the opposite order, the last one that was made comes first
++
+@@ 395 3 1 EclHighlightNextEditableButton
++	int index = buttons.size ();
+@@ 399 1 2 EclHighlightNextEditableButton
++	if ( currenthighlight )
++		index = EclLookupIndex ( currenthighlight );
+@@ 401 3 2 EclHighlightNextEditableButton
++	else if ( currentSelect )
++		index = EclLookupIndex ( currentSelect );
+@@ 405 12 5 EclHighlightNextEditableButton
++	for ( int i = index - 1; i >= 0; i-- ) {
++		if ( buttons.valid ( i ) && buttons [i]->editable != EclButton::NOT_EDITABLE ) {
++			EclSelectButton ( buttons [i]->name );
++			EclUnHighlightButton ();
++			return;
+@@ 418 1 0 EclHighlightNextEditableButton
+@@ 421 3 1 EclHighlightNextEditableButton
++	if ( index == buttons.size () ) return;
+@@ 425 3 8 EclHighlightNextEditableButton
++	for ( int i = buttons.size () - 1; i > index; i-- ) {
++		if ( buttons.valid ( i ) && buttons [i]->editable != EclButton::NOT_EDITABLE ) {
++			EclSelectButton ( buttons [i]->name );
++			EclUnHighlightButton ();
++			return;
++		}
++	}
++
+@@ 430 1 1 EclLookupIndex
++void EclHighlightPreviousEditableButton ()
+@@ 433 5 32 EclLookupIndex
++	int index = -1;
++
++	if ( currenthighlight )
++		index = EclLookupIndex ( currenthighlight );
++
++	for ( size_t i = index + 1; i < buttons.size (); i++ ) {
++		if ( buttons.valid ( i ) && buttons [i]->editable != EclButton::NOT_EDITABLE ) {
++			EclSelectButton ( buttons [i]->name );
++			return;
++		}
++	}
++
++	if ( index == -1 ) return;
++
++	for ( size_t i = 0; i != index; i++ ) {
++		if ( buttons.valid ( i ) && buttons [i]->editable != EclButton::NOT_EDITABLE ) {
++			EclSelectButton ( buttons [i]->name );
++			return;
++		}
++	}
++
++}
++
++int  EclLookupIndex ( char const *name )
++{
++
++	if ( !name ) return -1;
++
++	for ( size_t i = 0; i < buttons.size (); i++ )
++		if ( buttons.valid ( i ) )		
++			if ( strcmp ( buttons [i]->name, name ) == 0 )
++				return i;
+@@ 464 1 1 EclIsOccupied
++	for ( size_t i = 0; i < buttons.size (); i++ ) {
+@@ 466 3 3 EclIsOccupied
++		if ( buttons.valid ( i ) ) {
++
++			EclButton *b = buttons [i];
+@@ 481 1 1 EclDirtyButton
++void EclDirtyButton ( char const *name )
+@@ 595 1 1 EclDrawAllButtons
++			EclButton *b = buttons [i];
+@@ 616 7 0 EclDirtyClear
+@@ 624 7 1 EclDirtyClear
++	dirtyrectangles.clear ();
+@@ 632 7 3 EclDirtyClear
++	for ( int i = buttons.size () - 1; i >= 0; i-- )
++		if ( buttons.valid ( i ) ) 
++			buttons [i]->dirty = false;
+@@ 655 5 10 EclDrawButton
++	if ( buttons.valid ( index ) ) {
++
++		EclButton *button = buttons [index];
++
++		if ( EclIsClicked ( button->name ) )
++			button->Draw ( false, true );
++
++		else if ( EclIsHighlighted ( button->name ) || EclIsSelected ( button->name ) )
++			button->Draw ( true, false );
++
+@@ 661 1 3 EclDrawButton
++			button->Draw ( false, false );
++
++	}
+@@ 665 1 1 EclHighlightButton
++void EclHighlightButton ( char const *name )
+@@ 681 1 1 EclClickButton
++void EclClickButton ( char const *name )
+@@ 684 1 0 EclClickButton
+@@ 686 1 1 EclClickButton
++
+@@ 688 1 2 EclClickButton
++
++		delete [] currentclick;
+@@ 690 1 2 EclClickButton
++		strncpy ( currentclick, name, strlen (name) + 1 );
++
+@@ 692 0 1 EclClickButton
++		EclSelectButton ( name );
+@@ 697 1 1 EclIsHighlighted
++bool EclIsHighlighted ( char const *name )
+@@ 704 1 1 EclIsClicked
++bool EclIsClicked ( char const *name )
+@@ 714 1 1 EclUnHighlightButton
++	EclButton *button = EclGetButton ( currenthighlight );
+@@ 725 1 1 EclUnClickButton
++	EclButton *button = EclGetButton ( currentclick );
+@@ 733 1 1 EclSuperHighlight
++void EclSuperHighlight ( char const *name, int userinfo )
+@@ 736 1 1 EclSuperHighlight
++	EclButton *button = EclGetButton ( name );
+@@ 738 1 1 EclSuperHighlight
++	if ( !superhighlightedbuttons.find ( name ) && button ) {
+@@ 741 1 2 EclSuperHighlight
++
++		superhighlightedbuttons.insert ( name, -1 );
+@@ 744 1 1 EclSuperHighlight
++
+@@ 755 1 0 EclSuperHighlight
+@@ 757 0 1 EclSuperHighlight
++		EclGetButton ( superhighlightname )->userinfo = userinfo;
+@@ 762 1 1 EclSuperUnHighlight
++void EclSuperUnHighlight ( char const *name )
+@@ 765 1 1 EclSuperUnHighlight
++	if ( superhighlightedbuttons.find ( name ) ) {
+@@ 785 1 1 EclSuperUnHighlightAll
++	DArray <char const *> *highlights = superhighlightedbuttons.ConvertIndexToDArray ();
+@@ 787 3 3 EclSuperUnHighlightAll
++	for ( size_t i = 0; i < highlights->size (); i++ )
++		if ( highlights->valid ( i ) )
++			EclSuperUnHighlight ( highlights->get ( i ) );
+@@ 793 1 1 EclIsSuperHighlighted
++bool EclIsSuperHighlighted ( char const *name )
+@@ 796 1 1 EclIsSuperHighlighted
++	return superhighlightedbuttons.exists ( name );
+@@ 807 1 1 EclRegisterSuperHighlightFunction
++void EclRegisterSuperHighlightFunction ( int borderwidth, void (*draw) (EclButton *, bool, bool) )
+@@ 815 1 1 EclUpdateSuperHighlights
++void EclUpdateSuperHighlights ( char const *name )
+@@ 818 1 1 EclUpdateSuperHighlights
++	EclButton *sourcebutton = EclGetButton ( name );
+@@ 832 1 1 EclUpdateSuperHighlights
++		EclButton *highlightbutton = EclGetButton ( superhighlight_name );
+@@ 853 4 2 EclUpdateSuperHighlights
++		else
++			EclSuperUnHighlight ( name );
+@@ 859 4 0 EclUpdateSuperHighlights
+@@ 869 3 6 EclGetButtonAtCoord
++	for ( size_t i = 0; i < buttons.size (); i++ ) {
++
++		if ( buttons.valid ( i ) ) {
++
++			EclButton *b = buttons [i];
++
+@@ 875 0 1 EclGetButtonAtCoord
++
+@@ 876 0 1 EclGetButtonAtCoord
++
+@@ 889 1 1 EclGetButton
++EclButton *EclGetButton ( char const *name )
+@@ 930 1 1 EclRegisterMovement
++int  EclRegisterMovement ( char const *bname, int targetX, int targetY, int time_ms,
+@@ 938 1 1 EclRegisterMovement
++int  EclRegisterMovement  ( char const *bname, int targetX, int targetY, int time_ms, int MOVETYPE,
+@@ 942 1 1 EclRegisterMovement
++	EclButton *button = EclGetButton ( bname );
+@@ 951 1 1 EclRegisterResize
++int  EclRegisterResize ( char const *bname, int targetW, int targetH, int time_ms, void (*callback) () )
+@@ 954 1 1 EclRegisterResize
++	EclButton *button = EclGetButton ( bname );
+@@ 962 1 1 EclRegisterAnimation
++int  EclRegisterAnimation ( char const *bname, int targetX, int targetY, 
+@@ 971 1 1 EclRegisterCaptionChange
++int  EclRegisterCaptionChange ( char const *bname, char const *targetC, int time_ms,
+@@ 975 1 1 EclRegisterCaptionChange
++	EclButton *button = EclGetButton ( bname );
+@@ 988 1 1 EclRegisterCaptionChange
++int  EclRegisterCaptionChange ( char const *bname, char const *targetC,				
+@@ 999 1 3 EclAnimationsRunning
++
++	return anims.size () > 0;
++
+@@ 1003 2 2 EclRegisterAnimation
++int  EclRegisterAnimation ( char const *bname, int targetX, int targetY, int MOVETYPE, 
++							int targetW, int targetH, char const *targetC, int time_ms,
+@@ 1008 1 1 EclRegisterAnimation
++	EclButton *button = EclGetButton ( bname );
+@@ 1044 0 9 EclRegisterAnimation
++			// Remove the other animations that do the same
++
++			for ( size_t i = 0; i < anims.size (); i++ )
++				if ( anims.valid ( i ) )
++					if ( strcmp ( anims [i]->buttonname, bname ) == 0 )
++						if ( anims [i]->dX != 0.0f || anims [i]->dY != 0.0f )
++							EclRemoveAnimation ( i );
++
++
+@@ 1059 0 9 EclRegisterAnimation
++			// Remove the other animations that do the same
++
++			for ( size_t i = 0; i < anims.size (); i++ )
++				if ( anims.valid ( i ) )
++					if ( strcmp ( anims [i]->buttonname, bname ) == 0 )
++						if ( anims [i]->dW != 0.0f || anims [i]->dH != 0.0f )
++							EclRemoveAnimation ( i );
++
++
+@@ 1073 1 2 EclRegisterAnimation
++			int ca = EclActiveCaptionChange ( bname );
++
+@@ 1076 1 1 EclRegisterAnimation
++				ca = EclActiveCaptionChange ( bname );
+@@ 1094 1 1 EclRegisterAnimation
++		return anims.insert ( anim );
+@@ 1106 1 1 EclIsAnimationActive
++int EclIsAnimationActive ( char const *bname )
+@@ 1109 1 1 EclIsAnimationActive
++	for ( size_t i = 0; i < anims.size (); i++ ) {
+@@ 1111 1 1 EclIsAnimationActive
++		if ( anims.valid ( i ) ) {
+@@ 1127 1 1 EclIsCaptionChangeActive
++int EclActiveCaptionChange ( char const *bname )
+@@ 1130 1 1 EclIsCaptionChangeActive
++	for ( size_t i = 0; i < anims.size (); i++ ) {
+@@ 1132 1 1 EclIsCaptionChangeActive
++		if ( anims.valid ( i ) ) {
+@@ 1149 1 1 EclIsNoCaptionChangeActive
++int EclIsNoCaptionChangeActive ( char const *bname )
+@@ 1152 1 1 EclIsNoCaptionChangeActive
++	for ( size_t i = 0; i < anims.size (); i++ ) {
+@@ 1154 1 1 EclIsNoCaptionChangeActive
++		if ( anims.valid ( i ) ) {
+@@ 1185 2 0 EclUpdateAllAnimations
+@@ 1192 1 1 EclUpdateAllAnimations
++	DArray <char const *> *superhighlighted = superhighlightedbuttons.ConvertIndexToDArray ();
+@@ 1194 3 3 EclUpdateAllAnimations
++	for ( size_t i = 0; i < superhighlighted->size (); i++ )
++		if ( superhighlighted->valid ( i ) )
++			EclUpdateSuperHighlights ( superhighlighted->get ( i ) );
+@@ 1205 1 1 EclUpdateAllAnimations
++	for ( size_t i = 0; i < anims.size (); i++ ) {
+@@ 1207 1 1 EclUpdateAllAnimations
++		if ( anims.valid ( i ) ) {
+@@ 1252 1 1 EclUpdateAllAnimations
++					if ( anim->targetC ) {
+@@ 1277 5 0 EclUpdateAllAnimations
+@@ 1355 1 1 EclUpdateAllAnimations
++					if ( anim->dC && anim->targetC ) {
+@@ 1485 6 0 EclDebugPrint

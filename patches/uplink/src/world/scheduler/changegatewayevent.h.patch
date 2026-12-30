@@ -1,0 +1,14 @@
+uplink-patch 1
+file uplink/src/world/scheduler/changegatewayevent.h
+base-sha256 9ac49e1550930f69dc40f8ec087dbbdb1faefba08ff1de9e9258e6714629ba87
+result-sha256 f80403f7d7691e0c3a621d8b8b3b19a78e77f629d8c9b2776414094950721688
+@@ 30 0 1 -
++	int gatewayaffected;					// Index in the gateways of the player
+@@ 36 1 1 -
++	void SetNewGateway ( GatewayDef *value, int gatewayindex = 0 );
+@@ 39 4 1 -
++	void GatewayRemoved ( int index );
+@@ 46 6 3 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int   GetOBJECTID () const;		

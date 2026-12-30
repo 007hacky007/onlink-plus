@@ -1,0 +1,11 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/linksscreen.h
+base-sha256 277541b3329e4eba908ea440b0fdc19b421dfb7b63c12cda57df0e593c311050
+result-sha256 b30646734359b4ec61640d79f9b5fe161f1dc72f539ad766561aea6978ca7f67
+@@ 20 0 1 -
++#define  LINKSSCREENTYPE_PHONELINKS			4
+@@ 29 1 0 -
+@@ 37 1 0 -
+@@ 43 3 0 -
+@@ 47 2 1 -
++	int   GetOBJECTID () const;				

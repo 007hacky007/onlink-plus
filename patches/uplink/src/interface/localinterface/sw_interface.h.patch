@@ -1,0 +1,15 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/sw_interface.h
+base-sha256 3643c678564d1d650aa92e5bd65d305b3c9eeab07923b54841f13809cbeb1a31
+result-sha256 8a0f81a5a46c704fb3bbfa6e2044a91e9ffd2325a9d0a7c0b4dd33b0162532a4
+@@ 32 3 3 -
++	static void SoftwareClick		( EclButton *button );
++	static void SoftwareDraw		( EclButton *button, bool highlighted, bool clicked );
++	static void SoftwareHighlight   ( EclButton *button );
+@@ 44 4 4 -
++	static void StartMenuItemDraw				  ( EclButton *button, bool highlighted, bool clicked );	
++	static void StartMenuItemHighlight			  ( EclButton *button );
++	static void StartMenuItemDrawUnavailable	  ( EclButton *button, bool highlighted, bool clicked );
++	static void StartMenuItemHighlightUnavailable ( EclButton *button );
+@@ 60 1 1 -
++	bool IsVisible () const;

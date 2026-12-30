@@ -1,0 +1,12 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/disconnectedscreen.h
+base-sha256 97f9e03a58fbb7625862de3c5b49e6a1ad47c9b0af78cc905ebc723c4c4a4a06
+result-sha256 f25d2b48117d1a6f995b39aecf931c1ab13ac0179b09753f10865dc5a0e7c4e9
+@@ 32 1 0 -
+@@ 42 2 1 -
++	void SetTextMessage ( char const *newtextmessage );
+@@ 45 1 1 -
++    static void AddLoginLost ( char const *ip );
+@@ 50 3 0 -
+@@ 54 2 1 -
++	int   GetOBJECTID () const;				

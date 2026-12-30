@@ -1,0 +1,29 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/remoteinterface.h
+base-sha256 70be6c3058d78dbc3fd57a4078453fef7cb20735de977d4f2f17dfcc05b08f26
+result-sha256 bf16255920952749ab8eb975bc208dcb2a1fb0deb2acccdb63eaca763d40102f
+@@ 58 5 12 -
++#define  SCREEN_DISCONNECTEDSCREEN      33
++#define  SCREEN_PROTOVISION             34
++#define  SCREEN_NUCLEARWAR              35
++#define  SCREEN_RADIOTRANSMITTER        36
++#define  SCREEN_VDPINSCREEN             37
++#define  SCREEN_NAMESERVERSCREEN        38
++#define  SCREEN_PHONESCREEN             39
++#define  SCREEN_GATEWAYSELECT           40
++#define  SCREEN_VSECSCREEN              42
++#define  SCREEN_MUTATINGSCREEN          44			// Planned, no such class
++#define  SCREEN_MAILSCREEN              46
++#define  SCREEN_MEDICALSCREEN           47
+@@ 92 1 0 -
+@@ 94 1 1 -
++	void SetSecurity ( char const *newname, int newvalue );
+@@ 98 1 1 -
++	bool IsVisible () const;
+@@ 100 2 2 -
++	RemoteInterfaceScreen *GetInterfaceScreen () const;			// Asserts screen
++	ComputerScreen *GetComputerScreen () const;					
+@@ 105 3 2 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
+@@ 109 2 0 -

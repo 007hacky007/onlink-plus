@@ -1,0 +1,10 @@
+uplink-patch 1
+file lib/redshirt/hash.cpp
+base-sha256 3c9dd6403f9faf736a2fad4667ae03ef674e16fd860c395e46b0c6d26d5ac3f2
+result-sha256 c53b62876d9b650df9ca824e379d71ef34f1ab7bf02e3e25e35b07c74d9225f4
+@@ 2 2 1 -
++#include <unrar/rar.hpp>
+@@ 22 1 1 HashData
++	hash_process ( c, data, lendata, false );
+@@ 39 1 1 HashFinal
++	hash_final ( c, hash, false );

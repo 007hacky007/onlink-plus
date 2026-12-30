@@ -1,0 +1,24 @@
+uplink-patch 1
+file uplink/src/world/company/news.h
+base-sha256 5e62cad7324c7155b774a7ea67a2c6eabaf15c37d0f5aedefaed77dcb1452319
+result-sha256 c03d1eb35c738d9b25d645694ad02a3a6d429e9797da9af0f7eb6048e15fd922
+@@ 26 4 7 -
++#define NEWS_TYPE_RELEASED	3				// Data1 = name of person
++#define NEWS_TYPE_DELETED   4				// Data1 = IP
++#define NEWS_TYPE_STOLEN	5				// Data1 = IP
++#define NEWS_TYPE_COMPUTERSHUTDOWN 6		// Data1 = IP
++#define NEWS_TYPE_COMPUTERDESTROYED 7		// Data1 = IP			All databanks formatted first
++#define NEWS_TYPE_DELETEDBACKUP 8			// Data1 = IP			The company has a copy
++#define NEWS_TYPE_COMPUTERDESTROYEDBACKUP 9	// Data1 = IP			The company has a copy
+@@ 56 3 5 -
++	void SetDate     ( Date const *newdate );
++	void SetHeadline ( char const *newheadline );
++	void SetHeadline ( char const *newheadline, bool female );		// Chooses words written as {man woman}
++	void SetDetails  ( char const *newdetails );
++	void SetDetails  ( char const *newdetails, bool female );
+@@ 60 1 1 -
++	char *GetDetails () const;
+@@ 66 6 3 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int   GetOBJECTID () const;

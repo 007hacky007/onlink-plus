@@ -1,0 +1,25 @@
+uplink-patch 1
+file uplink/src/world/scheduler/attemptmissionevent.cpp
+base-sha256 13735c9a595079f3abaf52d633292af57e46a5913d2f0838e68c6c96c10ad0c4
+result-sha256 0a9350f2d7000ecf379203d9f406e4c9421db15c9ba8e7feca89e5b751976154
+@@ 44 1 1 AttemptMissionEvent::SetAgentName
++	UplinkAssert ( strlen(newagentname) < SIZE_PERSON_NAME );
+@@ 49 1 1 AttemptMissionEvent::GetShortString
++void AttemptMissionEvent::Load ( DataFormat *data )
+@@ 52 4 5 AttemptMissionEvent::GetShortString
++	UplinkEvent::Load ( data );
++
++	char const *text = data->getData ( "agentname" );
++	if ( !text ) agentname [0] = '\0';
++	else UplinkStrncpy ( agentname, text, sizeof ( agentname ) );
+@@ 59 1 1 AttemptMissionEvent::GetLongString
++DataFormat *AttemptMissionEvent::Save ( bool &children, bool &removed )
+@@ 62 2 2 AttemptMissionEvent::GetLongString
++	CrissCross::System::MutexHolder lock ( &eventmutex );
++	DataFormat *data = UplinkEvent::Save ( children, removed );
+@@ 65 2 1 AttemptMissionEvent::GetLongString
++	data->insert ( "agentname", agentname, DataFormat::TYPE_STRING );
+@@ 68 7 1 AttemptMissionEvent::GetLongString
++	return data;
+@@ 78 55 1 -
++int AttemptMissionEvent::GetOBJECTID () const

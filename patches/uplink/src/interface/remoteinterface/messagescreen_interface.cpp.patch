@@ -1,0 +1,53 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/messagescreen_interface.cpp
+base-sha256 41a723d27706df32ba6e2456938fdac6d002a499b45d2f45659d9647257808a4
+result-sha256 23e7563fad967e14a0ead7249dc186d2b424a34a78130eca2f77a603b007b70c
+@@ 14 0 1 -
++#include "interface/localinterface/localinterfacescreen.h"
+@@ 24 1 1 MessageScreenInterface::Click
++void MessageScreenInterface::Click ( EclButton *button )
+@@ 29 1 1 MessageScreenInterface::Click
++	sscanf ( button->name, "%*s %d %23s", &nextpage, ip );
+@@ 32 5 3 MessageScreenInterface::Click
++	VLocation *loc = game->GetWorld ()->GetVLocation ( ip );
++	if ( loc )
++		comp = loc->GetComputer ();
+@@ 41 1 1 MessageScreenInterface::MailMeClick
++void MessageScreenInterface::MailMeClick ( EclButton *button )
+@@ 69 2 6 MessageScreenInterface::Create
++	if ( !cs ) {
++		App::Output ( "MessageScreenInterface::Create, tried to create when MessageScreen==NULL\n" );
++		return;
++	}
++
++	Create ( cs );
+@@ 82 0 2 MessageScreenInterface::Create
++		int width = InterfaceScreen::screenw - LocalInterfaceScreen::panelwidth - 53;
++
+@@ 87 1 1 MessageScreenInterface::Create
++		EclRegisterButton ( 50, 120, width, 335, "", "", "messagescreen_message" );
+@@ 91 0 10 MessageScreenInterface::Create
++		if ( GetComputerScreen ()->backbuttonmessage ) {
++
++			int width = (int) strlen ( GetComputerScreen ()->backbuttonmessage ) * 10 + 20;
++			char name [128 + SIZE_VLOCATION_IP + 1];
++			UplinkSnprintf ( name, sizeof ( name ), "messagescreen_click %d %s", GetComputerScreen ()->backpage, GetComputerScreen ()->GetComputer ()->ip );
++			EclRegisterButton ( 80, 460, width, 20, GetComputerScreen ()->backbuttonmessage, GetComputerScreen ()->backbuttonmessage, name );
++			EclRegisterButtonCallback ( name, Click );
++
++		}
++
+@@ 93 1 1 MessageScreenInterface::Create
++			int width = (int) strlen ( GetComputerScreen ()->buttonmessage ) * 10 + 20;
+@@ 96 1 1 MessageScreenInterface::Create
++			EclRegisterButton ( 320 - width / 2, 460, width, 20, GetComputerScreen ()->buttonmessage, GetComputerScreen ()->buttonmessage, name );
+@@ 105 1 1 MessageScreenInterface::Create
++			EclButton *b = EclGetButton ( name );
+@@ 131 0 3 MessageScreenInterface::Remove
++		UplinkSnprintf ( name, sizeof ( name ), "messagescreen_click %d %s", GetComputerScreen ()->backpage, GetComputerScreen ()->GetComputer ()->ip );
++		EclRemoveButton ( name );
++
+@@ 137 1 1 MessageScreenInterface::IsVisible
++bool MessageScreenInterface::IsVisible () const
+@@ 152 1 1 MessageScreenInterface::ScreenID
++int MessageScreenInterface::ScreenID () const

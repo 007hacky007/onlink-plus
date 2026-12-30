@@ -1,0 +1,16 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/hw_interface.h
+base-sha256 620aab409f551872d2f3294d9bc56eb9bff39f050f5bcc5142bb4d81b7edfd81
+result-sha256 5ef4a92b36ac8b7db8c16a4d1ced968c77a76b622aab5aeac457d964ad75b3c1
+@@ 20 1 1 -
++	static void TitleClick ( EclButton *button );
+@@ 22 1 1 -
++	static void ShowGatewayClick ( EclButton *button );
+@@ 24 1 1 -
++	static void MiniTitleDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 30 1 1 -
++	static void BackClick ( EclButton *button );
+@@ 37 1 1 -
++	bool IsVisible () const;
+@@ 39 1 1 -
++	int ScreenID () const;

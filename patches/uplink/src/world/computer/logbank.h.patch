@@ -1,0 +1,62 @@
+uplink-patch 1
+file uplink/src/world/computer/logbank.h
+base-sha256 ecc5d57b91ee4737a80f392b7c71c1caeab6cd825fc5a706d3d097bbd6feb82f
+result-sha256 71a5f139195f24afbabe78b92f5f93e7b807943c43c39c905d89336abdc8fea2
+@@ 25 0 2 -
++class Computer;
++
+@@ 31 1 3 -
++
++	bool generate;												// Does this computer keep logs?
++	bool formatted;
+@@ 38 1 2 -
++	void setGenerate  ( bool newgenerate );
++	void setFormatted ( bool newformatted );
+@@ 40 1 5 -
++	void AddLog ( AccessLog *log, size_t index = -1 );			// A log already at that index becomes the original of the new one
++	void AddSortedLog ( AccessLog *log, size_t &index );			// Looks for the right place by date, from index on
++	void RemoveLog ( int index );
++	void RemoveModification ( int uplinkrating, int index );		// Brings the original log back, if the rating is good enough
++	void Prune ( Date *date );									// Removes logs from before the date and closes the gaps
+@@ 42 2 0 -
+@@ 45 1 7 -
++	bool LogModified ( int index ) const;							// Did somebody replace this log?
++
++	LList <Computer *> *TraceLog ( char const *first_ip, Date const *date, int uplinkrating, int *companysize, bool *lan, bool mark = true );
++													// Where the suspicious logs come from.  Delete the result.
++													// The last two are both NULL, or both the highest values so far
++
++	void empty ();
+@@ 49 3 3 -
++	void Deleteme ( bool children );
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
+@@ 53 3 1 -
++	int  GetOBJECTID () const;
+@@ 72 0 2 -
++#define LOG_TYPE_CREDIT				8						// Balance went up,  reason 'data1', amount 'data2'
++#define LOG_TYPE_DEBIT				9						// Balance went down, reason 'data1', amount 'data2'
+@@ 107 0 2 -
++	AccessLog *originallog;								// What this log replaced, or NULL
++
+@@ 112 1 1 -
++	void SetProperties ( Date const *newdate, char const *newfromip, char const *newfromname,
+@@ 116 1 1 -
++	void SetProperties ( AccessLog const *copyme );
+@@ 119 1 1 -
++	void SetFromIP ( char const *newfromip );
+@@ 122 3 4 -
++	void SetData1 ( char const *newdata );
++	void SetData2 ( char const *newdata );
++	void SetData3 ( char const *newdata );
++	void SetOriginalLog ( AccessLog *newlog );
+@@ 126 1 1 -
++	char *GetDescription () const;							// Must remember to delete result
+@@ 130 6 4 -
++	void Deleteme ( bool children );
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int  GetOBJECTID () const;
+@@ 139 0 2 -
++void generateRandomLogs ( LogBank *logbank );
++

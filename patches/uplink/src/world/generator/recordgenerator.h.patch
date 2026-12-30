@@ -1,0 +1,30 @@
+uplink-patch 1
+file uplink/src/world/generator/recordgenerator.h
+base-sha256 60800a7e1f853e507c64b75ae1d3ee15c92bc5aad844491bd61add53bc4d7e9a
+result-sha256 06a3a89e85d3e4ecf604a8b65f68e479e7b17e9c8516ae536902d1d80bad57af
+@@ 15 0 2 -
++class Computer;
++class VLocation;
+@@ 27 2 3 -
++	static void GenerateRecords ( char const *personname );
++	static void GenerateRecords_Player ( char const *playername );
++	static void GenerateRecords_Null ();								// What a search without result shows
+@@ 32 5 4 -
++	static void GenerateRecord_SocialSecurity	( char const *personname, int age );
++	static void GenerateRecord_Criminal			( char const *personname, int age );
++	static void GenerateRecord_Academic			( char const *personname, int age );
++	static void GenerateRecord_Financial		( char const *personname, int age );
+@@ 38 0 7 -
++	// Low level functions for the entries on the name servers
++
++	static void GenerateNameServerRecord		( Computer *comp, char const *owner, bool personal );
++	static void GeneratePublicNameServerRecord	( Computer *computer, bool phone );
++	static void GenerateNameServerRecord		( VLocation *location );
++	static void GeneratePublicNameServerRecord	( VLocation *location );
++
+@@ 42 5 5 -
++	static Record *GetSocialSecurity			( char const *personname );
++	static Record *GetCriminal					( char const *personname );
++	static Record *GetMedical					( char const *personname );
++	static Record *GetAcademic					( char const *personname );
++	static BankAccount *GetFinancial			( char const *personname );

@@ -1,0 +1,21 @@
+uplink-patch 1
+file uplink/src/interface/interface.h
+base-sha256 76fcc756571edafaec0a1842866162d6b781ee276ce2a1c00d4673574865ff1d
+result-sha256 13ea098c298da080c7182977a8ddebd1ef9c41c0ac978d99f0978207d6c6cace
+@@ 20 0 2 -
++#include <crisscross/mutex.h>
++
+@@ 30 0 3 -
++
++
++static CrissCross::System::Mutex interfacemut;
+@@ 46 1 1 -
++	void Create ( bool newgame );				// A new agent has no desktop yet
+@@ 49 3 3 -
++	LocalInterface  *GetLocalInterface  () const;				// Asserts li
++	RemoteInterface *GetRemoteInterface () const;				// Asserts ri
++	TaskManager     *GetTaskManager     () const;				// Asserts tm
+@@ 56 3 2 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
+@@ 60 2 0 -

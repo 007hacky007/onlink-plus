@@ -1,0 +1,18 @@
+uplink-patch 1
+file uplink/src/world/rating.h
+base-sha256 d89ab1a34d3126e799eaf992c84be249ff50de702ed82af0274c19d85f699ffa
+result-sha256 54b6c70249c8ac67b09b29b2aea046656f9f4115bc3fac82582587c39adedfb1
+@@ 19 1 1 -
++class Person;
+@@ 28 1 1 -
++	Person *owner;
+@@ 43 1 1 -
++	void SetOwner ( Person *newowner );
+@@ 51 2 2 -
++	char *GetUplinkRating	   () const;
++	char *GetNeuromancerRating () const;
+@@ 62 4 3 -
++	void  Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	void  Update ();
+@@ 67 1 0 -

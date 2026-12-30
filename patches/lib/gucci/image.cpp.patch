@@ -1,0 +1,254 @@
+uplink-patch 1
+file lib/gucci/image.cpp
+base-sha256 3e87bb47254d05377ab3a28b09569d501083a18885b1044f1156617c5b98ef81
+result-sha256 a788cf4f9cd91ad537e0967bde7d36e0d3556259073c65613286201ebf5d5437
+@@ 16 2 1 -
++#include <SDL/SDL.h>
+@@ 20 0 6 -
++
++#include "app/app.h"
++#include "app/globals.h"
++#include "app/resource.h"
++
++#include "options/options.h"
+@@ 30 0 1 Image::Image
++	textureid = 0;
+@@ 31 0 109 Image::Image
++	rgb_pixels = NULL;
++
++}
++
++SDL_Surface *flip ( SDL_Surface *in, int x, int y )
++{
++
++	SDL_Rect from, to;
++	Uint32 colorkey = 0;
++
++	// The copy has to include transparent pixels
++
++	SDL_LockSurface ( in );
++
++	Uint32 flags = in->flags;
++
++	if ( flags & SDL_SRCCOLORKEY ) {
++		in->flags &= ~SDL_SRCCOLORKEY;
++		colorkey = in->format->colorkey;
++	}
++
++	if ( flags & SDL_SRCALPHA )
++		in->flags &= ~SDL_SRCALPHA;
++
++	SDL_UnlockSurface ( in );
++
++	SDL_Surface *buffer = SDL_CreateRGBSurface ( SDL_SWSURFACE, in->w, in->h, 32, 0x000000ff, 0x0000ff00, 0x00ff0000, 0xff000000 );
++
++	if ( x != 0 ) {
++
++		from.h = to.h = in->h;
++		from.w = to.w = 1;
++		from.x = 0;
++		from.y = to.y = 0;
++		to.x = in->w - 1;
++
++		do {
++			SDL_BlitSurface ( in, &from, buffer, &to );
++			from.x++;
++			to.x--;
++		} while ( to.x >= 0 );
++
++	}
++
++	if ( y != 0 ) {
++
++		from.h = to.h = 1;
++		from.w = to.w = in->w;
++		from.x = to.x = 0;
++		from.y = 0;
++		to.y = in->h - 1;
++
++		do {
++			SDL_BlitSurface ( in, &from, buffer, &to );
++			from.y++;
++			to.y--;
++		} while ( to.y >= 0 );
++
++	}
++
++	SDL_LockSurface ( in );
++
++	SDL_Surface *out;
++
++	if ( flags & SDL_SRCCOLORKEY ) {
++
++		in->flags |= SDL_SRCCOLORKEY;
++		in->format->colorkey = colorkey;
++		out = SDL_DisplayFormat ( buffer );
++		SDL_FreeSurface ( buffer );
++		out->flags |= SDL_SRCCOLORKEY;
++		out->format->colorkey = colorkey;
++
++	}
++	else if ( flags & SDL_SRCALPHA ) {
++
++		in->flags |= SDL_SRCALPHA;
++		out = SDL_DisplayFormatAlpha ( buffer );
++		SDL_FreeSurface ( buffer );
++
++	}
++	else {
++
++		out = SDL_DisplayFormat ( buffer );
++		SDL_FreeSurface ( buffer );
++
++	}
++
++	SDL_UnlockSurface ( in );
++
++	return out;
++
++}
++
++Image::Image( SDL_Surface *surface )
++{
++
++	textureid = 0;
++
++	SDL_Surface *flipped = flip ( surface, 0, 1 );
++	m_surface = SDL_CreateRGBSurface ( SDL_SWSURFACE, surface->w, surface->h, 32, 0x000000ff, 0x0000ff00, 0x00ff0000, 0xff000000 );
++	SDL_BlitSurface ( flipped, NULL, m_surface, NULL );
++	SDL_FreeSurface ( flipped );
++
++	UplinkAssert ( m_surface->format->BitsPerPixel == 32 );
++
++	pixels = (unsigned char *) m_surface->pixels;
++	width = m_surface->w;
++	height = m_surface->h;
+@@ 38 0 1 Image::Image
++	textureid = 0;
+@@ 54 0 2 -
++	m_surface = NULL;
++
+@@ 59 0 6 Image::~Image
++	if ( textureid ) {
++		GLuint id;
++		glDeleteTextures ( 1, &id );
++		textureid = 0;
++	}
++
+@@ 63 0 2 Image::~Image
++	if ( m_surface )
++		SDL_FreeSurface ( m_surface );
+@@ 66 1 5 Image::LoadRAW
++void Image::Load ()
++{
++}
++
++void Image::Release ()
+@@ 69 6 4 Image::LoadRAW
++	if ( textureid ) {
++		GLuint id;
++		glDeleteTextures ( 1, &id );
++		textureid = 0;
+@@ 76 30 0 Image::LoadRAW
+@@ 109 1 1 Image::LoadTIF
++Image *LoadTIF ( char const *filename )
+@@ 112 2 1 Image::LoadTIF
++	UplinkAssert ( filename );
+@@ 115 5 9 Image::LoadTIF
++	Image *standard_i = app->resource.GetImage ( filename );
++
++	if ( !standard_i ) {
++
++		char *fullfilename = app->GetOptions ()->ThemeFilename ( filename );
++		standard_i = app->resource.GetImage ( fullfilename );
++		UplinkAssert ( standard_i );
++		delete [] fullfilename;
++
+@@ 122 5 1 Image::LoadTIF
++	standard_i->SetAlpha ( ALPHA );
+@@ 128 18 1 Image::LoadTIF
++	return standard_i;
+@@ 157 2 2 Image::SetAlpha
++		for ( size_t x = 0; x < width; ++x ) 
++			for ( size_t y = 0; y < height; ++y )
+@@ 161 16 0 Image::SetAlpha
+@@ 191 8 6 Image::SetAlphaBorder
++		for ( size_t y = 0; y < height; ++y ) {
++			for ( size_t x = 0; x < width; ++x ) {
++				unsigned char *pixel = pixels + ( y * width + x ) * 4;
++				if ( pixel [0] == r && pixel [1] == g && pixel [2] == b )
++					pixel [3] = a;
++			}
+@@ 233 1 1 Image::FlipAroundH
++		for ( size_t y = 0; y < height; ++y ) {
+@@ 275 1 0 Image::Scale
+@@ 282 1 5 Image::Scale
++		if ( m_surface ) {				// This frees the pixels as well
++			SDL_FreeSurface ( m_surface );
++			m_surface = NULL;
++		}
++
+@@ 292 0 15 Image::ScaleToOpenGL
++static size_t nextpoweroftwo ( size_t x )
++{
++
++	--x;
++	x |= x >> 1;
++	x |= x >> 2;
++	x |= x >> 4;
++	x |= x >> 8;
++	x |= x >> 16;
++	x |= x >> 32;
++
++	return x + 1;
++
++}
++
+@@ 295 1 1 Image::ScaleToOpenGL
++	if ( !pixels ) return;
+@@ 297 9 1 Image::ScaleToOpenGL
++	Scale ( nextpoweroftwo ( width ), nextpoweroftwo ( height ) );
+@@ 314 3 0 Image::Draw
+@@ 319 2 1 Image::Draw
++		glRasterPos2i ( -x, -(y + (int) height) );
+@@ 334 2 2 Image::GetRGBPixels
++			for ( size_t x = 0; x < width; ++x ) 
++				for ( size_t y = 0; y < height; ++y ) 
+@@ 356 2 23 Image::DrawBlend
++		Draw ( x, y );
++
++		glPopAttrib ();
++
++	}
++
++}
++
++void Image::DrawWithAlpha ( int x, int y )
++{
++
++	if ( pixels ) {
++
++		glPushAttrib ( GL_ALL_ATTRIB_BITS );
++
++		glBlendFunc ( GL_SRC_ALPHA, GL_ONE );
++		glEnable ( GL_MULTISAMPLE );
++		glEnable ( GL_BLEND );
++
++		Draw ( x, y );
++
++		glDisable ( GL_BLEND );
++		glDisable ( GL_MULTISAMPLE );
+@@ 370 1 1 Image::CreateErrorBitmap
++	Uint32 *newimage = new Uint32 [ width * height ];
+@@ 372 2 2 Image::CreateErrorBitmap
++	Uint32 WHITE = 0xFFFFFFFF;
++	Uint32 BLACK = 0xFF000000;
+@@ 375 2 2 Image::CreateErrorBitmap
++	for ( size_t x = 0; x < width; ++x ) {
++		for ( size_t y = 0; y < height; ++y ) {
+@@ 398 1 1 Image::GetPixelR
++char Image::GetPixelR ( size_t x, size_t y )
+@@ 418 1 1 Image::GetPixelG
++char Image::GetPixelG ( size_t x, size_t y )
+@@ 438 1 1 Image::GetPixelB
++char Image::GetPixelB ( size_t x, size_t y )

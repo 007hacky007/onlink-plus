@@ -1,0 +1,575 @@
+uplink-patch 1
+file uplink/src/app/opengl.cpp
+base-sha256 c67fe9d15e5bd45430a1300162b5e318cb6baf2853c1cf729bc5883c0f1f0f93
+result-sha256 e7f6bfc9b1dccbf0aa32fa3364b65e2ed5d9c0f426b0aa9e7785e0155182f642
+@@ 37 0 1 -
++#include "interface/dropdownmenu.h"
+@@ 40 0 1 -
++#include "interface/localinterface/connection_interface.h"
+@@ 41 0 2 -
++#include "interface/localinterface/mission_interface.h"
++#include "interface/localinterface/worldmap/worldmap_interface.h"
+@@ 45 0 2 -
++#include "hardware/thardware.h"
++
+@@ 47 0 4 -
++#include "world/vlocation.h"
++#include "world/computer/databank.h"
++#include "world/computer/gateway.h"
++#include "world/computer/recordbank.h"
+@@ 57 1 1 -
++local void keyboard(unsigned short, int, int);
+@@ 65 0 1 -
++local void releasekeyboard(int, int, int);
+@@ 66 1 4 -
++unsigned int sharedTexture = 0;						// The last one that was set up
++
++local bool keyMods [3] = { false, false, false };	// Control, Alt and Shift
++
+@@ 73 1 1 opengl_initialise
++void opengl_initialise ()
+@@ 75 4 0 opengl_initialise
+@@ 84 0 2 opengl_initialise
++	unsigned width = screenWidth;
++	unsigned height = screenHeight;
+@@ 85 1 1 opengl_initialise
++	int vsync = app->GetOptions ()->GetOptionValue ( "graphics_vsync" );
+@@ 87 2 2 opengl_initialise
++	int graphics_flags = GCI_DOUBLE |
++	                     GCI_RGB |
+@@ 90 1 1 opengl_initialise
++	                     (vsync ? GCI_VSYNC : 0);
+@@ 97 6 13 opengl_initialise
++	if ( screenWidth != 0 && screenHeight != 0 ) {
++
++		GciScreenMode *mode = GciGetClosestScreenMode ( screenWidth, screenHeight );
++
++		if ( (int) mode->w != screenWidth || (int) mode->h != screenHeight ) {
++			app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", mode->w );
++			app->GetOptions ()->SetOptionValue ( "graphics_screenheight", mode->h );
++			width = mode->w;
++			height = mode->h;
++		}
++
++		delete mode;
++
+@@ 104 1 0 opengl_initialise
+@@ 106 5 1 opengl_initialise
++	char *errorMessageInit = GciInitGraphics( "Uplink: Reconnected", graphics_flags, width, height, screenDepth );
+@@ 115 1 11 opengl_initialise
++	GciScreenMode *mode = GciGetCurrentScreenMode ();
++
++	if ( mode->w != width || mode->h != height ) {
++		app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", mode->w );
++		app->GetOptions ()->SetOptionValue ( "graphics_screenheight", mode->h );
++		SetWindowScaleFactor ( mode->w, mode->h );
++	}
++
++	TScreens *context = TScreensGetInf ();
++	TScreensFree ( context );
++
+@@ 117 2 0 opengl_initialise
+@@ 120 1 0 opengl_initialise
+@@ 122 1 0 opengl_initialise
+@@ 140 59 0 -
+@@ 202 10 0 init
+@@ 213 1 1 init
++	glClearColor(0.0, 0.0, 0.0, 1.0);
+@@ 215 7 0 init
+@@ 223 1 0 init
+@@ 262 0 3 init
++	glDisable ( GL_LINE_SMOOTH );
++	glDisable ( GL_POINT_SMOOTH );
++
+@@ 268 3 2 init
++	Option *animations = app->GetOptions ()->GetOption ("graphics_buttonanimations");
++	if ( animations && animations->value == 0 ) {
+@@ 272 1 0 init
+@@ 275 3 2 init
++	Option *faster = app->GetOptions ()->GetOption ("graphics_fasterbuttonanimations");
++	if ( faster && faster->value != 0 ) {
+@@ 279 1 0 init
+@@ 291 1 1 display
++	//  Draw the Eclipse buttons
+@@ 293 4 2 display
++	glPushMatrix ();
++	glLoadIdentity ();
+@@ 298 6 3 display
++	glMatrixMode ( GL_PROJECTION );
++	glPushMatrix ();
++	glLoadIdentity ();
+@@ 305 3 1 display
++	glPushAttrib ( GL_ALL_ATTRIB_BITS );
+@@ 309 3 2 display
++	int screenwidth = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
++	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+@@ 313 6 2 display
++	glOrtho ( 0.0, screenwidth, screenheight, 0.0, -1.0, 1.0 );
++	glTranslatef ( 0.375f, 0.375f, 0.0f );
+@@ 320 3 2 display
++	EclClearRectangle ( 0, 0, screenwidth, screenheight );
++	EclDrawAllButtons ();
+@@ 324 0 1 display
++	glPopAttrib ();
+@@ 325 1 3 display
++	glPopMatrix ();
++	glMatrixMode ( GL_MODELVIEW );
++	glPopMatrix ();
+@@ 327 59 1 display
++	GciSwapBuffers();
+@@ 390 1 1 keyboard
++void keyboard(unsigned short key, int x, int y)
+@@ 395 1 1 keyboard
++	if ( ( keyMods [0] && ( key >= 1 && key <= 26 ) ) || ( keyMods [1] && keyMods [2] && ( key >= 'A' && key <= 'Z' ) ) || ( keyMods [1] && keyMods [0] && ( key >= 1097 && key <= 1122 ) ) || ( keyMods [1] && !keyMods [2] && !keyMods [0] && ( key >= 'a' && key <= 'z' ) ) ) {
+@@ 397 1 1 keyboard
++		// A shortcut of the player
+@@ 399 5 163 keyboard
++		if ( !game->IsRunning () ) return;
++
++		bool alt = keyMods [1];
++		bool shift = keyMods [2];
++		unsigned short letterkey = key;
++
++		if ( keyMods [0] ) {
++
++			if ( alt ) {
++
++				if ( shift != true && key == 15 ) {
++					keyMods [2] = true;
++					return;
++				}
++
++				letterkey = key - 1096;
++
++			}
++
++		}
++		else if ( alt ) {
++
++			letterkey = key - 96;
++			if ( shift ) letterkey = key - 64;
++
++		}
++
++		char shortcut [32];
++		shortcut [0] = '\0';
++
++		if ( keyMods [0] ) strcat ( shortcut, "Ctrl+" );
++		if ( alt ) strcat ( shortcut, "Alt+" );
++		if ( shift ) strcat ( shortcut, "Shift+" );
++
++		char letter [4];
++		sprintf ( letter, "%c", letterkey + 64 );
++		strcat ( shortcut, letter );
++
++		ShortcutRecord *record = (ShortcutRecord *) game->GetWorld ()->GetPlayer ()->gateways.get (0)->recordbank.GetRecordFromName ( shortcut );
++
++		if ( !record ) return;
++
++		char const *action = record->getAction ();
++
++		if ( action ) {
++
++			if ( strcmp ( action, "**CHEATS" ) == 0 ) {
++
++				create_msgbox ( "TooManySecrets", "Surely you didn't think it would be quite THAT easy..." );
++
++			}
++			else if ( strcmp ( action, "**SCREENSHOT" ) == 0 ) {
++
++				GciSaveScreenshot ();
++
++			}
++			else if ( strcmp ( action, "**EXIT" ) == 0 ) {
++
++				app->Close ();
++
++			}
++			else if ( strcmp ( action, "worldmap" ) == 0 ) {
++
++				if ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi.IsVisibleWorldMapInterface () == WORLDMAP_LARGE )
++					game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi.CreateWorldMapInterface ( WORLDMAP_SMALL );
++
++				else
++					game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi.CreateWorldMapInterface ( WORLDMAP_LARGE );
++
++			}
++			else if ( action [0] >= '0' && action [0] <= '9' ) {
++
++				// The address of a computer
++
++				if ( strcmp ( action, "127.0.0.1" ) == 0 ) {
++
++					game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++					game->GetInterface ()->GetRemoteInterface ()->RunScreen ( SCREEN_UNKNOWN );
++
++				}
++				else if ( game->GetWorld ()->GetVLocation ( action ) ) {
++
++					Connection *connection = game->GetWorld ()->GetPlayer ()->GetConnection ();
++					connection->Disconnect ();
++					connection->AddVLocation ( action );
++
++					int screen = game->GetInterface ()->GetLocalInterface ()->currentscreencode;
++
++					if ( screen == SCREEN_CONNECTION || screen == SCREEN_IRC || screen == SCREEN_LAN )
++						game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
++
++					ConnectionInterface::DialNumber ( 100, 100, connection->GetTarget (), 96, NULL );
++
++				}
++				else {
++
++					game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++
++					if ( strchr ( action, '-' ) )
++						game->GetInterface ()->GetRemoteInterface ()->RunScreen ( SCREEN_RECORDSCREEN );
++
++					else
++						game->GetInterface ()->GetRemoteInterface ()->RunScreen ( SCREEN_NEWSSCREEN );
++
++				}
++
++			}
++			else if ( strstr ( action, "hud_" ) ) {
++
++				game->GetInterface ()->GetLocalInterface ()->RunShortcut ( action );
++
++			}
++			else {
++
++				// The newest version of a program
++
++				DataBank *databank = &(game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank);
++				int datasize = databank->GetDataSize ();
++				float version = 0.0f;
++				bool found = false;
++
++				for ( int i = 0; i < datasize; ++i ) {
++
++					if ( databank->GetDataFile (i) &&
++						 strcmp ( databank->GetDataFile (i)->title, action ) == 0 &&
++						 databank->GetDataFile (i)->version > version ) {
++
++						version = databank->GetDataFile (i)->version;
++						found = true;
++
++					}
++
++				}
++
++				if ( found ) {
++
++					game->GetInterface ()->GetTaskManager ()->RunSoftware ( action, version );
++					SgPlaySound ( "sounds/runsoftware.wav", false );
++
++				}
++
++			}
++
++		}
++
++	}
++	else if ( key == 13 ) {								// ======== Return key
++
++		// Pass the key press on to the box under the mouse
++
++		char *name = EclGetHighlightedButton ();
++		if ( !EclIsButtonReturnTrigger (name) ) name = EclGetSelectedButton ();
++
++		if ( EclIsButtonReturnTrigger (name) ) {
++
++			textbutton_keypress ( EclGetButton (name), key );
++
++		}
++        else if ( game->IsRunning () ) {
++
++            if ( game->GetInterface ()->GetLocalInterface ()->InScreen() == SCREEN_IRC )
++                ((IRCInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ())->ReturnKeyPressed ();
++
+@@ 405 1 2 keyboard
++			    game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ()->ReturnKeyPressed ();
++
+@@ 407 2 1 keyboard
++		else if ( app->GetMainMenu ()->InScreen () != MAINMENU_UNKNOWN ) {
+@@ 410 1 1 keyboard
++			app->GetMainMenu ()->GetMenuScreen ()->ReturnKeyPressed ();
+@@ 412 6 1 keyboard
++		}
+@@ 423 0 1 keyboard
++		if ( !EclIsButtonEditable (name) ) name = EclGetSelectedButton ();
+@@ 424 2 1 keyboard
++        if ( EclIsButtonEditable (name) )
+@@ 427 8 0 keyboard
+@@ 438 1 1 keyboard
++
+@@ 442 1 1 keyboard
++	else if ( key == 25 ) {								// ========= Shift and Tab
+@@ 444 4 1 keyboard
++        EclHighlightPreviousEditableButton ();
+@@ 453 1 4 keyboard
++		if ( !EclIsButtonEditable (name) ) name = EclGetSelectedButton ();
++
++		if ( EclIsButtonEditable (name) ) {
++
+@@ 456 0 9 keyboard
++		}
++		else if ( game->IsRunning () &&
++				  game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_CONNECTION &&
++				  ( key == '-' || key == '.' || ( key >= '0' && key <= '9' ) ) ) {
++
++			((ConnectionInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ())->AddNumber ( (char) key );
++
++		}
++
+@@ 457 2 0 keyboard
+@@ 467 1 1 specialkeyboard
++	if ( keyMods [0] && keyMods [1] ) keyboard ( (unsigned short) key, x, y );
+@@ 469 1 1 specialkeyboard
++	if ( key >= GCI_KEY_F1 && key <= GCI_KEY_F12 ) {
+@@ 471 11 1 specialkeyboard
++		if ( !game->IsRunning () ) return;
+@@ 483 1 2 specialkeyboard
++		char shortcut [5];
++		UplinkSnprintf ( shortcut, sizeof ( shortcut ), "F%d", key );
+@@ 485 2 1 specialkeyboard
++		ShortcutRecord *record = (ShortcutRecord *) game->GetWorld ()->GetPlayer ()->gateways.get (0)->recordbank.GetRecordFromName ( shortcut );
+@@ 488 1 1 specialkeyboard
++		if ( !record ) return;
+@@ 490 1 1 specialkeyboard
++		char const *action = record->getAction ();
+@@ 492 0 1 specialkeyboard
++		if ( action ) {
+@@ 493 1 1 specialkeyboard
++			if ( strcmp ( action, "**CHEATS" ) == 0 ) {
+@@ 495 4 1 specialkeyboard
++				create_msgbox ( "TooManySecrets", "Surely you didn't think it would be THAT easy..." );
+@@ 500 2 100 specialkeyboard
++			}
++			else if ( strcmp ( action, "**SCREENSHOT" ) == 0 ) {
++
++				GciSaveScreenshot ();
++
++			}
++			else if ( strcmp ( action, "**EXIT" ) == 0 ) {
++
++				app->Close ();
++
++			}
++			else if ( strcmp ( action, "worldmap" ) == 0 ) {
++
++				if ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi.IsVisibleWorldMapInterface () == WORLDMAP_LARGE )
++					game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi.CreateWorldMapInterface ( WORLDMAP_SMALL );
++
++				else
++					game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi.CreateWorldMapInterface ( WORLDMAP_LARGE );
++
++			}
++			else if ( action [0] >= '0' && action [0] <= '9' ) {
++
++				// The address of a computer
++
++				if ( strcmp ( action, "127.0.0.1" ) == 0 ) {
++
++					game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++					game->GetInterface ()->GetRemoteInterface ()->RunScreen ( SCREEN_UNKNOWN );
++
++				}
++				else if ( game->GetWorld ()->GetVLocation ( action ) ) {
++
++					Connection *connection = game->GetWorld ()->GetPlayer ()->GetConnection ();
++					connection->Disconnect ();
++					connection->AddVLocation ( action );
++
++					int screen = game->GetInterface ()->GetLocalInterface ()->currentscreencode;
++
++					if ( screen == SCREEN_CONNECTION || screen == SCREEN_IRC || screen == SCREEN_LAN )
++						game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
++
++					ConnectionInterface::DialNumber ( 100, 100, game->GetWorld ()->GetPlayer ()->GetConnection ()->GetTarget (), 96, NULL );
++
++				}
++				else {
++
++					game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++
++					if ( strchr ( action, '-' ) )
++						game->GetInterface ()->GetRemoteInterface ()->RunScreen ( SCREEN_RECORDSCREEN );
++
++					else
++						game->GetInterface ()->GetRemoteInterface ()->RunScreen ( SCREEN_NEWSSCREEN );
++
++				}
++
++			}
++			else if ( strstr ( action, "hud_" ) ) {
++
++				game->GetInterface ()->GetLocalInterface ()->RunShortcut ( action );
++
++			}
++			else {
++
++				// The newest version of a program
++
++				DataBank *databank = &(game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank);
++				int datasize = databank->GetDataSize ();
++				float version = 0.0f;
++				bool found = false;
++
++				for ( int i = 0; i < datasize; ++i ) {
++
++					if ( databank->GetDataFile (i) &&
++						 strcmp ( databank->GetDataFile (i)->title, action ) == 0 &&
++						 databank->GetDataFile (i)->version > version ) {
++
++						version = databank->GetDataFile (i)->version;
++						found = true;
++
++					}
++
++				}
++
++				if ( found ) {
++
++					game->GetInterface ()->GetTaskManager ()->RunSoftware ( action, version );
++					SgPlaySound ( "sounds/runsoftware.wav", false );
++
++				}
++
++			}
++
++		}
++
++	}
++	else if ( key >= GCI_KEY_CTRL && key <= GCI_KEY_SHIFT ) {
++
++		keyMods [key - GCI_KEY_CTRL] = true;
++
+@@ 504 1 11 specialkeyboard
++}
++
++void releasekeyboard (int key, int x, int y)
++{
++
++    if ( app->Closed () ) return;
++
++	if ( key >= GCI_KEY_CTRL && key <= GCI_KEY_SHIFT )
++		keyMods [key - GCI_KEY_CTRL] = false;
++
++	EclUnClickButton ();
+@@ 513 16 1 idle
++	EclUpdateAllAnimations ();
+@@ 530 1 0 idle
+@@ 532 15 1 idle
++	EclGetAccurateTime ();
+@@ 558 0 4 mouse
++		if ( name ) {
++			EclButton *button = EclGetButton ( name );
++			if ( button ) button->MouseDown ();
++		}
+@@ 559 4 1 mouse
++		DropDownMenu::hideUnclicked ( x, y );
+@@ 569 1 0 mouse
+@@ 572 4 4 mouse
++
++		if ( name ) {
++			EclButton *button = EclGetButton ( name );
++			if ( button && !button->returntrigger ) button->MouseUp ();
+@@ 580 1 2 mouse
++
++			if ( game->IsRunning () &&
+@@ 592 1 1 mouse
++		if ( game->IsRunning () ) {
+@@ 594 2 59 mouse
++			if ( game->GetInterface ()->GetTaskManager ()->GetTargetProgram () ) {
++
++				// Put down any programs that are linked to the cursur
++
++				game->GetInterface ()->GetTaskManager ()->SetTargetProgram ( -1 );
++
++			}
++			else {
++
++				// Go back from the panel on the right
++
++				LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
++
++				if ( li && li->currentscreencode != SCREEN_NONE ) {
++
++					LocalInterfaceScreen *screen = li->GetInterfaceScreen ();
++
++					if ( x >= screen->screenw - screen->panelwidth - 3 ) {
++
++						if ( li->currentscreencode == SCREEN_MISSION )
++							MissionInterface::TitleClick ( NULL );
++
++						else if ( li->currentscreencode == SCREEN_EMAIL )
++							li->RunScreen ( SCREEN_INBOX );
++
++						else
++							li->RunScreen ( SCREEN_NONE );
++
++					}
++
++				}
++
++			}
++
++		}
++
++	}
++	else if ( button == GCI_WHEEL_UP || button == GCI_WHEEL_DOWN ) {
++
++		// The first scroll box to the right of the mouse
++
++		ScrollBox *found = NULL;
++
++		for ( size_t i = ScrollBox::scrollBoxes.size () - 1; i < ScrollBox::scrollBoxes.size (); --i ) {
++
++			ScrollBox *box = ScrollBox::scrollBoxes.get (i);
++
++			if ( box && x <= box->x + box->w && y >= box->y && y <= box->y + box->h ) {
++				if ( !found || box->x < found->x ) found = box;
++			}
++
++		}
++
++		if ( found ) {
++
++			if ( button == GCI_WHEEL_DOWN ) found->ScrollDown ( 3 );
++			else							found->ScrollUp ( 3 );
++
++		}
+@@ 601 1 1 mousedraw
++local void mousedraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 644 1 1 passivemouse
++		EclButton *mouse = EclGetButton ( "mouse" );
+@@ 658 1 1 passivemouse
++		EclButton *button = EclGetButton ( name );
+@@ 697 1 1 mousemove
++		EclButton *mouse = EclGetButton ( "mouse" );
+@@ 725 2 0 resize
+@@ 730 2 2 resize
++	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
++	int screenwidth = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
+@@ 733 2 2 resize
++	glOrtho ( 0.0, screenwidth, screenheight, 0.0, -1.0, 1.0 );
++	glTranslatef ( 0.375f, 0.375f, 0.0f );
+@@ 737 0 15 resize
++
++}
++
++void opengl_setuptextures ()
++{
++
++	if ( sharedTexture ) glDeleteTextures ( 1, &sharedTexture );
++
++	glGenTextures ( 1, &sharedTexture );
++	glBindTexture ( GL_TEXTURE_2D, 1 );
++
++	glTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT );
++	glTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT );
++	glTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
++	glTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
+@@ 748 0 1 setcallbacks
++	GciReleaseFunc(releasekeyboard);

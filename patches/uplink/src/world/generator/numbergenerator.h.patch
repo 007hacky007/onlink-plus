@@ -1,0 +1,6 @@
+uplink-patch 1
+file uplink/src/world/generator/numbergenerator.h
+base-sha256 f3dc8f2842ee60c6687ed5df64c16809fff1a4bacc6aab8f961e2bfe629908c0
+result-sha256 ca87cc0f4a3b2af96e6cbc5500b58edfdfb4d0accbd8c446af7d1ac3290fdb4e
+@@ 18 1 1 -
++	static float RandomNormalNumber ( float mean, float range, float tolerance = 0.0f );

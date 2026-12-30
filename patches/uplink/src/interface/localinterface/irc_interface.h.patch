@@ -1,0 +1,80 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/irc_interface.h
+base-sha256 95a0c82e67f33f9afea383a67d50dd0d806e604bb83af08fd98134a4d0800dc8
+result-sha256 34de1c82d25b312b0d2d5fbd227585ad31f4d8f64327dc39144f00cdc63ad330
+@@ 18 1 0 -
+@@ 26 0 2 -
++class WinsockInit;
++namespace irc { class CIrcSession; struct CIrcSessionInfo; }
+@@ 28 1 13 -
++#define IRCBUFFERSIZE 512
++
++// The connection, shared by the interface and the monitor
++
++namespace IRC
++{
++
++	extern WinsockInit *winSockInit;
++	extern CIrcSession *cIrcSession;
++	extern UplinkIRCMonitor *uplinkIRCMonitor;
++	extern CIrcSessionInfo *cIrcSessionInfo;
++
++}
+@@ 38 4 4 -
++    static void BackBlackoutDraw    ( EclButton *button, bool highlighted, bool clicked );
++	static void MainTextDraw        ( EclButton *button, bool highlighted, bool clicked );	
++    static void ConnectDraw         ( EclButton *button, bool highlighted, bool clicked );	
++    static void UserListDraw        ( EclButton *button, bool highlighted, bool clicked );
+@@ 43 2 2 -
++    static void ConnectClick        ( EclButton *button );
++	static void PostClick           ( EclButton *button );
+@@ 46 3 7 -
++    static void TextScrollChange    ( char const *name, int newValue );
++    static void UserScrollChange    ( char const *name, int newValue );
++
++	// These two do nothing, no smiley is ever drawn
++
++    static void AddEmoticons        ( int row );
++    static Image *DetectEmoticons   ( char **text, int &width );
+@@ 52 3 1 -
++	static BTree <Image *> smileys;							// By name
+@@ 62 6 1 -
++    static char *channelName;
+@@ 74 2 2 -
++	static void CreateTalkWindow();
++	static void RemoveTalkWindow();
+@@ 79 1 4 -
++	static void CloseConnection ();				// Also forgets the messages
++	static void UpdateMessages ();				// Call even when the window is closed
++
++	static void AddText ( char const *user, const char *text, 
+@@ 82 0 2 -
++	static void AlertPlayer			( int speed );			// Somebody wrote while the window is closed
++
+@@ 83 3 3 -
++    static void AddUser             ( char const *name );
++    static void RemoveUser          ( char const *name );    
++    static UplinkIRCUser *GetUser   ( char const *name );
+@@ 92 1 1 -
++	int  ScreenID () const;			
+@@ 105 1 1 -
++	void Set ( char const *newuser, char const *newtext, float r, float g, float b );
+@@ 125 1 1 -
++    void Set ( char const *newname );
+@@ 133 0 2 -
++
++#ifdef _IRC_H_									// Include <irc.h> first to use it
+@@ 149 2 4 -
++	bool Received_KICK              (const CIrcMessage* pmsg);
++	bool Received_NOTICE            (const CIrcMessage* pmsg);
++	bool Received_PING              (const CIrcMessage* pmsg);
++	bool Received_PONG              (const CIrcMessage* pmsg);
+@@ 157 0 5 -
++	bool Received_AWAY              (const CIrcMessage* pmsg);
++	bool Received_NICKINUSE         (const CIrcMessage* pmsg);
++	bool Received_OTHER             (const CIrcMessage* pmsg);				// Shows all parameters
++
++	bool ResetUsers                 (char *name, char *mode);	// Gives the user a new sign
+@@ 164 0 2 -
++#endif
++

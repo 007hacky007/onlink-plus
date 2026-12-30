@@ -1,0 +1,117 @@
+uplink-patch 1
+file uplink/src/app/serialise.h
+base-sha256 96eafbe3ada026aa90aebaeb59c68cc81dce4a984c5c4fc9428a1c5f9a008c9a
+result-sha256 e0a5a51435c83bc8c2292eca23d2036644fb0da1525e8af62b1ba7ff7babb93c
+@@ 18 4 0 -
+@@ 24 5 3 -
++char const *ObjectIDToString ( int OBJECTID );				// Name of its table in a saved game
++int StringToObjectID ( char const *string );
++void subclasses_of ( int OBJECTID, LList <int> *oids );
+@@ 30 4 0 -
+@@ 35 5 3 -
++// Every insertion or removal is recorded for the next save.
++// "name" is the table for collections without objects.
++// Delete functions empty the collection. "forever" also removes the objects from the saved game.
+@@ 41 4 23 -
++void InsertItem ( BTree <UplinkObject *> *btree, char const *key, UplinkObject *item, UplinkObject *parent );
++void LoadBTree ( BTree <UplinkObject *> *btree, UplinkObject *parent, int OBJECTID );
++void InsertItem ( BTree <char *> *btree, char const *key, char *item, UplinkObject *parent, char const *name );
++void RemoveItem ( BTree <char *> *btree, char const *key, UplinkObject *parent, char const *name );
++void LoadBTree ( BTree <char *> *btree, UplinkObject *parent, char const *name );
++void InsertItem ( BTree <BTree <char *> *> *btree, char const *key1, char const *key2, char *item, UplinkObject *parent, char const *name );
++void RemoveItem ( BTree <BTree <char *> *> *btree, char const *key1, char const *key2, UplinkObject *parent, char const *name );
++void LoadBTree ( BTree <BTree <char *> *> *btree, UplinkObject *parent, char const *name );
++void InsertItem ( LList <UplinkObject *> *llist, int index, UplinkObject *item, UplinkObject *parent );
++void LoadLList ( LList <UplinkObject *> *llist, UplinkObject *parent, int OBJECTID );
++void UpdateLListIndexes ( LList <UplinkObject *> *llist, UplinkObject *parent, size_t first );
++void InsertItem ( LList <char *> *llist, int index, char *item, UplinkObject *parent, char const *name );
++void RemoveItem ( LList <char *> *llist, int index, UplinkObject *parent, char const *name );
++void LoadLList ( LList <char *> *llist, UplinkObject *parent, char const *name );
++void LoadLList ( LList <char *> *llist, char const *name );
++int InsertItem ( DArray <UplinkObject *> *darray, int index, UplinkObject *item, UplinkObject *parent );
++void LoadDArray ( DArray <UplinkObject *> *darray, UplinkObject *parent, int OBJECTID );
++int InsertItem ( DArray <char *> *darray, int index, char *item, UplinkObject *parent, char const *name );
++void RemoveItem ( DArray <char *> *darray, int index, UplinkObject *parent, char const *name );
++void LoadDArray ( DArray <char *> *darray, UplinkObject *parent, char const *name );
++int InsertItem ( DArray <int> *darray, int index, int item, UplinkObject *parent, char const *name );
++void RemoveItem ( DArray <int> *darray, int index, UplinkObject *parent, char const *name );
++void LoadDArray ( DArray <int> *darray, UplinkObject *parent, char const *name );
+@@ 46 5 3 -
++void UpdateBTree  ( BTree <UplinkObject *> *btree );
++void UpdateLList  ( LList <UplinkObject *> *llist );
++void UpdateDArray ( DArray <UplinkObject *> *darray );
+@@ 52 1 3 -
++void PrintBTree  ( BTree <char *> const *btree );
++void PrintLList  ( LList <char *> const *llist );
++void PrintDArray ( DArray <int> const *darray );
+@@ 54 3 19 -
++void DeleteBTreeData  ( BTree <UplinkObject *> *btree, bool forever = false );
++void DeleteBTreeData  ( BTree <char *> *btree, UplinkObject *parent = NULL, char const *name = NULL );
++void DeleteBTreeData  ( BTree <BTree <char *> *> *btree, UplinkObject *parent = NULL, char const *name = NULL );
++void DeleteLListData  ( LList <UplinkObject *> *llist, bool forever = false );
++void DeleteLListData  ( LList <char *> *llist, char const *name = NULL, UplinkObject *parent = NULL );
++void DeleteDArrayData ( DArray <UplinkObject *> *darray, bool forever = false );
++void DeleteDArrayData ( DArray <char *> *darray, UplinkObject *parent = NULL, char const *name = NULL );
++void DeleteDArrayData ( DArray <int> *darray, UplinkObject *parent = NULL, char const *name = NULL );
++
++template <class T> inline void DeleteDArrayContents ( DArray <T *> *darray )	// Any class with a destructor
++{
++
++	for ( size_t i = 0; i < darray->size (); ++i )
++		if ( darray->valid (i) )
++			delete darray->get (i);
++
++	darray->empty ();
++
++}
+@@ 68 5 7 -
++#define OID_WORLD				1
++#define OID_VLOCATION			2
++#define OID_NOTE				3
++#define OID_MESSAGE				4
++#define OID_PERSON				5
++#define OID_AGENT				6
++#define OID_PLAYER				7
+@@ 75 0 3 -
++#define OID_CONNECTION			10
++#define OID_EVENTSCHEDULER		11
++#define OID_SECURITY			15
+@@ 76 3 5 -
++#define OID_LANCOMPUTER         16
++#define OID_LANCOMPUTERSYSTEM   17
++#define OID_LANCOMPUTERLINK     18
++#define OID_HARDWARE			19
++#define OID_GATEWAY				20
+@@ 80 6 5 -
++#define OID_COMPUTER			21
++#define OID_DATA				22
++#define OID_DATABANK			23
++#define OID_ACCESSLOG		    24
++#define OID_LOGBANK				25
+@@ 106 0 4 -
++#define OID_VDPINSCREEN			45
++#define OID_VSECSCREEN			46
++#define OID_MUTATINGSCREEN		47			// Planned, no such class
++#define OID_SANCTUMSCREEN		48
+@@ 108 0 1 -
++#define OID_COMPANYSALES		51
+@@ 113 0 1 -
++#define OID_EVENT				70
+@@ 114 6 5 -
++#define OID_NOTIFICATIONEVENT	71
++#define OID_ARRESTEVENT			72
++#define OID_SHOTBYFEDSEVENT		73
++#define OID_SEIZEGATEWAYEVENT	74
++#define OID_INSTALLHWEVENT		75
+@@ 124 0 1 -
++#define OID_RELEASESOFTWAREEVENT	80
+@@ 125 21 9 -
++#define OID_RECORD				85
++#define OID_LOGINRECORD			86
++#define OID_ACADEMICRECORD		87
++#define OID_CRIMINALRECORD		88
++#define OID_DNSRECORD			90
++#define OID_SHORTCUTRECORD		91
++#define OID_MEDICALRECORD		92
++#define OID_SOCIALRECORD		93
++#define OID_WORLDMAP			100

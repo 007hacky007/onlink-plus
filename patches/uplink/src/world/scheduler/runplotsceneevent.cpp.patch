@@ -1,0 +1,46 @@
+uplink-patch 1
+file uplink/src/world/scheduler/runplotsceneevent.cpp
+base-sha256 2bb9e5486c0eff0170bb8f4fc115bb09a59fd91620b4119879fc3828c3b887c6
+result-sha256 49b3716193db69e3cb89bdf685a4fa92c374026b4e5c4fdc19ad015efba21fbb
+@@ 16 1 2 RunPlotSceneEvent::RunPlotSceneEvent
++
++	plot = 0;
+@@ 19 0 9 RunPlotSceneEvent::RunPlotSceneEvent
++
++}
++
++void RunPlotSceneEvent::SetPlotActAndScene ( int newplot, int newact, int newscene )
++{
++
++	plot = newplot;
++	act = newact;
++	scene = newscene;
+@@ 37 2 2 RunPlotSceneEvent::Run
++	if ( plot != 0 )
++		game->GetWorld ()->plotgenerator.RunAsideScene ( plot, act, scene );
+@@ 40 2 2 RunPlotSceneEvent::Run
++	else if ( act != -1 )
++		game->GetWorld ()->plotgenerator.Run_Scene ( act, scene );
+@@ 45 0 2 -
++void RunPlotSceneEvent::Load ( DataFormat *data )
++{
+@@ 46 4 5 RunPlotSceneEvent::GetShortString
++	UplinkEvent::Load ( data );
++
++	plot = data->getInt ( "plot" );
++	act = data->getInt ( "act" );
++	scene = data->getInt ( "scene" );
+@@ 53 1 1 RunPlotSceneEvent::GetLongString
++DataFormat *RunPlotSceneEvent::Save ( bool &children, bool &removed )
+@@ 56 2 2 RunPlotSceneEvent::GetLongString
++	CrissCross::System::MutexHolder lock ( &eventmutex );
++	DataFormat *data = UplinkEvent::Save ( children, removed );
+@@ 59 2 3 RunPlotSceneEvent::GetLongString
++	data->insert ( "plot", plot );
++	data->insert ( "act", act );
++	data->insert ( "scene", scene );
+@@ 62 43 1 RunPlotSceneEvent::GetLongString
++	return data;
+@@ 109 4 0 RunPlotSceneEvent::GetID
+@@ 114 3 1 -
++int  RunPlotSceneEvent::GetOBJECTID () const

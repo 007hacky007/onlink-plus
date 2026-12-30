@@ -1,0 +1,9 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/motionsensor.h
+base-sha256 0faa14f960a1b216a84b473b122c176c372e1689d0a8b10ef08d4230fa0f475d
+result-sha256 78e28c0d2e82533a38fed5c18e29732a1186fbcb0a739d1164eaf7f4c9411806
+@@ 25 2 2 -
++	static void SensorDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void SensorClose ( EclButton *button );
+@@ 37 2 0 -
+@@ 40 1 0 -

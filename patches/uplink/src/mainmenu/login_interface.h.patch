@@ -1,0 +1,29 @@
+uplink-patch 1
+file uplink/src/mainmenu/login_interface.h
+base-sha256 2ade937309c023dbc0629be7bb38b4a14ce8acde583a8b3d25a9ee7ef1e48021
+result-sha256 bb496b7244739895f0a9261ac77896a08c89f1f08d088301ea2a5e7ee17a42be
+@@ 23 0 3 -
++	static bool bailout;							// Has the button been clicked once
++
++	static char **ListExistingGames ();				// Names of the files, NULL ends it.  Free all with TFree
+@@ 26 6 7 -
++	static void BailOutClick     ( EclButton *button );
++	static void NewGameClick     ( EclButton *button );
++	static void RetireAgentClick ( EclButton *button );
++	static void RetireAgentMsgboxClick ( EclButton *button );
++	static void ProceedClick     ( EclButton *button );
++	static void OptionsClick     ( EclButton *button );
++	static void ExitGameClick    ( EclButton *button );
+@@ 33 2 2 -
++	static void CommsClick	     ( EclButton *button );
++	static void StatusClick	     ( EclButton *button );
+@@ 36 3 3 -
++	static void LargeTextBoxDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void UserIDButtonDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void CodeButtonDraw   ( EclButton *button, bool highlighted, bool clicked );
+@@ 40 1 1 -
++	static void UserNameClick    ( EclButton *button );
+@@ 50 1 1 -
++	bool IsVisible () const;
+@@ 52 1 1 -
++	int  ScreenID () const;			

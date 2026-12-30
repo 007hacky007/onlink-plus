@@ -1,0 +1,18 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/faithscreen_interface.cpp
+base-sha256 1560553d2a1068faf565b122d80efaceab2fca712d418ad43fb8a629e3a3926f
+result-sha256 80ca23f2e74d55286ab16f22c6b6fecd93f06cfc1fdc4b7620e877de9facf514
+@@ 18 1 1 FaithScreenInterface::CloseClick
++void FaithScreenInterface::CloseClick ( EclButton *button )
+@@ 49 1 1 FaithScreenInterface::Create
++	else app->Output ( "FaithScreenInterface::Create, tried to create when GenericScreen==NULL\n" );
+@@ 90 1 1 FaithScreenInterface::Create
++		EclRegisterCaptionChange ( "faithscreen_text",	"This information is based on unofficial reports from the Web. "
+@@ 93 1 1 FaithScreenInterface::Create
++														"please send it to internal@uplink.net.", 2000 );
+@@ 98 1 1 FaithScreenInterface::Create
++		button_assignbitmaps ( "faithscreen_close", "close.png", "close_h.png", "close_c.png" );
+@@ 129 1 1 FaithScreenInterface::IsVisible
++bool FaithScreenInterface::IsVisible () const
+@@ 136 1 1 FaithScreenInterface::ScreenID
++int FaithScreenInterface::ScreenID () const

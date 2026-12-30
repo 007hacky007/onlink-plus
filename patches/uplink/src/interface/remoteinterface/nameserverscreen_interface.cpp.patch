@@ -1,0 +1,394 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/nameserverscreen_interface.cpp
+base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+result-sha256 4720fba2616867aea9a5628074a1132007ab17c79fd49af53c06b2dd45644639
+@@ 1 0 389 -
++
++#include <stdio.h>
++#include <string.h>
++
++#include "eclipse.h"
++#include "gucci.h"
++
++#include "app/app.h"
++#include "app/globals.h"
++#include "app/miscutils.h"
++#include "app/opengl_interface.h"
++#include "app/serialise.h"
++
++#include "game/game.h"
++
++#include "world/world.h"
++#include "world/player.h"
++#include "world/computer/computer.h"
++#include "world/computer/logbank.h"
++#include "world/computer/recordbank.h"
++#include "world/computer/computerscreen/genericscreen.h"
++
++#include "interface/interface.h"
++#include "interface/remoteinterface/remoteinterface.h"
++#include "interface/remoteinterface/nameserverscreen_interface.h"
++
++#include "mmgr.h"
++
++
++// One line of the screen for each. Whoever may change records may change all but the first two
++
++struct DNSLine
++{
++	char const *field;							// Its name in the record
++	char const *title;
++	size_t size;								// Room in the record
++};
++
++static DNSLine const LINES [] = {
++	{ RECORDBANK_NAME,	"Computer",				128 },
++	{ "IP",				"IP address",			24 },
++	{ "Owner",			"Registered owner",		128 },
++	{ "Admin",			"Admin contact",		128 },
++	{ "Tech",			"Technical contact",	128 },
++	{ "NS1",			"Primary nameserver",	24 },
++	{ "NS2",			"Second nameserver",	24 }
++};
++
++static int const NUM_LINES = sizeof ( LINES ) / sizeof ( LINES [0] );
++static int const NUM_FIXED = 2;
++
++
++static void LineName ( char *name, size_t size, char const *part, int line )
++{
++
++	UplinkSnprintf ( name, size, "nsscreen_%s %d", part, line );
++
++}
++
++static std::string SmallLetters ( char const *text )
++{
++
++	std::string result = text ? text : "";
++	for ( size_t i = 0; i < result.size (); ++i )
++		if ( result [i] >= 'A' && result [i] <= 'Z' ) result [i] += 'a' - 'A';
++	return result;
++
++}
++
++
++NameServerScreenInterface::NameServerScreenInterface ()
++{
++
++	shown = 0;
++
++}
++
++NameServerScreenInterface::~NameServerScreenInterface ()
++{
++}
++
++NameServerScreenInterface *NameServerScreenInterface::Current ()
++{
++
++	return (NameServerScreenInterface *) GetInterfaceScreen ( SCREEN_NAMESERVERSCREEN );
++
++}
++
++void NameServerScreenInterface::ValueDraw ( EclButton *button, bool highlighted, bool clicked )
++{
++
++	textbutton_draw ( button, highlighted, clicked );
++
++}
++
++void NameServerScreenInterface::CountDraw ( EclButton *button, bool highlighted, bool clicked )
++{
++
++	clear_draw ( button->x, button->y, button->width, button->height );
++	text_draw ( button, highlighted, clicked );
++
++}
++
++bool NameServerScreenInterface::MayChange () const
++{
++
++	return game->GetInterface ()->GetRemoteInterface ()->security_level <= 2;
++
++}
++
++DNSRecord *NameServerScreenInterface::GetShown () const
++{
++
++	if ( shown >= matches.size () ) return NULL;
++
++	Record *record = GetComputerScreen ()->GetComputer ()->recordbank.GetRecord ( matches [shown] );
++	if ( !record || record->GetOBJECTID () != OID_DNSRECORD ) return NULL;
++	return (DNSRecord *) record;
++
++}
++
++void NameServerScreenInterface::Look ()
++{
++
++	matches.clear ();
++	shown = 0;
++
++	RecordBank *bank = &(GetComputerScreen ()->GetComputer ()->recordbank);
++
++	for ( int i = bank->FindNextRecord ( OID_DNSRECORD ); i != -1; i = bank->FindNextRecord ( OID_DNSRECORD, i ) ) {
++
++		DNSRecord *record = (DNSRecord *) bank->GetRecord (i);
++		std::string const name = SmallLetters ( record->getName () );
++		std::string const ip = record->getIP ();
++
++		// The record that fits completely comes first
++
++		if ( name == wanted || ip == wanted )
++			matches.insert ( matches.begin (), i );
++
++		else if ( name.find ( wanted ) != std::string::npos || ip.find ( wanted ) == 0 )
++			matches.push_back ( i );
++
++	}
++
++}
++
++void NameServerScreenInterface::ShowRecord ()
++{
++
++	DNSRecord *record = GetShown ();
++
++	for ( int i = 0; i < NUM_LINES; ++i ) {
++		char name [64];
++		LineName ( name, sizeof ( name ), "value", i );
++		char const *value = record ? record->getFieldValue ( LINES [i].field ) : NULL;
++
++		// At once, not letter by letter: a click on Commit takes what stands there
++
++		EclGetButton ( name )->SetCaption ( value ? value : "" );
++		EclDirtyButton ( name );
++	}
++
++	char count [64];
++	if ( record )	UplinkSnprintf ( count, sizeof ( count ), "Record %d of %d", (int) shown + 1, (int) matches.size () );
++	else			UplinkStrncpy ( count, "No record found", sizeof ( count ) );
++	EclRegisterCaptionChange ( "nsscreen_count", count );
++
++}
++
++void NameServerScreenInterface::SetSearchName ( char const *newname )
++{
++
++	wanted = SmallLetters ( newname );
++	Look ();
++	ShowRecord ();
++
++}
++
++void NameServerScreenInterface::BrowseClick ( EclButton *button )
++{
++
++	NameServerScreenInterface *screen = Current ();
++	if ( screen->matches.empty () ) return;
++
++	// Round and round
++
++	size_t const step = strcmp ( button->name, "nsscreen_next" ) == 0 ? 1 : screen->matches.size () - 1;
++	screen->shown = ( screen->shown + step ) % screen->matches.size ();
++	screen->ShowRecord ();
++
++}
++
++void NameServerScreenInterface::LinkClick ( EclButton *button )
++{
++
++	Current ()->AddLink ();
++
++}
++
++void NameServerScreenInterface::AddLink ()
++{
++
++	DNSRecord *record = GetShown ();
++	if ( !record ) return;
++
++	Player *player = game->GetWorld ()->GetPlayer ();
++
++	if ( player->HasLink ( record->getIP () ) )
++		create_msgbox ( "Links", "You already have a link to this computer." );
++
++	else {
++		player->GiveLink ( record->getIP () );
++		create_msgbox ( "Links", "The computer was added to your links." );
++	}
++
++}
++
++void NameServerScreenInterface::SaveClick ( EclButton *button )
++{
++
++	Current ()->Save ();
++
++}
++
++void NameServerScreenInterface::Save ()
++{
++
++	DNSRecord *record = GetShown ();
++	if ( !record ) return;
++
++	Computer *comp = GetComputerScreen ()->GetComputer ();
++
++	if ( comp->security.IsRunning_Proxy () ) {
++		create_msgbox ( "Error", "Denied access by Proxy Server" );
++		return;
++	}
++
++	bool changed = false;
++
++	for ( int i = NUM_FIXED; i < NUM_LINES; ++i ) {
++
++		char name [64];
++		LineName ( name, sizeof ( name ), "value", i );
++		EclButton *button = EclGetButton ( name );
++		UplinkAssert (button);
++
++		std::string const value = std::string ( button->caption ).substr ( 0, LINES [i].size - 1 );
++
++		if ( value != record->getFieldValue ( LINES [i].field ) ) {
++			record->setFieldValue ( LINES [i].field, value.c_str () );
++			changed = true;
++		}
++
++	}
++
++	if ( !changed ) return;
++
++	// It is noticed like every other change
++
++	char what [96];
++	UplinkSnprintf ( what, sizeof ( what ), "Changed DNS record of %s", record->getIP () );
++
++	AccessLog *log = new AccessLog ();
++	log->SetProperties ( &(game->GetWorld ()->date),
++						 game->GetWorld ()->GetPlayer ()->GetConnection ()->GetGhost (), "PLAYER" );
++	log->SetData1 ( what );
++	comp->logbank.AddLog ( log );
++
++	create_msgbox ( "Name server", "The record was changed." );
++	ShowRecord ();
++
++}
++
++void NameServerScreenInterface::BackClick ( EclButton *button )
++{
++
++	GenericScreen *screen = Current ()->GetComputerScreen ();
++	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( screen->nextpage, screen->GetComputer () );
++
++}
++
++bool NameServerScreenInterface::EscapeKeyPressed ()
++{
++
++	BackClick ( NULL );
++	return true;
++
++}
++
++void NameServerScreenInterface::Create ( ComputerScreen *newcs )
++{
++
++	UplinkAssert (newcs);
++	cs = newcs;
++
++	if ( IsVisible () ) return;
++
++	EclRegisterButton ( 80, 60, 350, 25, GetComputerScreen ()->maintitle, "", "nsscreen_maintitle" );
++	EclRegisterButtonCallbacks ( "nsscreen_maintitle", DrawMainTitle, NULL, NULL, NULL );
++	EclRegisterButton ( 80, 80, 350, 20, GetComputerScreen ()->subtitle, "", "nsscreen_subtitle" );
++	EclRegisterButtonCallbacks ( "nsscreen_subtitle", DrawSubTitle, NULL, NULL, NULL );
++
++	bool const change = MayChange ();
++
++	for ( int i = 0; i < NUM_LINES; ++i ) {
++
++		int const y = 140 + i * 24;
++		char title [64];
++		char value [64];
++		LineName ( title, sizeof ( title ), "title", i );
++		LineName ( value, sizeof ( value ), "value", i );
++
++		EclRegisterButton ( 60, y, 130, 17, LINES [i].title, "", title );
++		EclRegisterButtonCallbacks ( title, button_draw, NULL, NULL, NULL );
++
++		bool const editable = change && i >= NUM_FIXED;
++		EclRegisterButton ( 195, y, 260, 17, "", editable ? "Click here to change this" : "", value );
++		EclRegisterButtonCallbacks ( value, ValueDraw, NULL, editable ? button_click : NULL, editable ? button_highlight : NULL );
++		if ( editable ) EclMakeButtonEditable ( value );
++
++	}
++
++	int const y = 140 + NUM_LINES * 24 + 12;
++
++	EclRegisterButton ( 60, y, 60, 17, "Previous", "Show the record before this one", "nsscreen_previous" );
++	EclRegisterButtonCallback ( "nsscreen_previous", BrowseClick );
++	EclRegisterButton ( 130, y, 60, 17, "Next", "Show the record after this one", "nsscreen_next" );
++	EclRegisterButtonCallback ( "nsscreen_next", BrowseClick );
++	EclRegisterButton ( 200, y, 150, 17, "", "", "nsscreen_count" );
++	EclRegisterButtonCallbacks ( "nsscreen_count", CountDraw, NULL, NULL, NULL );
++
++	EclRegisterButton ( 60, y + 30, 90, 17, "Add to links", "Add this computer to your links", "nsscreen_link" );
++	EclRegisterButtonCallback ( "nsscreen_link", LinkClick );
++
++	if ( change ) {
++		EclRegisterButton ( 265, y + 30, 90, 17, "Commit", "Save the changes to this record", "nsscreen_save" );
++		EclRegisterButtonCallback ( "nsscreen_save", SaveClick );
++	}
++
++	EclRegisterButton ( 365, y + 30, 90, 17, "Close", "Close this screen", "nsscreen_close" );
++	EclRegisterButtonCallback ( "nsscreen_close", BackClick );
++
++	Look ();									// All of them, until something is searched
++	ShowRecord ();
++
++}
++
++void NameServerScreenInterface::Remove ()
++{
++
++	if ( !IsVisible () ) return;
++
++	char const *names [] = { "maintitle", "subtitle", "previous", "next", "count", "link", "save", "close" };
++
++	for ( size_t i = 0; i < sizeof ( names ) / sizeof ( names [0] ); ++i )
++		EclRemoveButton ( ( std::string ( "nsscreen_" ) + names [i] ).c_str () );
++
++	for ( int i = 0; i < NUM_LINES; ++i ) {
++		char name [64];
++		LineName ( name, sizeof ( name ), "title", i );
++		EclRemoveButton ( name );
++		LineName ( name, sizeof ( name ), "value", i );
++		EclRemoveButton ( name );
++	}
++
++}
++
++bool NameServerScreenInterface::IsVisible ()
++{
++
++	return ( EclGetButton ( "nsscreen_maintitle" ) != NULL );
++
++}
++
++GenericScreen *NameServerScreenInterface::GetComputerScreen () const
++{
++
++	UplinkAssert (cs);
++	return (GenericScreen *) cs;
++
++}
++
++int NameServerScreenInterface::ScreenID () const
++{
++
++	return SCREEN_NAMESERVERSCREEN;
++
++}

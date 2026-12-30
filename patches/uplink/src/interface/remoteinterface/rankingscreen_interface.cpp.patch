@@ -1,0 +1,67 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/rankingscreen_interface.cpp
+base-sha256 f7df0154f2673c9082928bdb3d208ca97385bd9b22695a8bae75e1336be51373
+result-sha256 d0e27a87b39325c59c7ed934139611d3af55de521d1c6d558da91682856cd2f0
+@@ 35 1 1 RankingScreenInterface::ExitClick
++void RankingScreenInterface::ExitClick ( EclButton *button )
+@@ 45 1 1 RankingScreenInterface::ActiveAgentDraw
++void RankingScreenInterface::ActiveAgentDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 59 1 1 RankingScreenInterface::PlayerDraw
++void RankingScreenInterface::PlayerDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 81 1 1 RankingScreenInterface::NonActiveAgentDraw
++void RankingScreenInterface::NonActiveAgentDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 125 2 2 RankingScreenInterface::Create
++		for ( size_t ip = 0; ip < allpeople->size (); ++ip ) {
++			if ( allpeople->valid (ip) ) {
+@@ 128 1 1 RankingScreenInterface::Create
++				Person *p = allpeople->get (ip);
+@@ 136 1 1 RankingScreenInterface::Create
++					for ( size_t is = 0; is < sorted.size (); ++is ) {
+@@ 138 1 1 RankingScreenInterface::Create
++						Person *s = sorted.get (is);
+@@ 143 1 1 RankingScreenInterface::Create
++							sorted.insert_at ( p, is );
+@@ 151 1 1 RankingScreenInterface::Create
++					if ( !inserted ) sorted.insert_back ( p );
+@@ 164 1 1 RankingScreenInterface::Create
++		size_t playerrank = -1;
+@@ 166 2 2 RankingScreenInterface::Create
++		for ( size_t ir = 0; ir < sorted.size (); ++ir ) {
++			if ( sorted.get (ir) == game->GetWorld ()->GetPlayer () ) {
+@@ 173 1 1 RankingScreenInterface::Create
++		UplinkAssert ( playerrank != (size_t)-1 );
+@@ 185 1 1 RankingScreenInterface::Create
++		for ( size_t i = 0; i < 10; ++i ) {
+@@ 190 2 2 RankingScreenInterface::Create
++			UplinkSnprintf ( name, sizeof ( name ), "ranking_name %lu", i );
++			UplinkSnprintf ( status, sizeof ( status ), "ranking_status %lu", i );
+@@ 193 1 1 RankingScreenInterface::Create
++			if ( sorted.valid (i) ) {
+@@ 195 2 1 RankingScreenInterface::Create
++				UplinkAssert ( sorted.get(i)->GetOBJECTID() == 6 || sorted.get(i)->GetOBJECTID() == 7 );
+@@ 198 1 1 RankingScreenInterface::Create
++				Agent *agent = (Agent *) sorted.get (i);
+@@ 201 1 1 RankingScreenInterface::Create
++				UplinkSnprintf ( cname, sizeof ( cname ), "%2lu  :  Agent %s", i + 1, agent->handle );
+@@ 246 1 2 RankingScreenInterface::Create
++			if ( game->GetWorld ()->GetPlayer ()->rating.uplinkrating == 1 ||
++				 game->GetWorld ()->GetPlayer ()->rating.uplinkrating == 2 ) {
+@@ 250 1 2 RankingScreenInterface::Create
++			else if ( game->GetWorld ()->GetPlayer ()->rating.uplinkrating < 4 &&
++					  game->GetWorld ()->GetPlayer ()->rating.uplinkrating > 5 ) {		// Never both, see KNOWN_BUGS.md
+@@ 254 0 9 RankingScreenInterface::Create
++			else if ( game->GetWorld ()->GetPlayer ()->rating.uplinkrating < 8 &&
++					  game->GetWorld ()->GetPlayer ()->rating.uplinkrating > 9 ) {
++				playerrank = (int) ( playerrank * 1.5 );
++				playerrank += NumberGenerator::RandomNumber ( 5 );
++			}
++			else if ( game->GetWorld ()->GetPlayer ()->rating.uplinkrating < 12 &&
++					  game->GetWorld ()->GetPlayer ()->rating.uplinkrating > 12 ) {
++				playerrank = (int) ( playerrank * 1.25 );
++			}
+@@ 256 1 1 RankingScreenInterface::Create
++			UplinkSnprintf ( cname, sizeof ( cname ), "%2lu  :  Agent %s", playerrank + 1, game->GetWorld ()->GetPlayer ()->handle );
+@@ 307 1 1 RankingScreenInterface::IsVisible
++bool RankingScreenInterface::IsVisible () const
+@@ 314 1 1 RankingScreenInterface::ScreenID
++int RankingScreenInterface::ScreenID () const

@@ -1,0 +1,249 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/hwsalesscreen_interface.cpp
+base-sha256 456d2a87823b4d05b8d9d97ba903df535897f5468e676d7cb4da914c434ba612
+result-sha256 31287fd6437d1e426cf2fb8e230f90e44f91e28791fab2918f104af1dc3c2a79
+@@ 36 0 1 -
++#include "interface/scrollbox.h"
+@@ 78 1 1 HWSalesScreenInterface::ShowSalesMenuClick
++void HWSalesScreenInterface::ShowSalesMenuClick ( EclButton *button )
+@@ 82 1 1 HWSalesScreenInterface::ShowSalesMenuClick
++	sscanf ( button->name, "%*s %d", &newHWType );
+@@ 98 1 1 HWSalesScreenInterface::ClickHWButton
++void HWSalesScreenInterface::ClickHWButton ( EclButton *button )
+@@ 102 1 1 HWSalesScreenInterface::ClickHWButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 115 1 1 HWSalesScreenInterface::ClickHWButton
++	Sale *sale = thisint->items.get (index);
+@@ 126 1 1 HWSalesScreenInterface::DrawHWButton
++void HWSalesScreenInterface::DrawHWButton ( EclButton *button, bool highlighted, bool clicked )
+@@ 134 1 1 HWSalesScreenInterface::DrawHWButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 141 1 1 HWSalesScreenInterface::DrawHWButton
++	Sale *sale = thisint->items.get ( index );
+@@ 174 2 5 HWSalesScreenInterface::DrawHWButton
++
++		int x = button->x;
++		GciDrawText ( x, button->y + 10, name );
++		x += width * 4 / 10 + 5;
++		GciDrawText ( x, button->y + 10, cost );
+@@ 181 1 1 HWSalesScreenInterface::DrawDetails
++void HWSalesScreenInterface::DrawDetails ( EclButton *button, bool highlighted, bool clicked )
+@@ 184 9 1 HWSalesScreenInterface::DrawDetails
++	BackgroundDraw ( button, highlighted, clicked );
+@@ 198 1 1 HWSalesScreenInterface::MousedownHWButton
++void HWSalesScreenInterface::MousedownHWButton ( EclButton *button )
+@@ 202 1 1 HWSalesScreenInterface::MousedownHWButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 206 1 1 HWSalesScreenInterface::MousedownHWButton
++	Sale *sale = thisint->items.get (index + baseoffset);
+@@ 214 1 1 HWSalesScreenInterface::HighlightHWButton
++void HWSalesScreenInterface::HighlightHWButton ( EclButton *button )
+@@ 218 1 1 HWSalesScreenInterface::HighlightHWButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 222 1 1 HWSalesScreenInterface::HighlightHWButton
++	Sale *sale = thisint->items.get (index + baseoffset);
+@@ 229 1 1 HWSalesScreenInterface::ExitClick
++void HWSalesScreenInterface::ExitClick ( EclButton *button )
+@@ 235 1 2 HWSalesScreenInterface::ExitClick
++	if ( thisint->HWType == -1 ||
++		 strstr ( game->GetWorld ()->GetPlayer ()->GetConnection ()->GetTarget (), "216.215.44.130" ) ) {
+@@ 237 1 1 HWSalesScreenInterface::ExitClick
++		// We are viewing the menu, or the shop that has none
+@@ 258 1 1 HWSalesScreenInterface::AcceptClick
++void HWSalesScreenInterface::AcceptClick ( EclButton *button )
+@@ 263 1 4 HWSalesScreenInterface::AcceptClick
++	Sale *sale = thisint->items.get ( currentselect );
++
++			Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_PURCHASES );
++	UplinkAssert ( gateway );
+@@ 281 0 46 HWSalesScreenInterface::AcceptClick
++		// Some processors need a patch of the system
++		//
++
++		if ( sale->swhwTYPE == GATEWAYUPGRADETYPE_CPU ) {
++
++			if ( strstr ( sale->title, "Nano" ) ) {
++
++				if ( !gateway->HasSYSUpgrade ( SYSUPGRADE_PROCESSORPATCH1 ) ) {
++					EclRegisterCaptionChange ( "hwsales_details", "You must patch nanodrive abilities prior to purchasing this item." );
++					return;
++				}
++
++			}
++			else if ( strstr ( sale->title, "Hyper" ) ) {
++
++				if ( !gateway->HasSYSUpgrade ( SYSUPGRADE_PROCESSORPATCH2 ) ) {
++					EclRegisterCaptionChange ( "hwsales_details", "You must patch hyperthreading abilities prior to purchasing this item." );
++					return;
++				}
++
++			}
++
++		}
++
++		//
++		// The strongest coolers need other hardware beside them
++		//
++
++		if ( sale->swhwTYPE == GATEWAYUPGRADETYPE_COOLER ) {
++
++			GatewayDef *gd = gateway->curgatewaydef;
++			UplinkAssert ( gd );
++
++			if ( sv->data >= 190 && !gateway->IsHWInstalled ( "Ice Kami" ) ) {
++				EclRegisterCaptionChange ( "hwsales_details", "You do not have supporting hardware on your gateway for this upgrade." );
++				return;
++			}
++
++			if ( sv->data > 150 && sv->data < 190 && !gateway->IsHWInstalled ( "Liquid Nitrogen Manager" ) ) {
++				EclRegisterCaptionChange ( "hwsales_details", "You do not have supporting hardware on your gateway for this upgrade." );
++				return;
++			}
++
++		}
++
++		//
+@@ 286 2 0 HWSalesScreenInterface::AcceptClick
+@@ 303 2 0 HWSalesScreenInterface::AcceptClick
+@@ 314 3 3 HWSalesScreenInterface::AcceptClick
++				DataBank *db = &gateway->databank;
++				size_t alldatasize = 0;
++				for ( size_t i = 0; i < db->GetDataSize (); i++ ) {
+@@ 330 0 21 HWSalesScreenInterface::AcceptClick
++		//
++		// If this is a SATA II device, check he has the space and not the same one
++		//
++
++		if ( sale->swhwTYPE == GATEWAYUPGRADETYPE_UPGRADE ) {
++
++			GatewayDef *gd = gateway->curgatewaydef;
++			UplinkAssert ( gd );
++
++			if ( gateway->GetNumUpgrades () + 1 > gd->maxupgrades ) {
++				EclRegisterCaptionChange ( "hwsales_details", "You cannot fit this SATA II device in your gateway." );
++				return;
++			}
++
++			if ( gateway->IsHWInstalled ( sale->title ) ) {
++				EclRegisterCaptionChange ( "hwsales_details", "You already have installed this device." );
++				return;
++			}
++
++		}
++
+@@ 336 2 0 HWSalesScreenInterface::AcceptClick
+@@ 341 1 9 HWSalesScreenInterface::AcceptClick
++			int bandwidth = gd->bandwidth;
++
++			if ( strstr ( sale->title, "Satellite" ) && gateway->IsHWInstalled ( "Satellite Receiver" ) )
++				bandwidth *= 2;
++
++			if ( strstr ( sale->title, "qBit" ) && gateway->IsHWInstalled ( "q-Bit Receiver" ) )
++				bandwidth *= 4;
++
++            if ( bandwidth < sv->data ) {
+@@ 364 1 1 HWSalesScreenInterface::AcceptClick
++		event->SetHWSale ( sale );
+@@ 378 1 1 HWSalesScreenInterface::AcceptClick
++		for ( int i = 0; i < NumItemsOnScreen (); ++ i ) {
+@@ 391 1 1 HWSalesScreenInterface::ScrollUpClick
++void HWSalesScreenInterface::ScrollChange ( char const *scrollname, int newValue )
+@@ 393 3 0 HWSalesScreenInterface::ScrollUpClick
+@@ 397 1 3 HWSalesScreenInterface::ScrollUpClick
++	baseoffset = newValue;
++
++	for ( int i = 0; i < NumItemsOnScreen (); ++i ) {
+@@ 401 1 0 HWSalesScreenInterface::ScrollUpClick
+@@ 408 2 0 HWSalesScreenInterface::ScrollDownClick
+@@ 411 21 0 HWSalesScreenInterface::ScrollDownClick
+@@ 449 1 9 HWSalesScreenInterface::CreateMenu
++		// One of the shops has no menu, it shows everything at once
++
++		if ( strstr ( game->GetWorld ()->GetPlayer ()->GetConnection ()->GetTarget (), "216.215.44.130" ) ) {
++
++			SetHWType ( 0 );
++			CreateSalesMenu ( newcs );
++			return;
++
++		}
+@@ 452 4 2 HWSalesScreenInterface::CreateMenu
++		button_assignbitmaps ( "hwsales_showmenu 1", "upgrades/cpu.png", "upgrades/cpu_h.png", "upgrades/cpu_c.png" );
++		EclRegisterButton ( 117, 188, 100, 15, "Processors", " ", "hwsales_caption 1" );
+@@ 458 2 2 HWSalesScreenInterface::CreateMenu
++		button_assignbitmaps ( "hwsales_showmenu 2", "upgrades/modem.png", "upgrades/modem_h.png", "upgrades/modem_c.png" );
++		EclRegisterButton ( 117, 238, 100, 15, "Modems", " ", "hwsales_caption 2" );
+@@ 461 7 3 HWSalesScreenInterface::CreateMenu
++		EclRegisterButton ( 80, 280, 32, 32, " ", "Show RAM chips", "hwsales_showmenu 3" );
++		button_assignbitmaps ( "hwsales_showmenu 3", "upgrades/ram.png", "upgrades/ram_h.png", "upgrades/ram_c.png" );
++		EclRegisterButton ( 117, 288, 100, 15, "RAM", " ", "hwsales_caption 3" );
+@@ 470 4 2 HWSalesScreenInterface::CreateMenu
++		button_assignbitmaps ( "hwsales_showmenu 4", "upgrades/memory.png", "upgrades/memory_h.png", "upgrades/memory_c.png" );
++		EclRegisterButton ( 317, 188, 100, 15, "Memory", " ", "hwsales_caption 4" );
+@@ 476 2 2 HWSalesScreenInterface::CreateMenu
++		button_assignbitmaps ( "hwsales_showmenu 5", "upgrades/security.png", "upgrades/security_h.png", "upgrades/security_c.png" );
++		EclRegisterButton ( 317, 238, 100, 15, "Security", " ", "hwsales_caption 5" );
+@@ 479 6 3 HWSalesScreenInterface::CreateMenu
++		EclRegisterButton ( 280, 280, 32, 32, " ", "Show hardware upgrades", "hwsales_showmenu 6" );
++		button_assignbitmaps ( "hwsales_showmenu 6", "upgrades/sata.png", "upgrades/sata_h.png", "upgrades/sata_c.png" );
++		EclRegisterButton ( 317, 288, 100, 15, "SATA II", " ", "hwsales_caption 6" );
+@@ 487 2 2 HWSalesScreenInterface::CreateMenu
++		button_assignbitmaps ( "hwsales_exit", "upgrades/exit.png", "upgrades/exit_h.png", "upgrades/exit_c.png" );
++		EclRegisterButton ( 317, 328, 100, 15, "Exit", " ", "hwsales_exitcaption" );
+@@ 491 1 0 HWSalesScreenInterface::CreateMenu
+@@ 498 2 2 HWSalesScreenInterface::CreateMenu
++		EclRegisterButtonCallback ( "hwsales_showmenu 6", ShowSalesMenuClick );
++
+@@ 505 1 1 HWSalesScreenInterface::CreateMenu
++		EclRegisterButtonCallbacks ( "hwsales_caption 6", DrawMainTitle, NULL, NULL, NULL );
+@@ 523 2 3 HWSalesScreenInterface::CreateSalesMenu
++		items.empty ();
++		Computer *host = newcs->GetComputer ();
++		CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( host->companyname );
+@@ 526 1 1 HWSalesScreenInterface::CreateSalesMenu
++		for ( size_t ic = 0; ic < cu->hw_sales.size (); ++ic ) {
+@@ 529 2 2 HWSalesScreenInterface::CreateSalesMenu
++			if ( thissale->swhwTYPE == HWType || HWType == 0 )
++				items.insert_back (thissale);
+@@ 537 3 6 HWSalesScreenInterface::CreateSalesMenu
++		int x = 20;
++		EclRegisterButton ( x, 30, width * 4 / 10, 15, "Name", "This column shows the name of the item for sale", "hwsales_name" );
++		x += width * 4 / 10 + 5;
++		EclRegisterButton ( x, 30, width / 10, 15, "Cost", "This column shows the cost of the item in credits", "hwsales_cost" );
++		x += width / 10 + 5;
++		EclRegisterButton ( x, 30, width - x, 15, "", "", "hwsales_padding" );
+@@ 541 1 1 HWSalesScreenInterface::CreateSalesMenu
++		for ( int i = 0; i < NumItemsOnScreen (); ++i ) {
+@@ 545 1 1 HWSalesScreenInterface::CreateSalesMenu
++			EclRegisterButton ( 25, i * 20 + 50, width - 45, 17, "", "View details on this item", name );
+@@ 547 1 1 HWSalesScreenInterface::CreateSalesMenu
++
+@@ 549 2 5 HWSalesScreenInterface::CreateSalesMenu
++
++		int baseX = width - 72;
++		int baseY = 50 + NumItemsOnScreen () * 20;
++
++		EclRegisterButton ( 25, baseY, width - 102, 110, "", "", "hwsales_details" );
+@@ 553 1 1 HWSalesScreenInterface::CreateSalesMenu
++		EclRegisterButton ( baseX, baseY, 72, 15, "Purchase", "Purchase this item", "hwsales_accept" );
+@@ 555 1 1 HWSalesScreenInterface::CreateSalesMenu
++		EclRegisterButton ( baseX, baseY + 110 - 15, 72, 15, "Exit Market", "Close the screen and return to the hardware menu", "hwsales_exit" );
+@@ 558 9 1 HWSalesScreenInterface::CreateSalesMenu
++		ScrollBox::CreateScrollBox ( "hwsales_scroll", width - 15, 47, 15, NumItemsOnScreen () * 20, items.size (), NumItemsOnScreen (), 0, ScrollChange );
+@@ 592 1 1 HWSalesScreenInterface::RemoveMenu
++	EclRemoveButton ( "hwsales_showmenu 6" );
+@@ 599 1 1 HWSalesScreenInterface::RemoveMenu
++	EclRemoveButton ( "hwsales_caption 6" );
+@@ 609 1 1 HWSalesScreenInterface::RemoveSalesMenu
++	for ( int i = 0; i < NumItemsOnScreen (); ++ i ) {
+@@ 624 3 1 HWSalesScreenInterface::RemoveSalesMenu
++	ScrollBox::RemoveScrollBox ( "hwsales_scroll" );
+@@ 633 1 1 HWSalesScreenInterface::IsVisible
++bool HWSalesScreenInterface::IsVisible () const
+@@ 640 1 1 HWSalesScreenInterface::IsVisibleMenu
++bool HWSalesScreenInterface::IsVisibleMenu () const
+@@ 647 1 1 HWSalesScreenInterface::IsVisibleSalesMenu
++bool HWSalesScreenInterface::IsVisibleSalesMenu () const
+@@ 654 1 1 HWSalesScreenInterface::ScreenID
++int HWSalesScreenInterface::ScreenID () const
+@@ 661 1 1 HWSalesScreenInterface::GetComputerScreen
++GenericScreen *HWSalesScreenInterface::GetComputerScreen () const

@@ -1,0 +1,9 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/useridscreen.h
+base-sha256 af9822813263f215a6595bf0e6b70d8870f1e00e6edfce40b105ecf492e6ecc3
+result-sha256 c39da4a93be896cf42a015d500baae4106c0e93ec70227e46fedbf9ba27ca646
+@@ 22 1 0 -
+@@ 30 1 0 -
+@@ 35 3 0 -
+@@ 39 2 1 -
++	int   GetOBJECTID () const;			

@@ -1,0 +1,6 @@
+uplink-patch 1
+file uplink/src/app/binreloc.cpp
+base-sha256 5da9af501e51299cc80bbf29fb6ade5c89e66f9258fda9e030e96254d18df6e0
+result-sha256 1f78f0552c8905d528aa68a5180da5aa0c094d6d7d0248b9cda1c0b432ae6f87
+@@ 23 0 1 -
++#include "stdafx.h"

@@ -1,0 +1,81 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/contactscreen_interface.cpp
+base-sha256 277049a4dccd91aab785aa20b9295ddd16ae83a084d60cb6c059c2e4be75a0a0
+result-sha256 49db0b6cbd8538375701066b86d5a21bcb8814a9f3520421cbd83ecd1a18ca86
+@@ 6 1 1 -
++#include <sstream>
+@@ 56 1 1 ContactScreenInterface::BorderDraw
++void ContactScreenInterface::BorderDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 64 1 1 ContactScreenInterface::MessageDraw
++void ContactScreenInterface::MessageDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 73 1 1 ContactScreenInterface::PostClick
++void ContactScreenInterface::PostClick ( EclButton *button )
+@@ 76 1 1 ContactScreenInterface::PostClick
++	EclButton *b = EclGetButton ( "contact_typehere" );
+@@ 90 1 1 ContactScreenInterface::TypeHereDraw
++void ContactScreenInterface::TypeHereDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 97 1 1 ContactScreenInterface::QuestionDraw
++void ContactScreenInterface::QuestionDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 104 1 1 ContactScreenInterface::QuestionClick
++void ContactScreenInterface::QuestionClick ( EclButton *button )
+@@ 110 2 1 ContactScreenInterface::QuestionClick
++	sscanf ( button->name, "%*s %d", &index );
+@@ 123 1 1 ContactScreenInterface::PutMessage
++void ContactScreenInterface::PutMessage ( int userid, char const *message )
+@@ 128 1 1 ContactScreenInterface::PutMessage
++	std::ostringstream fullmessage;
+@@ 132 2 2 ContactScreenInterface::PutMessage
++	if ( userid != 0 ) fullmessage << thisint->users.get (userid) << " : ";
++	fullmessage << message;
+@@ 138 7 4 ContactScreenInterface::PutMessage
++	std::string text = fullmessage.str ();
++	char *msg = new char [strlen ( text.c_str () ) + 1];
++	UplinkSafeStrcpy ( msg, text.c_str () );
++	thisint->messagequeue.insert_back ( msg );
+@@ 168 1 1 ContactScreenInterface::SetMission
++	UplinkAssert ( TYPE == 1 );
+@@ 187 1 1 ContactScreenInterface::SetMission
++	CriminalRecord *rec = (CriminalRecord *) RecordGenerator::GetCriminal ( game->GetWorld ()->GetPlayer ()->realname );
+@@ 189 2 1 ContactScreenInterface::SetMission
++	char const *crimrec = rec->getConviction ();
+@@ 194 1 1 ContactScreenInterface::SetMission
++	char const *currentconviction = strchr ( crimrec, '\n' );
+@@ 235 1 1 ContactScreenInterface::AddUser
++void ContactScreenInterface::AddUser ( char const *name )
+@@ 238 1 1 ContactScreenInterface::AddUser
++	users.insert_back ( name );
+@@ 259 1 1 ContactScreenInterface::AddQuestion
++void ContactScreenInterface::AddQuestion ( char const *question, int index )
+@@ 280 1 1 ContactScreenInterface::AddQuestion
++	button_assignbitmaps ( name1, "menuscreenoption.png", "menuscreenoption_h.png", "menuscreenoption_c.png" );
+@@ 305 1 1 ContactScreenInterface::AskQuestion
++			int indexmission = cu->missions.find ( thisint->mission );
+@@ 455 1 2 ContactScreenInterface::AskQuestion
++							PutMessage ( 2, "I think we can do that. In exchange, we expect the" );
++							PutMessage ( 0, "mission to be done within 48 hours." );
+@@ 490 1 2 ContactScreenInterface::AskQuestion
++							PutMessage ( 2, "You do have an excellent record. We'll give you the full" );
++							PutMessage ( 0, "payment up front as long as the mission is completed within 24 hours." );
+@@ 512 1 5 ContactScreenInterface::AskQuestion
++					// Payment in advance leaves less time
++
++					if		( thisint->mission->paymentmethod == MISSIONPAYMENT_ALLATSTART )	game->GetWorld ()->GetPlayer ()->GiveMission ( thisint->mission, 1 );
++					else if	( thisint->mission->paymentmethod == MISSIONPAYMENT_HALFATSTART )	game->GetWorld ()->GetPlayer ()->GiveMission ( thisint->mission, 2 );
++					else																		game->GetWorld ()->GetPlayer ()->GiveMission ( thisint->mission );
+@@ 516 1 1 ContactScreenInterface::AskQuestion
++					cu->RemoveMission ( indexmission );
+@@ 645 1 1 ContactScreenInterface::IsVisible
++bool ContactScreenInterface::IsVisible () const
+@@ 655 1 1 ContactScreenInterface::Update
++	if ( !waiting && messagequeue.size () > 0 ) {
+@@ 666 1 1 ContactScreenInterface::Update
++			EclButton *b1 = EclGetButton ( name1 );
+@@ 669 1 1 ContactScreenInterface::Update
++			EclButton *b2 = EclGetButton ( name2 );
+@@ 680 1 1 ContactScreenInterface::Update
++		char *message = messagequeue.get (0);
+@@ 689 2 2 ContactScreenInterface::Update
++		delete [] messagequeue.get (0);
++		messagequeue.remove (0);
+@@ 696 1 1 ContactScreenInterface::ScreenID
++int ContactScreenInterface::ScreenID () const

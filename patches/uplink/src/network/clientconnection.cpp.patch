@@ -1,0 +1,225 @@
+uplink-patch 1
+file uplink/src/network/clientconnection.cpp
+base-sha256 719728178bf4e60abe740cf041af52051585021d37bd29f51f1bfd4a8ffb76e7
+result-sha256 2ff7fad68b1af46841382bee7cb143d754db4caba7c8b62b6a6965a4d33235bc
+@@ 5 1 1 -
++#include <sstream>
+@@ 114 1 1 ClientConnection::Handle_ClientCommsInterface
++		std::ostringstream msgstream;
+@@ 116 1 2 ClientConnection::Handle_ClientCommsInterface
++		msgstream << (char) 10 << (char) 13 << '#';
++		msgstream.flush ();
+@@ 118 1 1 ClientConnection::Handle_ClientCommsInterface
++		std::string message = msgstream.str ();
+@@ 120 5 2 ClientConnection::Handle_ClientCommsInterface
++		int result = TcpSend ( socket, message.c_str (), strlen ( message.c_str () ) + 1, false, HFILE_ERROR );
++		if ( result != TCP4U_SUCCESS ) 	app->GetNetwork ()->GetServer ()->clients.remove (index);
+@@ 136 1 1 ClientConnection::Handle_ClientCommsInterface
++	    std::ostringstream msgstream;
+@@ 142 1 2 ClientConnection::Handle_ClientCommsInterface
++	    msgstream << (char) 10 << (char) 13 << '#';
++		msgstream.flush ();
+@@ 144 1 1 ClientConnection::Handle_ClientCommsInterface
++	    std::string message = msgstream.str ();
+@@ 146 5 2 ClientConnection::Handle_ClientCommsInterface
++	    int result = TcpSend ( socket, message.c_str (), strlen ( message.c_str () ) + 1, false, HFILE_ERROR );
++	    if ( result != TCP4U_SUCCESS )	app->GetNetwork ()->GetServer ()->clients.remove (index);
+@@ 160 1 1 ClientConnection::Handle_ClientCommsInterface
++	if ( links->size () > numlinks ) {
+@@ 165 1 1 ClientConnection::Handle_ClientCommsInterface
++	    int numnewlinks = links->size () - numlinks;
+@@ 167 1 1 ClientConnection::Handle_ClientCommsInterface
++	    for ( size_t i = 0; (int) i < numnewlinks; ++i ) {
+@@ 169 1 1 ClientConnection::Handle_ClientCommsInterface
++		std::ostringstream msgstream;
+@@ 171 1 1 ClientConnection::Handle_ClientCommsInterface
++		VLocation *vl = game->GetWorld ()->GetVLocation ( links->get (i) );
+@@ 175 1 2 ClientConnection::Handle_ClientCommsInterface
++		msgstream << (char) 10 << (char) 13 << '#';
++		msgstream.flush ();
+@@ 177 1 1 ClientConnection::Handle_ClientCommsInterface
++		std::string message = msgstream.str ();
+@@ 179 5 2 ClientConnection::Handle_ClientCommsInterface
++		int result = TcpSend ( socket, message.c_str (), strlen ( message.c_str () ) + 1, false, HFILE_ERROR );
++		if ( result != TCP4U_SUCCESS )	app->GetNetwork ()->GetServer ()->clients.remove (index);
+@@ 187 1 1 ClientConnection::Handle_ClientCommsInterface
++	    numlinks = links->size ();
+@@ 190 1 1 ClientConnection::Handle_ClientCommsInterface
++	else if ( links->size () < numlinks ) {
+@@ 195 1 1 ClientConnection::Handle_ClientCommsInterface
++	    numlinks = links->size ();
+@@ 205 1 1 ClientConnection::Handle_ClientCommsInterface
++		std::ostringstream msgstream;
+@@ 209 1 1 ClientConnection::Handle_ClientCommsInterface
++			VLocation *vl = game->GetWorld ()->GetVLocation ( conn->vlocations.get (i) );
+@@ 214 1 1 ClientConnection::Handle_ClientCommsInterface
++		msgstream << (char) 10 << (char) 13 << '#';
+@@ 216 1 1 ClientConnection::Handle_ClientCommsInterface
++		std::string message = msgstream.str ();
+@@ 218 5 2 ClientConnection::Handle_ClientCommsInterface
++		int result = TcpSend ( socket, message.c_str (), strlen ( message.c_str () ) + 1, false, HFILE_ERROR );
++		if ( result != TCP4U_SUCCESS ) 	app->GetNetwork ()->GetServer ()->clients.remove (index);
+@@ 244 1 1 ClientConnection::Handle_ClientStatusInterface
++		std::ostringstream msgstream;
+@@ 246 2 2 ClientConnection::Handle_ClientStatusInterface
++				  << "Uplink rating : " << player->rating.GetUplinkRating () << std::endl
++				  << "Neuromancer   : " << player->rating.GetNeuromancerRating () << std::endl
+@@ 250 2 3 ClientConnection::Handle_ClientStatusInterface
++		msgstream << (char) 10 << (char) 13 << '#';
++		msgstream.flush ();
++		std::string message = msgstream.str ();
+@@ 253 5 2 ClientConnection::Handle_ClientStatusInterface
++		int result = TcpSend ( socket, message.c_str (), strlen ( message.c_str () ) + 1, false, HFILE_ERROR );
++		if ( result != TCP4U_SUCCESS )	app->GetNetwork ()->GetServer ()->clients.remove (index);
+@@ 268 1 1 ClientConnection::Handle_ClientStatusInterface
++	if ( player->GetBalance () != balance || player->accounts.size () != numaccounts ) {
+@@ 270 1 1 ClientConnection::Handle_ClientStatusInterface
++		std::ostringstream msgstream;
+@@ 272 1 1 ClientConnection::Handle_ClientStatusInterface
++				  << "Balance : " << player->GetBalance () << "c" << std::endl << std::endl;
+@@ 274 1 1 ClientConnection::Handle_ClientStatusInterface
++		for ( size_t i = 0; i < player->accounts.size (); ++i ) {
+@@ 276 1 1 ClientConnection::Handle_ClientStatusInterface
++			char *account = player->accounts.get (i);
+@@ 281 1 1 ClientConnection::Handle_ClientStatusInterface
++			sscanf ( account, "%23s %15s", ip, accno );
+@@ 285 1 1 ClientConnection::Handle_ClientStatusInterface
++			msgstream << "Account: " << accno << " Balance: " << ba->balance << "c" << std::endl;
+@@ 289 2 3 ClientConnection::Handle_ClientStatusInterface
++		msgstream << (char) 10 << (char) 13 << '#';
++		msgstream.flush ();
++		std::string message = msgstream.str ();
+@@ 292 5 2 ClientConnection::Handle_ClientStatusInterface
++		int result = TcpSend ( socket, message.c_str (), strlen ( message.c_str () ) + 1, false, HFILE_ERROR );
++		if ( result != TCP4U_SUCCESS )	app->GetNetwork ()->GetServer ()->clients.remove (index);
+@@ 300 1 1 ClientConnection::Handle_ClientStatusInterface
++		numaccounts = player->accounts.size ();
+@@ 308 2 2 ClientConnection::Handle_ClientStatusInterface
++	CriminalRecord *rec = (CriminalRecord *) RecordGenerator::GetCriminal ( game->GetWorld ()->GetPlayer ()->realname );
++
+@@ 311 1 2 ClientConnection::Handle_ClientStatusInterface
++
++		char const *crimrec = rec->getConviction ();
+@@ 313 1 0 ClientConnection::Handle_ClientStatusInterface
+@@ 315 1 1 ClientConnection::Handle_ClientStatusInterface
++		if ( strcmp ( convictions, crimrec ) != 0 ) {
+@@ 317 3 3 ClientConnection::Handle_ClientStatusInterface
++			std::ostringstream msgstream;
++			msgstream << "CLIENTSTATUS-CRIMINAL "
++					  << crimrec;
+@@ 321 2 3 ClientConnection::Handle_ClientStatusInterface
++			msgstream << (char) 10 << (char) 13 << '#';
++		msgstream.flush ();
++			std::string message = msgstream.str ();
+@@ 324 2 2 ClientConnection::Handle_ClientStatusInterface
++			int result = TcpSend ( socket, message.c_str (), strlen ( message.c_str () ) + 1, false, HFILE_ERROR );
++			if ( result != TCP4U_SUCCESS )	app->GetNetwork ()->GetServer ()->clients.remove (index);
+@@ 327 2 1 ClientConnection::Handle_ClientStatusInterface
++			UplinkStrncpy ( convictions, crimrec, sizeof ( convictions ) );
+@@ 330 1 1 ClientConnection::Handle_ClientStatusInterface
++		}
+@@ 338 1 1 ClientConnection::Handle_ClientStatusInterface
++	if ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GetHudUpgrades () != hudupgrades ) {
+@@ 340 1 1 ClientConnection::Handle_ClientStatusInterface
++		std::ostringstream msgstream;
+@@ 343 5 1 ClientConnection::Handle_ClientStatusInterface
++		// Any gateway will do for the panel
+@@ 349 2 1 ClientConnection::Handle_ClientStatusInterface
++		bool admin = false;
+@@ 352 2 3 ClientConnection::Handle_ClientStatusInterface
++		for ( size_t i = 0; i < player->gateways.size (); ++i )
++			if ( player->gateways.get (i)->HasHUDUpgrade ( HUDUPGRADE_ADMINISTRATION ) )
++				admin = true;
+@@ 355 2 1 ClientConnection::Handle_ClientStatusInterface
++		if ( !admin ) {
+@@ 358 1 20 ClientConnection::Handle_ClientStatusInterface
++			if ( !player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasAnyHUDUpgrade () )		msgstream << "None" << std::endl;
++
++		}
++		else
++			msgstream << "Administration panel" << std::endl;
++
++		if ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_CONNECTIONANALYSIS ) )		msgstream << "Connection analysis" << std::endl;
++		if ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_IRCCLIENT ) )		msgstream << "IRC Client" << std::endl;
++		if ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_LANVIEW ) )		msgstream << "LAN View" << std::endl;
++		if ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_PCFORCE ) )		msgstream << "PC Force" << std::endl;
++		if ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_CPPCLIENT ) )		msgstream << "C++ Client" << std::endl;
++
++		msgstream << (char) 10 << (char) 13 << '#';
++		msgstream.flush ();
++		std::string message = msgstream.str ();
++
++		int result = TcpSend ( socket, message.c_str (), strlen ( message.c_str () ) + 1, false, HFILE_ERROR );
++		if ( result != TCP4U_SUCCESS )	app->GetNetwork ()->GetServer ()->clients.remove (index);
++
++		hudupgrades = player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GetHudUpgrades ();
+@@ 366 2 2 ClientConnection::Handle_ClientStatusInterface
++	if ( player->GetGateway ( GATEWAYSTATUS_PROCESSING )->GetCPUSpeed () * player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GetRAMSize () * player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GetBandwidth () * player->GetGateway ( GATEWAYSTATUS_FILES )->memorysize != cpumodemmemory ||
++		 player->GetGateway ( GATEWAYSTATUS_DISPLAY )->hardware.size () != numhwitems ) {
+@@ 373 1 1 ClientConnection::Handle_ClientStatusInterface
++		std::ostringstream msgstream;
+@@ 375 3 3 ClientConnection::Handle_ClientStatusInterface
++		msgstream << player->GetGateway ( GATEWAYSTATUS_PROCESSING )->GetCPUSpeed () << std::endl
++				  << player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->modemtype << std::endl
++				  << "Memory : " << player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->memorysize << std::endl;
+@@ 379 3 3 ClientConnection::Handle_ClientStatusInterface
++		for ( size_t i = 0; i < player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->hardware.size (); ++i )
++			if ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->hardware.valid (i) )
++				msgstream << player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->hardware.get (i) << std::endl;
+@@ 383 2 3 ClientConnection::Handle_ClientStatusInterface
++		msgstream << (char) 10 << (char) 13 << '#';
++		msgstream.flush ();
++		std::string message = msgstream.str ();
+@@ 386 2 2 ClientConnection::Handle_ClientStatusInterface
++		int result = TcpSend ( socket, message.c_str (), strlen ( message.c_str () ) + 1, false, HFILE_ERROR );
++		if ( result != TCP4U_SUCCESS )	app->GetNetwork ()->GetServer ()->clients.remove (index);
+@@ 389 5 2 ClientConnection::Handle_ClientStatusInterface
++		cpumodemmemory = player->gateways.get (0)->GetCPUSpeed () * player->gateways.get (0)->GetBandwidth () * player->gateways.get (0)->memorysize;
++		numhwitems = player->gateways.get (0)->hardware.size ();
+@@ 403 1 1 ClientConnection::Handle_ClientStatusInterface
++		std::ostringstream msgstream;
+@@ 408 2 2 ClientConnection::Handle_ClientStatusInterface
++			msgstream << "Connected to " << player->GetRemoteHost ()->ip << std::endl
++					  << "(" << player->GetRemoteHost ()->GetComputer ()->name << ")" << std::endl;
+@@ 418 2 3 ClientConnection::Handle_ClientStatusInterface
++		msgstream << (char) 10 << (char) 13 << '#';
++		msgstream.flush ();
++		std::string message = msgstream.str ();
+@@ 421 5 2 ClientConnection::Handle_ClientStatusInterface
++		int result = TcpSend ( socket, message.c_str (), strlen ( message.c_str () ) + 1, false, HFILE_ERROR );
++		if ( result != TCP4U_SUCCESS )	app->GetNetwork ()->GetServer ()->clients.remove (index);
+@@ 445 1 1 ClientConnection::Handle_ClientStatusInterface
++		int indexofnew = uplink->news.size ();
+@@ 447 2 2 ClientConnection::Handle_ClientStatusInterface
++		for ( size_t i = 1; i < uplink->news.size (); ++i ) {
++			if ( uplink->news.valid (i) ) {
+@@ 450 1 1 ClientConnection::Handle_ClientStatusInterface
++				News *thisnews = uplink->news.get (i);
+@@ 469 1 1 ClientConnection::Handle_ClientStatusInterface
++			News *thisnews = uplink->news.get (in);
+@@ 472 1 1 ClientConnection::Handle_ClientStatusInterface
++			std::ostringstream msgstream;
+@@ 474 2 3 ClientConnection::Handle_ClientStatusInterface
++			msgstream << (char) 10 << (char) 13 << '#';
++		msgstream.flush ();
++			std::string message = msgstream.str ();
+@@ 477 5 2 ClientConnection::Handle_ClientStatusInterface
++			int result = TcpSend ( socket, message.c_str (), strlen ( message.c_str () ) + 1, false, HFILE_ERROR );
++			if ( result != TCP4U_SUCCESS )	app->GetNetwork ()->GetServer ()->clients.remove (index);
+@@ 492 19 0 ClientConnection::Load
+@@ 518 2 3 ClientConnection::Update
++		char thebuffer [128];
++		UINT nLength = sizeof ( thebuffer );
++		thebuffer [0] = '\0';
+@@ 525 1 1 ClientConnection::Update
++				app->GetNetwork ()->GetServer ()->clients.remove (index);
+@@ 545 1 1 ClientConnection::Update
++			sscanf ( thebuffer, "%31s %d", instruction, &data1 );
+@@ 550 1 1 ClientConnection::Update
++				app->Output ( "ClientConnection::Update, Successfully set CLIENTTYPE to %d\n", data1 );
+@@ 555 3 3 ClientConnection::Update
++			    app->Output ( "ClientConnection::Update, incoming instruction not recognised\n" );
++			    app->Output ( "Instruction: %s\n", instruction );
++			    app->Output ( "Data : %d\n", data1 );
+@@ 594 2 0 ClientConnection::GetID
+@@ 597 3 0 ClientConnection::GetID

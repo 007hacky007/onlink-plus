@@ -1,0 +1,225 @@
+uplink-patch 3
+file uplink/src/interface/taskmanager/securitydisable.cpp
+base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+result-sha256 e81bcfedc8d808c1452ea07a0376f87d6f5d549f473ce5043d143ae9d05fa311
+@@ 1 0 220 -
+=1 19 uplink/src/interface/taskmanager/firewalldisable.cpp
++#include "options/options.h"
++
++#include "world/world.h"
++#include "world/vlocation.h"
++#include "world/player.h"
++#include "world/computer/computer.h"
++#include "world/computer/securitysystem.h"
++
++#include "interface/taskmanager/securitydisable.h"
++
++#include "mmgr.h"
++
++
++void SecurityDisable::GoClick ( EclButton *button )
+=100 3 uplink/src/interface/taskmanager/firewalldisable.cpp
++	sscanf ( button->name, "%*s %d", &pid );
++
++	SecurityDisable *thistask = (SecurityDisable *) SvbGetTask ( pid );
+=107 15 uplink/src/interface/taskmanager/firewalldisable.cpp
++	switch ( thistask->TYPE ) {
++		case SECURITY_TYPE_PROXY:
++			thistask->numticksrequired = (float) comp->security.NumSystems () * TICKSREQUIRED_ANALYSEPROXY;
++			break;
++		case SECURITY_TYPE_FIREWALL:
++			thistask->numticksrequired = (float) comp->security.NumSystems () * TICKSREQUIRED_ANALYSEFIREWALL;
++			break;
++		case SECURITY_TYPE_ENCRYPTION:
++			thistask->numticksrequired = (float) comp->security.NumSystems () * TICKSREQUIRED_ANALYSEFIREWALL;
++			break;
++		case SECURITY_TYPE_SENTRY:
++			thistask->numticksrequired = (float) comp->security.NumSystems () * TICKSREQUIRED_ANALYSEFIREWALL;
++			break;
++		case SECURITY_TYPE_BANDWIDTHMONITOR:
++			thistask->numticksrequired = (float) comp->security.NumSystems () * TICKSREQUIRED_ANALYSEFIREWALL;
++			break;
++		default:
++			UplinkAbort ( "Unknown Security Type" );
++	}
+=123 2 uplink/src/interface/taskmanager/firewalldisable.cpp
++}
++
++SecurityDisable::SecurityDisable () : UplinkTask ()
+=145 6 uplink/src/interface/taskmanager/firewalldisable.cpp
++SecurityDisable::SecurityDisable ( int newTYPE ) : UplinkTask ()
++{
++
++	SetTYPE ( newTYPE );
+=147 4 uplink/src/interface/taskmanager/firewalldisable.cpp
++SecurityDisable::~SecurityDisable ()
++{
++}
++
++
++void SecurityDisable::SetTYPE ( int newTYPE )
++{
++
++	TYPE = newTYPE;
++
++}
++
++void SecurityDisable::Tick ( int n )
+=176 16 uplink/src/interface/taskmanager/firewalldisable.cpp
++		//char bordername   [128];
++		
++		UplinkSnprintf ( sprogress, sizeof sprogress, "securitydisable_progress %d", SvbLookupPID ( this ) );
+=195 8 uplink/src/interface/taskmanager/firewalldisable.cpp
++			EclGetButton ( sprogress )->width = (int) ( 40 * ((float) ticksdone / (float) numticksrequired) );
+=204 3 uplink/src/interface/taskmanager/firewalldisable.cpp
++			if ( ticksdone >= numticksrequired ) {
+=208 16 uplink/src/interface/taskmanager/firewalldisable.cpp
++				switch ( TYPE ) {
++					case SECURITY_TYPE_PROXY:
++						numticksrequired = (float) comp->security.NumSystems () * TICKSREQUIRED_DISABLEPROXY;
++						break;
++					case SECURITY_TYPE_FIREWALL:
++						numticksrequired = (float) comp->security.NumSystems () * TICKSREQUIRED_DISABLEFIREWALL;
++						break;
++					case SECURITY_TYPE_ENCRYPTION:
++						numticksrequired = (float) comp->security.NumSystems () * TICKSREQUIRED_DISABLESECURITY;
++						break;
++					case SECURITY_TYPE_SENTRY:
++						numticksrequired = (float) comp->security.NumSystems () * TICKSREQUIRED_DISABLESECURITY;
++						break;
++					case SECURITY_TYPE_BANDWIDTHMONITOR:
++						numticksrequired = (float) comp->security.NumSystems () * TICKSREQUIRED_DISABLESECURITY;
++						break;
++					default:
++						UplinkAbort ( "Unknown Security Type" );
++				}
+=225 12 uplink/src/interface/taskmanager/firewalldisable.cpp
++			EclGetButton ( sprogress )->width = (int) ( 40 + 80 * ((float) ticksdone / (float) numticksrequired) );
+=204 2 uplink/src/interface/taskmanager/firewalldisable.cpp
++			if ( ticksdone >= numticksrequired ) {
+=241 14 uplink/src/interface/taskmanager/firewalldisable.cpp
++					if ( ss && ss->TYPE == TYPE && ss->enabled && !ss->bypassed ) {
+=256 50 uplink/src/interface/taskmanager/firewalldisable.cpp
++void SecurityDisable::CreateInterface ()
+=307 6 uplink/src/interface/taskmanager/firewalldisable.cpp
++		char titlename    [128];
++		char bordername   [128];
+=191 1 uplink/src/interface/taskmanager/firewalldisable.cpp
++		char closename    [128];
++
++		UplinkSnprintf ( titlename, sizeof titlename, "securitydisable_title %d", pid );
++		UplinkSnprintf ( bordername, sizeof bordername, "securitydisable_border %d", pid );
++		UplinkSnprintf ( sprogress, sizeof sprogress, "securitydisable_progress %d", pid );
++		UplinkSnprintf ( closename, sizeof closename, "securitydisable_close %d", pid );	
++
++		char const *caption, *tooltip, *closetip;
++
++		switch ( TYPE ) {
++
++			case SECURITY_TYPE_PROXY:
++				caption = "Proxy Disable";
++				tooltip = "Disable any proxies running on this machine";
++				closetip = "Close the Proxy disabler";
++				break;
++
++			case SECURITY_TYPE_FIREWALL:
++				caption = "Firewall Disable";
++				tooltip = "Disable any firewalls running on this machine";
++				closetip = "Close the Firewall disabler";
++				break;
++
++			case SECURITY_TYPE_ENCRYPTION:
++				caption = "ASE Disable";
++				tooltip = "Disable any ASE systems running on this machine";
++				closetip = "Close the ASE disabler";
++				break;
++
++			case SECURITY_TYPE_SENTRY:
++				caption = "Sentry Disable";
++				tooltip = "Disable any sentry systems running on this machine";
++				closetip = "Close the Sentry disabler";
++				break;
++
++			case SECURITY_TYPE_BANDWIDTHMONITOR:
++				caption = "B.Mon Disable";
++				tooltip = "Disable any bandwidth monitors running on this machine";
++				closetip = "Close the Bandwidth Monitor disabler";
++				break;
++
++			default:
++				caption = "Disable";
++				tooltip = "Click to use this disabler";
++				closetip = "Close the disabler";
++				break;
++
++		}
++
++		// One above the other. There is none for the monitor, number 4
++
++		int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
++
++		EclRegisterButton ( 280, screenh - 18 - ( TYPE <= 3 ? TYPE : TYPE - 1 ) * 15, 20, 15, "", tooltip, titlename );
++		button_assignbitmap ( titlename, "software/go.png" );
++		EclRegisterButtonCallback ( titlename, GoClick );
++
++		EclRegisterButton ( 300, screenh - 18 - ( TYPE <= 3 ? TYPE : TYPE - 1 ) * 15, 120, 15, "", "", bordername );
++		EclRegisterButtonCallbacks ( bordername, BorderDraw, NULL, NULL, NULL );
++
++		EclRegisterButton ( 300, screenh - 17 - ( TYPE <= 3 ? TYPE : TYPE - 1 ) * 15, 0, 13, caption, "Shows the progress of the disable", sprogress );
+=331 2 uplink/src/interface/taskmanager/firewalldisable.cpp
++		EclRegisterButton ( 420, screenh - 17 - ( TYPE <= 3 ? TYPE : TYPE - 1 ) * 15, 13, 13, "", closetip, closename );
++		button_assignbitmaps ( closename, "close.png", "close_h.png", "close_c.png" );
++		EclRegisterButtonCallback ( closename, CloseClick );
++
++	}
++
++}
++
++void SecurityDisable::RemoveInterface ()
+=342 6 uplink/src/interface/taskmanager/firewalldisable.cpp
++		char titlename    [128];
++		char bordername   [128];
+=191 1 uplink/src/interface/taskmanager/firewalldisable.cpp
++		char closename    [128];
++
++		UplinkSnprintf ( titlename, sizeof titlename, "securitydisable_title %d", pid );
++		UplinkSnprintf ( bordername, sizeof bordername, "securitydisable_border %d", pid );
++		UplinkSnprintf ( sprogress, sizeof sprogress, "securitydisable_progress %d", pid );
++		UplinkSnprintf ( closename, sizeof closename, "securitydisable_close %d", pid );			
++
++		EclRemoveButton ( titlename );
++		EclRemoveButton ( bordername );
+=360 1 uplink/src/interface/taskmanager/firewalldisable.cpp
++		EclRemoveButton ( closename );
++
++	}
++
++}
++
++void SecurityDisable::ShowInterface ()
+=368 6 uplink/src/interface/taskmanager/firewalldisable.cpp
++	char titlename    [128];
++	char bordername   [128];
+=376 1 uplink/src/interface/taskmanager/firewalldisable.cpp
++	char closename    [128];
++
++	UplinkSnprintf ( titlename, sizeof titlename, "securitydisable_title %d", pid );
++	UplinkSnprintf ( bordername, sizeof bordername, "securitydisable_border %d", pid );
++	UplinkSnprintf ( sprogress, sizeof sprogress, "securitydisable_progress %d", pid );
++	UplinkSnprintf ( closename, sizeof closename, "securitydisable_close %d", pid );			
++
++	EclButtonBringToFront ( titlename );
++	EclButtonBringToFront ( bordername );
+=386 1 uplink/src/interface/taskmanager/firewalldisable.cpp
++	EclButtonBringToFront ( closename );
++
++}
++
++bool SecurityDisable::IsInterfaceVisible ()
+=392 3 uplink/src/interface/taskmanager/firewalldisable.cpp
++	char titlename [128];
++	UplinkSnprintf ( titlename, sizeof titlename, "securitydisable_title %d", pid );
++
++	return ( EclGetButton ( titlename ) != NULL );
++
++}

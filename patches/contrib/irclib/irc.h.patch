@@ -1,0 +1,9 @@
+uplink-patch 1
+file contrib/irclib/irc.h
+base-sha256 c4e2ef5ab166a022043ac77f2659e355c29145cc1928ff86ebd8d576aba2a898
+result-sha256 7cb78b120e8962ab55c1fedbab7e3e6c7b92b25fe250bf00cfcfda7c60dc4830
+@@ 69 0 1 -
++	String sChannel;
+@@ 95 2 2 -
++	void AddSessionMonitor(IIrcSessionMonitor* pMonitor);
++	void RemoveSessionMonitor(IIrcSessionMonitor* pMonitor);

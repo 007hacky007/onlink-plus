@@ -1,0 +1,566 @@
+uplink-patch 1
+file uplink/src/world/agent.cpp
+base-sha256 d924feed419042b760088b25fee5ea1f6af99f76c79f5e69f4f34a6b25be8e60
+result-sha256 0b21812a4b3da45bb5bf1e85e8e7e00c6d1e11cd6e2b829e0f284c35581c1104
+@@ 19 0 1 -
++#include "eclipse.h"
+@@ 20 0 1 -
++#include "soundgarden.h"
+@@ 38 0 1 -
++#include "world/computer/gateway.h"
+@@ 41 0 1 -
++#include "world/generator/namegenerator.h"
+@@ 51 0 4 -
++static CrissCross::System::Mutex m;
++
++int Agent::researchactive = 0;
++
+@@ 58 1 1 Agent::Agent
++Agent::Agent ( bool dirtychildren ) : Person ( dirtychildren )
+@@ 60 0 5 -
++
++	UplinkStrncpy ( handle, "", sizeof ( handle ) );
++	sessionkey = 0;
++	researchactive = 0;
++
+@@ 65 1 1 Agent::~Agent
++	DeleteLListData ( &links, deleteme ? "links" : NULL, this );
+@@ 67 1 1 Agent::~Agent
++	DeleteLListData ( (LList <UplinkObject *> *) &missions, deleteme );
+@@ 71 1 1 Agent::SetHandle
++void Agent::SetHandle ( char const *newhandle )
+@@ 74 1 3 Agent::SetHandle
++	UplinkAssert ( strlen(newhandle) < 64 );
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 76 0 8 Agent::SetHandle
++	Dirty ();
++
++	if ( strcmp ( handle, "" ) != 0 ) {
++
++		game->GetWorld ()->LoadMailAddress ( NameGenerator::GenerateEmailAddress ( "Uplink", handle ), this );
++		game->GetWorld ()->LoadMailAddress ( NameGenerator::GenerateEmailAddress ( "uplinkcorp", handle ), this );
++
++	}
+@@ 79 1 1 Agent::GiveMission
++void Agent::SetAgentID ( char const *newid, float newvalue )
+@@ 82 1 37 Agent::GiveMission
++	UplinkAssert ( strlen(newid) < 24 );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	UplinkStrncpy ( agentid, newid, sizeof ( agentid ) );
++	sessionkey = newvalue;
++	Dirty ();
++
++}
++
++void Agent::GiveMission ( Mission *mission, int days )
++{
++
++	if ( strcmp ( name, "PLAYER" ) == 0 ) {
++
++		SgPlaySound ( "sounds/woo.wav", false );
++
++		if ( !EclGetButton ( "todo_title" ) && !EclGetButton ( "mission_title" ) &&
++			 !EclGetButton ( "Ecl_superhighlight hud_todo" ) && EclGetButton ( "hud_todo" ) )
++			EclSuperHighlight ( "hud_todo", 0 );
++
++	}
++
++	//
++	// It is harder to get more time when the payment is at its limit
++	//
++
++	Date duedate;
++	duedate.SetDate ( &(game->GetWorld ()->date) );
++
++	float hours = days * 24.0f;
++	if ( mission->maxpayment == mission->payment ) hours /= 0.7f;
++
++	duedate.AdvanceHour ( hours );
++	duedate.AdvanceMonth ( 0 );
++	mission->SetDueDate ( &duedate );
++
++	InsertItem ( (LList <UplinkObject *> *) &missions, missions.size (), mission, this );
+@@ 88 0 1 Agent::GiveMission
++	if ( mission->payment > 0 ) {
+@@ 90 0 1 Agent::GiveMission
++	}
+@@ 95 2 2 Agent::GiveMission
++	for ( size_t li = 0; li < mission->links.size (); ++li )
++		GiveLink ( mission->links.get (li) );
+@@ 103 1 2 Agent::GiveMission
++	DArray <char const *> *darray_index = mission->codes.ConvertIndexToDArray ();
++
+@@ 107 3 11 Agent::GiveMission
++	for ( size_t ai = 0; ai < darray->size (); ++ai ) {
++
++		if ( !darray->valid (ai) || !darray_index->valid (ai) ) continue;
++
++		char username [256];
++		char password [256];
++
++		if ( ParseAccessCode ( darray->get (ai), username, sizeof ( username ), password, sizeof ( password ) ) )
++			GiveOrRemoveCode ( darray_index->get (ai), username, password );
++
++	}
+@@ 114 3 1 Agent::GiveMission
++	if ( mission->TYPE == MISSION_PLANTFILE && strcmp ( name, "PLAYER" ) == 0 ) MissionGenerator::SendFileToPlant ( mission, this );
+@@ 120 1 89 Agent::ParseAccessCode
++void Agent::RemoveMission ( size_t index )
++{
++
++	if ( missions.get (index) ) {
++
++		missions.get (index)->Deleteme ( true );
++		missions.remove (index);
++		UpdateLListIndexes ( (LList <UplinkObject *> *) &missions, this, index );
++
++	}
++
++}
++
++void Agent::GiveGateway ( Gateway *gw )
++{
++
++	UplinkAssert ( gw );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	gateways.insert_back ( gw );
++	Dirty ();
++
++}
++
++void Agent::RemoveGateway ( Gateway *gw )
++{
++
++	UplinkAssert ( gw );
++
++    bool found = false;
++
++	for ( int i = 0; i < gateways.size (); ++i ) {
++		if ( gateways.get (i) == gw ) {
++			gateways.get (i)->Deleteme ( true );
++			gateways.remove (i);
++			UpdateLListIndexes ( (LList <UplinkObject *> *) &gateways, this, i );
++			if ( strcmp ( name, "PLAYER" ) == 0 ) game->GetWorld ()->scheduler.GatewayRemoved ( i );
++			found = true;
++			break;
++		}
++	}
++
++	UplinkAssert ( found );
++
++}
++
++int Agent::GetGatewayIndex ( int mask )
++{
++
++	for ( size_t i = 0; i < gateways.size (); ++i )
++		if ( gateways.get (i)->status & mask )
++			return i;
++
++	UplinkAbort ( "Be nice or die!" );
++	return -1;
++
++}
++
++Gateway *Agent::GetGateway ( int mask )
++{
++
++	return gateways.get ( GetGatewayIndex ( mask ) );
++
++}
++
++void Agent::ChangeGatewayStatusMask ( int mask, int togateway )
++{
++
++	UplinkAssert ( togateway >= 0 && togateway < 5 );
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	for ( size_t i = 0; i < 5; ++i ) {
++		if ( !gateways.get (i) ) break;
++		gateways.get (i)->SetStatus ( gateways.get (i)->status & ~mask );
++	}
++
++	gateways.get (togateway)->SetStatus ( gateways.get (togateway)->status | mask );
++
++}
++
++void Agent::ChangeGatewayStatus ( int bit, int togateway )
++{
++
++	ChangeGatewayStatusMask ( 1 << ( bit - 1 ), togateway );
++
++}
++
++bool ParseAccessCode ( const char *thecode, char *username, size_t usernamesize, char *password, size_t passwordsize )
+@@ 136 0 1 Agent::ParseAccessCode
++    fullcode [sizeof ( fullcode ) - 1] = '\0';
+@@ 159 1 1 Agent::ParseAccessCode
++        UplinkStrncpy ( username, "Unused", usernamesize );
+@@ 192 1 1 Agent::GiveLink
++void Agent::GiveLink ( char const *newip )
+@@ 195 1 1 Agent::GiveLink
++	if ( !HasLink ( newip ) && strcmp ( newip, IP_LOCALHOST ) != 0 ) {
+@@ 197 5 3 Agent::GiveLink
++		UplinkAssert ( strlen(newip) < 24 );
++
++		InsertItem ( &links, links.size (), cc_newstr ( newip ), this, "links" );
+@@ 213 1 1 Agent::GiveLink
++		}
+@@ 220 1 1 Agent::GiveLink
++	UplinkAssert ( vl );
+@@ 225 1 1 Agent::HasAccount
++int Agent::HasAccount  ( char const *ip ) const
+@@ 228 32 2 Agent::HasAccount
++	BTree <char *> *tree = codes.find ( ip );
++	if ( !tree ) return -1;
+@@ 262 2 1 Agent::HasAccount
++	if ( !vl ) return -1;
+@@ 265 3 2 Agent::HasAccount
++	Computer *comp = vl->GetComputer ();
++	if ( !comp ) return -1;
+@@ 269 1 1 Agent::HasAccount
++	int securityLevel = -1;
+@@ 271 1 8 Agent::HasAccount
++	DArray <char const *> *names = tree->ConvertIndexToDArray ();
++	DArray <char *> *passwords = tree->ConvertToDArray ();
++
++	for ( size_t i = 0; i < names->size (); ++i ) {
++
++		if ( names->valid (i) && passwords->valid (i) && names->get (i) && passwords->get (i) ) {
++
++			LogInRecord *rec = (LogInRecord *) comp->recordbank.GetRecordFromNamePassword ( names->get (i), passwords->get (i) );
+@@ 275 7 1 Agent::HasAccount
++				int security = rec->getSecurity ();
+@@ 285 2 0 Agent::HasAccount
+@@ 292 1 4 Agent::HasAccount
++	}
++
++	delete names;
++	delete passwords;
+@@ 298 1 1 Agent::HasLink
++bool Agent::HasLink ( char const *newip ) const
+@@ 301 4 3 Agent::HasLink
++	for ( size_t i = 0; i < links.size (); ++i )
++		if ( strcmp ( newip, links.get (i) ) == 0 )
++			return true;
+@@ 310 1 1 Agent::RemoveLink
++void Agent::RemoveLink ( char const *newip )
+@@ 313 3 1 Agent::RemoveLink
++	size_t numlinks = links.size ();
+@@ 317 2 1 Agent::RemoveLink
++	for ( size_t i = 0; i < numlinks; ++i ) {
+@@ 320 1 6 Agent::RemoveLink
++		if ( strcmp ( newip, links.get (i) ) == 0 ) {
++
++			delete [] links.get (i);
++			RemoveItem ( &links, i, this, "links" );
++			break;
++
+@@ 322 0 1 Agent::RemoveLink
++
+@@ 333 2 2 Agent::GiveMessage
++	for ( size_t li = 0; li < message->links.size (); ++li )
++		GiveLink ( message->links.get (li) );
+@@ 339 1 2 Agent::GiveMessage
++	DArray <char const *> *darray_index = message->codes.ConvertIndexToDArray ();
++
+@@ 343 3 13 Agent::GiveMessage
++	for ( size_t ai = 0; ai < darray->size (); ++ai ) {
++
++		if ( darray->valid (ai) && darray_index->valid (ai) ) {
++
++			char username [256];
++			char password [256];
++
++			if ( ParseAccessCode ( darray->get (ai), username, sizeof ( username ), password, sizeof ( password ) ) )
++				GiveOrRemoveCode ( darray_index->get (ai), username, password );
++
++		}
++
++	}
+@@ 352 1 1 Agent::GiveCode
++void Agent::GiveOrRemoveCode ( char const *ip, char const *id, char const *password )
+@@ 355 2 2 Agent::GiveCode
++	UplinkAssert ( ip );
++	UplinkAssert ( id );
+@@ 358 4 2 Agent::GiveCode
++	BTree <char *> *tree = codes.find ( ip );
++	bool give = password != NULL;
+@@ 363 1 5 Agent::GiveCode
++	if ( !tree && give ) {
++		InsertItem ( &codes, ip, id, cc_newstr ( password ), this, "accesscodes" );
++		return;
++	}
++	if ( !tree ) return;
+@@ 365 2 1 Agent::GiveCode
++	char *oldcode = tree->find ( id );
+@@ 368 2 5 Agent::GiveCode
++	if ( !oldcode && give ) {
++		InsertItem ( &codes, ip, id, cc_newstr ( password ), this, "accesscodes" );
++		return;
++	}
++	if ( !oldcode ) return;
+@@ 371 1 1 Agent::GiveCode
++	if ( password ) {
+@@ 373 2 1 Agent::GiveCode
++		if ( strcmp ( oldcode, password ) != 0 ) {
+@@ 376 1 3 Agent::GiveCode
++			RemoveItem ( &codes, ip, id, this, "accesscodes" );
++			delete [] oldcode;
++			InsertItem ( &codes, ip, id, cc_newstr ( password ), this, "accesscodes" );
+@@ 378 3 1 Agent::GiveCode
++		}
+@@ 382 2 2 Agent::GiveCode
++	}
++	else {
+@@ 385 1 2 Agent::GiveCode
++		delete [] oldcode;
++		RemoveItem ( &codes, ip, id, this, "accesscodes" );
+@@ 387 49 1 Agent::GiveCode
++	}
+@@ 439 1 1 Agent::CreateNewAccount
++void Agent::Disconnect ()
+@@ 442 1 16 Agent::CreateNewAccount
++	connection.Disconnect ();
++
++}
++
++void Agent::EstablishConnection ( char const *ip )
++{
++
++	Connect ( ip );
++	Disconnect ();
++
++}
++
++int Agent::CreateNewAccount ( BankComputer *bank, char const *accname, char const *password, int balance, int loan )
++{
++
++	int accno = Person::CreateNewAccount ( bank, accname, password, balance, loan );
+@@ 446 3 3 Agent::CreateNewAccount
++	char code [16];
++	UplinkSnprintf ( code, sizeof ( code ), "%d", accno );
++	GiveOrRemoveCode ( bank->ip, code, password );
+@@ 454 1 1 Agent::HasMissionLink
++bool Agent::HasMissionLink ( char const *ip ) const
+@@ 457 8 10 Agent::HasMissionLink
++	for ( size_t i = 0; i < missions.size (); ++i ) {
++
++		Mission *m = missions.get (i);
++		size_t numlinks = m->links.size ();
++
++		for ( size_t il = 0; il < numlinks; ++il )
++			if ( strcmp ( ip, m->links.get (il) ) == 0 )
++				return true;
++
++	}
+@@ 473 1 1 Agent::CheckMissionDueDates
++	for ( size_t i = 0; i < missions.size (); ++i ) {
+@@ 475 1 1 Agent::CheckMissionDueDates
++		Mission *m = missions.get (i);
+@@ 500 3 2 Agent::CheckMissionDueDates
++				RemoveMission ( i );
++				--i;
+@@ 515 1 1 Agent::AttemptMission
++	if ( !missions.get (0) ) return;
+@@ 535 3 0 Agent::AttemptMission
+@@ 539 2 1 Agent::AttemptMission
++	RemoveMission (0);
+@@ 547 1 1 Agent::AttemptMission_StealFile
++	if ( !missions.get (0) ) return;
+@@ 578 1 1 Agent::AttemptMission_DeleteFile
++	if ( !missions.get (0) ) return;
+@@ 595 0 12 Agent::AttemptMission_DeleteFile
++		// The files of a gateway may be on its server
++
++		if ( comp->gatewayip [0] != '\0' ) {
++
++			VLocation *vl2 = game->GetWorld ()->GetVLocation ( comp->gatewayip );
++			UplinkAssert ( vl2 );
++			Computer *comp2 = vl2->GetComputer ();
++			UplinkAssert ( comp2 );
++			comp2->databank.Format ();
++
++		}
++
+@@ 610 1 1 Agent::AttemptMission_ChangeAccount
++	if ( !missions.get (0) ) return;
+@@ 620 2 2 Agent::AttemptMission_ChangeAccount
++	sscanf ( m->completionA, "%23s %15s", sourceip, sourceaccno );
++	sscanf ( m->completionB, "%23s %15s", targetip, targetaccno );
+@@ 637 3 2 Agent::AttemptMission_TraceUser
++	if ( !missions.get (0) ) return;
++	Mission *m = missions.get (0);
+@@ 641 6 2 Agent::AttemptMission_TraceUser
++	Date hackdate;
++	hackdate = Date ( m->completionB );
+@@ 652 1 1 Agent::AttemptMission_TraceUser
++	char *compip = m->links.get (0);
+@@ 654 1 1 Agent::AttemptMission_TraceUser
++	UplinkAssert ( vl );
+@@ 656 1 1 Agent::AttemptMission_TraceUser
++	UplinkAssert ( comp );
+@@ 659 1 1 Agent::AttemptMission_TraceUser
++	// Follow the logs, only a single result is of use
+@@ 662 2 1 Agent::AttemptMission_TraceUser
++	LList <Computer *> *traced = comp->logbank.TraceLog ( compip, &hackdate, rating.uplinkrating, NULL, NULL );
+@@ 665 2 1 Agent::AttemptMission_TraceUser
++	if ( traced->size () == 1 ) {
+@@ 668 1 4 Agent::AttemptMission_TraceUser
++		if ( strcmp ( traced->get (0)->companyname, m->completionC ) == 0 ) {
++			ConsequenceGenerator::MissionCompleted ( m, this );
++		}
++		else {
+@@ 670 33 3 Agent::AttemptMission_TraceUser
++			if ( !game->GetWorld ()->GetPerson ( traced->get (0)->companyname ) ) {
++				delete traced;
++				return;
+@@ 705 103 2 Agent::AttemptMission_TraceUser
++			UplinkStrncpy ( m->completionC, traced->get (0)->companyname, sizeof ( m->completionC ) );
++			ConsequenceGenerator::MissionCompleted ( m, this );
+@@ 813 8 1 Agent::AttemptMission_TraceUser
++	delete traced;
+@@ 827 1 1 Agent::AttemptMission_RemoveComputer
++	if ( !missions.get (0) ) return;
+@@ 845 1 1 Agent::EstablishConnection
++void Agent::Connect ( char const *ip )
+@@ 893 2 1 Agent::EstablishConnection
++	if ( comp->logbank.generate ) generateRandomLogs ( &comp->logbank );
+@@ 896 2 6 Agent::EstablishConnection
++	for ( size_t il = 0; il < comp->logbank.logs.size (); ++il ) {
++
++		if ( comp->logbank.logs.valid (il) ) {
++
++			if ( strcmp ( comp->logbank.logs.get (il)->fromname, name ) == 0 &&
++				 strcmp ( comp->logbank.logs.get (il)->fromip, fromip ) == 0 ) {
+@@ 900 1 1 Agent::EstablishConnection
++				logdate.SetDate ( &(comp->logbank.logs.get (il)->date) );
+@@ 905 2 1 Agent::EstablishConnection
++
+@@ 909 4 1 Agent::EstablishConnection
++					for ( size_t is = 0; is < comp->logbank.logs.size (); ++is ) {
+@@ 914 1 6 Agent::EstablishConnection
++						if ( comp->logbank.logs.valid (is) ) {
++
++							AccessLog *copyme = comp->logbank.logs.get (is);
++
++							if ( strcmp ( copyme->fromip, fromip ) != 0 ) {
++
+@@ 916 0 1 Agent::EstablishConnection
++
+@@ 920 1 2 Agent::EstablishConnection
++								comp->logbank.AddLog ( al, il );
++
+@@ 925 0 1 Agent::EstablishConnection
++
+@@ 926 0 1 Agent::EstablishConnection
++
+@@ 930 2 1 Agent::EstablishConnection
++						// Could not find a log to overwrite with, so make up a new one
+@@ 937 1 1 Agent::EstablishConnection
++						comp->logbank.AddLog ( al, il );
+@@ 944 1 1 Agent::EstablishConnection
++					delete comp->logbank.logs.get (il);
+@@ 947 0 1 Agent::EstablishConnection
++
+@@ 950 1 1 Agent::EstablishConnection
++					comp->logbank.AddLog ( al, il );
+@@ 955 1 1 Agent::EstablishConnection
++					delete comp->logbank.logs.get (il);
+@@ 958 0 1 Agent::EstablishConnection
++
+@@ 961 2 1 Agent::EstablishConnection
++					comp->logbank.AddLog ( al, il );
+@@ 972 0 11 Agent::EstablishConnection
++}
++
++void Agent::Load ( DataFormat *data )
++{
++
++	Person::Load ( data );
++
++	char const *text = data->getData ( "handle" );
++	if ( !text ) handle [0] = '\0';
++	else UplinkStrncpy ( handle, text, sizeof ( handle ) );
++
+@@ 973 1 1 Agent::EstablishConnection
++	// Take our gateways from those the world has just loaded
+@@ 976 2 62 Agent::EstablishConnection
++	size_t numgateways = game->GetWorld ()->gateways.size ();
++
++	for ( size_t i = 0; i < numgateways; ++i ) {
++
++		Gateway *gw = game->GetWorld ()->gateways.get (i);
++
++		if ( strcmp ( gw->companyname, name ) == 0 )
++			gateways.insert_back ( gw );
++
++	}
++
++	numgateways = gateways.size ();
++
++	for ( size_t i = 0; i < numgateways; ++i )
++		game->GetWorld ()->gateways.remove ( game->GetWorld ()->gateways.find ( gateways.get (i) ) );
++
++	LoadLList ( (LList <UplinkObject *> *) &missions, this, OID_MISSION );
++	LoadLList ( &links, this, "links" );
++	LoadBTree ( &codes, this, "accesscodes" );
++
++	if ( codes.size () == 0 ) {
++
++	//
++	// Older saves have the access codes as text
++	//
++
++	BTree <char *> oldcodes;
++	LoadBTree ( &oldcodes, this, "codes" );
++
++	DArray <char *> *darray = oldcodes.ConvertToDArray ();
++	DArray <char const *> *darray_index = oldcodes.ConvertIndexToDArray ();
++
++	UplinkAssert ( darray );
++	UplinkAssert ( darray_index );
++
++	for ( size_t ai = 0; ai < darray->size (); ++ai ) {
++
++		if ( darray->valid (ai) && darray_index->valid (ai) ) {
++
++			char username [256];
++			char password [256];
++
++			if ( ParseAccessCode ( darray->get (ai), username, sizeof ( username ), password, sizeof ( password ) ) )
++				GiveOrRemoveCode ( darray_index->get (ai), username, password );
++
++		}
++
++	}
++
++    delete darray;
++    delete darray_index;
++
++	DeleteBTreeData ( &oldcodes, this, "codes" );
++
++	}
++
++	if ( strcmp ( handle, "" ) != 0 ) {
++
++		game->GetWorld ()->LoadMailAddress ( NameGenerator::GenerateEmailAddress ( "Uplink", handle ), this );
++		game->GetWorld ()->LoadMailAddress ( NameGenerator::GenerateEmailAddress ( "uplinkcorp", handle ), this );
++
++	}
+@@ 981 1 1 Agent::Load
++DataFormat *Agent::Save ( bool &children, bool &removed )
+@@ 984 1 1 Agent::Load
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 986 1 1 Agent::Load
++	DataFormat *data = Person::Save ( children, removed );
+@@ 988 1 1 Agent::Load
++	data->insert ( "handle", handle, DataFormat::TYPE_STRING );
+@@ 990 46 1 Agent::Load
++	return data;
+@@ 1039 37 1 Agent::Save
++int Agent::GetOBJECTID () const

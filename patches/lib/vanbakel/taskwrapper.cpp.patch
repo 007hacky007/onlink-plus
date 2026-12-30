@@ -1,0 +1,11 @@
+uplink-patch 1
+file lib/vanbakel/taskwrapper.cpp
+base-sha256 f42dd30dc731f5710fc2d97b983efb5c0ed068c4c7f6ff33b950f3fd89b10d78
+result-sha256 25d75659a4876e3d56c58c6b7d1735cf75d46e70a170910dfefa32815e7a4e06
+@@ 9 0 2 -
++
++#include "app/app.h"
+@@ 41 1 1 TaskWrapper::SetName
++void TaskWrapper::SetName ( char const *newname )
+@@ 67 1 1 TaskWrapper::DebugPrint
++	App::Output ( "TASK :   %s : PID:'%d', priority:%f, progress:%f\n", name, pid, (float) priority, (float) progress );

@@ -1,0 +1,154 @@
+uplink-patch 1
+file uplink/src/world/vlocation.cpp
+base-sha256 54d830ec8163cd35db574efa9f98b44d06957cd69fcab77bcd760fb2f7e3b74b
+result-sha256 f8070dd3a77e622335185b9c95b62ce7d5438a10b9aa8d6b4fd37297309987ee
+@@ 11 0 3 -
++#include "options/options.h"
++
++#include "game/data/data.h"
+@@ 18 0 3 -
++ 
++
++static CrissCross::System::Mutex m;
+@@ 22 1 1 VLocation::VLocation
++
+@@ 27 0 1 VLocation::VLocation
++	r = g = b = 0;
+@@ 28 1 1 VLocation::VLocation
++	displayed = true;
+@@ 37 1 1 VLocation::SetIP
++void VLocation::SetIP ( char const *newip )
+@@ 40 1 2 VLocation::SetIP
++	CrissCross::System::MutexHolder lock ( &m );
++	UplinkAssert ( strlen(newip) < SIZE_VLOCATION_IP );
+@@ 42 0 1 VLocation::SetIP
++	Dirty ();
+@@ 45 1 1 VLocation::VerifyIP
++void VLocation::SetComputer ( char const *newcomputer )
+@@ 48 14 2 VLocation::VerifyIP
++	UplinkAssert ( strlen(newcomputer) < SIZE_COMPUTER_NAME );
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 63 0 1 VLocation::SetComputer
++	Dirty ();
+@@ 74 0 1 VLocation::SetPLocation
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 76 14 1 VLocation::SetPLocation
++	Dirty ();
+@@ 96 0 1 VLocation::SetListed
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 97 0 1 VLocation::SetListed
++	Dirty ();
+@@ 103 1 3 VLocation::SetDisplayed
++	CrissCross::System::MutexHolder lock ( &m );
++	displayed = newdisplayed;
++	Dirty ();
+@@ 110 0 1 VLocation::SetColorDisplayed
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 111 0 1 VLocation::SetColorDisplayed
++	Dirty ();
+@@ 114 1 1 VLocation::GetComputer
++bool VLocation::canBounceThrough () const
+@@ 116 5 0 VLocation::GetComputer
+@@ 122 3 1 VLocation::GetComputer
++	Computer *comp = GetComputer ();
+@@ 126 0 1 VLocation::GetComputer
++	if ( !comp->isrunning ) return false;
+@@ 127 15 1 VLocation::GetComputer
++	// Only the computers in front of a local network can be reached
+@@ 143 20 1 VLocation::GetComputer
++	if ( comp->TYPE & COMPUTER_TYPE_LAN ) return GetOBJECTID () != OID_VLOCATIONSPECIAL;
+@@ 164 1 1 VLocation::GetComputer
++	return !( comp->TYPE & ( COMPUTER_TYPE_LOCALMACHINE | COMPUTER_TYPE_VOICEPHONESYSTEM ) );
+@@ 168 1 1 VLocation::Load
++void VLocation::SetColour ()
+@@ 171 1 1 VLocation::Load
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 173 15 4 VLocation::Load
++	r = (unsigned char) app->GetOptions ()->GetOptionValue ( "game_highlight_r" );
++	g = (unsigned char) app->GetOptions ()->GetOptionValue ( "game_highlight_g" );
++	b = (unsigned char) app->GetOptions ()->GetOptionValue ( "game_highlight_b" );
++	Dirty ();
+@@ 191 1 1 VLocation::Save
++Computer *VLocation::GetComputer () const
+@@ 194 1 1 VLocation::Save
++	Computer *comp = game->GetWorld ()->computers.find ( computer );
+@@ 196 2 3 VLocation::Save
++	if ( comp && ( strcmp ( comp->ip, ip ) == 0 ||
++	               ( comp->TYPE == COMPUTER_TYPE_LAN && GetOBJECTID () == OID_VLOCATIONSPECIAL ) ) )
++		return comp;
+@@ 199 8 1 VLocation::Save
++	return NULL;
+@@ 210 1 1 VLocation::Print
++void VLocation::Load ( DataFormat *data )
+@@ 213 3 21 VLocation::Print
++	UplinkObject::Load ( data );
++
++	char const *text = data->getData ( "ip" );
++	if ( !text ) ip [0] = '\0';
++	else UplinkStrncpy ( ip, text, sizeof ( ip ) );
++
++	text = data->getData ( "computer" );
++	if ( !text ) computer [0] = '\0';
++	else UplinkStrncpy ( computer, text, sizeof ( computer ) );
++	if ( strcmp ( ip, IP_RECONNECTEDCREDITSMACHINE ) == 0 ) UplinkStrncpy ( computer, COMPUTERNAME_RECONNECTEDCREDITS, sizeof ( computer ) );
++
++	x = data->getInt ( "x" );
++	y = data->getInt ( "y" );
++	if ( x < 0 || x >= VIRTUAL_WIDTH ) x = 0;
++	if ( y < 0 || y >= VIRTUAL_HEIGHT ) y = 0;
++	r = data->getInt ( "r" );
++	g = data->getInt ( "g" );
++	b = data->getInt ( "b" );
++	listed = ( data->getInt ( "listed" ) == 1 );
++	displayed = ( data->getInt ( "displayed" ) == 1 );
++	colored = ( data->getInt ( "coloured" ) == 1 );
+@@ 219 1 1 VLocation::GetID
++DataFormat *VLocation::Save ( bool &children, bool &removed )
+@@ 222 1 15 VLocation::GetID
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
++
++	data->insert ( "ip", ip, DataFormat::TYPE_STRING );
++	data->insert ( "computer", computer, DataFormat::TYPE_STRING );
++	data->insert ( "x", x );
++	data->insert ( "y", y );
++	data->insert ( "r", r );
++	data->insert ( "g", g );
++	data->insert ( "b", b );
++	data->insert ( "listed", listed );
++	data->insert ( "displayed", displayed );
++	data->insert ( "coloured", colored );
++
++	return data;
+@@ 226 1 1 VLocation::GetOBJECTID
++int VLocation::GetOBJECTID () const
+@@ 245 1 1 VLocationSpecial::SetScreenIndex
++void VLocationSpecial::SetScreenIndex ( size_t newScreenIndex )
+@@ 247 1 3 VLocationSpecial::SetScreenIndex
++	CrissCross::System::MutexHolder lock ( &m );
++	screenIndex = newScreenIndex;
++	Dirty ();
+@@ 250 1 1 VLocationSpecial::SetSecuritySystemIndex
++void VLocationSpecial::SetSecuritySystemIndex ( size_t newIndex )
+@@ 252 1 3 VLocationSpecial::SetSecuritySystemIndex
++	CrissCross::System::MutexHolder lock ( &m );
++	securitySystemIndex = newIndex;
++	Dirty ();
+@@ 255 1 1 VLocationSpecial::Load
++void VLocationSpecial::Load ( DataFormat *data )
+@@ 257 1 1 VLocationSpecial::Load
++	VLocation::Load ( data );
+@@ 259 8 2 VLocationSpecial::Load
++	screenIndex = data->getInt ( "screenIndex" );
++	securitySystemIndex = data->getInt ( "securitySystemIndex" );
+@@ 269 1 1 VLocationSpecial::Save
++DataFormat *VLocationSpecial::Save ( bool &children, bool &removed )
+@@ 271 1 1 VLocationSpecial::Save
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 273 6 4 VLocationSpecial::Save
++	DataFormat *data = VLocation::Save ( children, removed );
++	data->insert ( "screenIndex", screenIndex );
++	data->insert ( "securitySystemIndex", securitySystemIndex );
++	return data;
+@@ 281 15 1 VLocationSpecial::Print
++int VLocationSpecial::GetOBJECTID () const

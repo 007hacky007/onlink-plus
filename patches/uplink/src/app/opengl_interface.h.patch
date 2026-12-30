@@ -1,0 +1,60 @@
+uplink-patch 1
+file uplink/src/app/opengl_interface.h
+base-sha256 7a6129f46fc9784ed6dc9d308d165830a81315ff7d9d9089ea3519daea747abb
+result-sha256 49cdf903be5bbfc79541a159fba91f84c68d9fa8ecbf373869957dd1ee85c4a4
+@@ 18 3 3 -
++void button_draw      ( EclButton *button, bool highlighted, bool clicked );
++void button_highlight ( EclButton *button );
++void button_click     ( EclButton *button );
+@@ 22 4 6 -
++void imagebutton_draw ( EclButton *button, bool highlighted, bool clicked );
++void imagebutton_draw ( EclButton *button, bool highlighted, bool clicked, Image *standard_i_ref, Image *highlighted_i_ref, Image *clicked_i_ref );
++void imagebutton_drawtextured ( EclButton *button, bool highlighted, bool clicked );
++void imagebutton_draw_centered ( EclButton *button, bool highlighted, bool clicked );
++void imagebutton_draw_blend ( EclButton *button, bool highlighted, bool clicked );
++void imagebutton_draw_alpha ( EclButton *button, bool highlighted, bool clicked );
+@@ 27 3 5 -
++void border_draw ( EclButton *button );
++void textbutton_draw  ( EclButton *button, bool highlighted, bool clicked );
++void textbutton_noclear_draw ( EclButton *button, bool highlighted, bool clicked );				// Keeps the background
++void textbutton_noclear_fullborder_draw ( EclButton *button, bool highlighted, bool clicked );
++void textbutton_keypress ( EclButton *button, unsigned short key );
+@@ 34 2 2 -
++void text_draw		  ( EclButton *button, bool highlighted, bool clicked );
++void textbox_draw     ( EclButton *button, bool highlighted, bool clicked );
+@@ 37 1 1 -
++void buttonborder_draw ( EclButton *button, bool highlighted, bool clicked );
+@@ 39 1 1 -
++void superhighlight_draw ( EclButton *button, bool highlighted, bool clicked );
+@@ 41 3 3 -
++void button_assignbitmap  ( char const *name,	char const *standard_f );
++void button_assignbitmap  ( char const *name,	Image const *standard_i_ref );
++void button_assignbitmaps ( char const *name, char const *standard_f, char const *highlighted_f, char const *clicked_f );
+@@ 46 2 4 -
++void button_assignbitmap_blend ( char const *name, char const *standard_f );
++void button_assignbitmaps_blend ( char const *name, char const *standard_f, char const *highlighted_f, char const *clicked_f );
++void button_assignbitmap_alpha ( char const *name, char const *standard_f );
++void button_assignbitmaps_alpha ( char const *name, char const *standard_f, char const *highlighted_f, char const *clicked_f );
+@@ 49 1 1 -
++Image *get_assignbitmap ( char const *filename );
+@@ 52 1 1 -
++void tooltip_update ( char const *newtooltip );
+@@ 54 1 1 getcurrentbutton
++EclButton *getcurrentbutton ();					// Returns button under mouse or NULL
+@@ 61 2 4 create_stextbox
++                        char const *caption, char const *name );
++void remove_stextbox ( char const *name );
++void clear_stextbox  ( char const *name );
++void update_stextbox ( char const *name );				// After the text has changed
+@@ 64 3 3 create_stextbox
++void draw_stextbox	 ( EclButton *button, bool highlighted, bool clicked );
++void draw_scrollbox  ( EclButton *button, bool highlighted, bool clicked );
++void stextbox_scroll ( char const *name, int newValue );
+@@ 72 2 2 create_stextbox
++void create_msgbox      ( char const *title, char const *message, void (*closeclick) (EclButton *) = NULL );
++void create_yesnomsgbox ( char const *title, char const *message, void (*yesclick) (EclButton *) = NULL, void (*noclick) (EclButton *) = NULL );
+@@ 81 1 4 create_stextbox
++bool GetResolutionFactor ( size_t width, size_t height );				// false = 4:3
++char const *GetResolutionFactorString ( size_t width, size_t height );
++
++void SetWindowScaleFactor ( int width, int height );

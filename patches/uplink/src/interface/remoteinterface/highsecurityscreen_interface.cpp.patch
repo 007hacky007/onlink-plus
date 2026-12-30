@@ -1,0 +1,71 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/highsecurityscreen_interface.cpp
+base-sha256 80b8e35e631c4c721eca219aa76269cfa5ad76077548b6c7d9fc743e0e316732
+result-sha256 e71f0d627d79a58faa1641f67ea7853db27de3b380949283a7a2fe8dbc8a757e
+@@ 40 1 1 HighSecurityScreenInterface::SystemTitleDraw
++void HighSecurityScreenInterface::SystemTitleDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 44 2 1 HighSecurityScreenInterface::SystemTitleDraw
++	sscanf ( button->name, "%*s %d", &index );
+@@ 49 1 1 HighSecurityScreenInterface::SystemTitleDraw
++	MenuScreenOption *mso = hs->systems.get (index);
+@@ 81 1 1 HighSecurityScreenInterface::SystemClick
++void HighSecurityScreenInterface::SystemClick ( EclButton *button )
+@@ 85 2 1 HighSecurityScreenInterface::SystemClick
++	sscanf ( button->name, "%*s %d", &index );
+@@ 90 1 1 HighSecurityScreenInterface::SystemClick
++	MenuScreenOption *mso = hs->systems.get (index);
+@@ 98 1 1 HighSecurityScreenInterface::BypassClick
++void HighSecurityScreenInterface::BypassClick ( EclButton *button )
+@@ 116 1 1 HighSecurityScreenInterface::ProceedClick
++void HighSecurityScreenInterface::ProceedClick ( EclButton *button )
+@@ 124 0 21 HighSecurityScreenInterface::ProceedClick
++	Computer *comp = hs->GetComputer ();
++	UplinkAssert (comp);
++
++	// A computer behind a gateway does not answer as long as the gateway runs
++
++	if ( comp->gatewayip [0] ) {
++
++		VLocation *vl = game->GetWorld ()->GetVLocation ( comp->gatewayip );
++		UplinkAssert (vl);
++		Computer *comp2 = vl->GetComputer ();
++		UplinkAssert (comp2);
++
++		if ( comp2->isrunning ) {
++
++			create_msgbox ( "Error", "Host is not responding." );
++			return;
++
++		}
++
++	}
++
+@@ 126 3 3 HighSecurityScreenInterface::ProceedClick
++	for ( size_t i = 0; i < hs->systems.size (); ++i ) {
++		if ( hs->systems.get (i)->security > worstlevel )
++			worstlevel = hs->systems.get (i)->security;
+@@ 160 1 1 HighSecurityScreenInterface::Create
++		for ( size_t i = 0; i < hs->systems.size (); ++i ) {
+@@ 162 1 1 HighSecurityScreenInterface::Create
++			MenuScreenOption *mso = hs->systems.get (i);
+@@ 194 3 3 HighSecurityScreenInterface::Create
++			UplinkSnprintf ( title, sizeof ( title ), "highsecurity_systemtitle %lu", i );
++			UplinkSnprintf ( button, sizeof ( button ), "highsecurity_systembutton %lu", i );
++			UplinkSnprintf ( status, sizeof ( status ), "highsecurity_systemstatus %lu", i );
+@@ 204 1 1 HighSecurityScreenInterface::Create
++				button_assignbitmap ( status, "accessdenied.png" );
+@@ 207 1 1 HighSecurityScreenInterface::Create
++				button_assignbitmap ( status, "accessgranted.png" );
+@@ 212 1 1 HighSecurityScreenInterface::Create
++			button_assignbitmaps ( "highsecurity_proceed", "proceed.png", "proceed_h.png", "proceed_c.png" );
+@@ 214 6 0 HighSecurityScreenInterface::Create
+@@ 238 1 1 HighSecurityScreenInterface::Remove
++		for ( size_t i = 0; i < hs->systems.size (); ++i ) {
+@@ 244 3 3 HighSecurityScreenInterface::Remove
++			UplinkSnprintf ( title, sizeof ( title ), "highsecurity_systemtitle %lu", i );
++			UplinkSnprintf ( button, sizeof ( button ), "highsecurity_systembutton %lu", i );
++			UplinkSnprintf ( status, sizeof ( status ), "highsecurity_systemstatus %lu", i );
+@@ 265 1 1 HighSecurityScreenInterface::IsVisible
++bool HighSecurityScreenInterface::IsVisible () const
+@@ 272 1 1 HighSecurityScreenInterface::ScreenID
++int HighSecurityScreenInterface::ScreenID () const

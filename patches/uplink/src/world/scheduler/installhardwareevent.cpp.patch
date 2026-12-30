@@ -1,0 +1,182 @@
+uplink-patch 1
+file uplink/src/world/scheduler/installhardwareevent.cpp
+base-sha256 d7f7127cc1e996d11b83408fe69138a3edf3e09cecf9b5019338c8d0196a2dea
+result-sha256 9573693cd3ee4b7abd8f706600e73396a2c3e222bef68bda0c7eef6cfb4d63a9
+@@ 2 1 1 -
++#include <sstream>
+@@ 11 0 1 -
++#include "game/data/data.h"
+@@ 25 2 2 InstallHardwareEvent::InstallHardwareEvent
++	cu = NULL;
++	gatewayindex = 0;
+@@ 34 1 1 InstallHardwareEvent::SetHWSale
++void InstallHardwareEvent::SetHWSale ( Sale *newsale )
+@@ 37 4 2 InstallHardwareEvent::SetHWSale
++	gatewayindex = game->GetWorld ()->GetPlayer ()->GetGatewayIndex ( GATEWAYSTATUS_PURCHASES );
++	cu = GetHardwareUpgrade ( newsale->title );
+@@ 47 1 1 InstallHardwareEvent::Run
++	if ( !cu ) return;							// Damaged in the saved game
+@@ 49 2 2 InstallHardwareEvent::Run
++	Gateway *gateway = game->GetWorld ()->GetPlayer ()->gateways [gatewayindex];
++		UplinkAssert (gateway);
+@@ 59 2 2 InstallHardwareEvent::Run
++	if ( cu->TYPE == GATEWAYUPGRADETYPE_MODEM )
++		gateway->SetModemType ( cu->name, cu->data );
+@@ 63 1 1 InstallHardwareEvent::Run
++	// CPU, RAM and coolers - these replace the worst one if there is no free place
+@@ 66 2 26 InstallHardwareEvent::Run
++	else if ( cu->TYPE == GATEWAYUPGRADETYPE_CPU ) {
++
++		if ( !gateway->GiveCPU ( cu->name ) ) {
++			success = false;
++			UplinkStrncpy ( failure, "That CPU is worse than what you currently have.", sizeof ( failure ) );
++		}
++
++	}
++
++	else if ( cu->TYPE == GATEWAYUPGRADETYPE_RAM ) {
++
++		if ( !gateway->GiveRAM ( cu->name ) ) {
++			success = false;
++			UplinkStrncpy ( failure, "That RAM is worse than what you currently have.", sizeof ( failure ) );
++		}
++
++	}
++
++	else if ( cu->TYPE == GATEWAYUPGRADETYPE_COOLER ) {
++
++		if ( !gateway->GiveCooler ( cu->name ) ) {
++			success = false;
++			UplinkStrncpy ( failure, "That Cooler is worse than what you currently have.", sizeof ( failure ) );
++		}
++
++	}
+@@ 73 1 1 InstallHardwareEvent::Run
++	else if ( cu->TYPE == GATEWAYUPGRADETYPE_MEMORY ) {
+@@ 75 2 0 InstallHardwareEvent::Run
+@@ 80 1 1 InstallHardwareEvent::Run
++		if ( gateway->memorysize + cu->data > gd->maxmemory * 8 ) {
+@@ 83 1 0 InstallHardwareEvent::Run
+@@ 86 1 1 InstallHardwareEvent::Run
++			gateway->ChangeMemorySize ( cu->data );
+@@ 90 0 3 InstallHardwareEvent::Run
++	//
++    // SECURITY - check the player has room for the device before installing it
++	//
+@@ 91 3 1 InstallHardwareEvent::Run
++	else if ( cu->TYPE == GATEWAYUPGRADETYPE_SECURITY ) {
+@@ 95 4 0 InstallHardwareEvent::Run
+@@ 103 1 1 InstallHardwareEvent::Run
++			success = false;
+@@ 105 1 0 InstallHardwareEvent::Run
+@@ 109 1 3 InstallHardwareEvent::Run
++			gateway->GiveHardware ( cu->name );
++
++			if ( strcmp ( cu->name, "Wireless Router" ) != 0 ) {
+@@ 112 1 1 InstallHardwareEvent::Run
++		    driver->SetDetails ( DATATYPE_PROGRAM, 1, 0, 0, 0, 1.0, SOFTWARETYPE_HWDRIVER );
+@@ 114 2 2 InstallHardwareEvent::Run
++				if      ( strcmp ( cu->name, "Gateway Self Destruct" ) == 0 )      driver->SetTitle ( "Gateway_Nuke" );
++				else if ( strcmp ( cu->name, "Gateway Motion Sensor" ) == 0 )      driver->SetTitle ( "Motion_Sensor" );
+@@ 117 1 1 InstallHardwareEvent::Run
++				gateway->databank.insert ( driver );
+@@ 119 1 1 InstallHardwareEvent::Run
++			}
+@@ 121 1 25 InstallHardwareEvent::Run
++		}
++
++	}
++
++	//
++	// UPGRADES - one of each kind
++	//
++
++	else if ( cu->TYPE == GATEWAYUPGRADETYPE_UPGRADE ) {
++
++		GatewayDef *gd = gateway->curgatewaydef;
++		UplinkAssert (gd);
++
++		if ( gateway->GetNumUpgrades () + 1 > gd->maxupgrades ) {
++			success = false;
++			UplinkStrncpy ( failure, "There was not enough space to fit the hardware upgrade into your gateway.", sizeof ( failure ) );
++		}
++		else if ( gateway->IsHWInstalled ( cu->name ) ) {
++			success = false;
++			UplinkStrncpy ( failure, "A duplicate device was found to already be installed on your gateway.", sizeof ( failure ) );
++		}
++		else
++			gateway->GiveHardware ( cu->name );
++
++	}
+@@ 127 1 1 InstallHardwareEvent::Run
++	std::ostringstream body;
+@@ 134 4 3 InstallHardwareEvent::Run
++		body << "The following hardware item has been successfully installed on " << gateway->name << " : "
++			 << std::endl << std::endl
++			 << cu->name;
+@@ 140 0 1 InstallHardwareEvent::Run
++		game->GetWorld ()->GetPlayer ()->ChangeBalance ( cu->cost, "Refund from Uplink Corporation" );
+@@ 141 6 5 InstallHardwareEvent::Run
++		body << "The following hardware item was not installed on " << gateway->name << " : "
++			 << std::endl << std::endl
++			 << cu->name << std::endl << std::endl
++			 << "Reason: " << failure << std::endl
++			 << "Your money has been refunded.";
+@@ 149 1 1 InstallHardwareEvent::Run
++	msg->SetBody ( body.str ().c_str () );
+@@ 151 3 0 InstallHardwareEvent::Run
+@@ 159 1 14 InstallHardwareEvent::Run
++	gateway->EngineerLeaves ();
++
++}
++
++void InstallHardwareEvent::GatewayRemoved ( int index )
++{
++
++	// The first gateway takes over what was ordered for this one
++
++	if ( gatewayindex == index ) gatewayindex = 0;
++	else if ( gatewayindex > index ) --gatewayindex;
++	else return;
++
++	Dirty ();
+@@ 166 0 7 InstallHardwareEvent::RunWarning
++	if ( !cu ) return;
++
++	Gateway *gateway = game->GetWorld ()->GetPlayer ()->gateways [gatewayindex];
++		UplinkAssert (gateway);
++
++	UplinkEvent::RunWarning ();
++
+@@ 170 7 6 InstallHardwareEvent::RunWarning
++	std::ostringstream body;
++	body << "We are about to begin installation of the following hardware item on " << gateway->name << ": "
++			<< std::endl << std::endl
++			<< cu->name
++			<< std::endl << std::endl
++			<< "We anticipate this will take 30 - 60 minutes to complete.";
+@@ 181 1 1 InstallHardwareEvent::RunWarning
++	msg->SetBody ( body.str ().c_str () );
+@@ 183 3 0 InstallHardwareEvent::RunWarning
+@@ 191 1 1 InstallHardwareEvent::RunWarning
++	gateway->EngineerOperates ();
+@@ 195 1 1 InstallHardwareEvent::GetShortString
++void InstallHardwareEvent::Load ( DataFormat *data )
+@@ 198 4 5 InstallHardwareEvent::GetShortString
++	UplinkEvent::Load ( data );
++
++	gatewayindex = data->getInt ( "gatewayindex" );
++	if ( !game->GetWorld ()->GetPlayer ()->gateways.valid ( gatewayindex ) ) gatewayindex = 0;
++	cu = GetHardwareUpgrade ( data->getData ( "product" ) );
+@@ 205 1 1 InstallHardwareEvent::GetLongString
++DataFormat *InstallHardwareEvent::Save ( bool &children, bool &removed )
+@@ 208 6 7 InstallHardwareEvent::GetLongString
++	CrissCross::System::MutexHolder lock ( &eventmutex );
++	DataFormat *data = UplinkEvent::Save ( children, removed );
++
++	data->insert ( "gatewayindex", gatewayindex );
++	data->insert ( "product", cu ? cu->name : NULL, DataFormat::TYPE_STRING );
++
++	return data;
+@@ 217 59 1 InstallHardwareEvent::Load
++int   InstallHardwareEvent::GetOBJECTID () const

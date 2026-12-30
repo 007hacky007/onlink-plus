@@ -1,0 +1,34 @@
+uplink-patch 1
+file uplink/src/world/vlocation.h
+base-sha256 5a29d416d6a7b886ea9d8140e1102bd01258b92668220c182fb43e2ef7366f36
+result-sha256 869a0b64a3a46d7da5e7809e3270f050a14c7be1be84a34845309fa9ae9672cd
+@@ 41 0 1 -
++	unsigned char r, g, b;		// The colour to use when I am
+@@ 47 3 2 -
++	void SetIP ( char const *newip );
++	void SetComputer ( char const *newcomputer );
+@@ 52 1 0 -
+@@ 56 0 1 -
++	void SetColour ();						// To the one the player chose
+@@ 57 1 2 -
++	Computer *GetComputer () const;			// Returns NULL if none
++	bool canBounceThrough () const;			// Connections can go through this computer
+@@ 61 3 2 -
++	void Load  ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
+@@ 65 2 4 -
++	int   GetOBJECTID () const;
++
++	// Checks for the old way to load, until World is converted
++
+@@ 83 2 2 -
++	size_t screenIndex;
++	size_t securitySystemIndex;
+@@ 91 2 2 -
++	void SetScreenIndex ( size_t newScreenIndex );
++	void SetSecuritySystemIndex ( size_t newIndex );
+@@ 96 3 2 -
++	void Load  ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
+@@ 100 2 1 -
++	int   GetOBJECTID () const;

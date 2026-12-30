@@ -1,0 +1,59 @@
+uplink-patch 1
+file uplink/src/world/company/sale.cpp
+base-sha256 244cde4dbcd2fb407a4ea6854cb919cb435337cae1f6d772797c337960add6d5
+result-sha256 982ac97245b00c263b90a2eae4db3c9b891d7d9283be150f554ec69d60b33153
+@@ 17 1 1 Sale::Sale
++	memset ( title, 0, sizeof ( title ) );
+@@ 20 0 14 Sale::Sale
++
++}
++
++Sale::Sale ( Sale *copyfrom )
++{
++
++	strcpy ( title, copyfrom->title );
++	saleTYPE = copyfrom->saleTYPE;
++	swhwTYPE = copyfrom->swhwTYPE;
++
++	for ( size_t i = 0; i < copyfrom->versions.size (); ++i ) {
++		SaleVersion *sv = copyfrom->GetVersion ( i );
++		AddVersion ( sv->GetDetails (), sv->cost, sv->size, sv->data );
++	}
+@@ 30 1 1 Sale::SetTitle
++void Sale::SetTitle ( char const *newtitle )
+@@ 33 1 1 Sale::SetTitle
++	UplinkAssert ( strlen(newtitle) < SIZE_SALE_TITLE );
+@@ 52 1 1 Sale::AddVersion
++void Sale::AddVersion ( char const *details, int cost, int size, int data )
+@@ 62 1 1 Sale::GetVersion
++SaleVersion *Sale::GetVersion ( int index ) const
+@@ 73 2 0 Sale::Load
+@@ 76 1 0 Sale::Load
+@@ 78 52 1 Sale::Load
++int Sale::GetOBJECTID () const
+@@ 143 1 1 SaleVersion::SaleVersion
++
+@@ 146 1 1 SaleVersion::SaleVersion
++	size = (size_t) -1;
+@@ 154 1 1 SaleVersion::~SaleVersion
++	delete [] details;
+@@ 158 1 1 SaleVersion::Set
++void SaleVersion::Set ( char const *newdetails, int newcost, int newsize, int newdata )
+@@ 161 4 2 SaleVersion::Set
++	delete [] details;
++	details = cc_newstr ( newdetails );
+@@ 171 1 1 SaleVersion::GetDetails
++char *SaleVersion::GetDetails () const
+@@ 178 2 1 SaleVersion::Load
++	
+@@ 181 47 1 SaleVersion::Load
++int SaleVersion::GetOBJECTID () const
+@@ 234 0 8 -
++void Sale::Update ()
++{
++}
++
++void SaleVersion::Update ()
++{
++}
++

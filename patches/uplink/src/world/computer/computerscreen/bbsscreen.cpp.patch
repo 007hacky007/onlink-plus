@@ -1,0 +1,9 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/bbsscreen.cpp
+base-sha256 fcc3e00065bec3505759b56dfe993e859ef24f2595f9e828b2cb1b7c60a3a71d
+result-sha256 3a53243e6c06ba7d9704b3cb1c45f168477c9646e65785e7c0aa6d57a5b53ab3
+@@ 18 1 0 BBSScreen::BBSScreen
+@@ 24 7 0 BBSScreen::~BBSScreen
+@@ 41 2 0 BBSScreen::Load
+@@ 44 44 1 BBSScreen::Load
++int BBSScreen::GetOBJECTID () const

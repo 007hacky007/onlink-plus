@@ -1,0 +1,142 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/shareslistscreen_interface.cpp
+base-sha256 7eb2a206d68273ca906bc3e3e7b6c14b77db27a00d900fda0b4b74c0d1dc5716
+result-sha256 717ee1547ccc67cd0b5d6324b926768e0b9efcf5fbd187938f28217daf6f4c70
+@@ 18 0 1 -
++#include "options/options.h"
+@@ 21 0 1 -
++#include "interface/scrollbox.h"
+@@ 24 1 1 -
++#include "interface/localinterface/connection_interface.h"
+@@ 38 1 1 SharesListScreenInterface::ShareClick
++void SharesListScreenInterface::ShareClick ( EclButton *button )
+@@ 44 1 1 SharesListScreenInterface::ShareClick
++	sscanf ( button->name, "%*s %d", &fileindex );
+@@ 50 1 1 SharesListScreenInterface::ShareClick
++	if ( thisint->filteredlist.valid (fileindex) ) {
+@@ 52 1 1 SharesListScreenInterface::ShareClick
++		char *companyname = thisint->filteredlist.get (fileindex);
+@@ 63 1 1 SharesListScreenInterface::ShareDraw
++void SharesListScreenInterface::ShareDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 71 1 1 SharesListScreenInterface::ShareDraw
++	sscanf ( button->name, "%*s %d", &shareindex );
+@@ 75 1 1 SharesListScreenInterface::ShareDraw
++	char *companyname = filteredlist->get (shareindex);
+@@ 80 1 1 SharesListScreenInterface::ShareDraw
++		calling getdata like that will be pretty slow, since get on a linked list 
+@@ 130 0 1 SharesListScreenInterface::ShareDraw
++             game->GetInterface ()->GetRemoteInterface ()->security_level != 1 &&
+@@ 154 1 1 SharesListScreenInterface::ShareMouseDown
++void SharesListScreenInterface::ShareMouseDown ( EclButton *button )
+@@ 160 1 1 SharesListScreenInterface::ShareMouseDown
++	sscanf ( button->name, "%*s %d", &shareindex );
+@@ 165 1 1 SharesListScreenInterface::ShareMouseDown
++	if ( filteredlist->valid (shareindex) ) {
+@@ 173 1 1 SharesListScreenInterface::ShareMouseMove
++void SharesListScreenInterface::ShareMouseMove ( EclButton *button )
+@@ 179 1 1 SharesListScreenInterface::ShareMouseMove
++	sscanf ( button->name, "%*s %d", &shareindex );
+@@ 184 1 1 SharesListScreenInterface::ShareMouseMove
++	if ( filteredlist->valid (shareindex) ) {
+@@ 192 1 1 SharesListScreenInterface::FilterDraw
++void SharesListScreenInterface::FilterDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 204 1 1 SharesListScreenInterface::FilterClick
++void SharesListScreenInterface::FilterClick ( EclButton *button )
+@@ 219 1 10 SharesListScreenInterface::ScrollUpClick
++size_t SharesListScreenInterface::NumLinksOnScreen ()
++{
++
++	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
++	int availablepixels = screenheight - 145 - 120;
++	return availablepixels / 15;
++
++}
++
++void SharesListScreenInterface::ScrollUpClick ( EclButton *button )
+@@ 225 1 1 SharesListScreenInterface::ScrollUpClick
++	for ( int i = 0; i < NumLinksOnScreen (); ++i ) {
+@@ 235 1 1 SharesListScreenInterface::ScrollDownClick
++void SharesListScreenInterface::ScrollDownClick ( EclButton *button )
+@@ 240 1 1 SharesListScreenInterface::ScrollDownClick
++	for ( int i = 0; i < NumLinksOnScreen (); ++i ) {
+@@ 250 1 16 SharesListScreenInterface::CloseClick
++void SharesListScreenInterface::ScrollChange ( char const *scrollname, int newValue )
++{
++
++	baseoffset = newValue;
++
++	for ( int i = 0; i < NumLinksOnScreen (); ++i ) {
++
++		char name [128];
++		UplinkSnprintf ( name, sizeof ( name ), "shareslistscreen_share %d", i );
++		EclDirtyButton ( name );
++
++	}
++
++}
++
++void SharesListScreenInterface::CloseClick ( EclButton *button )
+@@ 268 2 2 SharesListScreenInterface::SetFullList
++	fulllist.empty ();
++	filteredlist.empty ();
+@@ 271 2 2 SharesListScreenInterface::SetFullList
++	for ( size_t i = 0; i < newfulllist->size (); ++i )
++		fulllist.insert_back ( newfulllist->get (i) );
+@@ 281 1 1 SharesListScreenInterface::SetFullList
++	fulllist.empty ();
+@@ 283 2 2 SharesListScreenInterface::SetFullList
++	for ( size_t i = 0; i < filteredlist.size (); ++i )
++		fulllist.insert_back ( filteredlist.get (i) );
+@@ 297 1 1 SharesListScreenInterface::ApplyFilter
++	filteredlist.empty ();
+@@ 303 1 1 SharesListScreenInterface::ApplyFilter
++		for ( size_t i = 0; i < fulllist.size (); ++i ) {
+@@ 305 1 1 SharesListScreenInterface::ApplyFilter
++			char *companyname = LowerCaseString ( fulllist.get (i) );
+@@ 308 1 1 SharesListScreenInterface::ApplyFilter
++				filteredlist.insert_back ( fulllist.get (i) );
+@@ 319 2 2 SharesListScreenInterface::ApplyFilter
++		for ( size_t i = 0; i < fulllist.size (); ++i ) 
++			filteredlist.insert_back ( fulllist.get (i) );
+@@ 330 1 1 SharesListScreenInterface::ApplyFilter
++	for ( int ib = 0; ib < NumLinksOnScreen (); ++ib ) {
+@@ 343 1 1 SharesListScreenInterface::ReturnKeyPressed
++	EclButton *filterbutton = EclGetButton ( "shareslistscreen_filtertext" );
+@@ 359 1 1 SharesListScreenInterface::Create
++	else app->Output ( "SharesListScreenInterface::Create, tried to create when cs==NULL\n" );
+@@ 385 1 3 SharesListScreenInterface::Create
++		size_t numlinks = NumLinksOnScreen ();
++
++		for ( size_t li = 0; li < numlinks; ++li ) {
+@@ 388 1 1 SharesListScreenInterface::Create
++			UplinkSnprintf ( name, sizeof ( name ), "shareslistscreen_share %lu", li );
+@@ 398 6 1 SharesListScreenInterface::Create
++		if ( GetComputerScreen ()->SCREENTYPE == SHARESLISTSCREENTYPE_ALLSHARES ) {
+@@ 409 3 3 SharesListScreenInterface::Create
++			for ( size_t i = 0; i < allcompanies->size (); ++i ) {
++				if ( allcompanies->valid (i) ) {
++					Company *company = allcompanies->get (i);
+@@ 416 1 1 SharesListScreenInterface::Create
++						 allshares.insert_back ( company->name );
+@@ 426 1 1 SharesListScreenInterface::Create
++		if ( fulllist.size () >= 14 ) {
+@@ 430 8 1 SharesListScreenInterface::Create
++			ScrollBox::CreateScrollBox ( "shareslistscreen_scroll", 390, 145, 15, NumLinksOnScreen () * 15, fulllist.size (), NumLinksOnScreen (), 0, ScrollChange );
+@@ 441 1 1 SharesListScreenInterface::Create
++			EclRegisterButton ( 30, 145 + numlinks * 15 + 10, 120, 15, "Filter", "Click here to apply the filter", "shareslistscreen_filter" );
+@@ 444 1 1 SharesListScreenInterface::Create
++			EclRegisterButton ( 155, 145 + numlinks * 15 + 10, 200, 15, "", "Enter filter pattern here", "shareslistscreen_filtertext" );
+@@ 447 1 2 SharesListScreenInterface::Create
++            EclMakeButtonEditable ( "shareslistscreen_filtertext", (EclButton::EditableType) 4 );
++			EclSetButtonClearCaption ( "shareslistscreen_filtertext", true );
+@@ 455 1 1 SharesListScreenInterface::Create
++			EclRegisterButton ( 360, 145 + numlinks * 15 + 10, 45, 15, "Close", "Close this screen", "shareslistscreen_close" );
+@@ 482 1 1 SharesListScreenInterface::Remove
++		for ( int i = 0; i < NumLinksOnScreen (); ++i ) {
+@@ 489 0 2 SharesListScreenInterface::Remove
++
++		ScrollBox::RemoveScrollBox ( "shareslistscreen_scroll" );
+@@ 504 1 1 SharesListScreenInterface::IsVisible
++bool SharesListScreenInterface::IsVisible () const
+@@ 524 1 1 SharesListScreenInterface::ScreenID
++int SharesListScreenInterface::ScreenID () const

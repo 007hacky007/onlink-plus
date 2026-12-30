@@ -1,0 +1,18 @@
+uplink-patch 1
+file lib/eclipse/animation.cpp
+base-sha256 fe67d805b882490f521120f8d08444f08dace56a433cfcb28062459c551ae413
+result-sha256 70f21a5c693dd003a5fd56b814e422399aaaf535501e95a5702570e7e7b7e1c7
+@@ 5 0 3 -
++
++#include "app/app.h"
++#include "app/globals.h"
+@@ 15 1 0 Animation::~Animation
+@@ 18 0 1 Animation::~Animation
++	buttonname = NULL;
+@@ 20 1 0 Animation::~Animation
+@@ 26 5 5 Animation::DebugPrint
++	app->Output ( "ANIMATION : buttonname:'%s'\n", buttonname );
++	app->Output ( "              sX:%d, sY:%d, tX:%d, tY:%d, dX:%f, dY:%f\n", sourceX, sourceY, targetX, targetY, dX, dY );
++	app->Output ( "              sW:%d, sH:%d, tW:%d, tH:%d, dH:%f, dW:%f\n", sourceW, sourceH, targetW, targetH, dH, dW );
++	app->Output ( "              target caption : '%s', dC:%f\n", targetC, dC );
++	app->Output ( "              time:%d, starttime:%d, finishtime:%d, MOVETYPE:%d\n", time, starttime, finishtime, MOVETYPE );

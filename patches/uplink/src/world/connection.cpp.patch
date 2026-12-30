@@ -1,0 +1,383 @@
+uplink-patch 1
+file uplink/src/world/connection.cpp
+base-sha256 d0f83b85565181b38294dad57e55d6f33017f4f5e8f885d8b7ddc977b5f342da
+result-sha256 867bd73be03bc6b42140965a23a51eac9e4c1b7ac54e41be3456a90050c56b27
+@@ 8 0 4 -
++#include "game/data/data.h"
++
++#include "eclipse.h"
++#include "soundgarden.h"
+@@ 16 0 4 -
++#include "world/generator/namegenerator.h"
++#include "world/generator/sources.h"
++#include "vanbakel.h"
++#include "interface/taskmanager/uplinktask.h"
+@@ 25 0 4 -
++char const *SAVE_NAME_CONNECTION = "connections";
++
++static CrissCross::System::Mutex m;
++
+@@ 32 1 1 Connection::Connection
++	owner = NULL;
+@@ 35 0 2 Connection::Connection
++	bounceid = 0;
++	jammed = false;
+@@ 40 2 3 Connection::~Connection
++
++	DeleteLListData ( &vlocations );
++	DeleteBTreeData ( &vlocationindex );
+@@ 45 1 1 Connection::SetOwner
++void Connection::SetOwner ( Person *_owner )
+@@ 48 2 2 Connection::SetOwner
++	UplinkAssert ( _owner );
++	owner = _owner;
+@@ 53 1 1 Connection::AddVLocation
++void Connection::AddVLocation ( char const *ip, size_t position )
+@@ 55 1 1 Connection::AddVLocation
++
+@@ 60 4 2 Connection::AddVLocation
++	char *newip = new char [SIZE_VLOCATION_IP];
++	UplinkStrncpy ( newip, ip, SIZE_VLOCATION_IP );
+@@ 65 1 24 Connection::AddVLocation
++	if ( position == (size_t) -1 ) position = vlocations.size ();
++
++	InsertItem ( &vlocations, position, newip, this, SAVE_NAME_CONNECTION );
++	vlocationindex.insert ( newip, NULL );
++
++}
++
++bool Connection::RemoveVLocation ( char const *ip )
++{
++
++	// Cannot remove the first location
++
++	for ( size_t i = 1; i < vlocations.size (); ++i ) {
++		if ( strcmp ( vlocations.get (i), ip ) == 0 ) {
++
++			vlocationindex.erase ( ip );
++			delete [] vlocations.get (i);
++			RemoveItem ( &vlocations, i, this, SAVE_NAME_CONNECTION );
++			return true;
++
++		}
++	}
++
++	return false;
+@@ 70 1 1 Connection::AddOrRemoveVLocation
++void Connection::AddOrRemoveVLocation ( char const *ip )
+@@ 73 1 1 Connection::AddOrRemoveVLocation
++	SgPlaySound ( "sounds/addlink.wav", false );
+@@ 75 4 15 Connection::AddOrRemoveVLocation
++	if ( RemoveVLocation ( ip ) ) return;
++
++	Computer *comp = game->GetWorld ()->GetVLocation ( ip )->GetComputer ();
++
++	if ( !comp->isrunning ) {
++		EclRegisterCaptionChange ( "worldmap_texthelp", "Cannot route through system: Host is down" );
++			return;
++	}
++
++	if ( vlocations.size () > 1 ) {
++
++		// Phones and modems have a - in their number
++
++		if ( strchr ( vlocations.get ( vlocations.size () - 1 ), '-' ) ) {
++			EclRegisterCaptionChange ( "worldmap_texthelp", "You cannot route your connection through a phone or modem system." );
+@@ 81 0 9 Connection::AddOrRemoveVLocation
++
++		Computer *last = game->GetWorld ()->GetVLocation ( vlocations.get ( vlocations.size () - 1 ) )->GetComputer ();
++
++		if ( last->TYPE & COMPUTER_TYPE_LOCALMACHINE ) {
++			EclRegisterCaptionChange ( "worldmap_texthelp", "You cannot route your connection through an agent gateway." );
++			return;
++		}
++
++	}
+@@ 87 1 1 Connection::RemoveLastLocation
++bool Connection::LocationIncluded ( char const *ip ) const
+@@ 89 4 2 Connection::RemoveLastLocation
++
++	return vlocationindex.exists ( ip );
+@@ 96 1 1 Connection::LocationIncluded
++char *Connection::GetSource () const
+@@ 99 5 1 Connection::LocationIncluded
++	return vlocations.valid (0) ? vlocations.get (0) : NULL;
+@@ 107 1 1 Connection::GetSource
++char *Connection::GetTarget () const
+@@ 110 5 1 Connection::GetSource
++	return vlocations.size () > 0 ? vlocations.get ( vlocations.size () - 1 ) : NULL;
+@@ 118 1 1 Connection::GetTarget
++char *Connection::GetGhost () const
+@@ 121 2 1 Connection::GetTarget
++	// Must be at least 1 entry
+@@ 124 2 1 Connection::GetTarget
++	return vlocations.size () > 1 ? vlocations.get ( vlocations.size () - 2 ) : NULL;
+@@ 129 1 1 Connection::GetGhost
++Person *Connection::GetOwner () const
+@@ 132 6 1 Connection::GetGhost
++	return owner;
+@@ 141 1 1 Connection::GetOwner
++int Connection::connectionTraceDifficulty () const
+@@ 144 2 1 Connection::GetOwner
++	if ( vlocations.size () < 2 ) return 6;
+@@ 147 1 19 Connection::GetOwner
++	int biggest = 0;
++	bool lan = false;
++
++	for ( size_t i = 1; i < vlocations.size (); ++i ) {
++
++		Computer *comp = game->GetWorld ()->GetComputer ( vlocations.get (i) );
++		UplinkAssert (comp);
++
++		Company *company = game->GetWorld ()->GetCompany ( comp->companyname );
++		UplinkAssert ( company );
++
++		if ( company->size > biggest ) biggest = company->size;
++		if ( comp->TYPE & COMPUTER_TYPE_LAN ) lan = true;
++
++	}
++
++	if ( biggest > 71 ) return 11;
++	if ( lan ) return 7;
++	return 6;
+@@ 151 1 1 Connection::GetSize
++int Connection::GetSize () const
+@@ 154 1 1 Connection::GetSize
++	return vlocations.size ();
+@@ 161 0 3 Connection::BeginTrace
++	if ( strstr ( game->GetWorld ()->GetVLocation ( GetTarget () )->GetComputer ()->companyname, "Miah" ) )
++		game->GetWorld ()->plotgenerator.AlertMiah ();
++
+@@ 165 1 1 Connection::BeginTrace
++
+@@ 173 0 2 Connection::BeginTrace
++			CrissCross::System::MutexHolder lock ( &m );
++
+@@ 175 0 2 Connection::BeginTrace
++
++			Dirty ();
+@@ 182 7 0 Connection::EndTrace
+@@ 192 0 5 Connection::Connect
++	char bouncetext [16];
++	UplinkSnprintf ( bouncetext, sizeof ( bouncetext ), "%d", bounceid );
++
++	jammed = false;
++
+@@ 193 2 10 Connection::Connect
++
++	{
++		CrissCross::System::MutexHolder lock ( &m );
++
++		traceinprogress = false;
++		traceprogress = 0;
++
++		Dirty ();
++	}
++
+@@ 206 1 1 Connection::Connect
++	if ( comp->security.IsAnythingDisabled () || ( comp->iTSR & 0x400 ) ) BeginTrace ();
+@@ 208 3 3 Connection::Connect
++	//
++	// Access control stops every program that is not on its server
++	//
+@@ 212 1 1 Connection::Connect
++	if ( comp->security.IsRunning_AccessControl () ) {
+@@ 214 2 3 Connection::Connect
++		size_t numtasks = SvbNumTasks ();
++		LList <TaskWrapper *> *tasks = SvbGetTaskList ();
++		size_t index = 0;
+@@ 217 2 20 Connection::Connect
++		for ( size_t i = 0; i < numtasks; i++ ) {
++
++			TaskWrapper *task = tasks->get ( index );
++			Computer *acl = game->GetWorld ()->GetComputer ( NameGenerator::GenerateACLServerName ( comp->companyname ) );
++			bool allowed = false;
++
++			for ( size_t j = 0; j < acl->databank.GetDataSize (); j++ ) {
++				if ( acl->databank.GetDataFile ( j ) ) {
++					Data *data = acl->databank.GetDataFile ( j );
++					if ( strcmp ( data->title, task->name ) == 0 && data->version >= Sources::KnownVersion ( task->name, ( (UplinkTask *) SvbGetTask ( task->pid ) )->version ) ) {
++						allowed = true;
++						index++;
++					}
++				}
++			}
++
++			if ( !allowed || !acl->isrunning )
++				SvbRemoveTask ( task->task );
++
++		}
+@@ 222 1 16 Connection::Connect
++	//
++	// Special case if this is the Player
++	//
++
++	if ( strcmp ( owner->name, "PLAYER" ) == 0 ) {
++
++		SecurityMonitor::BeginAttack ();
++		LanMonitor::BeginAttack ();
++
++		if ( strcmp ( comp->companyname, "ARC" ) == 0 )
++			game->GetWorld ()->plotgenerator.PlayerVisitsPlotSites ();
++
++		game->GetWorld ()->plotgenerator.surprises.PlayerConnects ();
++
++	}
++
+@@ 227 1 1 Connection::Connect
++	if ( vlocations.size () < 2 ) return;
+@@ 229 1 23 Connection::Connect
++	// The first one, where the connection starts
++
++	VLocation *vl = game->GetWorld ()->GetVLocation ( vlocations.get ( 0 ) );
++	UplinkAssert (vl);
++
++	Computer *bouncecomp = vl->GetComputer ();
++
++	if ( bouncecomp ) {
++
++		AccessLog *log = new AccessLog ();
++		log->SetProperties ( &(game->GetWorld ()->date), vlocations.get ( 0 ), owner->name,
++							 LOG_NOTSUSPICIOUS, LOG_TYPE_BOUNCEBEGIN );
++		log->SetData1 ( vlocations.get ( 1 ) );
++		log->SetData2 ( bouncetext );
++		bouncecomp->logbank.AddLog ( log );
++
++	}
++
++	// Previous -> Next (ie a bounce)
++
++	for ( size_t i = vlocations.size () - 2; i > 0; i-- ) {
++
++		VLocation *vl = game->GetWorld ()->GetVLocation ( vlocations.get ( i ) );
+@@ 236 24 6 Connection::Connect
++			AccessLog *log = new AccessLog ();
++			log->SetProperties ( &(game->GetWorld ()->date), vlocations.get ( i - 1 ), owner->name,
++								 LOG_NOTSUSPICIOUS, LOG_TYPE_BOUNCE );
++			log->SetData1 ( vlocations.get ( i + 1 ) );
++			log->SetData2 ( bouncetext );
++			bouncecomp->logbank.AddLog ( log );
+@@ 262 0 17 Connection::Connect
++
++	}
++
++	// Previous -> This (ie connection opened)
++
++	vl = game->GetWorld ()->GetVLocation ( vlocations.get ( vlocations.size () - 1 ) );
++	UplinkAssert (vl);
++
++	bouncecomp = vl->GetComputer ();
++
++	if ( bouncecomp ) {
++
++		AccessLog *log = new AccessLog ();
++		log->SetProperties ( &(game->GetWorld ()->date), vlocations.get ( vlocations.size () - 2 ), owner->name,
++							 LOG_NOTSUSPICIOUS, LOG_TYPE_CONNECTIONOPENED );
++		log->SetData2 ( bouncetext );
++		bouncecomp->logbank.AddLog ( log );
+@@ 270 5 1 Connection::Disconnect
++	// The logs of one route carry the same number
+@@ 276 1 2 Connection::Disconnect
++	char bouncetext [16];
++	UplinkSnprintf ( bouncetext, sizeof ( bouncetext ), "%d", bounceid );
+@@ 283 3 5 Connection::Disconnect
++	if ( strcmp ( comp->ip, IP_LOCALHOST ) == 0 ) return;
++
++	// Leaving while a trace is on its way looks bad
++
++	int suspicious = ( TraceInProgress () && !Traced () ) ? LOG_SUSPICIOUS : LOG_NOTSUSPICIOUS;
+@@ 288 2 1 Connection::Disconnect
++	log1->SetProperties ( &(game->GetWorld ()->date), vlocations.get ( vlocations.size () - 2 ), owner->name,
+@@ 291 0 1 Connection::Disconnect
++	log1->SetData2 ( bouncetext );
+@@ 292 6 1 Connection::Disconnect
++	if ( suspicious ) {
+@@ 299 8 2 Connection::Disconnect
++		// One suspicious log is enough, preferably the one from the beginning.
++		// Others count their routes too, so the name has to be the same, and the last one is ours
+@@ 309 0 1 Connection::Disconnect
++		size_t size = comp->logbank.logs.size ();
+@@ 310 2 2 Connection::Disconnect
++		for ( size_t i = size; i-- > 0; ) {
++			if ( comp->logbank.logs.valid (i) ) {
+@@ 313 1 1 Connection::Disconnect
++				AccessLog *al = comp->logbank.logs.get (i);
+@@ 316 3 1 Connection::Disconnect
++				if ( al->TYPE == LOG_TYPE_CONNECTIONOPENED && strcmp ( al->fromname, owner->name ) == 0 && al->data2 && strcmp ( al->data2, bouncetext ) == 0 ) {
+@@ 320 6 0 Connection::Disconnect
+@@ 327 7 0 Connection::Disconnect
+@@ 342 1 1 Connection::Disconnect
++		if ( !found ) log1->SetSuspicious ( LOG_SUSPICIOUS );
+@@ 344 2 1 Connection::Disconnect
++	}
+@@ 347 2 1 Connection::Disconnect
++	comp->logbank.AddLog ( log1 );
+@@ 350 1 1 Connection::Disconnect
++	// Its files come back
+@@ 352 2 3 Connection::Disconnect
++	if ( comp->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME ||
++		 comp->security.IsRunning_Audit () || comp->security.IsRunning_SAN () || comp->security.IsRunning_Sentry () )
++		comp->databank.Restore ();
+@@ 359 1 1 Connection::Disconnect
++	if ( strcmp ( owner->name, "PLAYER" ) == 0 ) {
+@@ 373 1 1 Connection::Disconnect
++                char *rumbledIP = vlocations.get (GetSize () - i - 1);
+@@ 396 2 7 Connection::Disconnect
++
++	{
++		CrissCross::System::MutexHolder lock ( &m );
++		++bounceid;
++	}
++
++	Reset ();
+@@ 403 3 0 Connection::Reset
+@@ 407 1 6 Connection::Reset
++	CrissCross::System::MutexHolder lock ( &m );
++
++	DeleteLListData ( &vlocations, SAVE_NAME_CONNECTION, this );
++	vlocationindex.empty ();
++
++	AddVLocation ( owner->localhost );
+@@ 412 0 2 -
++	Dirty ();
++
+@@ 414 1 1 Connection::TraceInProgress
++bool Connection::TraceInProgress () const
+@@ 421 1 1 Connection::Traced
++bool Connection::Traced () const
+@@ 425 1 1 Connection::Traced
++			 traceprogress == (int) GetSize () - 1 );
+@@ 429 1 1 Connection::Connected
++bool Connection::Connected () const
+@@ 432 1 1 Connection::Connected
++	return ( strcmp ( owner->localhost, owner->remotehost ) != 0 );
+@@ 436 1 1 Connection::Load
++void Connection::Load ( DataFormat *data )
+@@ 439 1 1 Connection::Load
++	saveid = data->getID ();
+@@ 441 12 2 Connection::Load
++	traceinprogress = ( data->getInt ( "traceinprogress" ) == 1 );
++	traceprogress = data->getInt ( "traceprogress" );
+@@ 454 1 2 Connection::Load
++	char const *text = data->getData ( "bounceid" );
++	bounceid = text ? atoi ( text ) : 0;
+@@ 456 3 1 Connection::Load
++	LoadLList ( &vlocations, this, SAVE_NAME_CONNECTION );
+@@ 462 1 1 Connection::Save
++DataFormat *Connection::Save ( bool &children, bool &removed )
+@@ 465 1 2 Connection::Save
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
+@@ 467 3 3 Connection::Save
++	data->insert ( "traceinprogress", traceinprogress );
++	data->insert ( "traceprogress", traceprogress );
++	data->insert ( "bounceid", bounceid );
+@@ 471 3 1 Connection::Save
++	return data;
+@@ 477 1 1 Connection::Print
++int Connection::GetOBJECTID () const
+@@ 480 9 1 Connection::Print
++	return OID_CONNECTION;
+@@ 492 0 2 -
++	
++

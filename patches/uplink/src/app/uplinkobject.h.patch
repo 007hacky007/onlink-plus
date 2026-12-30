@@ -1,0 +1,46 @@
+uplink-patch 1
+file uplink/src/app/uplinkobject.h
+base-sha256 b1e06e79dc4801e166d8e669c63475110977bac83c2654c707d77fedbd9aced9
+result-sha256 69ae0b9d686103ca1b749fe891f1b4fd0b6f9707f0296ba9fed591fb1d9bebf2
+@@ 16 0 1 -
++#include "lib/synchronizer/dataformat.h"
+@@ 19 0 14 -
++
++
++class UplinkObject;
++
++struct CollectionData							// The collection that an object is in
++{
++
++	char *name;									// Its key there
++	UplinkObject *owner;
++
++	CollectionData () : name ( NULL ), owner ( NULL ) {}
++	~CollectionData () { delete [] name; }
++
++};
+@@ 26 0 10 -
++	long saveid;								// Row ID in the saved game
++	bool dirty;									// Changed since the last save
++	bool deleteme;								// Remove from the saved game
++	bool deletechildren;						// Remove everything below me as well
++	bool gone;									// Already removed from there, nobody saves me again
++	int references;
++	CollectionData *collection;					// Set when I was put in one, until saved
++
++public:
++
+@@ 29 3 5 -
++	void Dirty ();								// Call after every change
++	virtual void Deleteme ( bool children );
++
++	virtual void Load   ( DataFormat *data );
++	virtual DataFormat *Save ( bool &children, bool &removed );
+@@ 34 2 2 -
++	virtual void  Queue ();						// Waits to be saved now
++	virtual int   GetOBJECTID () const;			// Neccisary if this is used in a Tosser structure
+@@ 37 5 4 -
++	void Clean ();								// Forget that I changed
++
++	void setCollectionData ( UplinkObject *owner, char const *key );
++	void setCollectionData ( UplinkObject *owner, int index );

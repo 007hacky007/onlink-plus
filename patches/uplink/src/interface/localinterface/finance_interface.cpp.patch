@@ -1,0 +1,200 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/finance_interface.cpp
+base-sha256 faa20944ee674d4afaf3541f2edf04e7cf29d92c2d5e86bf68434e8f39ee1cac
+result-sha256 e358928a8846ddc5dfb40fc358133f0ecedf20376993848e6e0877bf47287f77
+@@ 29 1 1 -
++#include "interface/localinterface/connection_interface.h"
+@@ 57 1 1 FinanceInterface::TitleClick
++void FinanceInterface::TitleClick ( EclButton *button )
+@@ 64 1 1 FinanceInterfaceTextDrawSplit
++void FinanceInterface::DrawAccountsTitle ( EclButton *button, bool highlighted, bool clicked )
+@@ 67 42 1 FinanceInterfaceTextDrawSplit
++	text_draw ( button, highlighted, clicked );
+@@ 119 1 1 FinanceInterface::DrawAccountButton
++void FinanceInterface::DrawAccountButton ( EclButton *button, bool highlighted, bool clicked )
+@@ 124 3 3 FinanceInterface::DrawAccountButton
++	size_t index;
++	sscanf ( button->name, "%*s %lu", &index );
++
+@@ 145 1 1 FinanceInterface::DrawAccountButton
++	text_draw ( button, highlighted, clicked );
+@@ 158 1 1 FinanceInterface::ClickAccountButton
++void FinanceInterface::ClickAccountButton ( EclButton *button )
+@@ 160 1 0 FinanceInterface::ClickAccountButton
+@@ 164 2 6 FinanceInterface::ClickAccountButton
++	// Any of the three buttons in a row
++
++	size_t index = -1;
++	sscanf ( button->name, "%*s %lu", &index );
++	if ( index == (size_t) -1 ) sscanf ( button->name, "%*s %lua", &index );
++	if ( index == (size_t) -1 ) sscanf ( button->name, "%*s %lub", &index );
+@@ 170 1 1 FinanceInterface::ClickAccountButton
++
+@@ 173 2 2 FinanceInterface::ClickAccountButton
++		sscanf ( game->GetWorld ()->GetPlayer ()->accounts.get ( game->GetWorld ()->GetPlayer ()->currentaccount ),
++				 "%23s %15s", ip, accno );
+@@ 179 1 0 FinanceInterface::ClickAccountButton
+@@ 181 2 1 FinanceInterface::ClickAccountButton
++		ConnectionInterface::DialNumber ( 100, 100, ip, 98, accno );
+@@ 189 1 1 FinanceInterface::ClickAccountButton
++		int oldaccount = (int) game->GetWorld ()->GetPlayer ()->currentaccount;
+@@ 200 37 0 FinanceInterface::AfterPhoneDialler
+@@ 245 3 3 FinanceInterface::Create
++		int x = screenw - panelwidth;
++		int ipwidth = panelwidth * 40 / 100;
++		int y = paneltop + 3;
+@@ 249 1 1 FinanceInterface::Create
++		EclRegisterButton ( x, y, panelwidth - 7, fontHeight, "FINANCIAL", "Remove the finance screen", "finance_title" );
+@@ 252 1 3 FinanceInterface::Create
++		y += fontHeight + 32;
++
++		EclRegisterButton ( x, y, panelwidth - 7, fontHeight, "", "", "finance_balance" );
+@@ 255 2 1 FinanceInterface::Create
++		y += fontHeight + 15;
+@@ 258 1 2 FinanceInterface::Create
++		EclRegisterButton ( x, y, panelwidth - 7, fontHeight, "IP", "", "finance_iptitle" );
++		EclRegisterButtonCallbacks ( "finance_iptitle", DrawAccountsTitle, NULL, NULL, NULL );
+@@ 260 1 2 FinanceInterface::Create
++		x += ipwidth;
++		int accwidth = panelwidth / 4;
+@@ 262 7 16 FinanceInterface::Create
++		EclRegisterButton ( x, y, panelwidth - 7, fontHeight, "AccNo", "", "finance_acctitle" );
++		EclRegisterButtonCallbacks ( "finance_acctitle", text_draw, NULL, NULL, NULL );
++
++		x += accwidth;
++
++		EclRegisterButton ( x, y, panelwidth - 7, fontHeight, "Balance", "", "finance_baltitle" );
++		EclRegisterButtonCallbacks ( "finance_baltitle", text_draw, NULL, NULL, NULL );
++
++		y += fontHeight + 2;
++
++		// Create a new row for each open account
++
++		for ( size_t i = 0; i < game->GetWorld ()->GetPlayer ()->accounts.size (); ++i ) {
++
++			int x = screenw - panelwidth;
++			int ipwidth = panelwidth * 40 / 100;
+@@ 271 3 18 FinanceInterface::Create
++			UplinkSnprintf ( name, sizeof ( name ), "finance_account %lu", i );
++			EclRegisterButton ( x, y, panelwidth - 7, fontHeight, "Logging on...", "Set this to be your current account", name );
++			EclRegisterButtonCallbacks ( name, DrawAccountButton, ClickAccountButton, button_click, NULL );
++
++			x += ipwidth;
++			int accwidth = panelwidth / 4;
++
++			UplinkSnprintf ( name, sizeof ( name ), "finance_account %lua", i );
++			EclRegisterButton ( x, y, panelwidth - 7, fontHeight, "", "", name );
++			EclRegisterButtonCallbacks ( name, text_draw, ClickAccountButton, button_click, NULL );
++
++			x += accwidth;
++
++			UplinkSnprintf ( name, sizeof ( name ), "finance_account %lub", i );
++			EclRegisterButton ( x, y, panelwidth - 7, fontHeight, "", "", name );
++			EclRegisterButtonCallbacks ( name, text_draw, ClickAccountButton, button_click, NULL );
++
++			y += fontHeight + 5;
+@@ 277 1 1 FinanceInterface::Create
++		previousnumaccounts = game->GetWorld ()->GetPlayer ()->accounts.size ();
+@@ 293 0 1 FinanceInterface::Remove
++		EclRemoveButton ( "finance_iptitle" );
+@@ 294 0 1 FinanceInterface::Remove
++		EclRemoveButton ( "finance_baltitle" );
+@@ 295 1 1 FinanceInterface::Remove
++		// Remove each account row
+@@ 303 0 4 FinanceInterface::Remove
++			EclRemoveButton ( name );
++			UplinkSnprintf ( name, sizeof ( name ), "finance_account %da", i );
++			EclRemoveButton ( name );
++			UplinkSnprintf ( name, sizeof ( name ), "finance_account %db", i );
+@@ 318 1 1 FinanceInterface::Update
++		Player *player = game->GetWorld ()->GetPlayer ();
+@@ 320 1 1 FinanceInterface::Update
++		// Create/Destroy account rows if neccisary
+@@ 322 3 1 FinanceInterface::Update
++		if ( previousnumaccounts < player->accounts.size () ) {
+@@ 326 1 1 FinanceInterface::Update
++			int y = paneltop + 52 + fontHeight * 3 + (int) previousnumaccounts * ( fontHeight + 5 );
+@@ 328 1 1 FinanceInterface::Update
++			for ( size_t i = previousnumaccounts; i < player->accounts.size (); ++i ) {
+@@ 330 7 2 FinanceInterface::Update
++				int x = screenw - panelwidth;
++				int ipwidth = panelwidth * 40 / 100;
+@@ 339 2 2 FinanceInterface::Update
++				UplinkSnprintf ( name, sizeof ( name ), "finance_account %lu", i );
++				EclRegisterButton ( x, y, panelwidth - 7, fontHeight, "Logging on...", "Open this account", name );
+@@ 342 0 15 FinanceInterface::Update
++
++				x += ipwidth;
++				int accwidth = panelwidth / 4;
++
++				UplinkSnprintf ( name, sizeof ( name ), "finance_account %lua", i );
++				EclRegisterButton ( x, y, panelwidth - 7, fontHeight, "", "", name );
++				EclRegisterButtonCallbacks ( name, text_draw, ClickAccountButton, button_click, NULL );
++
++				x += accwidth;
++
++				UplinkSnprintf ( name, sizeof ( name ), "finance_account %lub", i );
++				EclRegisterButton ( x, y, panelwidth - 7, fontHeight, "", "", name );
++				EclRegisterButtonCallbacks ( name, text_draw, ClickAccountButton, button_click, NULL );
++
++				y += fontHeight + 5;
+@@ 345 1 1 FinanceInterface::Update
++			previousnumaccounts = player->accounts.size ();
+@@ 348 1 1 FinanceInterface::Update
++		else if ( previousnumaccounts > player->accounts.size () ) {
+@@ 350 1 1 FinanceInterface::Update
++			for ( size_t i = player->accounts.size (); i < previousnumaccounts; ++i ) {
+@@ 353 1 5 FinanceInterface::Update
++				char name2 [32];
++				char name3 [32];
++				UplinkSnprintf ( name, sizeof ( name ), "finance_account %lu", i );
++				UplinkSnprintf ( name2, sizeof ( name2 ), "finance_account %lua", i );
++				UplinkSnprintf ( name3, sizeof ( name3 ), "finance_account %lub", i );
+@@ 355 0 2 FinanceInterface::Update
++				EclRemoveButton ( name2 );
++				EclRemoveButton ( name3 );
+@@ 358 1 1 FinanceInterface::Update
++			previousnumaccounts = player->accounts.size ();
+@@ 362 2 1 FinanceInterface::Update
++		// Update each account row with the new balance
+@@ 368 1 1 FinanceInterface::Update
++		for ( size_t i = 0; i < player->accounts.size (); ++i ) {
+@@ 371 2 8 FinanceInterface::Update
++			char name2 [32];
++			char name3 [32];
++			UplinkSnprintf ( name, sizeof ( name ), "finance_account %lu", i );
++			UplinkSnprintf ( name2, sizeof ( name2 ), "finance_account %lua", i );
++			UplinkSnprintf ( name3, sizeof ( name3 ), "finance_account %lub", i );
++			UplinkAssert (EclGetButton(name));
++			UplinkAssert (EclGetButton(name2));
++			UplinkAssert (EclGetButton(name3));
+@@ 379 1 2 FinanceInterface::Update
++				 strcmp ( EclGetButton (name)->caption, "Failed to log on" ) != 0 )
++				sscanf ( EclGetButton (name3)->caption, "%d", &oldbalance );
+@@ 381 6 0 FinanceInterface::Update
+@@ 389 1 1 FinanceInterface::Update
++			sscanf ( player->accounts.get (i), "%23s %15s", ip, accno );
+@@ 394 0 2 FinanceInterface::Update
++			UplinkAssert (ba);
++
+@@ 398 1 1 FinanceInterface::Update
++			char newcaption [128];
+@@ 400 1 1 FinanceInterface::Update
++				UplinkSnprintf ( newcaption, sizeof ( newcaption ), "%dc     (+%dc)", newbalance, newbalance - oldbalance );
+@@ 402 1 1 FinanceInterface::Update
++				UplinkSnprintf ( newcaption, sizeof ( newcaption ), "%dc     (%dc)", newbalance, newbalance - oldbalance );
+@@ 404 1 1 FinanceInterface::Update
++				UplinkSnprintf ( newcaption, sizeof ( newcaption ), "%dc", newbalance );
+@@ 407 1 3 FinanceInterface::Update
++			EclGetButton ( name )->SetCaption ( ip );
++			EclGetButton ( name2 )->SetCaption ( accno );
++			EclGetButton ( name3 )->SetCaption ( newcaption );
+@@ 409 1 1 FinanceInterface::Update
++			if ( newbalance != oldbalance ) EclDirtyButton ( "int_background" );
+@@ 413 0 1 FinanceInterface::Update
++		// Update the overall balance
+@@ 414 2 0 FinanceInterface::Update
+@@ 426 1 1 FinanceInterface::IsVisible
++bool FinanceInterface::IsVisible () const
+@@ 433 1 1 FinanceInterface::ScreenID
++int FinanceInterface::ScreenID () const

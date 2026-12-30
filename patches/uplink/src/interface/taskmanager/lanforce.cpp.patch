@@ -1,0 +1,39 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/lanforce.cpp
+base-sha256 69be947b972b154ab8d22a7cdcc4477fa82c926d453d5e6da090b41b4f51e850
+result-sha256 186a616c13d1d2a2eb4cf82a3450f6c24bff80ca279ff98bae911c6eb00aea03
+@@ 32 1 0 -
+@@ 37 3 0 LanForce::LanForce
+@@ 49 91 1 LanForce::BorderDraw
++void LanForce::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+@@ 155 1 1 LanForce::SetTarget
++			if ( !comp->systems.valid ( uoi ) ) return;
+@@ 157 1 1 LanForce::SetTarget
++			LanComputerSystem *system = comp->systems.get ( uoi );
+@@ 162 1 1 LanForce::SetTarget
++			    EclButton *button = EclGetButton ( uos );
+@@ 212 4 0 LanForce::Initialise
+@@ 238 1 1 LanForce::Tick
++			if ( !comp || !comp->systems.valid(systemIndex) ) {
+@@ 249 2 2 LanForce::Tick
++			progress = std::min ( progress + n, numticksrequired );
++			UplinkAssert ( EclGetButton(sprogress) );
+@@ 256 2 2 LanForce::Tick
++				UplinkAssert (comp->systems.valid(systemIndex));
++    			LanComputerSystem *system = comp->systems.get ( systemIndex );
+@@ 259 0 2 LanForce::Tick
++
++				if ( version >= system->security ) {
+@@ 260 0 4 LanForce::Tick
++					EclRegisterCaptionChange ( sprogress, "Finished", 0 );
++				}
++				else
++					EclRegisterCaptionChange ( sprogress, "Failed", 0 );
+@@ 262 0 2 LanForce::Tick
++				status = LANFORCE_FINISHED;            
++				ResetTargetProgram ( pid );
+@@ 263 2 0 LanForce::Tick
+@@ 301 1 1 LanForce::CreateInterface
++		button_assignbitmap ( stitle, "software/lan.png" );
+@@ 310 1 1 LanForce::CreateInterface
++		button_assignbitmaps ( sclose, "close.png", "close_h.png", "close_c.png" );

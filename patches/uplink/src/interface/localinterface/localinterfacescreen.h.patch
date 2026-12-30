@@ -1,0 +1,18 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/localinterfacescreen.h
+base-sha256 65458663164bda2c06e9b64fbc1d656968118630fc7ef3a643384696cf576493
+result-sha256 75a6c079f3c9dcb1feae51450ab3f8ca5e191e670f681c3353f4a62147c232d9
+@@ 21 1 1 -
++public:
+@@ 23 1 5 -
++	static double panelsize;						// Part of the window that the right panel covers
++	static int paneltop;
++	static int panelwidth;
++
++	static void InitPanelVariables ();
+@@ 31 1 0 -
+@@ 34 1 1 -
++	virtual bool IsVisible () const;
+@@ 36 1 2 -
++	virtual int  ScreenID () const;			
++	virtual bool UseRemoteSpace () const;		// Covers the server that the player looks at

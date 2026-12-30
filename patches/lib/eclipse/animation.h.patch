@@ -1,0 +1,6 @@
+uplink-patch 1
+file lib/eclipse/animation.h
+base-sha256 568c2fb2b7129698e20a81753f1cab7d218e107ce14a3eb17a3352fdcb6fa1bb
+result-sha256 a23e2d0a61de7f50100ff824bd5c159fa2ccfa76d022278c169a574a66617c6c
+@@ 17 1 1 -
++	EclButton *button;

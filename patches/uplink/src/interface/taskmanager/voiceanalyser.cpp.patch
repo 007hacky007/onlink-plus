@@ -1,0 +1,110 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/voiceanalyser.cpp
+base-sha256 8e1b8b90d97851989ffec4cc7e44cc90cb9d75990ade85c2f5880c2f324aa8d0
+result-sha256 1d3a52d2d5e16461810918dbeb018d1a96892fe3837e140cf62d91f7db5bded3
+@@ 46 2 1 VoiceAnalyser::VoiceAnalyser
++	memset ( sample, 0, sizeof ( sample ) );
+@@ 49 1 0 VoiceAnalyser::VoiceAnalyser
+@@ 57 2 0 VoiceAnalyser::VoiceAnalyser
+@@ 67 1 1 VoiceAnalyser::CloseClick
++void VoiceAnalyser::PlayDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 72 1 0 VoiceAnalyser::CloseClick
+@@ 74 1 1 VoiceAnalyser::CloseClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 76 1 4 VoiceAnalyser::CloseClick
++	VoiceAnalyser *thistask = (VoiceAnalyser *) SvbGetTask ( pid );
++
++	if ( thistask->status == VOICEANALYSER_STATUS_READY )
++		imagebutton_draw ( button, highlighted, clicked );
+@@ 80 1 1 VoiceAnalyser::TitleClick
++void VoiceAnalyser::PlayClick ( EclButton *button )
+@@ 85 1 0 VoiceAnalyser::TitleClick
+@@ 87 1 1 VoiceAnalyser::TitleClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 91 33 1 VoiceAnalyser::TitleClick
++	if ( thistask->status == VOICEANALYSER_STATUS_READY ) {
+@@ 131 1 1 VoiceAnalyser::PlayClick
++		SgPlaySound ( filename, true );
+@@ 135 1 1 VoiceAnalyser::PlayClick
++        thistask->status = VOICEANALYSER_STATUS_REPRODUCING;
+@@ 158 1 1 VoiceAnalyser::PlayMouseMove
++void VoiceAnalyser::PlayMouseMove ( EclButton *button )
+@@ 163 1 0 VoiceAnalyser::PlayMouseMove
+@@ 165 1 1 VoiceAnalyser::PlayMouseMove
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 169 1 1 VoiceAnalyser::PlayMouseMove
++	if ( thistask->status == VOICEANALYSER_STATUS_READY )
+@@ 174 1 1 VoiceAnalyser::PlayMouseDown
++void VoiceAnalyser::PlayMouseDown ( EclButton *button )
+@@ 179 1 0 VoiceAnalyser::PlayMouseDown
+@@ 181 1 1 VoiceAnalyser::PlayMouseDown
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 185 1 1 VoiceAnalyser::PlayMouseDown
++	if ( thistask->status == VOICEANALYSER_STATUS_READY )
+@@ 190 1 1 VoiceAnalyser::DrawAnalysis
++void VoiceAnalyser::DrawAnalysis ( EclButton *button, bool highlighted, bool clicked )
+@@ 195 1 0 VoiceAnalyser::DrawAnalysis
+@@ 197 1 1 VoiceAnalyser::DrawAnalysis
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 224 1 1 VoiceAnalyser::MainTextDraw
++void VoiceAnalyser::MainTextDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 241 6 1 -
++void VoiceAnalyser::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+@@ 251 1 1 VoiceAnalyser::SetTarget
++   if ( status == VOICEANALYSER_STATUS_WAITING ) {
+@@ 264 1 1 VoiceAnalyser::SetTarget
++         if ( ((DataBank *) uo)->get (uoi) ) {
+@@ 269 1 1 VoiceAnalyser::SetTarget
++            Data *data = source->get (sourceindex);
+@@ 273 1 1 VoiceAnalyser::SetTarget
++            sscanf( data->title, "%64s", ip );
+@@ 281 1 1 VoiceAnalyser::SetTarget
++                  status = VOICEANALYSER_STATUS_NOTDOWNLOADING;
+@@ 286 1 1 VoiceAnalyser::SetTarget
++                  numticksrequired = TICKSREQUIRED_COPY * ((float) data->size / (float) game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GetBandwidth ());
+@@ 291 1 1 VoiceAnalyser::SetTarget
++                  EclButton *button = EclGetButton ( uos );
+@@ 301 1 1 VoiceAnalyser::SetTarget
++   else if ( status == VOICEANALYSER_STATUS_READY ) {
+@@ 307 2 3 VoiceAnalyser::SetTarget
++         size_t titlesize = SIZE_VLOCATION_IP + 1 + SIZE_PERSON_NAME + 1;
++         char *datatitle = new char [titlesize];
++         UplinkSnprintf ( datatitle, titlesize, "%s %s", personip, personname );
+@@ 313 0 1 VoiceAnalyser::SetTarget
++         delete [] datatitle;
+@@ 323 1 1 VoiceAnalyser::SetTarget
++         if ( db->IsValidPlacement ( datacopy->size, memoryindex ) == 0 ) {
+@@ 325 2 2 VoiceAnalyser::SetTarget
++            db->insert ( datacopy, memoryindex );
++            status = VOICEANALYSER_STATUS_FINISHED;
+@@ 330 1 2 VoiceAnalyser::SetTarget
++   }
++
+@@ 335 2 0 VoiceAnalyser::Tick
+@@ 345 1 1 VoiceAnalyser::Tick
++		switch ( status ) {
+@@ 362 1 1 VoiceAnalyser::Tick
++						status = VOICEANALYSER_STATUS_RECORDING;
+@@ 383 1 1 VoiceAnalyser::Tick
++					status = VOICEANALYSER_STATUS_WAITING;
+@@ 392 1 1 VoiceAnalyser::Tick
++					status = VOICEANALYSER_STATUS_ANALYSING;
+@@ 408 1 1 VoiceAnalyser::Tick
++					status = VOICEANALYSER_STATUS_READY;
+@@ 439 1 1 VoiceAnalyser::Tick
++					status = VOICEANALYSER_STATUS_READY;
+@@ 471 1 1 VoiceAnalyser::Tick
++				status = VOICEANALYSER_STATUS_INPROGRESS;
+@@ 490 1 1 VoiceAnalyser::Tick
++			 Data *data = source->get (sourceindex);   
+@@ 508 1 1 VoiceAnalyser::Tick
++				   status = VOICEANALYSER_STATUS_READY;
+@@ 527 1 1 VoiceAnalyser::Tick
++			 status = VOICEANALYSER_STATUS_READY;
+@@ 559 1 0 VoiceAnalyser::Tick
+@@ 621 1 1 VoiceAnalyser::CreateInterface
++		button_assignbitmaps ( close, "close.png", "close_h.png", "close_c.png" );
+@@ 634 1 1 VoiceAnalyser::CreateInterface
++		button_assignbitmaps ( play, "software/play.png", "software/play_h.png", "software/play_c.png" );
+@@ 637 1 1 VoiceAnalyser::CreateInterface
++		status = VOICEANALYSER_STATUS_WAITING;

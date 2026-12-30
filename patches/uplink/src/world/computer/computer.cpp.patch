@@ -1,0 +1,789 @@
+uplink-patch 1
+file uplink/src/world/computer/computer.cpp
+base-sha256 68beb1a819b3f69f1723735b8c292d1bca8b9dc3f76c6c14207811de6664a759
+result-sha256 27d274f0b9376b095f68506e27545655c13ac726a5924fed4169fb9862006ef2
+@@ 12 0 3 -
++#include "world/generator/puzzle.h"
++#include "world/generator/recordgenerator.h"
++#include "world/company/company.h"
+@@ 19 0 2 -
++#include "world/computer/computerscreen/vsecscreen.h"
++#include "world/computer/computerscreen/vdpinscreen.h"
+@@ 25 0 1 -
++#include "world/generator/computergenerator.h"
+@@ 37 0 1 -
++static CrissCross::System::Mutex m;
+@@ 38 1 2 Computer::Computer
++
++Computer::Computer ( bool dirtychildren )
+@@ 42 0 2 Computer::Computer
++	gwid = game->GetWorld ()->numMachines++;
++
+@@ 45 0 3 Computer::Computer
++	UplinkStrncpy ( mac, "00.00.00.00.00.00.00.00", sizeof ( mac ) );
++	UplinkStrncpy ( serverip, "", sizeof ( serverip ) );
++	UplinkStrncpy ( gatewayip, "", sizeof ( gatewayip ) );
+@@ 52 0 2 Computer::Computer
++	generateEmails = true;
++	generateSecurity = true;
+@@ 56 0 11 Computer::Computer
++
++	iTSR = 0;
++	iTSR_wait = 0;
++
++	if ( dirtychildren ) {
++		databank.Dirty ();
++		logbank.Dirty ();
++		recordbank.Dirty ();
++		security.Dirty ();
++		Dirty ();
++	}
+@@ 62 1 1 Computer::~Computer
++	DeleteDArrayData ( (DArray <UplinkObject *> *) &screens, false );
+@@ 66 1 1 Computer::SetTYPE
++void Computer::SetTYPE ( int newtype )
+@@ 69 1 3 Computer::SetTYPE
++	CrissCross::System::MutexHolder lock ( &m );
++	TYPE = newtype;
++	Dirty ();
+@@ 73 1 1 Computer::SetName
++void Computer::SetName ( char const *newname )
+@@ 76 1 3 Computer::SetName
++	UplinkAssert ( strlen(newname) < SIZE_COMPUTER_NAME );
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 78 0 1 Computer::SetName
++	Dirty ();
+@@ 81 1 1 Computer::SetCompanyName
++void Computer::SetCompanyName ( char const *newname )
+@@ 86 2 4 Computer::SetCompanyName
++		UplinkAssert ( strlen(newname) < SIZE_COMPANY_NAME );
++		UplinkAssert ( game->GetWorld()->GetCompany(newname) );
++
++		CrissCross::System::MutexHolder lock ( &m );
+@@ 89 0 1 Computer::SetCompanyName
++		Dirty ();
+@@ 94 1 1 Computer::SetIP
++void Computer::SetIP ( char const *newip )
+@@ 97 2 4 Computer::SetIP
++	UplinkAssert ( strlen(newip) < SIZE_VLOCATION_IP );
++	UplinkAssert ( game->GetWorld()->GetVLocation(newip) );
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 100 0 36 Computer::SetIP
++	Dirty ();
++
++}
++
++void Computer::SetMAC ( char const *newmac )
++{
++
++	UplinkAssert ( strlen(newmac) < SIZE_VLOCATION_IP );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	UplinkStrncpy ( mac, newmac, sizeof ( mac ) );
++	Dirty ();
++
++}
++
++void Computer::SetServerIP ( char const *newip )
++{
++
++	UplinkAssert ( strlen(newip) < SIZE_VLOCATION_IP );
++	UplinkAssert ( game->GetWorld()->GetVLocation(newip) );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	UplinkStrncpy ( serverip, newip, sizeof ( serverip ) );
++	Dirty ();
++
++}
++
++void Computer::SetGatewayIP ( char const *newip )
++{
++
++	UplinkAssert ( strlen(newip) < SIZE_VLOCATION_IP );
++	UplinkAssert ( game->GetWorld()->GetVLocation(newip) );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	UplinkStrncpy ( gatewayip, newip, sizeof ( gatewayip ) );
++	Dirty ();
+@@ 105 1 2 Computer::SetTraceSpeed
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 107 0 1 Computer::SetTraceSpeed
++	Dirty ();
+@@ 113 0 1 Computer::SetTraceAction
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 114 0 19 Computer::SetTraceAction
++	Dirty ();
++
++}
++
++void Computer::SetGenerateSecurity ( bool value )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	generateSecurity = value;
++	Dirty ();
++
++}
++
++void Computer::SetGenerateMails ( bool value )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	generateEmails = value;
++	Dirty ();
+@@ 120 0 1 Computer::SetIsTargetable
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 121 0 1 Computer::SetIsTargetable
++	Dirty ();
+@@ 124 1 1 Computer::SetIsExternallyOpen
++void Computer::SetIsExternallyOpen ( bool value )
+@@ 127 0 1 Computer::SetIsExternallyOpen
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 128 0 1 Computer::SetIsExternallyOpen
++	Dirty ();
+@@ 134 0 1 Computer::SetIsRunning
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 135 0 10 Computer::SetIsRunning
++	Dirty ();
++
++}
++
++void Computer::SetiTSR ( long newtsr )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	iTSR = newtsr;
++	Dirty ();
+@@ 141 2 1 Computer::DisinfectRevelation
++	if ( isinfected_revelation > 0.0 ) {
+@@ 144 1 7 Computer::DisinfectRevelation
++		game->GetWorld ()->plotgenerator.Disinfected ( ip );
++
++		CrissCross::System::MutexHolder lock ( &m );
++		isinfected_revelation = 0.0;
++		Dirty ();
++
++	}
+@@ 151 0 2 Computer::InfectWithRevelation
++	CrissCross::System::MutexHolder lock ( &m );
++
+@@ 152 1 1 Computer::InfectWithRevelation
++	infectiondate.SetDate ( &(game->GetWorld ()->date) );
+@@ 154 1 1 Computer::InfectWithRevelation
++	if ( version <= 1.0 ) {
+@@ 156 1 1 Computer::InfectWithRevelation
++		// Destroy the computer immediately
+@@ 158 4 3 Computer::InfectWithRevelation
++		SetIsRunning ( false );
++		databank.Format ( false );
++		logbank.empty ();
+@@ 163 1 3 Computer::InfectWithRevelation
++	}
++
++	Dirty ();
+@@ 167 1 34 Computer::AddComputerScreen
++void Computer::SetLockdown ( int minutes, int hours, int days )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	reopendate.SetDate ( &(game->GetWorld ()->date) );
++	reopendate.AdvanceMinute ( minutes + NumberGenerator::RandomNumber ( minutes / 2 ) );
++	reopendate.AdvanceHour ( hours );
++	reopendate.AdvanceDay ( days );
++
++	Dirty ();
++
++}
++
++void Computer::RunTSR ( long tsr )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	iTSR_wait |= tsr;
++	Dirty ();
++
++}
++
++void Computer::LoadTSR ()
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	iTSR |= iTSR_wait;
++	iTSR_wait = 0;
++	Dirty ();
++
++}
++
++int Computer::AddComputerScreen ( ComputerScreen *cs )
+@@ 171 0 1 Computer::AddComputerScreen
++
+@@ 174 4 1 Computer::AddComputerScreen
++	return screens.insert ( cs );
+@@ 179 2 1 Computer::AddComputerScreen
++}
+@@ 182 3 2 Computer::AddComputerScreen
++int Computer::AddComputerScreen ( ComputerScreen *cs, size_t index )
++{
+@@ 186 2 46 Computer::AddComputerScreen
++	UplinkAssert (cs);
++	cs->SetComputer ( name );
++
++	screens.insert ( cs, index );
++	return index;
++
++}
++
++bool Computer::RemoveComputerScreen ( int index )
++{
++
++	if ( screens.valid (index) && screens.get (index) ) {
++
++		delete screens.get (index);
++		screens.remove (index);
++		return true;
++
++	}
++
++	return false;
++
++}
++
++void Computer::RemoveComputerScreens ()
++{
++
++	int numscreens = screens.size ();
++
++	for ( int i = 0; i < numscreens; ++i )
++		if ( screens.valid (i) && screens.get (i) ) {
++			delete screens.get (i);
++			screens.remove (i);
++		}
++
++	screens.empty ();
++
++}
++
++void Computer::Generate ()
++{
++
++	if ( generateSecurity ) {
++
++		VSEC::generateRecord ( this );
++		VDPIN::generateRecord ( this );
++		SetGenerateSecurity ( false );
+@@ 193 1 1 Computer::GetComputerScreen
++ComputerScreen *Computer::GetComputerScreen ( int index ) const
+@@ 196 3 2 Computer::GetComputerScreen
++	if ( screens.valid (index) )
++		return screens.get (index);
+@@ 207 0 2 Computer::CheckForSecurityBreaches
++	if ( TYPE & COMPUTER_TYPE_LOCALMACHINE ) return;
++
+@@ 210 1 1 Computer::CheckForSecurityBreaches
++	// Did somebody destroy it?
+@@ 215 1 1 Computer::CheckForSecurityBreaches
++		if ( isinfected_revelation == 0.0f ) {
+@@ 217 2 16 Computer::CheckForSecurityBreaches
++			if ( !( TYPE & ( COMPUTER_TYPE_GATEWAY | COMPUTER_TYPE_EBS ) ) && iTSR & 2 )
++				NewsGenerator::ComputerDDoSed ( this );
++
++			if ( !( TYPE & ( COMPUTER_TYPE_GATEWAY | COMPUTER_TYPE_EBS ) ) &&
++				  ( TYPE & ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME | COMPUTER_TYPE_LAN ) ) ) {
++
++				// Is there a copy of its files on another computer?
++
++				if ( gatewayip [0] != '\0' ) {
++					Computer *backup = game->GetWorld ()->GetVLocation ( gatewayip )->GetComputer ();
++					NewsGenerator::ComputerDestroyed ( this, databank.NumDataFiles () == 0, backup->databank.NumDataFiles () == 0 );
++				}
++				else
++					NewsGenerator::ComputerDestroyed ( this, databank.NumDataFiles () == 0, true );
++
++			}
+@@ 221 1 1 Computer::CheckForSecurityBreaches
++
+@@ 224 2 7 Computer::CheckForSecurityBreaches
++		databank.setFormatted ( false );
++
++		CrissCross::System::MutexHolder lock ( &m );
++		iTSR &= 1;
++		iTSR_wait = 0;
++		Dirty ();
++
+@@ 234 2 2 Computer::CheckForSecurityBreaches
++	for ( size_t i = 0; i < logbank.logs.size (); ++i ) {
++		if ( logbank.logs.valid (i) ) {
+@@ 237 1 1 Computer::CheckForSecurityBreaches
++			AccessLog *al = logbank.logs.get (i);
+@@ 239 2 0 Computer::CheckForSecurityBreaches
+@@ 253 2 2 Computer::CheckForSecurityBreaches
++					for ( size_t l = 0; l < game->GetWorld ()->GetPlayer ()->missions.size (); ++l ) {
++						Mission *m = game->GetWorld ()->GetPlayer ()->missions.get (l);
+@@ 257 1 1 Computer::CheckForSecurityBreaches
++						if ( m->TYPE == MISSION_TRACEUSER && strcmp ( m->completionA, ip ) == 0 ) 
+@@ 267 1 1 Computer::CheckForSecurityBreaches
++					if ( strcmp ( al->fromname, "PLAYER" ) == 0 ) game->GetWorld ()->plotgenerator.backdoors.Noticed ( ip );
+@@ 286 1 0 Computer::CheckForSecurityBreaches
+@@ 299 1 1 Computer::CheckForSecurityBreaches
++		char const *softwaretype [4] = { "SCIENTIFIC", "CORPORATE", "CUSTOMER", "SOFTWARE" };
+@@ 302 2 4 Computer::CheckForSecurityBreaches
++		if ( !( TYPE & ( COMPUTER_TYPE_GATEWAY | COMPUTER_TYPE_EBS ) ) )
++			NewsGenerator::AllFilesDeleted ( this, softwaretype [softwareindex] );
++
++		databank.setFormatted ( false );
+@@ 311 5 52 Computer::CheckForSecurityBreaches
++
++	if ( security.IsAnythingDisabled () || timetochangeunderware )
++		ChangeSecurityCodes ();
++
++	// The number of the session key changes each time
++
++	SecuritySystem *sessionkey = security.GetSystem ( SECURITY_TYPE_SESSIONKEY );
++	if ( sessionkey )
++		sessionkey->SetLevel ( (float) ( NumberGenerator::RandomNumber ( 89 ) + 10 ) + (float) ( NumberGenerator::RandomNumber ( 10 ) - 1 ) / 10.0f );
++
++	//
++	// An access control server gets its programs back
++	//
++
++	if ( TYPE & COMPUTER_TYPE_ACCESSCONTROL ) {
++
++		databank.Format ( true );
++
++		Data *program1 = new Data ();
++		program1->SetTitle ( "Compressor" );
++		program1->SetDetails ( DATATYPE_PROGRAM, 3, 0, 0, 0, 4.0, 1 );
++		databank.insert ( program1 );
++
++		Data *program2 = new Data ();
++		program2->SetTitle ( "Decompressor" );
++		program2->SetDetails ( DATATYPE_PROGRAM, 3, 0, 0, 0, 4.0, 1 );
++		databank.insert ( program2 );
++
++		Data *program3 = new Data ();
++		program3->SetTitle ( "Decrypter" );
++		program3->SetDetails ( DATATYPE_PROGRAM, 5, 0, 0, 0, 7.0, 1 );
++		databank.insert ( program3 );
++
++		Data *program4 = new Data ();
++		program4->SetTitle ( "Defrag" );
++		program4->SetDetails ( DATATYPE_PROGRAM, 2, 0, 0, 0, 1.0, 1 );
++		databank.insert ( program4 );
++
++		Data *program5 = new Data ();
++		program5->SetTitle ( "Encrypter" );
++		program5->SetDetails ( DATATYPE_PROGRAM, 5, 0, 0, 0, 7.0, 1 );
++		databank.insert ( program5 );
++
++		Data *program6 = new Data ();
++		program6->SetTitle ( "LAN_Agent" );
++		program6->SetDetails ( DATATYPE_PROGRAM, 3, 0, 0, 0, 1.0, 9 );
++		databank.insert ( program6 );
++
++		Data *program7 = new Data ();
++		program7->SetTitle ( "Log_UnDeleter" );
++		program7->SetDetails ( DATATYPE_PROGRAM, 1, 0, 0, 0, 1.0, 3 );
++		databank.insert ( program7 );
+@@ 324 2 0 Computer::ChangeSecurityCodes
+@@ 328 1 1 Computer::ChangeSecurityCodes
++	switch ( TYPE ) {
+@@ 330 1 2 Computer::ChangeSecurityCodes
++		case COMPUTER_TYPE_INTERNALSERVICESMACHINE:
++		case COMPUTER_TYPE_CENTRALMAINFRAME:
+@@ 332 1 1 Computer::ChangeSecurityCodes
++			LogInRecord *admin = (LogInRecord *) recordbank.GetRecordFromName ( "admin" );
+@@ 334 2 3 Computer::ChangeSecurityCodes
++			admin->setPassword ( NameGenerator::GenerateComplexPassword () );
++			
++			changed = true;
+@@ 338 7 25 Computer::ChangeSecurityCodes
++
++		case COMPUTER_TYPE_UNKNOWN:
++		{
++			if ( strcmp ( ip, IP_SOCIALSECURITYDATABASE ) == 0 ||
++				 strcmp ( ip, IP_GLOBALCRIMINALDATABASE ) == 0 ||
++				 strcmp ( ip, IP_ACADEMICDATABASE ) == 0 ) {
++
++				LogInRecord *admin = (LogInRecord *) recordbank.GetRecordFromName ( "admin" );
++				UplinkAssert (admin);
++				admin->setPassword ( NameGenerator::GenerateComplexPassword () );
++				
++				LogInRecord *readwrite = (LogInRecord *) recordbank.GetRecordFromName ( "readwrite" );
++				UplinkAssert (readwrite);
++				readwrite->setPassword ( NameGenerator::GenerateComplexPassword () );
++				
++				LogInRecord *readonly = (LogInRecord *) recordbank.GetRecordFromName ( "readonly" );
++				UplinkAssert (readonly);
++				readonly->setPassword ( NameGenerator::GenerateComplexPassword () );
++				
++				changed = true;
++
++			}
++
++			game->GetWorld ()->GetCompany ( companyname )->ReportAttack ();
++			SetGenerateSecurity ( true );
+@@ 346 1 1 Computer::ChangeSecurityCodes
++		}
+@@ 348 2 3 Computer::ChangeSecurityCodes
++		case COMPUTER_TYPE_GATEWAY:
++		case COMPUTER_TYPE_LIFTER:
++		case COMPUTER_TYPE_ACCESSCONTROL:
+@@ 351 21 4 Computer::ChangeSecurityCodes
++			game->GetWorld ()->GetCompany ( companyname )->ReportAttack ();
++			SetGenerateSecurity ( true );
++			changed = true;
++			break;
+@@ 375 1 1 Computer::ChangeSecurityCodes
++	// Turn everything on again
+@@ 377 2 2 Computer::ChangeSecurityCodes
++	for ( int i = 0; i < security.NumSystems (); ++i )
++		if ( security.GetSystem (i) )
+@@ 381 1 50 Computer::ChangeSecurityCodes
++	// Now and then it gets better, but not while it is locked
++
++	if ( reopendate.Equal ( &Date::nulldate ) || game->GetWorld ()->date.After ( &reopendate ) ) {
++
++		for ( int i = 0; i < security.NumSystems (); ++i ) {
++			if ( NumberGenerator::RandomNumber ( 100 ) < 5 && security.GetSystem (i)->TYPE < SECURITY_TYPE_GATEWAY ) {
++				game->GetWorld ()->UpgradeTechLevel ( this, i );
++				reopendate.AdvanceHour ( NumberGenerator::RandomNumber ( 3 ) + 3 );
++			}
++		}
++
++		if ( NumberGenerator::RandomNumber ( 100 ) < 5 ) {
++
++			if ( !security.IsInstalled ( SECURITY_TYPE_MONITOR ) )
++				security.AddSystem ( SECURITY_TYPE_MONITOR, 1.0 );
++
++			else if ( !security.IsInstalled ( SECURITY_TYPE_PROXY ) )
++				security.AddSystem ( SECURITY_TYPE_PROXY, 1.0 );
++
++			else if ( !security.IsInstalled ( SECURITY_TYPE_FIREWALL ) )
++				security.AddSystem ( SECURITY_TYPE_FIREWALL, 1.0 );
++
++			else if ( !security.IsInstalled ( SECURITY_TYPE_SENTRY ) )
++				security.AddSystem ( SECURITY_TYPE_SENTRY, 1.0 );
++
++			else if ( !security.IsInstalled ( SECURITY_TYPE_BANDWIDTHMONITOR ) )
++				security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 1.0 );
++
++			else if ( !security.IsInstalled ( SECURITY_TYPE_ENCRYPTION ) )
++				security.AddSystem ( SECURITY_TYPE_ENCRYPTION, 1.0 );
++
++			else if ( TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE ) {
++				if ( !security.IsInstalled ( SECURITY_TYPE_EBS ) ) {
++					Computer *ebs = generateEbsServer ( companyname );
++					RecordGenerator::GenerateNameServerRecord ( ebs, companyname, false );
++				}
++			}
++
++			else if ( TYPE == COMPUTER_TYPE_CENTRALMAINFRAME ) {
++				if ( !security.IsInstalled ( SECURITY_TYPE_GATEWAY ) ) {
++					Computer *gateway = generateGateway ( companyname );
++					RecordGenerator::GenerateNameServerRecord ( gateway, companyname, false );
++				}
++			}
++
++		}
++
++	}
++
++	return changed;
+@@ 389 3 3 Computer::ManageOldLogs
++	Date expiredate;
++	expiredate.SetDate ( &(game->GetWorld ()->date) );
++	expiredate.AdvanceMinute ( -TIME_TOEXPIRELOGS );
+@@ 393 82 1 Computer::ManageOldLogs
++	logbank.Prune ( &expiredate );
+@@ 481 0 1 Computer::AddToRecentHacks
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 483 0 19 Computer::AddToRecentHacks
++	Dirty ();
++
++}
++
++void Computer::Deleteme ( bool children )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	// If it is being saved just now, that save already sees what follows
++
++	if ( dirty && app->sync.removeObject ( app->savegameid, this ) ) dirty = false;
++
++	databank.Deleteme ( false );
++	logbank.Deleteme ( false );
++	recordbank.Deleteme ( false );
++	security.Deleteme ( false );
++
++	UplinkObject::Deleteme ( children );
+@@ 488 0 2 Computer::UpdateRecentHacks
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 518 0 10 -
++
++	// Remove old logs every two weeks
++
++	if ( game->GetWorld ()->date.DaysSince ( lastaudit ) > 13 ) {
++		logbank.Prune ( &lastaudit );
++		lastaudit.SetDate ( &(game->GetWorld ()->date) );
++	}
++
++	Dirty ();
++
+@@ 520 1 1 Computer::NumRecentHacks
++int Computer::NumRecentHacks () const
+@@ 527 1 1 Computer::Load
++void Computer::Load ( DataFormat *data )
+@@ 530 1 1 Computer::Load
++	UplinkObject::Load ( data );
+@@ 532 1 1 Computer::Load
++	TYPE = data->getInt ( "type" );
+@@ 534 3 3 Computer::Load
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
+@@ 538 2 3 Computer::Load
++	text = data->getData ( "companyname" );
++	if ( !text ) companyname [0] = '\0';
++	else UplinkStrncpy ( companyname, text, sizeof ( companyname ) );
+@@ 541 3 3 Computer::Load
++	text = data->getData ( "ip" );
++	if ( !text ) ip [0] = '\0';
++	else UplinkStrncpy ( ip, text, sizeof ( ip ) );
+@@ 545 4 2 Computer::Load
++	// It had another name in the first agents
++	if ( strcmp ( ip, IP_RECONNECTEDCREDITSMACHINE ) == 0 ) UplinkStrncpy ( name, COMPUTERNAME_RECONNECTEDCREDITS, sizeof ( name ) );
+@@ 550 1 3 Computer::Load
++	text = data->getData ( "mac" );
++	if ( !text ) mac [0] = '\0';
++	else UplinkStrncpy ( mac, text, sizeof ( mac ) );
+@@ 552 5 3 Computer::Load
++	text = data->getData ( "serverip" );
++	if ( !text ) serverip [0] = '\0';
++	else UplinkStrncpy ( serverip, text, sizeof ( serverip ) );
+@@ 558 1 3 Computer::Load
++	text = data->getData ( "gatewayip" );
++	if ( !text ) gatewayip [0] = '\0';
++	else UplinkStrncpy ( gatewayip, text, sizeof ( gatewayip ) );
+@@ 560 1 65 Computer::Load
++	gwid = data->getInt ( "gwid" );
++	tracespeed = data->getInt ( "tracespeed" );
++	traceaction = data->getInt ( "traceaction" );
++	numrecenthacks = data->getInt ( "numrecenthacks" );
++	numhacksthismonth = data->getInt ( "numhacksthismonth" );
++	numhackslastmonth = data->getInt ( "numhackslastmonth" );
++
++	text = data->getData ( "generateSecurity" );
++	generateSecurity = text ? ( atoi ( text ) != 0 ) : true;
++
++	text = data->getData ( "generateEmails" );
++	generateEmails = text ? ( atoi ( text ) != 0 ) : true;
++
++	istargetable = ( data->getInt ( "istargetable" ) != 0 );
++	isexternallyopen = ( data->getInt ( "isexternallyopen" ) != 0 );
++	isrunning = ( data->getInt ( "isrunning" ) != 0 );
++	isinfected_revelation = (float) data->getReal ( "isinfected_revelation" );
++
++	char const *stmp = data->getData ( "iTSR" );
++	UplinkAssert ( stmp );
++	sscanf ( stmp, "%ld", &iTSR );
++
++	stmp = data->getData ( "iTSR_wait" );
++	UplinkAssert ( stmp );
++	sscanf ( stmp, "%ld", &iTSR_wait );
++
++	lastaudit.SetDate ( data->getData ( "lastaudit" ) );
++	infectiondate.SetDate ( data->getData ( "infectiondate" ) );
++	reopendate.SetDate ( data->getData ( "reopendate" ) );
++
++	DataFormat *object = app->sync.loadObject ( app->savegameid, "databank", data->getInt ( "databank" ) );
++	UplinkAssert ( object );
++	databank.Load ( object );
++	delete object;
++
++	object = app->sync.loadObject ( app->savegameid, "logbank", data->getInt ( "logbank" ) );
++	UplinkAssert ( object );
++	logbank.Load ( object );
++	delete object;
++
++	object = app->sync.loadObject ( app->savegameid, "recordbank", data->getInt ( "recordbank" ) );
++	UplinkAssert ( object );
++	recordbank.Load ( object );
++	delete object;
++
++	object = app->sync.loadObject ( app->savegameid, "security", data->getInt ( "security" ) );
++	UplinkAssert ( object );
++	security.Load ( object );
++	delete object;
++
++	if ( TYPE == COMPUTER_TYPE_LIFTER || TYPE == COMPUTER_TYPE_ACCESSCONTROL ) {
++
++		if ( !recordbank.GetRecordFromName ( RECORDBANK_ADMIN ) ) {
++
++			LogInRecord *record = new LogInRecord ();
++			record->setName ( RECORDBANK_ADMIN );
++			record->setPassword ( NameGenerator::GenerateComplexPassword () );
++			record->setSecurity ( 1 );
++			recordbank.AddRecord ( record );
++
++		}
++
++	}
++
++	LoadScreens ( this );
+@@ 564 1 1 Computer::Save
++DataFormat *Computer::Save ( bool &children, bool &removed )
+@@ 567 1 2 Computer::Save
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
+@@ 569 1 18 Computer::Save
++	data->insert ( "type", TYPE );
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "companyname", companyname, DataFormat::TYPE_STRING );
++	data->insert ( "ip", ip, DataFormat::TYPE_STRING );
++	data->insert ( "mac", mac, DataFormat::TYPE_STRING );
++	data->insert ( "serverip", serverip, DataFormat::TYPE_STRING );
++	data->insert ( "gatewayip", gatewayip, DataFormat::TYPE_STRING );
++	data->insert ( "gwid", gwid );
++	data->insert ( "tracespeed", tracespeed );
++	data->insert ( "traceaction", traceaction );
++	data->insert ( "numrecenthacks", numrecenthacks );
++	data->insert ( "numhacksthismonth", numhacksthismonth );
++	data->insert ( "numhackslastmonth", numhackslastmonth );
++	data->insert ( "generateSecurity", generateSecurity );
++	data->insert ( "generateEmails", generateEmails );
++	data->insert ( "istargetable", istargetable );
++	data->insert ( "isexternallyopen", isexternallyopen );
++	data->insert ( "isrunning", isrunning );
+@@ 571 3 1 Computer::Save
++	char tmp [16];
+@@ 575 2 2 Computer::Save
++	sprintf ( tmp, "%f", isinfected_revelation );
++	data->insert ( "isinfected_revelation", tmp, DataFormat::TYPE_STRING );
+@@ 578 3 2 Computer::Save
++	sprintf ( tmp, "%ld", iTSR );
++	data->insert ( "iTSR", tmp, DataFormat::TYPE_STRING );
+@@ 582 4 2 Computer::Save
++	sprintf ( tmp, "%ld", iTSR_wait );
++	data->insert ( "iTSR_wait", tmp, DataFormat::TYPE_STRING );
+@@ 587 7 7 Computer::Save
++	data->insert ( "databank", databank.saveid );
++	data->insert ( "lastaudit", lastaudit.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "logbank", logbank.saveid );
++	data->insert ( "recordbank", recordbank.saveid );
++	data->insert ( "security", security.saveid );
++	data->insert ( "infectiondate", infectiondate.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "reopendate", reopendate.GetSaveString (), DataFormat::TYPE_STRING );
+@@ 595 1 1 Computer::Save
++	return data;
+@@ 599 18 0 Computer::Print
+@@ 634 1 1 Computer::Update
++            Computer *comp1 = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, NULL, 72 );
+@@ 636 1 1 Computer::Update
++                                                                  COMPUTER_TYPE_CENTRALMAINFRAME, NULL, 72 );
+@@ 649 1 1 Computer::Update
++	        logbank.empty ();
+@@ 658 1 0 Computer::Update
+@@ 670 0 20 Computer::Update
++	// Open again after a lockdown
++	//
++
++	if ( ( iTSR & 4 ) && !reopendate.Equal ( &Date::nulldate ) && game->GetWorld ()->date.After ( &reopendate ) ) {
++
++		CrissCross::System::MutexHolder lock ( &m );
++		iTSR = 0;
++		iTSR_wait = 0;
++		ChangeSecurityCodes ();
++		Dirty ();
++		game->GetWorld ()->GetCompany ( companyname )->recentAttack = true;
++
++	}
++
++	// Computers that only protect others do no work of their own
++
++	if ( TYPE & ( COMPUTER_TYPE_LOCALMACHINE | COMPUTER_TYPE_GATEWAY | COMPUTER_TYPE_EBS | COMPUTER_TYPE_LIFTER | COMPUTER_TYPE_ACCESSCONTROL ) ||
++		 security.IsRunning_SAN () ) return;
++
++	//
+@@ 673 2 1 Computer::Update
++	if ( !databank.formatted && !databank.generate && NumberGenerator::RandomNumber ( 500 ) == 0 ) {
+@@ 677 4 20 Computer::Update
++		data->SetTitle ( NameGenerator::GenerateDataName ( companyname, DATATYPE_DATA ) );
++		data->SetDetails ( DATATYPE_DATA, NumberGenerator::RandomNumber ( 10 ) + 1 );
++
++		if ( gatewayip [0] != '\0' ) {
++
++			// The backup gets a copy
++
++			VLocation *vl = game->GetWorld ()->GetVLocation ( gatewayip );
++			UplinkAssert (vl);
++			Computer *comp = vl->GetComputer ();
++			UplinkAssert (comp);
++
++			Data *copy = new Data ( data );
++			if ( !comp->databank.insert ( copy ) )
++				copy->Deleteme ( true );
++
++		}
++
++		if ( !databank.insert ( data ) )
++			data->Deleteme ( true );
+@@ 688 1 1 Computer::Update
++	if ( !logbank.generate && NumberGenerator::RandomNumber ( 100 ) == 0 ) {
+@@ 690 4 28 Computer::Update
++		// Somebody connects, opens a few files and leaves
++
++		Date *logdate = new Date ();
++		logdate->SetDate ( &(game->GetWorld ()->date) );
++
++		int duration = NumberGenerator::RandomNumber ( 300 ) + 90;
++		int numfiles = NumberGenerator::RandomNumber ( 3 );
++		char *fromip = WorldGenerator::GetRandomLocation ()->ip;
++
++		logdate->AdvanceSecond ( -duration );
++		AccessLog *open = new AccessLog ();
++		open->SetProperties ( logdate, fromip, " ", LOG_NOTSUSPICIOUS, LOG_TYPE_CONNECTIONOPENED );
++		logbank.AddLog ( open );
++
++		logdate->AdvanceSecond ( duration / 2 );
++		for ( int i = 0; i < numfiles; ++i ) {
++			AccessLog *access = new AccessLog ();
++			access->SetProperties ( logdate, fromip, " " );
++			access->SetData1 ( "Accessed File" );
++			logbank.AddLog ( access );
++		}
++
++		logdate->AdvanceSecond ( duration / 2 );
++		AccessLog *close = new AccessLog ();
++		close->SetProperties ( logdate, fromip, " ", LOG_NOTSUSPICIOUS, LOG_TYPE_CONNECTIONCLOSED );
++		logbank.AddLog ( close );
++
++		delete logdate;
+@@ 699 16 1 Computer::GenerateAccessCode
++void Computer::GenerateAccessCode( char const *code, char *result, size_t resultsize )
+@@ 717 1 1 Computer::GetID
++	UplinkSnprintf ( result, resultsize, "CODE:'%s'", code );
+@@ 721 1 18 Computer::GetOBJECTID
++void Computer::GenerateAccessCode( char const *name, char const *code, char *result, size_t resultsize )
++{
++
++	if ( strcmp ( name, "Unused" ) == 0 )
++		UplinkSnprintf ( result, resultsize, "CODE:'%s'", code );
++	else
++		UplinkSnprintf ( result, resultsize, "NAME:'%s', CODE:'%s'", name, code );
++
++}
++
++void Computer::GenerateAccessCode( int accNo, char const *code, char *result, size_t resultsize )
++{
++
++	UplinkSnprintf ( result, resultsize, "NAME:'%d', CODE:'%s'", accNo, code );
++
++}
++
++int Computer::GetOBJECTID () const

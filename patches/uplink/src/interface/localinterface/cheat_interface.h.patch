@@ -1,0 +1,28 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/cheat_interface.h
+base-sha256 20b1e813950a6552e64b6be1b4e86d868470184ba3b08da1818606b84b30ff6e
+result-sha256 24f0c898d12080ff02b714d41034300d994ea54c7d41f28c44ddb77f3ebd6010
+@@ 20 1 1 -
++	static void TitleClick ( EclButton *button );
+@@ 22 12 17 -
++	static void AllLinksClick		( EclButton *button );
++	static void AllSoftwareClick	( EclButton *button );
++	static void AllHardwareClick	( EclButton *button );
++	static void LotsOfMoneyClick	( EclButton *button );
++	static void MaxRatingsClick		( EclButton *button );
++	static void NextRatingClick		( EclButton *button );
++	static void DebugPrintClick		( EclButton *button );
++	static void EndGameClick		( EclButton *button );
++	static void CancelTraceClick    ( EclButton *button );
++	static void EventQueueClick		( EclButton *button );
++    static void RevelationClick     ( EclButton *button );
++	static void ShowLANClick		( EclButton *button );
++	static void AuxilliaryClick		( EclButton *button );
++	static void DenialClick			( EclButton *button );
++	static void SecureClick			( EclButton *button );
++	static void GenMissionClick		( EclButton *button );
++	static void MissionTierCountDisplayClick ( EclButton *button );
+@@ 40 1 1 -
++	bool IsVisible () const;
+@@ 42 1 1 -
++	int ScreenID () const;

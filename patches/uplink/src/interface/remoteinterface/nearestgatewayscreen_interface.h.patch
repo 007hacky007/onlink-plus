@@ -1,0 +1,15 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/nearestgatewayscreen_interface.h
+base-sha256 328f538970bc121477ceb2ac902bc7730931825719d68f840e14feb0763876be
+result-sha256 f574e7c377962f2d26a72a16e079abbe3db79f55292ca9e305fdee69fc69ceeb
+@@ 25 1 1 -
++	static void DrawBlack ( EclButton *button, bool highlighted, bool clicked );
+@@ 27 2 2 -
++	static void DrawLocation ( EclButton *button, bool highlighted, bool clicked );
++	static void ClickLocation ( EclButton *button );
+@@ 30 1 1 -
++    static void DrawMainMap ( EclButton *button, bool highlighted, bool clicked );
+@@ 41 1 1 -
++	bool IsVisible () const;
+@@ 43 1 1 -
++	int ScreenID () const;

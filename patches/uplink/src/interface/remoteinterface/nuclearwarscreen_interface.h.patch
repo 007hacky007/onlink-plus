@@ -1,0 +1,17 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/nuclearwarscreen_interface.h
+base-sha256 b8ef888619ac0f94e705ba9275e1f8894e660e424216c44394f2d800aa1f3c4d
+result-sha256 889861d6527c0cacc1aac10519a2ac84e8883a67397c8d4d024047f903a67c1a
+@@ 26 1 1 -
++	static void DrawBlack ( EclButton *button, bool highlighted, bool clicked );
+@@ 28 2 2 -
++	static void DrawLocation ( EclButton *button, bool highlighted, bool clicked );
++	static void ClickLocation ( EclButton *button );
+@@ 31 1 1 -
++    static void DrawMainMap ( EclButton *button, bool highlighted, bool clicked );
+@@ 33 1 1 -
++    static void CloseClick ( EclButton *button );
+@@ 49 1 1 -
++	bool IsVisible () const;
+@@ 51 1 1 -
++	int ScreenID () const;

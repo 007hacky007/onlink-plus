@@ -1,0 +1,69 @@
+uplink-patch 1
+file uplink/src/world/scheduler/bankrobberyevent.cpp
+base-sha256 eefb6841dcb78cbd93cd16d72e51023d4c411c21a390766a0bb1bd6f30912367
+result-sha256 7d6b80f203d1476c2a65cc3a59f9afa432f99832c76b815e9ea1c7692568c706
+@@ 6 1 1 -
++#include <sstream>
+@@ 57 1 1 BankRobberyEvent::Run
++        for ( size_t i = 0; i < source->log.logs.size (); ++i ) {
+@@ 59 1 1 BankRobberyEvent::Run
++			if ( source->log.logs.valid (i) ) {
+@@ 61 1 2 BankRobberyEvent::Run
++				source->log.RemoveModification ( 1, i );
++				AccessLog *al = source->log.logs.get (i);
+@@ 94 1 1 BankRobberyEvent::Run
++            for ( size_t i = 0; i < target->log.logs.size (); ++i ) {
+@@ 96 1 1 BankRobberyEvent::Run
++				if ( target->log.logs.valid (i) ) {
+@@ 98 1 2 BankRobberyEvent::Run
++					target->log.RemoveModification ( 1, i );
++					AccessLog *al = target->log.logs.get (i);
+@@ 138 5 4 BankRobberyEvent::Run
++		std::ostringstream deathmsg;
++		deathmsg << "Disavowed by Uplink Corporation at " << game->GetWorld ()->date.GetLongString () << std::endl
++				 << "For attempting to steal money from "
++				 << comp->name << std::endl;
+@@ 144 1 1 BankRobberyEvent::Run
++		game->GameOver ( deathmsg.str ().c_str () );
+@@ 156 23 0 BankRobberyEvent::GetShortString
+@@ 181 1 1 BankRobberyEvent::SetDetails
++                                    int newamount, Date const *newhackdate )
+@@ 194 1 1 BankRobberyEvent::Load
++void BankRobberyEvent::Load ( DataFormat *data )
+@@ 197 1 1 BankRobberyEvent::Load
++	UplinkEvent::Load ( data );
+@@ 199 1 3 BankRobberyEvent::Load
++	char const *text = data->getData ( "source_ip" );
++	if ( !text ) source_ip [0] = '\0';
++	else UplinkStrncpy ( source_ip, text, sizeof ( source_ip ) );
+@@ 201 28 3 BankRobberyEvent::Load
++	text = data->getData ( "source_accno" );
++	if ( !text ) source_accno [0] = '\0';
++	else UplinkStrncpy ( source_accno, text, sizeof ( source_accno ) );
+@@ 230 2 3 BankRobberyEvent::Load
++	text = data->getData ( "target_ip" );
++	if ( !text ) target_ip [0] = '\0';
++	else UplinkStrncpy ( target_ip, text, sizeof ( target_ip ) );
+@@ 233 1 3 BankRobberyEvent::Load
++	text = data->getData ( "target_accno" );
++	if ( !text ) target_accno [0] = '\0';
++	else UplinkStrncpy ( target_accno, text, sizeof ( target_accno ) );
+@@ 235 1 2 BankRobberyEvent::Load
++	amount = data->getInt ( "amount" );
++	hackdate.SetDate ( data->getData ( "hackdate" ) );
+@@ 239 1 1 BankRobberyEvent::Save
++DataFormat *BankRobberyEvent::Save ( bool &children, bool &removed )
+@@ 242 1 2 BankRobberyEvent::Save
++	CrissCross::System::MutexHolder lock ( &eventmutex );
++	DataFormat *data = UplinkEvent::Save ( children, removed );
+@@ 244 1 6 BankRobberyEvent::Save
++	data->insert ( "source_ip", source_ip, DataFormat::TYPE_STRING );
++	data->insert ( "source_accno", source_accno, DataFormat::TYPE_STRING );
++	data->insert ( "target_ip", target_ip, DataFormat::TYPE_STRING );
++	data->insert ( "target_accno", target_accno, DataFormat::TYPE_STRING );
++	data->insert ( "amount", amount );
++	data->insert ( "hackdate", hackdate.GetSaveString (), DataFormat::TYPE_STRING );
+@@ 246 9 1 BankRobberyEvent::Save
++	return data;
+@@ 258 21 1 BankRobberyEvent::Print
++int BankRobberyEvent::GetOBJECTID () const

@@ -1,0 +1,157 @@
+uplink-patch 1
+file lib/vanbakel/vanbakel.cpp
+base-sha256 26fd4f6e2f37d2834f6deb459d49ea35fbb2ee64393315a2481ab702a3ea63be
+result-sha256 adafbbf9adf373e1ec3a25c465cbaa039364a6064ac41d3cc4d5524b0ea9be1a
+@@ 8 0 12 -
++
++#include "app/app.h"
++#include "app/globals.h"
++
++#include "game/game.h"
++
++#include "world/world.h"
++#include "world/agent.h"
++#include "world/player.h"
++#include "world/computer/gateway.h"
++#include "world/computer/databank.h"
++#include "world/scheduler/uplinkevent.h"
+@@ 27 3 3 SvbReset
++	for ( size_t i = 0; i < tasklist.size (); i++ )
++		if ( tasklist.valid ( i ) && tasklist.get ( i ) )
++			SvbRemoveTask ( tasklist.get ( i )->task );
+@@ 31 1 1 SvbReset
++	tasklist.empty ();
+@@ 38 1 1 SvbRegisterTask
++int SvbRegisterTask ( char const *name, Task *task )
+@@ 48 1 1 SvbRegisterTask
++	tasklist.insert ( newtw );
+@@ 62 1 1 SvbRemoveTask
++void SvbRemoveTask ( int pid, bool keeprevelation )
+@@ 65 0 43 SvbRemoveTask
++	if ( keeprevelation ) {
++
++		// The caller gives us the index of the task here, and not its PID
++
++		if ( strcmp ( tasklist [pid]->name, "Revelation" ) == 0 )
++			return;
++
++		Data *software = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank.get ( tasklist [pid]->name );
++
++		if ( software ) {
++
++			if ( software->compressed )
++				game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->AllocateRAM ( -(int) software->size - software->compressed );
++			else
++				game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->AllocateRAM ( -( (int) software->size / 2 ) - software->size % 2 );
++
++		}
++
++		if ( tasklist.valid ( pid ) ) {
++
++			TaskWrapper *taskwrapper = tasklist [pid];
++			assert ( taskwrapper );
++
++			if ( taskwrapper->task ) {
++				taskwrapper->task->RemoveInterface ();
++				taskwrapper->task->NullTick ( true );
++				delete taskwrapper->task;
++			}
++
++			double removedpriority = taskwrapper->priority;
++
++			tasklist.remove ( pid );
++			delete taskwrapper;
++
++			SvbCalculatePriorities_Remove ( removedpriority );
++
++		}
++
++		SvbUpdateInterface ();
++		return;
++
++	}
++
+@@ 66 2 0 SvbRemoveTask
+@@ 69 1 12 SvbRemoveTask
++	if ( tasklist.valid ( index ) ) {
++
++		Data *software = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank.get ( tasklist [index]->name );
++
++		if ( software ) {
++
++			if ( software->compressed )
++				game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->AllocateRAM ( -(int) software->size - software->compressed );
++			else
++				game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->AllocateRAM ( -( (int) software->size / 2 ) - software->size % 2 );
++
++		}
+@@ 79 2 1 SvbRemoveTask
++		double removedpriority = taskwrapper->priority;
+@@ 82 0 1 SvbRemoveTask
++		tasklist.remove ( index );
+@@ 101 0 7 SvbNumTasks
++LList <TaskWrapper *> *SvbGetTaskList ()
++{
++
++	return &tasklist;
++
++}
++
+@@ 104 1 1 SvbNumTasks
++	return tasklist.size ();
+@@ 119 1 1 SvbCalculatePriorities
++	for ( size_t i = 0; i < tasklist.size (); i++ ) {
+@@ 123 1 1 SvbCalculatePriorities
++		tw->SetPriority ( 1.0 / (double) tasklist.size () );
+@@ 134 2 1 SvbCalculatePriorities_Add
++	double newpriority = 1.0 / (double) tasklist.size ();
+@@ 137 3 1 SvbCalculatePriorities_Add
++	for ( size_t i = 0; i < tasklist.size () - 1; i++ ) {
+@@ 144 2 2 SvbCalculatePriorities_Add
++	assert ( tasklist [tasklist.size() - 1] );
++	SvbChangePriority ( tasklist.size () - 1, newpriority, true );
+@@ 154 2 1 SvbCalculatePriorities_Remove
++	double dP = double ( tasklist.size () + 1 ) / double ( tasklist.size () );	
+@@ 157 3 1 SvbCalculatePriorities_Remove
++	for ( size_t i = 0; i < tasklist.size (); i++ ) {
+@@ 168 1 1 SvbChangePriority
++void SvbChangePriority ( size_t index, double amount, bool locked )
+@@ 197 1 1 SvbChangePriority
++			for ( size_t i = 0; i < tasklist.size (); i++ ) {
+@@ 200 1 1 SvbChangePriority
++				double dP = double ( tasklist.size () ) / double ( tasklist.size () - 1 );	
+@@ 215 3 0 SvbCompensatePriorities
+@@ 222 1 1 SvbCompensatePriorities
++	for ( size_t i = 0; i < tasklist.size (); i++ ) {
+@@ 237 1 1 SvbCompensatePriorities
++		for ( size_t i = 0; i < tasklist.size (); i++ ) {
+@@ 258 1 1 SvbCycle
++	for ( size_t t = 0; t < tasklist.size (); t++ ) {
+@@ 272 0 5 SvbCycle
++		else if ( tw->priority < 0.01 ) {
++
++			tw->task->NullTick ( false );
++
++		}
+@@ 280 1 1 SvbLookupIndex
++	for ( size_t i = 0; i < tasklist.size (); i++ ) {
+@@ 294 1 1 SvbLookupPID
++int SvbLookupPID ( Task const *task )
+@@ 297 1 1 SvbLookupPID
++	for ( size_t i = 0; i < tasklist.size (); i++ ) {
+@@ 314 1 1 SvbGetTask
++	for ( size_t i = 0; i < tasklist.size (); i++ ) {
+@@ 328 1 1 SvbGetTask
++Task *SvbGetTask ( char const *name )
+@@ 331 1 1 SvbGetTask
++    for ( size_t i = 0; i < tasklist.size (); i++ ) {
+@@ 348 1 1 SvbGetTaskWrapper
++	for ( size_t i = 0; i < tasklist.size (); i++ ) {
+@@ 362 1 1 SvbGetTaskWrapperAtIndex
++TaskWrapper *SvbGetTaskWrapperAtIndex ( size_t index )
+@@ 365 1 1 SvbGetTaskWrapperAtIndex
++	if ( index < tasklist.size () ) 
+@@ 462 1 1 SvbShowAllTasks
++	for ( size_t i = 0; i < tasklist.size (); i++ ) {
+@@ 535 1 1 SvbDebugPrint
++	for ( size_t i = 0; i < tasklist.size (); i++ )

@@ -1,0 +1,699 @@
+uplink-patch 1
+file uplink/src/game/scriptlibrary.cpp
+base-sha256 ccbd94c34fcbcb8cb3291174f9ce191a990d0c4407453f1f79b7e468747aea2f
+result-sha256 16a852da667a96cd4583af9e89c187c9385652419f0ca01c50ad815171ffb2af
+@@ 6 0 4 -
++
++#include <sstream>
++
++#include <crisscross/stopwatch.h>
+@@ 13 1 0 -
+@@ 18 0 1 -
++#include "app/miscutils.h"
+@@ 20 0 1 -
++#include "app/version.h"
+@@ 31 1 1 -
++#include "interface/localinterface/connection_interface.h"
+@@ 35 0 2 -
++#include "interface/remoteinterface/nameserverscreen_interface.h"
++#include "interface/remoteinterface/medicalscreen_interface.h"
+@@ 50 0 1 -
++#include "world/computer/securitysystem.h"
+@@ 56 0 1 -
++#include "world/generator/computergenerator.h"
+@@ 58 0 1 -
++#include "world/scheduler/runplotsceneevent.h"
+@@ 80 0 1 ScriptLibrary::RunScript
++		case 14			:			Script14 ();		break;
+@@ 83 0 2 ScriptLibrary::RunScript
++		case 18			:			Script18 ();		break;
++		case 19			:			Script19 ();		break;
+@@ 118 0 1 ScriptLibrary::RunScript
++        case 84         :           Script84 ();        break;
+@@ 125 0 5 ScriptLibrary::RunScript
++
++        case 95         :           Script95 ();        break;
++        case 96         :           Script96 ();        break;
++        case 97         :           Script97 ();        break;
++        case 98         :           Script98 ();        break;
+@@ 173 16 4 ScriptLibrary::Script10
++	char *target_ip    = EclGetButton ( "t_ip_value 2 0" )->caption;
++	char *source_accno = EclGetButton ( "s_accno_value -1 -1" )->caption;
++	char *target_accno = EclGetButton ( "t_accno_value 1 0" )->caption;
++	char *value        = EclGetButton ( "amount_value 1 0" )->caption;
+@@ 193 5 6 ScriptLibrary::Script10
++	// Prevent if it's not his account and a proxy is running
++
++	if ( !game->GetWorld ()->GetPlayer ()->IsPersonAccount ( source_ip, source_accno ) &&
++		  comp->security.IsRunning ( SECURITY_TYPE_PROXY ) ) {
++
++		create_msgbox ( "Error", "Denied access by Proxy server" );
+@@ 200 6 0 ScriptLibrary::Script10
+@@ 210 1 1 ScriptLibrary::Script10
++	bool success = BankAccount::TransferMoney ( source_ip, source_accno, target_ip, target_accno,
+@@ 213 1 1 ScriptLibrary::Script10
++	// Change to a screen for success or failure
+@@ 215 11 1 ScriptLibrary::Script10
++	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( success ? 8 : 9 );
+@@ 246 1 1 ScriptLibrary::Script11
++    if ( strlen ( name ) == 0 ) {
+@@ 261 2 2 ScriptLibrary::Script11
++	if ( strlen ( name ) >= sizeof ( ((BankAccount *) NULL)->name ) )
++		name [ sizeof ( ((BankAccount *) NULL)->name ) - 1 ] = '\0';
+@@ 264 2 2 ScriptLibrary::Script11
++	if ( strlen ( passwd ) >= sizeof ( ((BankAccount *) NULL)->password ) )
++		passwd [ sizeof ( ((BankAccount *) NULL)->password ) - 1 ] = '\0';
+@@ 269 3 2 ScriptLibrary::Script11
++	BankComputer *bank = (BankComputer *) game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetComputer ();
++	UplinkAssert (bank);
+@@ 275 1 4 ScriptLibrary::Script11
++	if ( bank->GetAccountWithName ( name ) ) {
++		create_msgbox ( "Error", "You must enter an unique username" );
++		return;
++	}
+@@ 277 7 1 ScriptLibrary::Script11
++	// Create the account, for the person with that name if there is one
+@@ 285 1 2 ScriptLibrary::Script11
++	Person *person = game->GetWorld ()->GetPerson ( name );
++	if ( !person ) person = game->GetWorld ()->GetPlayer ();
+@@ 287 1 1 ScriptLibrary::Script11
++	int accno = person->CreateNewAccount ( bank, name, passwd, 0, 0 );
+@@ 289 2 7 ScriptLibrary::Script11
++	char saccno [16];
++	UplinkSnprintf( saccno, sizeof ( saccno ), "%d", accno );
++
++	game->GetWorld ()->GetPlayer ()->GiveLink ( bank->ip );
++
++	if ( person != game->GetWorld ()->GetPlayer () )
++		game->GetWorld ()->GetPlayer ()->GiveOrRemoveCode ( bank->ip, saccno, passwd );
+@@ 294 2 0 ScriptLibrary::Script11
+@@ 298 1 0 ScriptLibrary::Script11
+@@ 301 1 1 ScriptLibrary::Script11
++	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 5 );
+@@ 340 4 9 ScriptLibrary::Script12
++	if ( comp->recordbank.GetRecordFromName ( name ) ) {
++		create_msgbox ( "Error", "This name already exist" );
++		return;
++	}
++
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( name );
++    record->setPassword ( passwd );
++	record->setSecurity ( 3 );
+@@ 348 3 0 ScriptLibrary::Script12
+@@ 352 1 1 ScriptLibrary::Script12
++	game->GetWorld ()->GetPlayer ()->GiveOrRemoveCode ( comp->ip, name, passwd );
+@@ 372 1 1 ScriptLibrary::Script13
++	UplinkAssert (comp->GetOBJECTID() == OID_BANKCOMPUTER);
+@@ 375 3 1 ScriptLibrary::Script13
++	// Look up the account based on the log in name
+@@ 379 6 1 ScriptLibrary::Script13
++    BankAccount *account = bank->accounts.find ( game->GetInterface ()->GetRemoteInterface ()->security_name, NULL );
+@@ 388 1 0 ScriptLibrary::Script13
+@@ 396 1 0 ScriptLibrary::Script13
+@@ 405 1 0 ScriptLibrary::Script13
+@@ 410 3 1 ScriptLibrary::Script13
++        bank->CloseAccount ( account->accountnumber );
+@@ 415 1 1 ScriptLibrary::Script13
++        game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 0, comp );
+@@ 418 1 28 ScriptLibrary::Script13
++
++}
++
++void ScriptLibrary::Script14 ()
++{
++
++	/*
++
++		PURPOSE : To search a name server
++		OCCURS  : When the player confirms the dialog of a name server
++
++		*/
++
++	EclButton *button = EclGetButton ( "name 0 0" );
++	UplinkAssert (button);
++
++	char name [64];
++	strncpy ( name, button->caption, sizeof ( name ) );
++	name [ sizeof ( name ) - 1 ] = '\0';
++
++	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 6, game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetComputer () );
++
++	NameServerScreenInterface *nsi = (NameServerScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
++	UplinkAssert (nsi);
++	UplinkAssert (nsi->ScreenID() == SCREEN_NAMESERVERSCREEN);
++
++	nsi->SetSearchName ( name );
++
+@@ 436 1 1 ScriptLibrary::Script15
++	EclButton *button = EclGetButton ( "name 0 0" );
+@@ 449 1 1 ScriptLibrary::Script15
++	UplinkAssert ( csi->ScreenID() == SCREEN_CRIMINALSCREEN );
+@@ 469 1 1 ScriptLibrary::Script16
++	EclButton *button = EclGetButton ( "name 0 0" );
+@@ 482 1 1 ScriptLibrary::Script16
++	UplinkAssert ( asi->ScreenID() == SCREEN_ACADEMICSCREEN );
+@@ 502 1 1 ScriptLibrary::Script17
++	EclButton *button = EclGetButton ( "name 0 0" );
+@@ 515 1 1 ScriptLibrary::Script17
++	UplinkAssert ( sssi->ScreenID() == SCREEN_SOCSECSCREEN );
+@@ 517 0 77 ScriptLibrary::Script17
++
++}
++
++void ScriptLibrary::Script18 ()
++{
++
++	/*
++		PURPOSE : To search for a medical record
++
++		OCCURS : The player is logged onto the Global Medical Database
++		and confirms the search
++
++		*/
++
++	EclButton *button = EclGetButton ( "name 0 0" );
++	UplinkAssert ( button );
++
++	char name [SIZE_PERSON_NAME];
++	UplinkStrncpy ( name, button->caption, sizeof ( name ) );
++
++	RemoteInterface *remote = game->GetInterface ()->GetRemoteInterface ();
++	remote->RunScreen ( 6, remote->GetComputerScreen ()->GetComputer () );
++
++	MedicalScreenInterface *screen = (MedicalScreenInterface *) remote->GetInterfaceScreen ();
++	UplinkAssert ( screen );
++	UplinkAssert ( screen->ScreenID() == SCREEN_MEDICALSCREEN );
++	screen->SetSearchName ( name );
++
++}
++
++void ScriptLibrary::Script19 ()
++{
++
++	/*
++
++		PURPOSE : To show the name that belongs to an address
++		OCCURS  : When the player confirms the dialog of a name server
++
++		*/
++
++	EclButton *button = EclGetButton ( "name 0 0" );
++	UplinkAssert (button);
++
++	char *ip = StripCarriageReturns ( button->caption );
++
++	if ( strchr ( ip, '-' ) ) {
++
++		EclRegisterCaptionChange ( "name 0 0", "IP not found" );
++
++	}
++	else {
++
++		VLocation *vl = game->GetWorld ()->GetVLocation ( ip );
++
++		if ( !vl ) {
++
++			EclRegisterCaptionChange ( "name 0 0", "IP Not found" );
++
++		}
++		else {
++
++			if ( !vl->listed ) {
++
++				EclRegisterCaptionChange ( "name 0 0", "Private IP" );
++				delete [] ip;
++				return;
++
++			}
++
++			EclRegisterCaptionChange ( "name 0 0", vl->computer );
++			game->GetWorld ()->GetPlayer ()->GiveLink ( ip );
++
++		}
++
++	}
++
++	delete [] ip;
+@@ 546 1 3 ScriptLibrary::Script31
++		button_assignbitmap ( "start_localhost", "start/localhost_win32.png" );
++#elif defined __APPLE__
++		button_assignbitmap ( "start_localhost", "start/localhost_mac.png" );
+@@ 548 1 1 ScriptLibrary::Script31
++		button_assignbitmap ( "start_localhost", "start/localhost_linux.png" );	
+@@ 552 1 1 ScriptLibrary::Script31
++		button_assignbitmap ( "start_key", "analyser/nonsecure.png" );
+@@ 554 1 1 ScriptLibrary::Script31
++		EclButton *key = EclGetButton ( "start_key" );
+@@ 568 1 1 ScriptLibrary::Script31
++		button_assignbitmap ( "start_target", "start/publicaccessserver.png" );
+@@ 571 1 1 ScriptLibrary::Script31
++		button_assignbitmap ( "start_lock", "analyser/secure.png" );
+@@ 573 1 1 ScriptLibrary::Script31
++		EclButton *lock = EclGetButton ( "start_lock" );
+@@ 586 1 1 ScriptLibrary::Script31
++        SgPlaySound ( "sounds/newmail.wav", true );
+@@ 595 2 1 ScriptLibrary::Script31
++		ConnectionInterface::DialNumber ( 400, 170, IP_UPLINKPUBLICACCESSSERVER, 92 );    
+@@ 605 1 1 ScriptLibrary::DrawConnection
++void ScriptLibrary::DrawConnection ( EclButton *button, bool highlighted, bool clicked )
+@@ 614 2 0 ScriptLibrary::DrawConnection
+@@ 617 1 1 ScriptLibrary::DrawConnection
++	glBegin ( GL_LINES );
+@@ 619 3 3 ScriptLibrary::DrawConnection
++		glVertex2i ( button->x + 1, button->y + 1 );
++
++		if ( button->height == 4 )									// Horizontal
+@@ 623 1 0 ScriptLibrary::DrawConnection
+@@ 625 6 1 ScriptLibrary::DrawConnection
++		else if ( button->width == 4 )								// Vertical
+@@ 632 1 0 ScriptLibrary::DrawConnection
+@@ 634 2 2 ScriptLibrary::DrawConnection
++		else														// Diagonal
++			glVertex2i ( button->x + button->width - 1, button->y + button->height - 1 );
+@@ 637 7 1 ScriptLibrary::DrawConnection
++	glEnd ();
+@@ 646 1 0 ScriptLibrary::DrawConnection
+@@ 657 1 1 ScriptLibrary::Script32
++	CrissCross::System::Stopwatch stopwatch;
+@@ 659 1 12 ScriptLibrary::Script32
++	g_console->WriteLine ( "Starting a new game..." );
++
++	stopwatch.Start ();
++	game->NewGame ();
++	stopwatch.Stop ();
++
++	g_console->WriteLine ( "World generation took %.2lfs", stopwatch.Elapsed () );
++
++
++    SgPlaySound ( "sounds/phonepickup.wav", true );
++
++	GciShowCursor ( true );
+@@ 666 1 0 ScriptLibrary::Script32
+@@ 687 0 1 ScriptLibrary::Script33
++	char realname [SIZE_PERSON_NAME];
+@@ 691 2 2 ScriptLibrary::Script33
++	strncpy ( name, EclGetButton ( "nametext 0 0" )->caption, sizeof ( name ) );
++	name [ sizeof ( name ) - 1 ] = '\0';
+@@ 694 2 2 ScriptLibrary::Script33
++	strncpy ( realname, EclGetButton ( "realtext 0 0" )->caption, sizeof ( realname ) );
++	realname [ sizeof ( realname ) - 1 ] = '\0';
+@@ 697 3 21 ScriptLibrary::Script33
++	strncpy ( password, EclGetButton ( "passwordtext 0 0" )->caption, sizeof ( password ) );
++	password [ sizeof ( password ) - 1 ] = '\0';
++
++	strncpy ( password2, EclGetButton ( "passwordtext2 0 0" )->caption, sizeof ( password2 ) );
++	password2 [ sizeof ( password2 ) - 1 ] = '\0';
++
++	if ( name [0] == '\0' ) {
++		create_msgbox ( "Error", "Please enter your user name." );
++		return;
++	}
++
++	if ( realname [0] == '\0' ) {
++		create_msgbox ( "Error", "Please enter your full name." );
++		return;
++	}
++
++	if ( password [0] == '\0' ) {
++		create_msgbox ( "Error", "Please enter a password." );
++		return;
++	}
++
+@@ 708 5 0 ScriptLibrary::Script33
+@@ 716 2 1 ScriptLibrary::Script33
++		 strchr ( name, '|' ) || strchr ( name, '*' ) || strchr ( name, ' ' ) ) {
+@@ 722 1 0 ScriptLibrary::Script33
+@@ 725 2 2 ScriptLibrary::Script33
++	if ( strcmp ( name, RECORDBANK_ADMIN ) == 0 ||
++	     strcmp ( name, RECORDBANK_READWRITE ) == 0 ||
+@@ 728 1 0 ScriptLibrary::Script33
+@@ 734 1 19 ScriptLibrary::Script33
++	if ( strchr ( realname, ':' ) || strchr ( realname, '/' ) || strchr ( realname, '\\' ) ||
++		 strchr ( realname, '?' ) || strchr ( realname, '.' ) || strchr ( realname, ',' ) ||
++		 strchr ( realname, '"' ) || strchr ( realname, '<' ) || strchr ( realname, '>' ) ||
++		 strchr ( realname, '|' ) || strchr ( realname, '*' ) ) {
++		create_msgbox ( "Error", "Names cannot contain\n"
++                                 "any of these characters:\n"
++								 " : / \\ ? . , \" < > | * " );
++		return;
++	}
++
++	if ( strcmp ( realname, RECORDBANK_ADMIN ) == 0 ||
++	     strcmp ( realname, RECORDBANK_READWRITE ) == 0 ||
++	     strcmp ( realname, RECORDBANK_READONLY ) == 0 ) {
++		create_msgbox ( "Error", "Names cannot be\n"
++                                 RECORDBANK_ADMIN ", " RECORDBANK_READWRITE " or " RECORDBANK_READONLY "\n" );
++		return;
++	}
++
++    if ( password [0] == '\0' ) {
+@@ 744 0 8 ScriptLibrary::Script33
++	Person *person = game->GetWorld ()->GetPerson ( realname );
++
++	if ( person && strcmp ( person->name, "Marie Gunsolus" ) != 0 ) {
++		create_msgbox ( "Error", "Our records show you are already\n"
++                                 "registered as an Uplink agent." );
++		return;
++	}
++
+@@ 745 0 6 ScriptLibrary::Script33
++	game->GetWorld ()->GetPlayer ()->SetRealName ( realname );
++
++	if ( strcmp ( realname, "Marie Gunsolus" ) == 0 )
++		game->GetWorld ()->GetPlayer ()->SetPhotoIndex ( 1003 );
++
++	app->RenameSaveFile ( name );
+@@ 748 1 1 ScriptLibrary::Script33
++    BankComputer *bank = (BankComputer *) game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternationalBankName("Uplink") );
+@@ 750 2 1 ScriptLibrary::Script33
++	game->GetWorld ()->GetPlayer ()->CreateNewAccount ( bank, name, password, 0, PLAYER_START_BALANCE );
+@@ 756 6 5 ScriptLibrary::Script33
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( name );
++	record->setPassword ( password );
++	record->setSecurity ( 5 );
++
+@@ 767 1 1 ScriptLibrary::Script33
++	RecordGenerator::GenerateRecords_Player ( realname );
+@@ 771 2 1 ScriptLibrary::Script33
++	game->GetWorld ()->GetPlayer ()->rating.SetUplinkRating ( 3 );
+@@ 776 0 2 ScriptLibrary::Script33
++
++	Computer *publicserver = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICSALESSERVER, NULL, -1, -1 );
+@@ 781 1 1 ScriptLibrary::Script33
++	msg->SetBody	( "Your details have been entered into our account. Congratulations, you are now "
+@@ 783 2 1 ScriptLibrary::Script33
++					  "Your first stopping off point should be the Uplink Internal Services System. Once there, "
+@@ 786 1 8 ScriptLibrary::Script33
++					  "We have also included a link to a company where you can purchase tools that are not restricted "
++					  "to our agents. You may find them useful, but none are required to work for us.\n\n"
++					  "Good luck.\n\n"
++					  "P.S. From the Director: You may want to at one point visit our affiliates over at the Uplink "
++					  "Laboratories Research Centre. They work on cutting edge technology and can offer a great number "
++					  "of applications and boosts that we cannot.\n\n"
++					  "I have also taken the liberty of giving you a higher-than-normal starting ranking so you can "
++					  "get on your feet faster." );
+@@ 788 0 2 ScriptLibrary::Script33
++	msg->GiveLink   ( IP_UPLINKLABS );
++	msg->GiveLink   ( publicserver->ip );
+@@ 791 2 1 ScriptLibrary::Script33
++	// The first scene of the plot comes in about a week
+@@ 794 15 9 ScriptLibrary::Script33
++	Date rundate;
++	rundate.SetDate ( &game->GetWorld ()->date );
++	rundate.AdvanceDay ( 6 );
++	rundate.AdvanceHour ( NumberGenerator::RandomNumber ( 12 ) );
++
++	RunPlotSceneEvent *event = new RunPlotSceneEvent ();
++	event->SetPlotActAndScene ( 1, 1, 1 );
++	event->SetRunDate ( &rundate );
++	game->GetWorld ()->scheduler.ScheduleEvent ( event );
+@@ 812 5 1 ScriptLibrary::Script33
++	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 4 );
+@@ 832 1 3 ScriptLibrary::Script34
++		button_assignbitmap ( "start_localhost", "start/localhost_win32.png" );
++#elif defined __APPLE__
++		button_assignbitmap ( "start_localhost", "start/localhost_mac.png" );
+@@ 834 1 1 ScriptLibrary::Script34
++		button_assignbitmap ( "start_localhost", "start/localhost_linux.png" );
+@@ 838 1 1 ScriptLibrary::Script34
++		button_assignbitmap ( "start_key", "analyser/nonsecure.png" );
+@@ 840 1 1 ScriptLibrary::Script34
++		EclButton *key = EclGetButton ( "start_key" );
+@@ 847 1 1 ScriptLibrary::Script34
++		button_assignbitmap ( "start_lock", "analyser/secure.png" );
+@@ 849 1 1 ScriptLibrary::Script34
++		EclButton *lock = EclGetButton ( "start_lock" );
+@@ 872 2 2 ScriptLibrary::Script34
++		//Removed, wasn't heard when using mikmod
++        //SgPlaySound ( "sounds/menuitemclick.wav", true );
+@@ 888 1 1 ScriptLibrary::Script35
++		EclButton *lock = EclGetButton ( "start_lock" );
+@@ 898 1 1 ScriptLibrary::Script35
++        SgPlaySound ( "sounds/newmailreverse.wav", true );
+@@ 912 1 1 ScriptLibrary::Script35
++		button_assignbitmap ( "start_target2", "start/gateway.png" );
+@@ 915 1 1 ScriptLibrary::Script35
++		EclButton *lock = EclGetButton ( "start_lock" );
+@@ 924 1 1 ScriptLibrary::Script35
++        SgPlaySound ( "sounds/newmail.wav", true );
+@@ 933 2 1 ScriptLibrary::Script35
++		ConnectionInterface::DialNumber ( 400, 170, IP_LOCALHOST, 93 );    
+@@ 962 1 0 ScriptLibrary::Script36
+@@ 967 3 2 ScriptLibrary::Script36
++	GciShowCursor ( false );
++
+@@ 971 1 0 ScriptLibrary::Script36
+@@ 1009 1 1 ScriptLibrary::Script40
++		EclButton *button = EclGetButton ( "downloadingUOS" );
+@@ 1017 1 1 ScriptLibrary::Script40
++		EclButton *prog = EclGetButton ( "downloadingUOS_prog" );
+@@ 1023 1 1 ScriptLibrary::Script40
++		EclButton *current = EclGetButton ( "downloadingUOS_current" );
+@@ 1117 1 1 ScriptLibrary::Script41
++					case 8		:		UplinkStrncpy ( caption, "Checking Kernel Initialisation...", sizeof ( caption ) );								break;
+@@ 1121 1 1 ScriptLibrary::Script41
++					case 12		:		UplinkStrncpy ( caption, "Installing Task-Manager...", sizeof ( caption ) );					break;
+@@ 1128 1 1 ScriptLibrary::Script41
++				SgPlaySound ( "sounds/done.wav", true );
+@@ 1178 3 1 ScriptLibrary::Script42
++	GciShowCursor ( true );
+@@ 1229 1 1 ScriptLibrary::Script45
++                    button_assignbitmap ( "newpatch_title", "mainmenu/newpatch.png" );
+@@ 1231 2 2 ScriptLibrary::Script45
++                    EclRegisterButton ( 150, 90, 330, 12, Reconnected::Version::Name (), " ", "newpatch_version" );
++                    EclRegisterButtonCallbacks ( "newpatch_version", textbutton_draw, NULL, NULL, NULL );
+@@ 1258 1 1 ScriptLibrary::Script45
++                SgPlaySound ( "sounds/done.wav", true );
+@@ 1273 1 1 ShowRecommendationsClick
++void ShowRecommendationsClick ( EclButton *button )
+@@ 1280 1 1 ExitGameClick
++void ExitGameClick ( EclButton *button )
+@@ 1287 1 1 NewPatchOKClick
++void NewPatchOKClick ( EclButton *button )
+@@ 1289 8 0 NewPatchOKClick
+@@ 1304 19 0 NewPatchOKClick
+@@ 1337 1 1 ScriptLibrary::Script46
++    EclRegisterCaptionChange ( "newpatch_text", "UPLINK: RECONNECTED\n"
+@@ 1340 6 3 ScriptLibrary::Script46
++                                                "github.com/007hacky007/uplink-reconnected.\n\n"
++                                                "This patch is NOT backwards-compatible with your user files, "
++                                                "you must create new user from scratch.\n\n",
+@@ 1353 1 1 DrawMainTitle
++void DrawMainTitle ( EclButton *button, bool highlighted, bool clicked )
+@@ 1358 1 1 ToggleBoxDraw
++void ToggleBoxDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 1371 1 1 ToggleBoxClick
++void ToggleBoxClick ( EclButton *button )
+@@ 1378 5 1 ToggleBoxClick
++	button->SetCaption ( button->caption [0] == '0' ? "1" : "0" );
+@@ 1394 1 1 ScriptLibrary::Script47
++    button_assignbitmap ( "newpatch_title", "mainmenu/newpatch.png" );
+@@ 1396 2 2 ScriptLibrary::Script47
++    EclRegisterButton ( 150, 90, 330, 12, Reconnected::Version::Name (), " ", "newpatch_version" );
++    EclRegisterButtonCallbacks ( "newpatch_version", textbutton_draw, NULL, NULL, NULL );
+@@ 1417 1 1 ScriptLibrary::Script47
++	button_assignbitmaps ( "newpatch_screenrestoggle", "mainmenu/optionno.png", "mainmenu/optionyes.png", "mainmenu/optionyes.png" );
+@@ 1427 1 1 ScriptLibrary::Script47
++	button_assignbitmaps ( "newpatch_newusertoggle", "mainmenu/optionno.png", "mainmenu/optionyes.png", "mainmenu/optionyes.png" );
+@@ 1449 0 1 ScriptLibrary::Script50
++	game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->expertise = 0;
+@@ 1450 0 2 ScriptLibrary::Script50
++
++	game->SetGameSpeed ( GAMESPEED_NORMAL );
+@@ 1454 1 1 ScriptLibrary::Script50
++	button_assignbitmap ( "start_target", "start/publicaccessserver.png" );
+@@ 1470 1 1 ScriptLibrary::Script51
++	game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->setNuked ( true );
+@@ 1472 8 1 ScriptLibrary::Script51
++	app->CloseGame ();
+@@ 1496 1 1 ScriptLibrary::Script60
++	UplinkAssert (ds->GetOBJECTID() == OID_DIALOGSCREEN );
+@@ 1523 1 1 ScriptLibrary::Script61
++	UplinkAssert (ds->GetOBJECTID() == OID_DIALOGSCREEN );
+@@ 1552 1 1 ScriptLibrary::Script62
++							   "Hacker monthly. Please continue to bill my account and "
+@@ 1569 1 1 ScriptLibrary::Script63
++	EclButton *b = EclGetButton ( "mailtext 0 0" );
+@@ 1577 1 1 ScriptLibrary::Script63
++			"If you are reading this email then it means I am dead. I have been working for "
+@@ 1584 3 3 ScriptLibrary::Script63
++			"to analyse the project files yet. If you read this then they have already caught me.\n"
++			"ARC cannot be trusted. We must come together as a group and find out what they are up to "
++			"before something terrible happens. I don't know if it's already too late.", 2000 );
+@@ 1632 1 1 ScriptLibrary::Script71
++    for ( size_t i = 0; i < game->GetWorld ()->GetPlayer ()->missions.size (); ++i ) {
+@@ 1634 1 1 ScriptLibrary::Script71
++        Mission *m = game->GetWorld ()->GetPlayer ()->missions.get (i);
+@@ 1644 1 1 ScriptLibrary::Script71
++    Company *employer = WorldGenerator::GetRandomCompany ( 0 );
+@@ 1650 1 1 ScriptLibrary::Script71
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );	
+@@ 1656 1 1 ScriptLibrary::Script71
++	Computer *ourcomp = generateEmptyFileServer ( employer->name );
+@@ 1670 4 4 ScriptLibrary::Script71
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( username );
++	record->setPassword ( password );
++	record->setSecurity ( 3 );
+@@ 1685 1 1 ScriptLibrary::Script71
++    std::ostringstream details;
+@@ 1688 5 7 ScriptLibrary::Script71
++               "a mapping of agent Handles to real-world name. If true, this data would be of extreme "
++               "interest to us and our operations."
++            << std::endl << std::endl
++            << "We have also heard a rumour, totally unsubstantiated of course, that you might be the Agent who stole "
++               "the data. Certainly there are only a handful of agents capable, and you are indeed one."
++            << std::endl << std::endl
++            << "We have set up a file Server at the address below, and supplied you with a login. If the rumour is "
+@@ 1694 1 1 ScriptLibrary::Script71
++            << PAYMENT_SPECIALMISSION_MOLE << " for all of the data files and the Agent List program. "
+@@ 1696 3 5 ScriptLibrary::Script71
++               "dont receive all of the data we will reduce payment accordingly."
++            << std::endl << std::endl
++            << "If we have made a mistake and you are not the person with whom we should be talking, then we apologise. "
++               "Your ratings will not change if you choose to abandon this mission - it is totally optional."
++            << std::endl;
+@@ 1700 6 5 ScriptLibrary::Script71
++    details << "Our fileserver: " << std::endl 
++            << ourcomp->ip << std::endl
++            << "Login:" << std::endl
++            << code << std::endl << std::endl
++            << "END";
+@@ 1720 1 1 ScriptLibrary::Script71
++	mission->SetFullDetails  ( details.str ().c_str () );
+@@ 1724 2 0 ScriptLibrary::Script71
+@@ 1754 1 1 ScriptLibrary::Script72
++                       "suicides, all involving active or retired Uplink Agents. Within the last two days, "
+@@ 1803 0 1 ScriptLibrary::Script80
++				lock1->Dirty ();
+@@ 1810 0 1 ScriptLibrary::Script80
++				lock2->Dirty ();
+@@ 1894 0 1 ScriptLibrary::Script81
++				lock1->Dirty ();
+@@ 1901 0 1 ScriptLibrary::Script81
++				lock2->Dirty ();
+@@ 1908 0 1 ScriptLibrary::Script81
++				lock3->Dirty ();
+@@ 1958 0 1 ScriptLibrary::Script82
++				lock1->Dirty ();
+@@ 1965 0 1 ScriptLibrary::Script82
++				lock2->Dirty ();
+@@ 2047 0 1 ScriptLibrary::Script83
++				lock1->Dirty ();
+@@ 2054 0 1 ScriptLibrary::Script83
++				lock2->Dirty ();
+@@ 2100 0 63 ScriptLibrary::Script85
++void ScriptLibrary::Script84 ()
++{
++
++	/*
++
++		PURPOSE : To make the session key of another terminal
++		OCCURS  : When the player confirms the dialog of a LAN access terminal
++
++		*/
++
++	char ip [SIZE_VLOCATION_IP];
++	strncpy ( ip, EclGetButton ( "iptext 0 15" )->caption, sizeof ( ip ) );
++	ip [ sizeof ( ip ) - 1 ] = '\0';
++
++	char major [3];
++	strncpy ( major, EclGetButton ( "majortext 1 2" )->caption, sizeof ( major ) );
++	major [ sizeof ( major ) - 1 ] = '\0';
++
++	char minor [2];
++	strncpy ( minor, EclGetButton ( "minortext 1 1" )->caption, sizeof ( minor ) );
++	minor [ sizeof ( minor ) - 1 ] = '\0';
++
++	if ( !game->GetWorld ()->locations.find ( ip, NULL ) ) {
++		create_msgbox ( "Error", "IP could not be resolved" );
++		return;
++	}
++
++	Computer *target = game->GetWorld ()->GetVLocation ( ip )->GetComputer ();
++	Computer *remote = game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->GetComputer ();
++
++	if ( strcmp ( target->companyname, remote->companyname ) != 0 ) {
++		create_msgbox ( "Error", "Computer is not in the accepted terminals list" );
++		return;
++	}
++
++	if ( !strstr ( target->name, "Access Terminal" ) ) {
++		create_msgbox ( "Error", "Cannot connect to LANs with internal computers" );
++		return;
++	}
++
++	if ( major [0] < '1' || major [0] > '9' || major [1] < '0' || major [1] > '9' || minor [0] < '0' || minor [0] > '9' ) {
++		create_msgbox ( "Error", "Invalid seed values" );
++		return;
++	}
++
++	char title [48];
++	sprintf ( title, "Session Key - %s", ip );
++
++	char sversion [6];
++	sprintf ( sversion, "%s.%c", major, minor [0] );
++
++	float version;
++	sscanf ( sversion, "%f", &version );
++
++	Data *data = new Data ();
++	data->SetTitle ( title );
++	data->SetDetails ( 7, 1, 0, 0, 0, version );
++	remote->databank.insert ( data );
++
++	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 9 );
++
++}
++
+@@ 2136 1 1 ScriptLibrary::Script85
++    EclButton *status = EclGetButton ( "radioscreen_statustext" );
+@@ 2178 0 3 ScriptLibrary::Script90
++	CrissCross::System::Stopwatch stopwatch;
++
++	stopwatch.Start ();
+@@ 2179 0 4 ScriptLibrary::Script90
++	stopwatch.Stop ();
++
++	g_console->WriteLine ( "Game::NewGame() took %lf seconds.", stopwatch.Elapsed () );
++
+@@ 2195 2 2 ScriptLibrary::Script92
++	EclButton *key = EclGetButton ( "start_key" );
++	EclButton *lock = EclGetButton ( "start_lock" );
+@@ 2205 1 1 ScriptLibrary::Script92
++    SgPlaySound ( "sounds/ringout.wav", false );
+@@ 2214 2 2 ScriptLibrary::Script93
++	EclButton *key = EclGetButton ( "start_key" );
++	EclButton *lock = EclGetButton ( "start_lock" );
+@@ 2226 0 29 -
++
++void ScriptLibrary::Script95 ()
++{
++
++	Mission *mission = MissionGenerator::Generate_Tutorial_Mission ();
++	game->GetWorld ()->GetPlayer ()->GiveMission ( mission );
++
++}
++
++void ScriptLibrary::Script96 ()
++{
++
++	app->phoneDial->DialConnect ();
++
++}
++
++void ScriptLibrary::Script97 ()
++{
++
++	app->phoneDial->DialReconnect ();
++
++}
++
++void ScriptLibrary::Script98 ()
++{
++
++	app->phoneDial->DialAccountConnect ();
++
++}

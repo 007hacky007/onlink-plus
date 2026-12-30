@@ -1,0 +1,15 @@
+uplink-patch 1
+file uplink/src/mainmenu/obituary_interface.h
+base-sha256 18ef0a9001bfd6a627bf9376370cd346ba003a869d2c1a48d9e96bf3b14ce5eb
+result-sha256 586cdbe752fdecf6329dcf83b6d4cbedd7167f0c0200c89afd81151849f1044e
+@@ 22 2 2 -
++	static void MediumTextDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void LargeTextDraw  ( EclButton *button, bool highlighted, bool clicked );
+@@ 25 1 1 -
++	static void ReturnToMainMenuClick ( EclButton *button );
+@@ 27 1 1 -
++	static void PiClick ( EclButton *button );
+@@ 37 1 1 -
++	bool IsVisible () const;
+@@ 39 1 1 -
++	int  ScreenID () const;			

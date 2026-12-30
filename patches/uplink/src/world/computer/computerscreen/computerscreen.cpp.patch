@@ -1,0 +1,26 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/computerscreen.cpp
+base-sha256 42a88c4cafb58eb5e56af9c9cbe7f4eb9bbd540cb53be678273dc7f0a7b6cd61
+result-sha256 64146612d699d064791a90b091691ab2d20f60fbbadc689a5e7e406551445d59
+@@ 26 0 1 ComputerScreen::ComputerScreen
++	nextpage = -1;
+@@ 34 1 1 ComputerScreen::SetMainTitle
++void ComputerScreen::SetMainTitle ( char const *newmaintitle )
+@@ 42 1 1 ComputerScreen::SetSubTitle
++void ComputerScreen::SetSubTitle ( char const *newsubtitle )
+@@ 50 1 1 ComputerScreen::SetComputer
++void ComputerScreen::SetComputer ( char const *newcomputer )
+@@ 58 1 1 ComputerScreen::GetComputer
++Computer *ComputerScreen::GetComputer () const
+@@ 65 37 0 ComputerScreen::Load
+@@ 107 2 0 ComputerScreen::GetID
+@@ 110 5 1 ComputerScreen::GetID
++int ComputerScreen::GetOBJECTID () const
+@@ 121 0 7 -
++void ComputerScreen::SetNextPage ( int newnextpage )
++{
++
++	nextpage = newnextpage;
++
++}
++

@@ -1,0 +1,44 @@
+uplink-patch 1
+file uplink/src/world/company/mission.h
+base-sha256 6923ba48221b3a6ecc3a942715257a4622b6d13111af54e592fdecfef2b5df5e
+result-sha256 e5cda725d8364fd81f1df5ce79ef1f2be4074fd3da1d2f23226e1b6a55cf390a
+@@ 49 0 1 -
++	int tier;												// How hard its computer is, 0 = not counted
+@@ 69 0 2 -
++	int surprise;						// What goes wrong, see surprises.h
++
+@@ 80 1 2 -
++	void SetTier			( int newtier );
++	void SetCompletion		( char const *newA, char const *newB, char const *newC, char const *newD, char const *newE );
+@@ 82 3 3 -
++	void SetCreateDate		( Date const *date );
++	void SetEmployer		( char const *newemployer );
++	void SetContact			( char const *newcontact );
+@@ 90 3 4 -
++	void SetDescription		( char const *newdescription );
++	void SetDetails			( char const *newdetails );
++	void SetFullDetails		( char const *newdetails );
++	void SetFullDetails		( char const *newdetails, bool female );	// Chooses words written as {man woman}
+@@ 94 3 4 -
++	void SetWhySoMuchMoney	( char const *answer );
++	void SetHowSecure		( char const *answer );
++	void SetWhoIsTheTarget  ( char const *answer );
++	void SetWhoIsTheTarget  ( char const *answer, bool female );
+@@ 98 2 2 -
++	void GiveLink			( char const *ip );
++	void GiveCode			( char const *ip, char const *code );
+@@ 101 2 2 -
++	void SetDueDate			( Date const *newdate );
++	Date *GetDueDate		() const;							// Can return NULL
+@@ 104 5 5 -
++	char *GetDetails		() const;
++	char *GetFullDetails	() const;
++	char *GetWhySoMuchMoney () const;							// Can return NULL
++	char *GetHowSecure		() const;							// Can return NULL
++	char *GetWhoIsTheTarget () const;							// Can return NULL
+@@ 112 6 5 -
++	void Deleteme ( bool children );
++	void Update ();
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int   GetOBJECTID () const;

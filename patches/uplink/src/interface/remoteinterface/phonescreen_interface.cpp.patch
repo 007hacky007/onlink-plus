@@ -1,0 +1,198 @@
+uplink-patch 3
+file uplink/src/interface/remoteinterface/phonescreen_interface.cpp
+base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+result-sha256 e9cf9c39a3c9d5ca1f7f6387242adfacfc95a29c845c2e0f3be715a6b8322c30
+@@ 1 0 193 -
++
++#include <stdio.h>
++#include <string.h>
++
++#include "eclipse.h"
++#include "gucci.h"
++
++#include "app/app.h"
++#include "app/globals.h"
++
++#include "game/game.h"
++
++#include "world/world.h"
++#include "world/computer/computer.h"
++#include "world/computer/computerscreen/genericscreen.h"
++
++#include "world/computer/recordbank.h"
++#include "world/computer/security.h"
++#include "world/person.h"
++#include "world/player.h"
++#include "world/vlocation.h"
++#include "world/connection.h"
++#include "app/opengl_interface.h"
++#include "app/miscutils.h"
++#include "app/serialise.h"
++#include "game/data/data.h"
++#include "interface/interface.h"
++#include "interface/remoteinterface/remoteinterface.h"
++#include "interface/remoteinterface/phonescreen_interface.h"
++
++#include "mmgr.h"
++
++
++PhoneScreenInterface::PhoneScreenInterface ()
+=30 3 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++	recordindex = (size_t) -1;
+=34 4 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++PhoneScreenInterface::~PhoneScreenInterface ()
+=39 6 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++void PhoneScreenInterface::CommitClick ( EclButton *button )
++{
++
++	PhoneScreenInterface *asi = (PhoneScreenInterface *) GetInterfaceScreen ( SCREEN_PHONESCREEN );
+=57 2 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++	if ( asi->recordindex != (size_t) -1 ) {
++
++		Computer *comp = game->GetWorld ()->GetComputer ( "International Telephone Database" );
+=62 2 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++		create_msgbox ( "Success", "Phone records updated" );
++
++	}
++
++}
++
++void PhoneScreenInterface::CloseClick ( EclButton *button )
+=83 5 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( gs->nextpage, NULL );
++
++}
++
++bool PhoneScreenInterface::EscapeKeyPressed ()
+=46 7 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++void PhoneScreenInterface::DetailsDraw ( EclButton *button, bool highlighted, bool clicked )
+=93 6 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++void PhoneScreenInterface::Create ( ComputerScreen *newcs )
+=100 9 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++		EclRegisterButton ( 80, 60, 350, 25, GetComputerScreen ()->maintitle, "", "phone_maintitle" );
++		EclRegisterButtonCallbacks ( "phone_maintitle", DrawMainTitle, NULL, NULL, NULL );
++		EclRegisterButton ( 80, 80, 350, 20, GetComputerScreen ()->subtitle, "", "phone_subtitle" );
++		EclRegisterButtonCallbacks ( "phone_subtitle", DrawSubTitle, NULL, NULL, NULL );
+=118 3 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++		EclRegisterButton ( 100, 115, 400, 15, "Billing Record", "", "phone_name_title" );
++		EclRegisterButton ( 100, 130, 400, 15, "", "", "phone_name" );
++		EclRegisterButtonCallbacks ( "phone_name", DetailsDraw, NULL, NULL, NULL );
++
++		EclRegisterButton ( 100, 150, 195, 15, "Owner", "", "phone_owner_title" );
++		EclRegisterButton ( 100, 165, 195, 15, "", "", "phone_owner" );
++		EclRegisterButtonCallbacks ( "phone_owner", DetailsDraw, NULL, NULL, button_highlight );
++
++		EclRegisterButton ( 305, 150, 195, 15, "Phone Number", "", "phone_number_title" );
++		EclRegisterButton ( 305, 165, 195, 15, "", "", "phone_number" );
++		EclRegisterButtonCallbacks ( "phone_number", DetailsDraw, NULL, NULL, button_highlight );
++
++		EclRegisterButton ( 100, 190, 195, 15, "Billing Account", "", "phone_billing_title" );
++		EclRegisterButton ( 100, 205, 195, 15, "", "", "phone_billing" );
++		EclRegisterButtonCallbacks ( "phone_billing", DetailsDraw, NULL, NULL, button_highlight );
++
++		EclRegisterButton ( 305, 190, 195, 15, "Phone Type", "", "phone_type_title" );
++		EclRegisterButton ( 305, 205, 195, 15, "", "", "phone_type" );
++		EclRegisterButtonCallbacks ( "phone_type", DetailsDraw, NULL, NULL, button_highlight );
++
++		EclRegisterButton ( 100, 230, 195, 15, "Billing IP", "", "phone_billip_title" );
++		EclRegisterButton ( 100, 245, 195, 15, "", "", "phone_billip" );
++		EclRegisterButtonCallbacks ( "phone_billip", DetailsDraw, NULL, NULL, button_highlight );
++
++		EclRegisterButton ( 305, 230, 195, 15, "Carrier", "", "phone_carrier_title" );
++		EclRegisterButton ( 305, 245, 195, 15, "", "", "phone_carrier" );
++		EclRegisterButtonCallbacks ( "phone_carrier", DetailsDraw, NULL, NULL, button_highlight );
+=135 5 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++			EclRegisterButton ( 100, 310, 128, 15, "Commit", "Click to commit changes", "phone_commit" );
++			EclRegisterButtonCallback ( "phone_commit", CommitClick );
++
++		}
++
++		EclRegisterButton ( 372, 310, 128, 15, "Done", "Go back", "phone_close" );
++		EclRegisterButtonCallback ( "phone_close", CloseClick );
++
++		EclMakeButtonEditable ( "phone_owner", EclButton::EDITABLE_LINES );
++		EclMakeButtonEditable ( "phone_billing", EclButton::EDITABLE_LINES );
++		EclMakeButtonEditable ( "phone_billip", EclButton::EDITABLE_LINES );
++		EclMakeButtonEditable ( "phone_carrier", EclButton::EDITABLE_LINES );
++
++	}
++
++}
++
++void PhoneScreenInterface::Remove ()
+=157 4 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++		EclRemoveButton ( "phone_maintitle" );
++		EclRemoveButton ( "phone_subtitle" );
++
++		EclRemoveButton ( "phone_name_title" );
++		EclRemoveButton ( "phone_name" );
++		EclRemoveButton ( "phone_owner_title" );
++		EclRemoveButton ( "phone_owner" );
++		EclRemoveButton ( "phone_number_title" );
++		EclRemoveButton ( "phone_number" );
++		EclRemoveButton ( "phone_billing_title" );
++		EclRemoveButton ( "phone_billing" );
++		EclRemoveButton ( "phone_type_title" );
++		EclRemoveButton ( "phone_type" );
++		EclRemoveButton ( "phone_billip_title" );
++		EclRemoveButton ( "phone_billip" );
++		EclRemoveButton ( "phone_carrier_title" );
++		EclRemoveButton ( "phone_carrier" );
++
++		EclRemoveButton ( "phone_commit" );
++		EclRemoveButton ( "phone_close" );
++
++	}
++
++}
++
++void PhoneScreenInterface::SetSearchName ( char *newsearchname )
+=39 4 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
+=192 1 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++	recordindex = 0;
++
++}
++
++void PhoneScreenInterface::UpdateScreen ()
++{
++
++	// Nothing is shown yet
+=158 3 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++		Computer *me = game->GetWorld ()->GetComputer ( "International Telephone Database" );
++		UplinkAssert (me);
++
++	}
++
++}
++
++void PhoneScreenInterface::Update ()
+=255 6 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++		if ( timems > 50 ) {
++
++			Computer *comp = game->GetWorld ()->GetComputer ( "International Telephone Database" );
+=268 2 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++			// Have we searched all records? (Nobody moves the index)
++
++			if ( recordindex == comp->recordbank.records.size () ) {
+=40 2 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
+=32 1 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++	recordindex = (size_t) -1;
+=278 4 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
+=289 2 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
+=310 8 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++bool PhoneScreenInterface::IsVisible ()
++{
++
++	return ( EclGetButton ( "phone_number" ) != NULL );
++
++}
++
++GenericScreen *PhoneScreenInterface::GetComputerScreen ()
+=335 5 uplink/src/interface/remoteinterface/academicscreen_interface.cpp
++
++int PhoneScreenInterface::ScreenID () const
++{
++
++	return SCREEN_PHONESCREEN;
++
++}

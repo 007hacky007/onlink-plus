@@ -1,0 +1,41 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/remoteinterfacescreen.cpp
+base-sha256 9492dfa7caac89077f4c849f821e33e5fe028b3f2ba82129ea34b95dc27ee7f5
+result-sha256 f26585146ac4214822698ca37335363692522da4626897329f006650a7075e76
+@@ 28 0 3 -
++int RemoteInterfaceScreen::width;
++int RemoteInterfaceScreen::height;
++
+@@ 38 1 1 RemoteInterfaceScreen::DrawMainTitle
++void RemoteInterfaceScreen::DrawMainTitle ( EclButton *button, bool highlighted, bool clicked )
+@@ 41 11 2 RemoteInterfaceScreen::DrawMainTitle
++	SetColour ( "MenuText" );
++	GciDrawText ( button->x, button->y + button->height / 2 + 5, button->caption, HELVETICA_18 );
+@@ 55 1 1 RemoteInterfaceScreen::DrawSubTitle
++void RemoteInterfaceScreen::DrawSubTitle ( EclButton *button, bool highlighted, bool clicked )
+@@ 58 5 0 RemoteInterfaceScreen::DrawSubTitle
+@@ 64 5 1 RemoteInterfaceScreen::DrawSubTitle
++	GciDrawText ( button->x, button->y + button->height / 2 + 5, button->caption, HELVETICA_12 );
+@@ 90 1 1 RemoteInterfaceScreen::Create
++	else app->Output ( "Error : RemoteInterfaceScreen::Create, cs==NULL, ScreenID=%d\n", ScreenID () );
+@@ 103 0 3 -
++
++	InterfaceScreen::Remove ();
++
+@@ 109 1 1 RemoteInterfaceScreen::IsVisible
++bool RemoteInterfaceScreen::IsVisible () const
+@@ 114 1 1 RemoteInterfaceScreen::GetComputerScreen
++ComputerScreen *RemoteInterfaceScreen::GetComputerScreen () const
+@@ 122 1 1 RemoteInterfaceScreen::ScreenID
++int RemoteInterfaceScreen::ScreenID () const
+@@ 134 1 1 RemoteInterfaceScreen::GetInterfaceScreen
++	UplinkAssert ( screenID == result->ScreenID() );
+@@ 139 0 8 -
++void RemoteInterfaceScreen::InitRemoteVariables ()
++{
++
++	width = GetScaledXPosition ( 440 );
++	height = GetScaledYPosition ( 390 );
++
++}
++

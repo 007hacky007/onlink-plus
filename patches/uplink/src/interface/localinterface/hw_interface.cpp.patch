@@ -1,0 +1,109 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/hw_interface.cpp
+base-sha256 3cb424e9cd3ebe300c746f316a5d7243f60cf25a94d8fde5ec25419a974b5886
+result-sha256 71acb9a1b2e6f25997205e6de92501b12a7ae7ae3d245ca5cf8141ec0d61f0b3
+@@ 11 0 2 -
++
++#include <sstream>
+@@ 37 1 1 HWInterface::TitleClick
++void HWInterface::TitleClick ( EclButton *button )
+@@ 44 1 1 HWInterface::ShowGatewayClick
++void HWInterface::ShowGatewayClick ( EclButton *button )
+@@ 51 1 1 HWInterface::MiniTitleDraw
++void HWInterface::MiniTitleDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 64 6 0 HWInterface::CreateHWInterface
+@@ 72 2 12 HWInterface::CreateHWInterface
++
++		Player *player = game->GetWorld ()->GetPlayer ();
++		UplinkAssert (player);
++
++		Gateway *gateway = player->GetGateway ( GATEWAYSTATUS_DISPLAY );
++		Gateway *gatewaycpu = player->GetGateway ( GATEWAYSTATUS_PROCESSING );
++		Gateway *gatewayfileserver = player->GetGateway ( GATEWAYSTATUS_FILES );
++		Gateway *gatewaystaging = player->GetGateway ( GATEWAYSTATUS_SOFTWARE );
++		UplinkAssert (gateway);
++		UplinkAssert (gatewaycpu);
++		UplinkAssert (gatewayfileserver);
++		UplinkAssert (gatewaystaging);
+@@ 81 2 3 HWInterface::CreateHWInterface
++		EclRegisterButton ( screenw - panelwidth, paneltop + 85,  panelwidth - 10, 15, "", "", "hw_ram" );
++		EclRegisterButton ( screenw - panelwidth, paneltop + 100, panelwidth - 10, 15, "", "", "hw_modem" );
++		EclRegisterButton ( screenw - panelwidth, paneltop + 115, panelwidth - 10, 15, "", "", "hw_memory" );
+@@ 85 0 1 HWInterface::CreateHWInterface
++		EclRegisterButtonCallbacks ( "hw_ram",    text_draw, NULL, NULL, NULL );
+@@ 88 1 3 HWInterface::CreateHWInterface
++		char cpustats [64];
++		UplinkSnprintf ( cpustats, sizeof ( cpustats ), "Total CPU speed: %lu GHz", gatewaycpu->GetCPUSpeed () );
++		EclRegisterCaptionChange ( "hw_cpu",   cpustats );
+@@ 90 5 3 HWInterface::CreateHWInterface
++		char ramstats [64];
++		sprintf ( ramstats, "Total RAM size: %lu Gqs", gatewaystaging->GetRAMSize () );
++		EclRegisterCaptionChange ( "hw_ram", ramstats );
+@@ 97 1 1 HWInterface::CreateHWInterface
++		UplinkSnprintf ( bandwidthstats, sizeof ( bandwidthstats ), "Bandwidth: %lu Gq/s", gatewaystaging->modemspeed );
+@@ 100 2 0 HWInterface::CreateHWInterface
+@@ 103 1 1 HWInterface::CreateHWInterface
++		UplinkSnprintf ( memory, sizeof ( memory ), "Memory Capacity: %lu Gq", gatewayfileserver->databank.GetSize () );
+@@ 108 4 7 HWInterface::CreateHWInterface
++		std::ostringstream hardware;
++		hardware << "DEVICES" << std::endl;
++
++        LList <char const *> *security = gateway->GetSecurity ();
++		LList <char const *> *upgrades = gateway->GetUpgrades ();
++
++		if ( ( !security || security->size () == 0 ) && ( !upgrades || upgrades->size () == 0 ) )
+@@ 114 5 21 HWInterface::CreateHWInterface
++		else {
++
++			if ( security && security->size () > 0 ) {
++
++				for ( size_t i = 0; i < security->size (); ++i )
++					hardware << security->get (i) << std::endl;
++
++        delete security;
++
++			}
++
++			if ( upgrades && upgrades->size () > 0 ) {
++
++				for ( size_t i = 0; i < upgrades->size (); ++i )
++					hardware << upgrades->get (i) << std::endl;
++
++				delete upgrades;
++
++			}
++
++		}
+@@ 122 5 1 HWInterface::CreateHWInterface
++		EclRegisterCaptionChange ( "hw_hardware", hardware.str ().c_str (), 1000 );
+@@ 136 1 1 HWInterface::CreateHWInterface
++		std::ostringstream hudupgrades;
+@@ 138 5 1 HWInterface::CreateHWInterface
++		// One gateway with the panel is enough
+@@ 144 1 1 HWInterface::CreateHWInterface
++		bool administration = false;
+@@ 146 1 3 HWInterface::CreateHWInterface
++		for ( size_t i = 0; i < player->gateways.size (); ++i )
++			if ( player->gateways.get (i)->HasHUDUpgrade ( HUDUPGRADE_ADMINISTRATION ) )
++				administration = true;
+@@ 148 2 10 HWInterface::CreateHWInterface
++		if ( administration ) hudupgrades << "Administration Panel" << std::endl;
++		else if ( !gatewaystaging->HasAnyHUDUpgrade () ) hudupgrades << "None" << std::endl;
++
++		if ( gatewaystaging->HasHUDUpgrade ( HUDUPGRADE_CONNECTIONANALYSIS ) ) hudupgrades << "Connection analysis" << std::endl;
++		if ( gatewaystaging->HasHUDUpgrade ( HUDUPGRADE_IRCCLIENT ) ) hudupgrades << "IRC Client" << std::endl;
++		if ( gatewaystaging->HasHUDUpgrade ( HUDUPGRADE_LANVIEW ) ) hudupgrades << "LAN View" << std::endl;
++		if ( gatewaystaging->HasHUDUpgrade ( HUDUPGRADE_PCFORCE ) ) hudupgrades << "PC Force" << std::endl;
++		if ( gatewaystaging->HasHUDUpgrade ( HUDUPGRADE_CPPCLIENT ) ) hudupgrades << "C++ Client" << std::endl;
++
++		EclRegisterCaptionChange ( "hw_hudupgrades", hudupgrades.str ().c_str () );
+@@ 153 2 1 HWInterface::CreateHWInterface
++		EclRegisterButton ( screenw - panelwidth, paneltop + SY(300) - 18, panelwidth - 7, 15, "View Gateway", "Show the layout of your gateway", "hw_showgateway" );
+@@ 158 1 1 HWInterface::CreateHWInterface
++
+@@ 171 0 1 HWInterface::RemoveHWInterface
++		EclRemoveButton ( "hw_ram" );
+@@ 211 1 1 HWInterface::IsVisible
++bool HWInterface::IsVisible () const
+@@ 218 1 1 HWInterface::ScreenID
++int HWInterface::ScreenID () const

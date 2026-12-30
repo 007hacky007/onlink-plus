@@ -1,0 +1,50 @@
+uplink-patch 1
+file uplink/src/world/computer/gatewaydef.h
+base-sha256 eae7b93b6d16cd5f2ed66193a0cfec012ff4755a915d42abe178eb1d0118c21f
+result-sha256 c6bdea2ff085ab7bc708022bce6d0d9be660122a7a9ef186b6e96245d2e90cae
+@@ 66 6 7 -
++	size_t cost;
++	size_t maxcpus;
++	size_t maxrams;
++	size_t maxmemory;
++	size_t maxupgrades;
++	size_t maxsecurity;
++	size_t bandwidth;
+@@ 75 2 2 -
++	size_t width;
++	size_t height;
+@@ 78 3 5 -
++	DArray <GatewayDefLocation *> *cpus;
++	DArray <GatewayDefLocation *> *rams;
++	DArray <GatewayDefLocation *> *memory;
++	DArray <GatewayDefLocation *> *security;
++	DArray <GatewayDefLocation *> *upgrades;
+@@ 105 5 5 -
++	void SetCost ( size_t newcost );
++	void SetMaxMemory ( size_t newmaxmemory );
++	void SetMaxUpgrades ( size_t newmaxupgrades );
++	void SetMaxSecurity ( size_t newmaxsecurity );
++	void SetBandwidth ( size_t newbandwidth );
+@@ 113 1 1 -
++	void setSize ( int newW, int newH );
+@@ 119 2 0 -
+@@ 123 6 0 -
+@@ 134 0 18 -
++// Gateways are sorted by price
++
++namespace CrissCross
++{
++	namespace Data
++	{
++
++		template <> inline int Compare <GatewayDef *> ( GatewayDef * const &first, GatewayDef * const &second )
++		{
++			if ( first->cost < second->cost ) return -1;
++			if ( first->cost > second->cost ) return 1;
++			return 0;
++		}
++
++	}
++}
++
++

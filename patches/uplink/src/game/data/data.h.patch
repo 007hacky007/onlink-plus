@@ -1,0 +1,128 @@
+uplink-patch 1
+file uplink/src/game/data/data.h
+base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
+result-sha256 4c8d3eaa6ab1b3ca720cce8038ee06a40f23b7bd878456d25537a1fffe8eb8a0
+@@ 26 2 2 -
++#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
++#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
+@@ 30 2 2 -
++#define		COMPANYSIZE_AVERAGE				50
++#define		COMPANYSIZE_RANGE				50
+@@ 53 0 1 -
++#define		PLAYER_START_RAMTYPE			"RAM ( 16 Gq )"
+@@ 65 1 3 -
++#define		NUM_STARTING_COMPANIES			120
++#define		NUM_STARTING_SALESCOMPANIES		10
++#define		NUM_STARTING_ISPS				3
+@@ 67 2 3 -
++#define		NUM_STARTING_PEOPLE				100						// Of each sex
++#define		NUM_STARTING_AGENTS				40
++#define		NUM_STARTING_FEMALEAGENTS		10
+@@ 89 0 1 -
++#define     TICKSREQUIRED_CATALOGUE                 3               // Per file name
+@@ 91 0 3 -
++#define		TICKSREQUIRED_ENCRYPT			70
++#define		TICKSREQUIRED_COMPRESS			80
++#define		TICKSREQUIRED_DECOMPRESS		40
+@@ 92 1 1 -
++#define		TICKSREQUIRED_DICTIONARYHACKER	0.005f				// (Num ticks required to test 1 word)
+@@ 100 0 1 -
++#define		TICKSREQUIRED_DISABLESECURITY	90
+@@ 193 2 5 -
++#define     MINCOMPANYSIZE_PROXY                        20
++#define     MINCOMPANYSIZE_FIREWALL                     28
++#define     MINCOMPANYSIZE_SENTRY                       36
++#define     MINCOMPANYSIZE_ENCRYPTION                   50
++#define     MINCOMPANYSIZE_BANDWIDTHMONITOR             60
+@@ 196 2 11 -
++// Companies above these sizes own the computer as well
++
++#define     MINCOMPANYSIZE_EBS                          45
++#define     MINCOMPANYSIZE_GATEWAY                      55
++#define     MINCOMPANYSIZE_SESSIONKEY                   59
++#define     MINCOMPANYSIZE_LIFTER                       65
++#define     MINCOMPANYSIZE_ACCESSCONTROL                72
++#define     MINCOMPANYSIZE_LIFTER2                      82
++
++#define     MAXCOMPANYSIZE_WARNINGMAIL                  10
++#define     MAXCOMPANYSIZE_FINE                         24
+@@ 226 4 5 -
++const int PROB_MISSION_REMOVECOMPUTER []    =          {  0,  0,  0,  0,  0,  0, 35, 25, 20,  5, 10, 15, 15, 15, 15, 15, 15  }; 
++const int PROB_MISSION_CHANGEACCOUNT []     =          {  0,  0,  0,  0,  0,  0,  0, 30, 20, 20, 20, 20, 20, 20, 20, 20, 20  }; 
++const int PROB_MISSION_REMOVEUSER []        =          {  0,  0,  0,  0,  0,  0,  0,  0, 20, 20, 20, 15, 15, 15, 15, 15, 15  }; 
++const int PROB_MISSION_FRAMEUSER []         =          {  0,  0,  0,  0,  0,  0,  0,  0,  0, 25, 30, 15, 15, 15, 15, 15, 15  };
++const int PROB_MISSION_CLOSEACCOUNT []       =          {  0,  0,  0,  0,  0,  0,  0,  0, 20, 25, 20, 15, 15, 15, 15, 15, 15  };
+@@ 258 0 2 -
++#define		PAYMENT_MISSION_FINDDATA_PERSONALCOMPUTER	700
++#define		PAYMENT_MISSION_FINDDATA_BANKACCOUNT		1500
+@@ 263 0 3 -
++#define		PAYMENT_MISSION_CHANGEDATA_DNS				700
++#define		PAYMENT_MISSION_CHANGEDATA_MEDICAL			1300
++#define		PAYMENT_MISSION_PLANTFILE					1100
+@@ 266 0 1 -
++#define		PAYMENT_MISSION_FREEAGENT					2000
+@@ 267 0 1 -
++#define		PAYMENT_MISSION_CLOSEACCOUNT				1700
+@@ 310 0 2 -
++#define		MINDIFFICULTY_MISSION_FINDDATA_PERSONALCOMPUTER	3
++#define		MINDIFFICULTY_MISSION_FINDDATA_BANKACCOUNT		10
+@@ 315 0 3 -
++#define		MINDIFFICULTY_MISSION_CHANGEDATA_DNS			3
++#define		MINDIFFICULTY_MISSION_CHANGEDATA_MEDICAL		4
++#define		MINDIFFICULTY_MISSION_PLANTFILE					4
+@@ 318 2 4 -
++#define		MINDIFFICULTY_MISSION_FREEAGENT					6
++#define		MINDIFFICULTY_MISSION_TRACEUSER_BANKFRAUD		7
++#define		MINDIFFICULTY_MISSION_CHANGEACCOUNT				8
++#define		MINDIFFICULTY_MISSION_CLOSEACCOUNT				8
+@@ 322 1 3 -
++#define		MINDIFFICULTY_MISSION_REMOVEUSER				5
++
++#define		MAXDIFFICULTY_VSEC								75				// Not more than five clicks
+@@ 386 2 2 -
++#define		FREQUENCY_GENERATENEWMISSION		(int) NumberGenerator::RandomNormalNumber ( 360.0f, 120.0f )		// Minutes
++#define		FREQUENCY_CHECKFORSECURITYBREACHES	(int) NumberGenerator::RandomNormalNumber ( 240.0f, 120.0f )
+@@ 389 1 1 -
++#define		FREQUENCY_GIVEMISSIONTONPC			(int) NumberGenerator::RandomNormalNumber ( 600.0f, 120.0f )
+@@ 391 1 1 -
++#define		FREQUENCY_ADDINTERESTONLOANS		duedate.DaysThisMonth ( duedate.GetMonth () ) DAYS
+@@ 414 2 5 -
++#define NUM_GENERICUPGRADES 5				// Sold by every company with software
++#define NUM_STARTINGSOFTWAREUPGRADES 149
++#define NUM_STARTINGHARDWAREUPGRADES 43
++#define NUM_UPLINKLABSSOFTWAREUPGRADES 15		// Sold by Uplink Laboratories
++#define NUM_UPLINKLABSHARDWAREUPGRADES 16
+@@ 417 0 1 -
++extern const ComputerUpgrade GENERIC_UPGRADES   [];
+@@ 419 0 2 -
++extern const ComputerUpgrade UPLINKLABS_SOFTWARE_UPGRADES [];
++extern const ComputerUpgrade UPLINKLABS_HARDWARE_UPGRADES [];
+@@ 420 2 3 -
++const ComputerUpgrade *GetSoftwareUpgrade ( char const *name );
++const ComputerUpgrade *GetHardwareUpgrade ( char const *name );
++const ComputerUpgrade *GetGenericUpgrade ( char const *name );
+@@ 510 9 9 -
++#define		IP_INTERNIC							"208.77.188.101"
++#define		IP_ACADEMICDATABASE					"165.224.220.253"
++#define		IP_GLOBALCRIMINALDATABASE			"204.245.162.19"
++#define		IP_SOCIALSECURITYDATABASE			"199.173.225.5"
++#define		IP_CENTRALMEDICALDATABASE			"199.173.225.18"
++#define		IP_STOCKMARKETSYSTEM				"204.245.162.32"
++#define     IP_PROTOVISION                      "164.236.0.65"
++#define     IP_OCP                              "75.126.99.101"
++#define     IP_SJGAMES                          "24.155.184.162"
+@@ 521 1 1 -
++#define		IP_UPLINKPUBLICACCESSSERVER			"128.185.0.1"
+@@ 523 0 2 -
++#define		IP_RECONNECTEDCREDITSMACHINE		"128.185.0.3"
++#define		COMPUTERNAME_RECONNECTEDCREDITS		"Reconnected Credits Machine"
+@@ 524 0 1 -
++#define		IP_UPLINKLABS						"216.215.44.130"
+@@ 551 1 1 -
++#define NUM_PHYSICALGATEWAYLOCATIONS_DEFCON 16
+@@ 554 0 5 -
++
++// Words of the social security records
++
++extern const char PERSONALSTATUS [5][16];
++extern const char MARITALSTATUS [5][16];

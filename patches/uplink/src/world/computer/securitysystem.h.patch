@@ -1,0 +1,28 @@
+uplink-patch 1
+file uplink/src/world/computer/securitysystem.h
+base-sha256 505ba03dbf4c58c7df10208d78829d3290b9739ffbd452945b944ff22766252c
+result-sha256 0efdb56108598ec3a7f225ab7996fa8f0fc9afac1c27f7163db7f91d02aafeb8
+@@ 30 0 11 -
++#define SECURITY_TYPE_SENTRY		5
++#define SECURITY_TYPE_BANDWIDTHMONITOR	6
++#define SECURITY_TYPE_GATEWAY		7
++#define SECURITY_TYPE_SESSIONKEY	8
++#define SECURITY_TYPE_STONEWALL		9
++#define SECURITY_TYPE_AUDIT			10
++#define SECURITY_TYPE_EBS			11
++#define SECURITY_TYPE_LIFTER		12
++#define SECURITY_TYPE_LIFTER2		13
++#define SECURITY_TYPE_ACCESSCONTROL	14
++#define SECURITY_TYPE_SAN			15
+@@ 42 1 1 -
++	float level;							// Difficulty level
+@@ 53 1 1 -
++	void SetLevel ( float newlevel );
+@@ 61 1 2 -
++	char *GetName () const;
++	char *GetNameVersion () const;					// With the level on a second line
+@@ 65 7 4 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	void Update ();
++	int  GetOBJECTID () const;

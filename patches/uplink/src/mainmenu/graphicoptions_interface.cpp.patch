@@ -1,0 +1,255 @@
+uplink-patch 1
+file uplink/src/mainmenu/graphicoptions_interface.cpp
+base-sha256 f61087ce0e95cfebda0689147bcd277fce870420947318a759aecf6ed7c9b960
+result-sha256 83d3cf314abe5739f8d307e25d236ca05e073de3f19290a97ae60a0d4036a7a1
+@@ 21 0 2 -
++#include "interface/dropdownmenu.h"
++
+@@ 30 5 8 -
++static char const WORLDMAP [] [11] = { "default", "defcon", "defcon_hd" };
++int NUM_WORLDMAP = 3;
++
++static int newScreenWidth = 0;
++static int newScreenHeight = 0;
++static int newColourDepth = 0;
++static int newMap = 0;
++static int newFontSize = 0;
+@@ 37 1 1 GraphicOptionsInterface::ReturnToMainMenuClick
++void GraphicOptionsInterface::ReturnToMainMenuClick ( EclButton *button )
+@@ 44 1 1 GraphicOptionsInterface::ApplyClick
++void GraphicOptionsInterface::ApplyClick ( EclButton *button )
+@@ 47 2 21 GraphicOptionsInterface::ApplyClick
++	Option *width      = app->GetOptions ()->GetOption ( "graphics_screenwidth" );
++	Option *height     = app->GetOptions ()->GetOption ( "graphics_screenheight" );
++	Option *colourdepth = app->GetOptions ()->GetOption ( "graphics_screendepth" );
++	Option *worldmap   = app->GetOptions ()->GetOption ( "graphics_worldmap" );
++
++	bool screenchanged = false;
++
++	if ( width->value != newScreenWidth ) {
++		width->SetValue ( newScreenWidth );
++		screenchanged = true;
++	}
++
++	if ( height->value != newScreenHeight ) {
++		height->SetValue ( newScreenHeight );
++		screenchanged = true;
++	}
++
++	if ( colourdepth->value != newColourDepth ) {
++		colourdepth->SetValue ( newColourDepth );
++		screenchanged = true;
++	}
+@@ 53 0 1 GraphicOptionsInterface::ApplyClick
++		EclButton *namebutton = EclGetButton ( name1 );
+@@ 54 3 1 GraphicOptionsInterface::ApplyClick
++	while ( namebutton != NULL ) {
+@@ 62 5 1 GraphicOptionsInterface::ApplyClick
++		EclButton *valuebutton = EclGetButton ( name2 );
+@@ 73 1 2 GraphicOptionsInterface::ApplyClick
++
++		UplinkSnprintf ( optionname, sizeof ( optionname ), "graphics_%s", namebutton->caption );
+@@ 75 1 1 GraphicOptionsInterface::ApplyClick
++
+@@ 80 5 2 GraphicOptionsInterface::ApplyClick
++		if ( thisoption && thisoption->value != newvalue )
++			thisoption->SetValue ( newvalue );
+@@ 90 0 1 GraphicOptionsInterface::ApplyClick
++		namebutton = EclGetButton ( name1 );
+@@ 93 1 4 GraphicOptionsInterface::ApplyClick
++	if ( app->GetOptions ()->GetOptionValue ( "graphics_fasterbuttonanimations" ) )
++		EclEnableFasterAnimations ();
++	else
++		EclDisableFasterAnimations ();
+@@ 95 5 1 GraphicOptionsInterface::ApplyClick
++	bool fullscreen = app->GetOptions ()->GetOptionValue ( "graphics_fullscreen" ) != 0;
+@@ 101 1 2 GraphicOptionsInterface::ApplyClick
++	if ( screenchanged )
++		GciSetScreenSize ( newScreenWidth, newScreenHeight, newColourDepth, fullscreen );
+@@ 103 5 2 GraphicOptionsInterface::ApplyClick
++	else if ( fullscreen != GciIsFullscreen () )
++		GciToggleFullscreen ();
+@@ 109 1 10 GraphicOptionsInterface::ApplyClick
++	if ( worldmap->value != newMap )
++		worldmap->SetValue ( newMap );
++
++	GciSetDefaultSize ( newFontSize );
++	app->GetOptions ()->SetOptionValue ( "graphics_fontsize", newFontSize );
++
++	if ( app->GetOptions ()->GetOptionValue ( "graphics_vsync" ) )
++		GciSetVSync ( true );
++	else
++		GciSetVSync ( false );
+@@ 113 1 1 GraphicOptionsInterface::ToggleBoxDraw
++void GraphicOptionsInterface::ToggleBoxDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 126 1 1 GraphicOptionsInterface::ToggleBoxClick
++void GraphicOptionsInterface::ToggleBoxClick ( EclButton *button )
+@@ 133 1 0 GraphicOptionsInterface::ToggleBoxClick
+@@ 135 1 1 GraphicOptionsInterface::ToggleBoxClick
++	sscanf ( button->name, "%*s %d", &buttonindex );
+@@ 141 1 1 GraphicOptionsInterface::ToggleBoxClick
++	EclButton *button2 = EclGetButton ( name2 );
+@@ 163 1 1 GraphicOptionsInterface::ChangeOptionValue
++bool GraphicOptionsInterface::ChangeOptionValue ( char const *option, int newvalue )
+@@ 190 35 0 GraphicOptionsInterface::ChangeOptionValue
+@@ 234 1 1 GraphicOptionsInterface::ScreenOptionDraw
++void GraphicOptionsInterface::ResolutionSelect ( char const *caption, int index )
+@@ 237 63 1 GraphicOptionsInterface::ScreenOptionDraw
++	sscanf ( caption, "%dx%d", &newScreenWidth, &newScreenHeight );
+@@ 303 1 1 GraphicOptionsInterface::ScreenOptionClick
++void GraphicOptionsInterface::ColourDepthSelect ( char const *caption, int index )
+@@ 306 34 1 GraphicOptionsInterface::ScreenOptionClick
++	sscanf ( caption, "%d Bit", &newColourDepth );
+@@ 343 1 15 GraphicOptionsInterface::ExitGameClick
++void GraphicOptionsInterface::MapSelect ( char const *caption, int index )
++{
++
++	newMap = index;
++
++}
++
++void GraphicOptionsInterface::FontSelect ( char const *caption, int index )
++{
++
++	newFontSize = index + 9;
++
++}
++
++void GraphicOptionsInterface::ExitGameClick ( EclButton *button )
+@@ 350 1 1 GraphicOptionsInterface::SetOptionTYPE
++int GraphicOptionsInterface::SetOptionTYPE ( char const *newtype )
+@@ 372 1 1 GraphicOptionsInterface::SetOptionTYPE
++	EclRegisterMovement ( "graphic_title", screenw - 210, screenh - 100 - options->size () * 20, 500 );
+@@ 378 1 1 GraphicOptionsInterface::SetOptionTYPE
++	for ( size_t i = 0; i < options->size (); i++ ) {
+@@ 380 1 1 GraphicOptionsInterface::SetOptionTYPE
++		Option *option = options->get ( i );
+@@ 386 2 2 GraphicOptionsInterface::SetOptionTYPE
++		UplinkSnprintf ( name1, sizeof ( name1 ), "graphic_option %lu", i );
++		UplinkSnprintf ( name2, sizeof ( name2 ), "graphic_value %lu", i );
+@@ 400 1 1 GraphicOptionsInterface::SetOptionTYPE
++			button_assignbitmaps ( name2, "mainmenu/optionno.png", "mainmenu/optionyes.png", "mainmenu/optionyes.png" );
+@@ 408 1 1 GraphicOptionsInterface::SetOptionTYPE
++            EclMakeButtonEditable ( name2, EclButton::EDITABLE_NUMBER );
+@@ 412 1 1 GraphicOptionsInterface::SetOptionTYPE
++		int timems = (int) ( 500 * ((float) (i + 1) / (float) options->size ()) );
+@@ 427 0 2 -
++	return 200;
++
+@@ 431 1 1 GraphicOptionsInterface::Create
++
+@@ 439 1 6 GraphicOptionsInterface::Create
++		newScreenWidth = screenw;
++		newScreenHeight = screenh;
++        newColourDepth = app->GetOptions ()->GetOptionValue ("graphics_screendepth");
++		newMap = app->GetOptions ()->GetOptionValue ("graphics_worldmap");
++		newFontSize = app->GetOptions ()->GetOptionValue ("graphics_fontsize");
++
+@@ 444 3 0 GraphicOptionsInterface::Create
+@@ 448 1 1 GraphicOptionsInterface::Create
++		int y = SY(SetOptionTYPE ( "graphics" ));
+@@ 450 2 1 GraphicOptionsInterface::Create
++		// Screen resolution
+@@ 453 1 0 GraphicOptionsInterface::Create
+@@ 456 0 2 GraphicOptionsInterface::Create
++		int width = SX(100);
++		int x = SX(30);
+@@ 457 5 1 GraphicOptionsInterface::Create
++		RegisterButton ( x, y, width, 15, "RESOLUTION", "Select your screen resolution", "graphic_screenrestitle" );
+@@ 463 0 1 GraphicOptionsInterface::Create
++		DropDownMenu *resolutions = DropDownMenu::CreateDropDownMenu ( "graphic_resmenu", x, y + 30, width, 0 );
+@@ 464 6 13 GraphicOptionsInterface::Create
++		if ( modes->used () > 0 ) {
++
++			app->Output ( "Using gathered resolutions.\n" );
++
++			char caption [48];
++			size_t index = 0;
++
++			for ( size_t i = 0; i < modes->size (); i++ ) {
++
++				if ( modes->valid ( i ) ) {
++
++					GciScreenMode *mode = modes->get ( i );
++
+@@ 471 5 9 GraphicOptionsInterface::Create
++
++						UplinkSnprintf ( caption, sizeof ( caption ), "%dx%d(%s)", mode->w, mode->h, GetResolutionFactorString ( mode->w, mode->h ) );
++						resolutions->AddMenuItem ( caption, "Choose this resolution", ResolutionSelect );
++
++						if ( mode->w == screenw && mode->h == screenh )
++							resolutions->SetCurrentIndex ( index );
++
++						index++;
++
+@@ 477 0 1 GraphicOptionsInterface::Create
++
+@@ 478 0 1 GraphicOptionsInterface::Create
++
+@@ 479 13 1 GraphicOptionsInterface::Create
++
+@@ 493 0 18 GraphicOptionsInterface::Create
++		else {
++
++			app->Output ( "Using predefined resolutions.\n" );
++
++			resolutions->AddMenuItem ( "1600x1200(4:3)", "Choose this resolution", ResolutionSelect );
++			resolutions->AddMenuItem ( "1280x1024(4:3)", "Choose this resolution", ResolutionSelect );
++			resolutions->AddMenuItem ( "1024x768(4:3)", "Choose this resolution", ResolutionSelect );
++			resolutions->AddMenuItem ( "800x600(4:3)", "Choose this resolution", ResolutionSelect );
++			resolutions->AddMenuItem ( "640x480(4:3)", "Choose this resolution", ResolutionSelect );
++
++			if      ( screenw == 1280 ) resolutions->SetCurrentIndex ( 1 );
++			else if ( screenw == 1024 ) resolutions->SetCurrentIndex ( 2 );
++			else if ( screenw == 800 )  resolutions->SetCurrentIndex ( 3 );
++			else if ( screenw == 640 )  resolutions->SetCurrentIndex ( 4 );
++
++		}
++
++		resolutions->showMenu ();
+@@ 496 1 0 GraphicOptionsInterface::Create
+@@ 498 7 1 GraphicOptionsInterface::Create
++		// Colour depth
+@@ 506 11 1 GraphicOptionsInterface::Create
++		x += width + SX(20);
+@@ 518 0 1 GraphicOptionsInterface::Create
++		RegisterButton ( x, y, width, 15, "COLOUR DEPTH", "Select your colour depth", "graphic_colourdepthtitle" );
+@@ 519 5 22 GraphicOptionsInterface::Create
++		DropDownMenu *depths = DropDownMenu::CreateDropDownMenu ( "graphic_cdepthmenu", x, y + 30, width, 0 );
++		depths->AddMenuItem ( "32 Bit", "Choose this colour depth", ColourDepthSelect );
++		depths->AddMenuItem ( "16 Bit", "Choose this colour depth", ColourDepthSelect );
++		depths->AddMenuItem ( "8 Bit", "Choose this colour depth", ColourDepthSelect );
++
++		if      ( newColourDepth == 16 ) depths->SetCurrentIndex ( 1 );
++		else if ( newColourDepth == 8 )  depths->SetCurrentIndex ( 2 );
++
++		depths->showMenu ();
++
++		// World map
++
++		x += width + SX(20);
++
++		RegisterButton ( x, y, width, 15, "WORLDMAP", "Select the worldmap you prefer", "graphic_wmaptitle" );
++
++		DropDownMenu *maps = DropDownMenu::CreateDropDownMenu ( "graphic_wmapmenu", x, y + 30, width, app->GetOptions ()->GetOptionValue ("graphics_worldmap") );
++
++		for ( int i = 0; i < NUM_WORLDMAP; i++ )
++			maps->AddMenuItem ( WORLDMAP [i], "Select this worldmap", MapSelect );
++
++		maps->showMenu ();
+@@ 529 1 0 -
+@@ 533 1 6 GraphicOptionsInterface::Remove
++	if ( IsVisible () ) {
++
++		DropDownMenu::RemoveDropDownMenu ( "graphic_resmenu" );
++		DropDownMenu::RemoveDropDownMenu ( "graphic_cdepthmenu" );
++		DropDownMenu::RemoveDropDownMenu ( "graphic_wmapmenu" );
++
+@@ 536 0 2 -
++	}
++
+@@ 537 1 0 -
+@@ 543 1 1 GraphicOptionsInterface::IsVisible
++bool GraphicOptionsInterface::IsVisible () const
+@@ 551 1 1 GraphicOptionsInterface::ScreenID
++int  GraphicOptionsInterface::ScreenID () const

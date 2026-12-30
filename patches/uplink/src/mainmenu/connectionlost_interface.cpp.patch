@@ -1,0 +1,38 @@
+uplink-patch 1
+file uplink/src/mainmenu/connectionlost_interface.cpp
+base-sha256 d281fca9ed6b668ae39635c4ba321cdafd9fcfb295d08c55bac6423ffde6f378
+result-sha256 a6c24f588fb13d031a447b85cab8826dcccab5a62aa64c1a88b14f32458a2014
+@@ 8 0 1 -
++#include "app/globals.h"
+@@ 15 0 7 -
++
++#include "game/game.h"
++
++#include "world/world.h"
++#include "world/computer/computer.h"
++
++#include "vanbakel.h"
+@@ 31 1 1 ConnectionLostInterface::ReturnToMainMenuClick
++void ConnectionLostInterface::ReturnToMainMenuClick ( EclButton *button )
+@@ 34 1 1 ConnectionLostInterface::ReturnToMainMenuClick
++	app->CloseGame ();
+@@ 45 1 1 ConnectionLostInterface::Create
++		EclRegisterButton ( 120, 130, 550, 300, " ", "", "connectionlost" );
+@@ 47 0 2 ConnectionLostInterface::Create
++
++		SvbReset ();
+@@ 76 0 6 ConnectionLostInterface::Update
++				if ( game->GetWorld ()->GetComputer ( "Gateway" )->iTSR & 2 )
++					EclRegisterCaptionChange ( "connectionlost", "We are experiencing abnormally heavy load on your gateway's subnet.\n\n"
++																 "Unfortunately, this is preventing your gateway from accessing anything outside the network.\n\n"
++																 "We have disconnected you while we reset your gateway's IP and connect it to a new subnet.\n\n"
++																 "Please try to reconnect shortly." );
++				else
+@@ 77 0 1 ConnectionLostInterface::Update
++
+@@ 89 1 1 ConnectionLostInterface::Update
++				button_assignbitmaps ( "connectionlost_mainmenu", "mainmenu/exitgame.png", "mainmenu/exitgame_h.png", "mainmenu/exitgame_c.png" );
+@@ 101 1 1 ConnectionLostInterface::IsVisible
++bool ConnectionLostInterface::IsVisible () const
+@@ 109 1 1 ConnectionLostInterface::ScreenID
++int  ConnectionLostInterface::ScreenID () const

@@ -1,0 +1,22 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/gatewaynuke.cpp
+base-sha256 f2e0c87d8d6d68e75c7690866175a62a4d9d199a05a29c3391432d00cb29ee09
+result-sha256 46ec4e40ca79cd6c4f97315631c9e3b99c974a1ef5495a03adb33b6ee5dfb9ae
+@@ 37 1 1 GatewayNuke::TitleDraw
++void GatewayNuke::TitleDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 53 1 1 GatewayNuke::YesClick
++void GatewayNuke::YesClick ( EclButton *button )
+@@ 57 1 1 GatewayNuke::YesClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 92 1 1 GatewayNuke::YesClick
++			if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->IsHWInstalled ( "Gateway Self Destruct" ) ) {
+@@ 124 1 1 GatewayNuke::NoClick
++void GatewayNuke::NoClick ( EclButton *button )
+@@ 130 1 1 GatewayNuke::NoClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 139 15 1 GatewayNuke::NukeGateway
++	game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->Nuke ( false );
+@@ 168 30 0 GatewayNuke::SetTarget
+@@ 202 0 2 GatewayNuke::CreateInterface
++
++		status = 1;

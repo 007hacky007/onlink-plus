@@ -1,0 +1,9 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/useridscreen.cpp
+base-sha256 81d5760c0a83094c224bd3f792ed04c617cb1d05686be1c2e6c8c4a516ec949b
+result-sha256 29ac46c5a8b2b9a72f4da76eda2cbe776395cf0c5cb17dbc48f5eab47b6de807
+@@ 12 1 0 UserIDScreen::UserIDScreen
+@@ 18 7 0 -
+@@ 34 2 0 UserIDScreen::Load
+@@ 37 44 1 UserIDScreen::Load
++int UserIDScreen::GetOBJECTID () const

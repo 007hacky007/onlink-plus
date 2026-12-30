@@ -1,0 +1,375 @@
+uplink-patch 1
+file uplink/src/world/generator/recordgenerator.cpp
+base-sha256 0a12d7fdc7d03ef9212ca26d04e48747e854f310c59e199d35c8c223d300dad5
+result-sha256 c3cd735f49a3715dc902e08db7d541436561d234fabd7c194c88d043e832d6bf
+@@ 3 1 1 -
++#include <sstream>
+@@ 14 0 2 -
++#include "world/vlocation.h"
++#include "world/company/company.h"
+@@ 20 0 1 -
++#include "world/generator/medical.h"
+@@ 30 1 1 RecordGenerator::GenerateRecords
++void RecordGenerator::GenerateRecords ( char const *personname )
+@@ 40 1 1 RecordGenerator::GenerateRecords
++	MedicalGenerator::GenerateRecord ( personname );
+@@ 46 1 1 RecordGenerator::GenerateRecords_Player
++void RecordGenerator::GenerateRecords_Null ()
+@@ 51 6 56 RecordGenerator::GenerateRecords_Player
++	SocialRecord *socsec = new SocialRecord ();
++	socsec->setName ( "Record Not Found" );
++	socsec->setDOB ( "" );
++	socsec->setSSN ( 0 );
++	socsec->setMaritalStatus ( "" );
++	socsec->setPersonalStatus ( "" );
++
++	Computer *socdb = game->GetWorld ()->GetComputer ( "International Social Security Database" );
++	UplinkAssert ( socdb );
++	socdb->recordbank.records.insert_back ( socsec );
++
++	// Criminal Record
++
++	CriminalRecord *crim = new CriminalRecord ();
++	crim->setName ( "Record Not Found" );
++	crim->setConviction ( " " );
++
++	Computer *crimdb = game->GetWorld ()->GetComputer ( "Global Criminal Database" );
++	UplinkAssert ( crimdb );
++	crimdb->recordbank.records.insert_back ( crim );
++
++	// Academic Record
++
++	AcademicRecord *ac = new AcademicRecord ();
++	ac->setName ( "Record Not Found" );
++	ac->setIQ ( 0 );
++	ac->setCollege ( "" );
++	ac->setUniversity ( "" );
++	ac->setOther ( "" );
++
++	Computer *acdb = game->GetWorld ()->GetComputer ( "International Academic Database" );
++	UplinkAssert ( acdb );
++	acdb->recordbank.records.insert_back ( ac );
++
++	MedicalGenerator::GenerateRecord_Null ();
++
++}
++
++void RecordGenerator::GenerateRecords_Player ( char const *playername )
++{
++
++	// Social Security Record
++
++	SocialRecord *socsec = new SocialRecord ();
++	socsec->setName ( playername );
++	socsec->setDOB ( "10-01-2001" );
++	socsec->setSSN ( 14011401 );
++
++	if ( strcmp ( playername, "Marie Gunsolus" ) == 0 ) {
++		socsec->setMaritalStatus ( "Seperated" );
++		socsec->setPersonalStatus ( "Student" );
++	}
++	else {
++		socsec->setMaritalStatus ( "Single" );
++		socsec->setPersonalStatus ( "Self-Employed" );
++	}
+@@ 65 3 3 RecordGenerator::GenerateRecords_Player
++	CriminalRecord *crim = new CriminalRecord ();
++	crim->setName ( playername );
++	crim->setConviction ( "None" );
+@@ 76 4 4 RecordGenerator::GenerateRecords_Player
++	AcademicRecord *ac = new AcademicRecord ();
++	ac->setName ( playername );
++	ac->setIQ ( 172 );
++	ac->setCollege ( "Maths    -   A\n"
+@@ 83 2 2 RecordGenerator::GenerateRecords_Player
++	ac->setUniversity ( "Computer Science, Class 1" );
++	ac->setOther ( "Registered Uplink Agent" );
+@@ 91 0 2 -
++	MedicalGenerator::GenerateRecord ( playername );
++
+@@ 93 1 1 RecordGenerator::GenerateRecord_SocialSecurity
++void RecordGenerator::GenerateRecord_SocialSecurity ( char const *personname, int age )
+@@ 99 0 13 RecordGenerator::GenerateRecord_SocialSecurity
++	int socialsecurity = NumberGenerator::RandomNumber ( 99999999 ) + 10000000;
++	char const *maritalstatus = MARITALSTATUS [ NumberGenerator::RandomNumber ( 5 ) ];
++	char const *personalstatus = PERSONALSTATUS [ NumberGenerator::RandomNumber ( 5 ) ];
++
++	Person *person = game->GetWorld ()->GetPerson ( personname );
++	UplinkAssert ( person );
++
++	SocialRecord *soc = new SocialRecord ();
++	soc->setName ( personname );
++	soc->setSSN ( socialsecurity );
++	soc->setMaritalStatus ( maritalstatus );
++	soc->setPersonalStatus ( personalstatus );
++
+@@ 100 33 2 RecordGenerator::GenerateRecord_SocialSecurity
++	UplinkSnprintf ( dob, sizeof ( dob ), "%d-%d-%d", person->birthday, person->birthmonth, person->birthyear );
++	soc->setDOB ( dob );
+@@ 137 1 1 RecordGenerator::GenerateRecord_SocialSecurity
++	socsec->recordbank.AddRecordSorted ( soc );
+@@ 141 1 1 RecordGenerator::GenerateRecord_Criminal
++void RecordGenerator::GenerateRecord_Criminal ( char const *personname, int age )
+@@ 147 1 2 RecordGenerator::GenerateRecord_Criminal
++	std::ostringstream convictions;
++	int numconv = 0;
+@@ 160 1 0 RecordGenerator::GenerateRecord_Criminal
+@@ 165 1 1 RecordGenerator::GenerateRecord_Criminal
++				int conviction = (int) NumberGenerator::RandomNormalNumber ( 6, 6 );
+@@ 167 13 17 RecordGenerator::GenerateRecord_Criminal
++				// The middle of the range is no crime at all
++
++				if ( conviction >= 4 && conviction <= 7 ) continue;
++
++				if ( numconv != 0 ) convictions << "\n";
++
++				switch ( conviction ) {
++
++					case 0  :			convictions << "Murder";					break;
++					case 1  :			convictions << "Armed Robbery";			break;
++					case 2  :			convictions << "Robbery";					break;
++					case 3  :			convictions << "Petty theft";				break;
++					case 8  :			convictions << "Disturbing the peace";		break;
++					case 9  :			convictions << "Reckless driving";			break;
++					case 10 :			convictions << "Man-slaughter";			break;
++					case 11 :			convictions << "G-B-H";					break;
++					case 12 :			convictions << "Rape";						break;
+@@ 187 0 2 RecordGenerator::GenerateRecord_Criminal
++				numconv++;
++
+@@ 188 8 0 RecordGenerator::GenerateRecord_Criminal
+@@ 208 1 0 RecordGenerator::GenerateRecord_Criminal
+@@ 213 1 1 RecordGenerator::GenerateRecord_Criminal
++				int conviction = (int) NumberGenerator::RandomNormalNumber ( 6, 6 );
+@@ 215 13 17 RecordGenerator::GenerateRecord_Criminal
++				// The middle of the range is no crime at all
++
++				if ( conviction >= 4 && conviction <= 7 ) continue;
++
++				if ( numconv != 0 ) convictions << "\n";
++
++				switch ( conviction ) {
++
++					case 0  :			convictions << "High tech fraud";							break;
++					case 1  :			convictions << "Willful destruction of data";				break;
++					case 2  :			convictions << "Theft of sensitive data";					break;
++					case 3  :			convictions << "Unlawful access of classified data";		break;
++					case 8  :			convictions << "Falsifying academic results";				break;
++					case 9  :			convictions << "Illegal modification of credit rating";	break;
++					case 10 :			convictions << "Illegally transfering funds";				break;
++					case 11 :			convictions << "Credit card fraud";						break;
++					case 12 :			convictions << "Destruction of financial data";			break;
+@@ 235 0 2 RecordGenerator::GenerateRecord_Criminal
++				numconv++;
++
+@@ 236 8 0 RecordGenerator::GenerateRecord_Criminal
+@@ 249 1 2 RecordGenerator::GenerateRecord_Criminal
++	if ( numconv == 0 )
++		convictions << "None";
+@@ 251 3 9 RecordGenerator::GenerateRecord_Criminal
++	CriminalRecord *crim = new CriminalRecord ();
++	crim->setName ( personname );
++
++	if ( strcmp ( personname, "Miah Clayton" ) == 0 )
++		crim->setConviction ( "Punched a baby once, in anger (acquitted: baby was being kind of a dick)" );
++	else if ( strcmp ( personname, "Steven Noonan" ) == 0 )
++		crim->setConviction ( "Flipped off a box of kittens" );
++	else
++		crim->setConviction ( convictions.str ().c_str () );
+@@ 260 3 0 RecordGenerator::GenerateRecord_Criminal
+@@ 265 2 0 RecordGenerator::GenerateRecord_Medical
+@@ 268 13 1 RecordGenerator::GenerateRecord_Medical
++void RecordGenerator::GenerateRecord_Academic ( char const *personname, int age )
+@@ 287 3 3 RecordGenerator::GenerateRecord_Academic
++	std::ostringstream collegequals;
++	std::ostringstream universityquals;
++	std::ostringstream otherquals;
+@@ 295 12 12 RecordGenerator::GenerateRecord_Academic
++		LList <char const *> possiblequals;
++		possiblequals.insert_back ( "Science" );
++		possiblequals.insert_back ( "Maths" );
++		possiblequals.insert_back ( "Physics" );
++		possiblequals.insert_back ( "Biology" );
++		possiblequals.insert_back ( "Art" );
++		possiblequals.insert_back ( "History " );
++		possiblequals.insert_back ( "Psychology" );
++		possiblequals.insert_back ( "Electronics" );
++		possiblequals.insert_back ( "Computing" );
++		possiblequals.insert_back ( "Media studies" );
++		possiblequals.insert_back ( "Sociology" );
+@@ 316 2 2 RecordGenerator::GenerateRecord_Academic
++				int thisqualindex = NumberGenerator::RandomNumber ( possiblequals.size () );
++				UplinkAssert ( possiblequals.valid(thisqualindex) );
+@@ 323 1 1 RecordGenerator::GenerateRecord_Academic
++				collegequals << possiblequals.get ( thisqualindex ) << "      " << grades [grade] << std::endl;
+@@ 325 1 1 RecordGenerator::GenerateRecord_Academic
++				possiblequals.remove ( thisqualindex );
+@@ 342 2 0 RecordGenerator::GenerateRecord_Academic
+@@ 381 2 0 RecordGenerator::GenerateRecord_Academic
+@@ 411 1 0 RecordGenerator::GenerateRecord_Academic
+@@ 413 7 6 RecordGenerator::GenerateRecord_Academic
++	AcademicRecord *rec = new AcademicRecord ();
++	rec->setName ( personname );
++	rec->setIQ ( brains + 50 );
++	rec->setCollege ( collegequals.str ().c_str () );
++	rec->setUniversity ( universityquals.str ().c_str () );
++	rec->setOther ( otherquals.str ().c_str () );
+@@ 426 7 0 RecordGenerator::GenerateRecord_Academic
+@@ 435 1 1 RecordGenerator::GenerateRecord_Financial
++void RecordGenerator::GenerateRecord_Financial ( char const *personname, int age )
+@@ 442 2 2 RecordGenerator::GenerateRecord_Financial
++	UplinkAssert ( comp );
++	UplinkAssert ( comp->GetOBJECTID() == OID_BANKCOMPUTER );
+@@ 447 1 0 RecordGenerator::GenerateRecord_Financial
+@@ 460 2 2 RecordGenerator::GenerateRecord_Financial
++	UplinkAssert ( person );
++	int accno = person->CreateNewAccount ( bank, personname, NameGenerator::GeneratePassword (), balance, loan );
+@@ 467 68 2 RecordGenerator::GenerateRecord_Financial
++	BankAccount *myaccount = bank->accounts.find ( accno_s );
++	UplinkAssert ( myaccount );
+@@ 538 1 121 RecordGenerator::GetSocialSecurity
++void RecordGenerator::GenerateNameServerRecord ( Computer *comp, char const *owner, bool personal )
++{
++
++	if ( !comp ) return;
++
++	// The people of the plot are not listed
++
++	if ( personal && ( strstr ( owner, "Miah" ) || strstr ( owner, "Noonan" ) ||
++					   strstr ( owner, "Gunsolus" ) || strstr ( owner, "Vasilis" ) ) ) return;
++
++	Computer *ns;
++
++	if ( personal )
++		ns = game->GetWorld ()->GetComputer ( NameGenerator::GenerateNameServerName ( WorldGenerator::GetRandomCompany ( COMPANYTYPE_ISP )->name ) );
++	else
++		ns = game->GetWorld ()->GetComputer ( NameGenerator::GenerateNameServerName ( owner ) );
++
++	if ( !ns ) ns = game->GetWorld ()->GetVLocation ( IP_INTERNIC )->GetComputer ();
++
++	Company *company = game->GetWorld ()->GetCompany ( comp->companyname );
++	UplinkAssert ( company );
++
++	DNSRecord *rec = new DNSRecord ();
++	rec->setName ( comp->name );
++	rec->setIP ( comp->ip );
++	rec->setOwner ( company->name );
++	rec->setAdmin ( personal ? company->name : company->boss );
++	rec->setTech ( personal ? company->name : company->administrator );
++	rec->setNS1 ( ns->ip );
++	rec->setNS2 ( strchr ( comp->ip, '-' ) ? "192.104.54.5" : IP_INTERNIC );
++	ns->recordbank.AddRecordSorted ( rec );
++
++}
++
++void RecordGenerator::GeneratePublicNameServerRecord ( Computer *computer, bool phone )
++{
++
++	if ( strcmp ( computer->companyname, "Government" ) == 0 ) return;
++
++	UplinkAssert ( computer );
++
++	Computer *ns;
++
++	if ( phone )	ns = game->GetWorld ()->GetComputer ( "International Telephone Database" );
++	else			ns = game->GetWorld ()->GetComputer ( "InterNIC" );
++
++	UplinkAssert ( ns );
++
++	Company *company = game->GetWorld ()->GetCompany ( computer->companyname );
++	UplinkAssert ( company );
++
++	DNSRecord *rec = new DNSRecord ();
++	rec->setName ( computer->name );
++	rec->setIP ( computer->ip );
++	rec->setOwner ( company->name );
++
++	if ( !phone ) {
++		rec->setAdmin ( company->boss );
++		rec->setTech ( company->administrator );
++		rec->setNS1 ( computer->ip );
++	}
++	else {
++		rec->setAdmin ( company->name );
++		rec->setTech ( company->name );
++		rec->setNS1 ( "192.104.54.5" );
++	}
++
++	rec->setNS2 ( phone ? "192.104.54.5" : IP_INTERNIC );
++	ns->recordbank.AddRecordSorted ( rec );
++
++}
++
++void RecordGenerator::GenerateNameServerRecord ( VLocation *location )
++{
++
++	Computer *comp = location->GetComputer ();
++	Company *company = game->GetWorld ()->GetCompany ( comp->companyname );
++	UplinkAssert ( company );
++
++	Computer *ns = game->GetWorld ()->GetComputer ( NameGenerator::GenerateNameServerName ( company->name ) );
++	if ( !ns ) ns = game->GetWorld ()->GetVLocation ( IP_INTERNIC )->GetComputer ();
++
++	DNSRecord *rec = new DNSRecord ();
++	rec->setName ( comp->name );
++	rec->setIP ( location->ip );
++	rec->setOwner ( company->name );
++	rec->setAdmin ( company->boss );
++	rec->setTech ( company->administrator );
++	rec->setNS1 ( ns->ip );
++	rec->setNS2 ( "192.104.54.5" );
++	ns->recordbank.AddRecordSorted ( rec );
++
++}
++
++void RecordGenerator::GeneratePublicNameServerRecord ( VLocation *location )
++{
++
++	UplinkAssert ( location );
++	Computer *comp = location->GetComputer ();
++
++	Computer *ns = game->GetWorld ()->GetComputer ( "International Telephone Database" );
++	Computer *ns2 = game->GetWorld ()->GetComputer ( NameGenerator::GenerateNameServerName ( comp->companyname ) );
++	UplinkAssert ( ns );
++	UplinkAssert ( ns2 );
++
++	Company *company = game->GetWorld ()->GetCompany ( comp->companyname );
++	UplinkAssert ( company );
++
++	DNSRecord *rec = new DNSRecord ();
++	rec->setName ( comp->name );
++	rec->setIP ( location->ip );
++	rec->setOwner ( company->name );
++	rec->setAdmin ( company->boss );
++	rec->setTech ( company->administrator );
++	rec->setNS1 ( ns2->ip );
++	rec->setNS2 ( "192.104.54.5" );
++	ns->recordbank.AddRecordSorted ( rec );
++
++}
++
++Record *RecordGenerator::GetSocialSecurity ( char const *personname )
+@@ 544 2 2 RecordGenerator::GetSocialSecurity
++	char const *name = ( strcmp ( personname, "PLAYER" ) == 0 ?
++							game->GetWorld ()->GetPlayer ()->GetRealName () :
+@@ 554 1 1 RecordGenerator::GetCriminal
++Record *RecordGenerator::GetCriminal ( char const *personname )
+@@ 560 2 2 RecordGenerator::GetCriminal
++	char const *name = ( strcmp ( personname, "PLAYER" ) == 0 ?
++							game->GetWorld ()->GetPlayer ()->GetRealName () :
+@@ 570 1 1 RecordGenerator::GetMedical
++Record *RecordGenerator::GetMedical ( char const *personname )
+@@ 573 1 1 RecordGenerator::GetMedical
++	Computer *comp = game->GetWorld ()->GetComputer ( "Global Medical Database" );
+@@ 576 2 2 RecordGenerator::GetMedical
++	char const *name = ( strcmp ( personname, "PLAYER" ) == 0 ?
++							game->GetWorld ()->GetPlayer ()->GetRealName () :
+@@ 586 1 1 RecordGenerator::GetAcademic
++Record *RecordGenerator::GetAcademic ( char const *personname )
+@@ 592 2 2 RecordGenerator::GetAcademic
++	char const *name = ( strcmp ( personname, "PLAYER" ) == 0 ?
++							game->GetWorld ()->GetPlayer ()->GetRealName () :
+@@ 602 1 1 RecordGenerator::GetFinancial
++BankAccount *RecordGenerator::GetFinancial ( char const *personname )
+@@ 613 1 1 RecordGenerator::GetFinancial
++	sscanf ( fullcurrentaccount, "%23s %15s", ip, accno );

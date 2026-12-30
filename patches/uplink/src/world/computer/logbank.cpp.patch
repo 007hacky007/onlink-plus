@@ -1,0 +1,606 @@
+uplink-patch 1
+file uplink/src/world/computer/logbank.cpp
+base-sha256 07a7b738d0d722b456170e6527e1123e28bb475252e397ea36ecb471fee64c8a
+result-sha256 84bf07524387bfc4d71494fdd18bbdd8fc6f35f5f0dc7280d2f451ad275f0241
+@@ 2 1 1 -
++#include <sstream>
+@@ 14 0 2 -
++#include "world/company/company.h"
++#include "world/vlocation.h"
+@@ 18 0 2 -
++
++static CrissCross::System::Mutex m;
+@@ 25 0 4 -
++
++	formatted = false;
++	generate = true;
++
+@@ 30 2 1 LogBank::~LogBank
++	DeleteDArrayData ( (DArray <UplinkObject *> *) &logs, false );
+@@ 35 1 1 LogBank::AddLog
++void LogBank::setGenerate ( bool newgenerate )
+@@ 38 16 3 LogBank::AddLog
++	CrissCross::System::MutexHolder lock ( &m );
++	generate = newgenerate;
++	Dirty ();
+@@ 57 1 1 LogBank::LogModified
++void LogBank::setFormatted ( bool newformatted )
+@@ 60 15 3 LogBank::LogModified
++	CrissCross::System::MutexHolder lock ( &m );
++	formatted = newformatted;
++	Dirty ();
+@@ 78 1 1 LogBank::TraceLog
++void LogBank::AddLog ( AccessLog *log, size_t index )
+@@ 81 3 1 LogBank::TraceLog
++	if ( index == -1 ) index = logs.size ();
+@@ 85 3 1 LogBank::TraceLog
++	if ( index >= logs.size () ) {
+@@ 89 6 3 LogBank::TraceLog
++		CrissCross::System::MutexHolder lock ( &m );
++		logs.setSize ( index + 1 );
++		Dirty ();
+@@ 96 3 1 LogBank::TraceLog
++	}
+@@ 100 2 1 LogBank::TraceLog
++	if ( logs.valid (index) ) {
+@@ 103 1 3 LogBank::TraceLog
++		logs.get (index)->setCollectionData ( NULL, (char const *) NULL );
++		log->SetOriginalLog ( logs.get (index) );
++		logs.remove (index);
+@@ 105 1 1 LogBank::TraceLog
++	}
+@@ 107 2 1 LogBank::TraceLog
++	InsertItem ( (DArray <UplinkObject *> *) &logs, index, log, this );
+@@ 110 1 1 LogBank::TraceLog
++}
+@@ 112 7 248 LogBank::TraceLog
++void LogBank::AddSortedLog ( AccessLog *log, size_t &index )
++{
++
++	size_t size = logs.size ();
++
++	while ( index < size ) {
++
++		if ( logs.valid (index) ) {
++			UplinkAssert ( logs.get(index) );
++			if ( log->date.Before ( &(logs.get (index)->date) ) ) break;
++		}
++
++		++index;
++
++	}
++
++	{
++		CrissCross::System::MutexHolder lock ( &m );
++		logs.setSize ( size + 1 );
++		Dirty ();
++	}
++
++	// Move the later ones down
++
++	for ( size_t i = size; i > index; --i ) {
++
++		if ( logs.valid (i) ) logs.remove (i);
++		if ( logs.valid (i - 1) ) InsertItem ( (DArray <UplinkObject *> *) &logs, i, logs.get (i - 1), this );
++
++	}
++
++	if ( logs.valid (index) ) logs.remove (index);
++
++	AddLog ( log, index );
++
++}
++
++void LogBank::Prune ( Date *date )
++{
++
++	int gap = 0;
++
++	for ( size_t i = 0; i < logs.size (); ++i ) {
++
++		if ( !logs.valid (i) ) {
++			++gap;
++			continue;
++		}
++
++		AccessLog *log = logs.get (i);
++
++		if ( log->date.Before ( date ) ) {
++
++			logs.remove (i);
++			log->Deleteme ( true );
++			++gap;
++
++		}
++		else if ( gap ) {
++
++			logs.remove (i);
++			InsertItem ( (DArray <UplinkObject *> *) &logs, i - gap, log, this );
++
++		}
++
++	}
++
++	CrissCross::System::MutexHolder lock ( &m );
++	logs.setSize ( logs.used () );
++	Dirty ();
++
++}
++
++void LogBank::Deleteme ( bool children )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	DeleteDArrayData ( (DArray <UplinkObject *> *) &logs, true );
++
++	UplinkObject::Deleteme ( children );
++
++}
++
++bool LogBank::LogModified ( int index ) const
++{
++
++	if ( !logs.valid (index) ) return false;
++
++	return logs.get (index)->originallog != NULL;
++
++}
++
++void LogBank::empty ()
++{
++
++	DeleteDArrayData ( (DArray <UplinkObject *> *) &logs, true );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	logs.setSize ( 0 );
++	Dirty ();
++
++}
++
++void LogBank::RemoveLog ( int index )
++{
++
++	if ( logs.valid (index) ) {
++		logs.get (index)->Deleteme ( true );
++		logs.remove (index);
++	}
++
++}
++
++void LogBank::RemoveModification ( int uplinkrating, int index )
++{
++
++	if ( uplinkrating < MINREQUIREDRATING_UNDELETELOGLEVEL1 ) return;
++	if ( !logs.valid (index) ) return;
++
++	AccessLog *log = logs.get (index);
++	if ( !log->originallog ) return;
++
++	logs.remove (index);
++
++	// A deleted log is easier to bring back than an overwritten one
++
++	while ( log->originallog && ( uplinkrating >= MINREQUIREDRATING_UNDELETELOGLEVEL3 || log->TYPE == LOG_TYPE_DELETED ) ) {
++
++		AccessLog *original = log->originallog;
++		log->originallog = NULL;
++		log->Deleteme ( true );
++		log = original;
++
++	}
++
++	InsertItem ( (DArray <UplinkObject *> *) &logs, index, log, this );
++
++}
++
++static inline AccessLog *Original ( AccessLog *log )
++{
++	while ( log->originallog ) log = log->originallog;
++	return log;
++}
++
++LList <Computer *> *LogBank::TraceLog ( char const *first_ip, Date const *date, int uplinkrating, int *companysize, bool *lan, bool mark )
++{
++
++	UplinkAssert ( first_ip );
++
++	LList <Computer *> *result = new LList <Computer *> ();
++	LList <AccessLog *> todo;
++
++	// Without the last two this is somebody at work.  With them it is only
++	// a question of how hard the work would be, and nothing is changed.
++
++	// Somebody who does not mark the logs only looks, and can be asked again.
++
++	bool forreal = !companysize && !lan;
++
++	BTree <char const *> done;
++
++	done.insert ( first_ip, NULL );
++
++	Date lowerdate;
++	Date upperdate;
++
++	if ( date ) {
++
++		lowerdate.SetDate ( date );
++		upperdate.SetDate ( date );
++		lowerdate.AdvanceSecond ( -10 );
++		upperdate.AdvanceSecond ( 10 );
++
++	}
++
++	// Collect the suspicious logs of this computer
++
++	for ( size_t i = 0; i < logs.size (); ++i ) {
++		if ( logs.valid (i) ) {
++
++			AccessLog *al;
++
++			if ( forreal ) {
++				RemoveModification ( uplinkrating, i );
++				al = logs.get (i);
++			}
++			else {
++				al = Original ( logs.get (i) );
++			}
++
++			if ( al->SUSPICIOUS < LOG_SUSPICIOUS ) continue;
++
++			if ( date ) {
++				if ( al->date.Before ( &lowerdate ) ) continue;
++				if ( al->date.After ( &upperdate ) ) break;
++			}
++
++			todo.insert_back ( al );
++			if ( forreal ) { if ( mark ) al->SetSuspicious ( LOG_NOTSUSPICIOUS ); }
++
++		}
++	}
++
++	// Follow each of them back, one computer at a time
++
++	while ( todo.size () > 0 ) {
++
++		AccessLog *log = todo.get (0);
++		todo.remove (0);
++
++		char *local_ip = log->fromip;
++
++		if ( done.find ( local_ip ) ) continue;
++		done.insert ( local_ip, NULL );
++
++		int route = 0;
++		if ( log->data2 ) sscanf ( log->data2, "%d", &route );
++		if ( !log->data2 ) continue;
++
++		// The trail ends at a computer that does not exist any more
++
++		VLocation *vl_local = game->GetWorld ()->GetVLocation ( local_ip );
++		Computer *comp_local = vl_local ? vl_local->GetComputer () : NULL;
++		if ( !comp_local ) continue;
++
++		if ( comp_local->TYPE & ( COMPUTER_TYPE_PERSONALCOMPUTER | COMPUTER_TYPE_LOCALMACHINE ) ) {
++
++			// This can be the end of the trail.
++			// If the logs say so, or say nothing at all, then its owner is guilty
++
++			if ( !forreal || uplinkrating > 7 ) {
++
++			LogBank *logbank = &comp_local->logbank;
++			bool found = false;
++
++			for ( size_t i = 0; i < logbank->logs.size (); ++i ) {
++				if ( logbank->logs.valid (i) ) {
++
++					AccessLog *al;
++
++					if ( forreal ) {
++						logbank->RemoveModification ( uplinkrating, i );
++						al = logbank->logs.get (i);
++					}
++					else {
++						al = Original ( logbank->logs.get (i) );
+@@ 121 1 1 LogBank::TraceLog
++					if ( al->TYPE == LOG_TYPE_BOUNCE ) {
+@@ 123 4 1 LogBank::TraceLog
++						if ( strcmp ( log->fromname, al->fromname ) == 0 ) {
+@@ 128 1 2 LogBank::TraceLog
++							int thisroute = 0;
++							if ( al->data2 ) sscanf ( al->data2, "%d", &thisroute );
+@@ 130 1 1 LogBank::TraceLog
++							if ( route == thisroute ) {
+@@ 132 7 10 LogBank::TraceLog
++								todo.insert_back ( al );
++								if ( forreal ) { if ( mark ) al->SetSuspicious ( LOG_NOTSUSPICIOUS ); }
++								else *companysize = std::max ( *companysize, 55 );
++								found = true;
++								break;
++
++							}
++
++						}
++
+@@ 140 0 1 LogBank::TraceLog
++					else if ( al->TYPE == LOG_TYPE_BOUNCEBEGIN ) {
+@@ 141 1 1 LogBank::TraceLog
++						if ( strcmp ( log->fromname, al->fromname ) == 0 ) {
+@@ 143 1 2 LogBank::TraceLog
++							int thisroute = 0;
++							if ( al->data2 ) sscanf ( al->data2, "%d", &thisroute );
+@@ 145 2 1 LogBank::TraceLog
++							if ( route == thisroute ) {
+@@ 148 2 5 LogBank::TraceLog
++								result->insert_back ( comp_local );
++								if ( forreal ) { if ( mark ) al->SetSuspicious ( LOG_NOTSUSPICIOUS ); }
++								else *companysize = std::max ( *companysize, 55 );
++								found = true;
++								break;
+@@ 151 36 1 LogBank::TraceLog
++							}
+@@ 193 1 0 LogBank::TraceLog
+@@ 196 60 2 LogBank::TraceLog
++			if ( !found ) result->insert_back ( comp_local );
++			}
+@@ 260 4 6 LogBank::Load
++			if ( forreal ) {
++
++				int isbank = comp_local->TYPE & COMPUTER_TYPE_PUBLICBANKSERVER;
++				int notgov = strcmp ( comp_local->companyname, "Government" );
++				if ( !( ( isbank && uplinkrating >= 6 ) || ( !notgov && uplinkrating >= 8 ) || ( !isbank && notgov ) ) ) continue;
++
+@@ 265 1 1 LogBank::Load
++			else {
+@@ 267 1 3 LogBank::Load
++				Company *company = game->GetWorld ()->GetCompany ( comp_local->companyname );
++				*companysize = std::max ( *companysize, company->size );
++				*lan = *lan || ( comp_local->TYPE & COMPUTER_TYPE_LAN );
+@@ 269 1 1 LogBank::Load
++			}
+@@ 271 2 1 LogBank::Load
++			LogBank *logbank = &comp_local->logbank;
+@@ 274 1 2 LogBank::Load
++			for ( size_t i = 0; i < logbank->logs.size (); ++i ) {
++				if ( logbank->logs.valid (i) ) {
+@@ 276 4 30 LogBank::Load
++					AccessLog *al;
++
++					if ( forreal ) {
++						logbank->RemoveModification ( uplinkrating, i );
++						al = logbank->logs.get (i);
++					}
++					else {
++						al = Original ( logbank->logs.get (i) );
++					}
++
++					if ( al->TYPE == LOG_TYPE_BOUNCE ) {
++
++						if ( strcmp ( log->fromname, al->fromname ) == 0 ) {
++
++							int thisroute = 0;
++							if ( al->data2 ) sscanf ( al->data2, "%d", &thisroute );
++
++							if ( route == thisroute ) {
++
++								todo.insert_back ( al );
++								if ( forreal ) { if ( mark ) al->SetSuspicious ( LOG_NOTSUSPICIOUS ); }
++								break;
++
++							}
++
++						}
++
++					}
++
++				}
+@@ 281 19 0 LogBank::Load
+@@ 305 3 1 LogBank::Load
++	return result;
+@@ 311 1 1 LogBank::Save
++void LogBank::Load ( DataFormat *data )
+@@ 314 1 1 LogBank::Save
++	UplinkObject::Load ( data );
+@@ 316 5 2 LogBank::Save
++	formatted = ( data->getInt ( "formatted" ) != 0 );
++	generate = ( data->getInt ( "generate" ) != 0 );
+@@ 322 2 2 LogBank::Save
++	int size = data->getInt ( "size" );
++	if ( size > 0 && size <= 100000 ) logs.setSize ( size );
+@@ 325 32 1 LogBank::Save
++	LoadDArray ( (DArray <UplinkObject *> *) &logs, this, OID_ACCESSLOG );
+@@ 360 1 1 LogBank::Print
++DataFormat *LogBank::Save ( bool &children, bool &removed )
+@@ 363 3 9 LogBank::Print
++	CrissCross::System::MutexHolder lock ( &m );
++
++	DataFormat *data = UplinkObject::Save ( children, removed );
++
++	data->insert ( "size", logs.used () );
++	data->insert ( "formatted", formatted );
++	data->insert ( "generate", generate );
++
++	return data;
+@@ 373 8 1 LogBank::GetID
++int LogBank::GetOBJECTID () const
+@@ 396 1 2 AccessLog::AccessLog
++	UplinkStrncpy ( fromip, "", sizeof ( fromip ) );
++	UplinkStrncpy ( fromname, "", sizeof ( fromname ) );
+@@ 401 0 1 AccessLog::AccessLog
++	originallog = NULL;
+@@ 407 3 5 AccessLog::~AccessLog
++	delete [] data1;
++	delete [] data2;
++	delete [] data3;
++
++	originallog = NULL;
+@@ 413 1 13 AccessLog::SetProperties
++void AccessLog::Deleteme ( bool children )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	if ( originallog ) originallog->Deleteme ( true );
++	originallog = NULL;
++
++	UplinkObject::Deleteme ( true );
++
++}
++
++void AccessLog::SetProperties ( Date const *newdate, char const *newfromip, char const *newfromname,
+@@ 416 0 2 AccessLog::SetProperties
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 427 0 2 -
++	Dirty ();
++
+@@ 429 1 1 AccessLog::SetProperties
++void AccessLog::SetProperties ( AccessLog const *copyme )
+@@ 433 0 2 AccessLog::SetProperties
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 439 0 2 -
++	Dirty ();
++
+@@ 444 0 1 AccessLog::SetTYPE
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 445 0 1 AccessLog::SetTYPE
++	Dirty ();
+@@ 448 1 1 AccessLog::SetFromIP
++void AccessLog::SetFromIP ( char const *newfromip )
+@@ 451 1 4 AccessLog::SetFromIP
++	UplinkAssert ( newfromip != NULL );
++	UplinkAssert ( strlen(newfromip) < SIZE_VLOCATION_IP );
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 453 0 1 AccessLog::SetFromIP
++	Dirty ();
+@@ 459 0 1 AccessLog::SetSuspicious
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 460 0 1 AccessLog::SetSuspicious
++	Dirty ();
+@@ 463 1 1 AccessLog::SetData1
++void AccessLog::SetData1 ( char const *newdata )
+@@ 466 7 4 AccessLog::SetData1
++	CrissCross::System::MutexHolder lock ( &m );
++	delete [] data1;
++	data1 = cc_newstr ( newdata );
++	Dirty ();
+@@ 476 1 1 AccessLog::SetData2
++void AccessLog::SetData2 ( char const *newdata )
+@@ 479 7 4 AccessLog::SetData2
++	CrissCross::System::MutexHolder lock ( &m );
++	delete [] data2;
++	data2 = cc_newstr ( newdata );
++	Dirty ();
+@@ 489 1 1 AccessLog::SetData3
++void AccessLog::SetData3 ( char const *newdata )
+@@ 492 7 4 AccessLog::SetData3
++	CrissCross::System::MutexHolder lock ( &m );
++	delete [] data3;
++	data3 = cc_newstr ( newdata );
++	Dirty ();
+@@ 502 1 1 AccessLog::GetDescription
++void AccessLog::SetOriginalLog ( AccessLog *newlog )
+@@ 505 1 10 AccessLog::GetDescription
++	CrissCross::System::MutexHolder lock ( &m );
++	originallog = newlog;
++	Dirty ();
++
++}
++
++char *AccessLog::GetDescription () const
++{
++
++	std::ostringstream fullcaption;
+@@ 519 1 1 AccessLog::GetDescription
++			fullcaption << "[Log Deleted]";
+@@ 523 1 1 AccessLog::GetDescription
++			fullcaption << "Connection established from " << fromip;
+@@ 527 1 1 AccessLog::GetDescription
++			fullcaption << "Connection from " << fromip << " closed";
+@@ 532 1 1 AccessLog::GetDescription
++			fullcaption << "Connection opened to " << data1;
+@@ 537 1 1 AccessLog::GetDescription
++			fullcaption << "Connection from " << fromip << " routed to " << data1;
+@@ 547 1 1 AccessLog::GetDescription
++			    sscanf ( data1, "%23s %15s", ip, accno );
+@@ 549 1 1 AccessLog::GetDescription
++			    fullcaption << data2 << "c transfered to IP " << ip << ", acc no. " << accno;
+@@ 554 1 1 AccessLog::GetDescription
++                fullcaption << "Invalid TransferTO log";
+@@ 569 1 1 AccessLog::GetDescription
++			    sscanf ( data1, "%23s %15s", ip, accno );
+@@ 571 1 1 AccessLog::GetDescription
++			    fullcaption << data2 << "c deposited from IP " << ip << ", acc no. " << accno;
+@@ 576 1 1 AccessLog::GetDescription
++                fullcaption << "Invalid TransferFROM log";
+@@ 586 1 1 AccessLog::GetDescription
++			fullcaption << "From " << fromip << " : " << data1;
+@@ 591 6 3 AccessLog::GetDescription
++	std::string ans = fullcaption.str ();
++	char *anscpy = new char [strlen(ans.c_str ())+1];
++	UplinkSafeStrcpy ( anscpy, ans.c_str () );
+@@ 601 1 1 AccessLog::Load
++void AccessLog::Load ( DataFormat *data )
+@@ 604 1 1 AccessLog::Load
++	UplinkObject::Load ( data );
+@@ 606 1 2 AccessLog::Load
++	TYPE = data->getInt ( "type" );
++	SUSPICIOUS = data->getInt ( "suspicious" );
+@@ 608 2 3 AccessLog::Load
++	char const *text = data->getData ( "fromip" );
++	if ( !text ) fromip [0] = '\0';
++	else UplinkStrncpy ( fromip, text, sizeof ( fromip ) );
+@@ 611 2 3 AccessLog::Load
++	text = data->getData ( "fromname" );
++	if ( !text ) fromname [0] = '\0';
++	else UplinkStrncpy ( fromname, text, sizeof ( fromname ) );
+@@ 614 3 2 AccessLog::Load
++	text = data->getData ( "data1" );
++	data1 = text ? cc_newstr ( text ) : NULL;
+@@ 618 1 2 AccessLog::Load
++	text = data->getData ( "data2" );
++	data2 = text ? cc_newstr ( text ) : NULL;
+@@ 620 1 22 AccessLog::Load
++	text = data->getData ( "data3" );
++	data3 = text ? cc_newstr ( text ) : NULL;
++
++	date.SetDate ( data->getData ( "date" ) );
++
++	text = data->getData ( "original" );
++
++	int original = text ? atoi ( text ) : 0;
++
++	if ( original > 0 && original != saveid ) {
++
++		// Without it the log cannot be restored, that is all
++
++		DataFormat *data = app->sync.loadObject ( app->savegameid, ObjectIDToString ( OID_ACCESSLOG ), original );
++
++		if ( data ) {
++			originallog = new AccessLog ();
++			originallog->Load ( data );
++			delete data;
++		}
++
++	}
+@@ 624 1 1 AccessLog::Save
++DataFormat *AccessLog::Save ( bool &children, bool &removed )
+@@ 627 1 2 AccessLog::Save
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
+@@ 629 1 9 AccessLog::Save
++	data->insert ( "fromip", fromip, DataFormat::TYPE_STRING );
++	data->insert ( "fromname", fromname, DataFormat::TYPE_STRING );
++	data->insert ( "type", TYPE );
++	data->insert ( "suspicious", SUSPICIOUS );
++	data->insert ( "data1", data1, DataFormat::TYPE_STRING );
++	data->insert ( "data2", data2, DataFormat::TYPE_STRING );
++	data->insert ( "data3", data3, DataFormat::TYPE_STRING );
++	data->insert ( "date", date.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "original", originallog ? originallog->saveid : 0 );
+@@ 631 11 1 AccessLog::Save
++	return data;
+@@ 645 29 1 AccessLog::Print
++int AccessLog::GetOBJECTID () const

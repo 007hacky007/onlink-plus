@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/faithscreen_interface.h
+base-sha256 62906aea9dd913dca7724f680fd4e283dcb803430fb0181b5df5f302c21515c3
+result-sha256 c7701794361dd1a0083acf644ed359abe585265d0faea6eb4a7544c422d54486
+@@ 29 1 1 -
++	static void CloseClick ( EclButton *button );
+@@ 42 1 1 -
++	bool IsVisible () const;
+@@ 44 1 1 -
++	int ScreenID () const;

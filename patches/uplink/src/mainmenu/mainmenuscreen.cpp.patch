@@ -1,0 +1,60 @@
+uplink-patch 1
+file uplink/src/mainmenu/mainmenuscreen.cpp
+base-sha256 3e67845f7338826de5144fd1c1d2abc5d7f28a57714c44f352ed0d462b72fbf7
+result-sha256 fdb9dd4942c6c0437966daba2b93e1d1dac0b7fcebf0f5022ad63f410c5c5b67
+@@ 5 0 6 -
++#ifdef WIN32
++#include <windows.h>
++#endif
++
++#include <GL/gl.h>
++
+@@ 6 0 1 -
++#include "gucci.h"
+@@ 10 0 1 -
++#include "app/version.h"
+@@ 34 0 15 MainMenuScreen::Create
++// Which version this is, left and right below the logo and in its colour
++
++static void VersionDraw ( EclButton *button, bool highlighted, bool clicked )
++{
++
++	char const *kind = Reconnected::Version::Kind ();
++
++	clear_draw ( button->x, button->y, button->width, button->height );
++
++	glColor4f ( 0.38f, 0.55f, 1.0f, 1.0f );
++	GciDrawText ( button->x, button->y + 15, button->caption, HELVETICA_18 );
++	GciDrawText ( button->x + button->width - GciTextWidth ( kind, HELVETICA_12 ), button->y + 15, kind, HELVETICA_12 );
++
++}
++
+@@ 36 1 1 MainMenuScreen::Create
++
+@@ 39 2 7 MainMenuScreen::Create
++	RegisterButton ( SX(320) - 170, 75, 425, 60, "", "mainmenu_background" );
++#ifdef MOD_PORT
++	button_assignbitmap_alpha ( "mainmenu_background", "mainmenu/uplinklogo.png" );		// From the player's Uplink
++#else
++	button_assignbitmap_alpha ( "mainmenu_background", "logos/uplinkism.png" );			// Tests run without Uplink
++#endif
++	EclRegisterButtonCallbacks ( "mainmenu_background", imagebutton_draw_alpha, NULL, NULL, NULL );
+@@ 42 7 2 MainMenuScreen::Create
++	RegisterButton ( SX(320) - 165, 75 + 60, 330, 20, Reconnected::Version::Subtitle (), "mainmenu_version" );
++	EclRegisterButtonCallbacks ( "mainmenu_version", VersionDraw, NULL, NULL, NULL );
+@@ 55 3 3 MainMenuScreen::Remove
++	for ( size_t i = 0; i < btns->size (); i++ ) {
++		if ( btns->valid ( i ) ) {
++			char *btn_name = btns->get ( i );
+@@ 78 1 1 MainMenuScreen::IsVisible
++bool MainMenuScreen::IsVisible () const
+@@ 83 1 1 MainMenuScreen::ScreenID
++int MainMenuScreen::ScreenID () const
+@@ 91 1 1 MainMenuScreen::RegisterButton
++									  char const *caption, char const *tooltip, char const *newname ) {
+@@ 95 1 1 MainMenuScreen::RegisterButton
++	this->interface_buttons->insert ( name );
+@@ 99 1 1 MainMenuScreen::RegisterButton
++									  char const *caption, char const *newname ) {
+@@ 103 1 1 MainMenuScreen::RegisterButton
++	this->interface_buttons->insert ( name );

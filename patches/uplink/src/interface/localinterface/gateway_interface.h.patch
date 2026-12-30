@@ -1,0 +1,25 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/gateway_interface.h
+base-sha256 8611dff3caac83f8411c41faddebca58a527dc1b690f1ded29f06aebd600aacf
+result-sha256 fa2bbba525f67621581d1bbabd3d137040f70b73639384f3eead79dfcc0c0157
+@@ 9 0 2 -
++class Gateway;
++
+@@ 14 1 1 -
++	Gateway *gateway;							// On screen
+@@ 16 3 5 -
++	static void CloseClick ( EclButton *button );
++
++	static void DrawGatewayBackground ( EclButton *button, bool highlighted, bool clicked );
++	static void DrawGatewayPicture    ( EclButton *button, bool highlighted, bool clicked );
++	static void DrawMainTitle ( EclButton *button, bool highlighted, bool clicked );
+@@ 20 2 2 -
++	static void DrawPopulatedItem ( EclButton *button, bool highlighted, bool clicked );
++	static void DrawUnPopulatedItem ( EclButton *button, bool highlighted, bool clicked );
+@@ 28 1 1 -
++	bool IsVisible () const;
+@@ 30 1 1 -
++	int ScreenID () const;
+@@ 34 0 2 -
++extern GatewayInterface *currentGatewayInterface;			// The one on screen, if any
++

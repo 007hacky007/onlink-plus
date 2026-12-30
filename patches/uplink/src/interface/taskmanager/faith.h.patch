@@ -1,0 +1,6 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/faith.h
+base-sha256 c1be9927cf1d83ee152777144d5becb20b22c49f635e35ced0c9a12f46dddafd
+result-sha256 83f2b08529184b8873ce716d278b00fa840b37638749815ea5a9c158e1cfe23a
+@@ 19 1 0 -
+@@ 22 3 0 -

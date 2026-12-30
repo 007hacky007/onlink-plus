@@ -1,0 +1,17 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/decypher.h
+base-sha256 c47ffd3328cbc562146f7585d0ef8c6eaf7c875c52b8b31be59e102956810d09
+result-sha256 c1ee7845d4535a767dc2376152c3081a113cccd912fa04203eee462a258dfef9
+@@ 12 1 2 -
++#define DECYPHER_MUTATING       3			// The system changes when the time is up
++#define DECYPHER_FINISHED       4
+@@ 22 4 2 -
++	int lastmutation;				// Time of the last count
++	int mutationtime;				// Seconds until the system changes
+@@ 29 2 0 -
+@@ 32 2 0 -
+@@ 40 1 1 -
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );
+@@ 43 1 0 -
+@@ 46 0 1 -
++	void NullTick ( bool );

@@ -1,0 +1,33 @@
+uplink-patch 1
+file uplink/src/app/probability.cpp
+base-sha256 e79bac736809ef950e2044085d315f6b9c9d2f907ca66bf68c62aa036378f9a9
+result-sha256 a36c15add4f1186d3945e6e80146de8e4fa30122f7235e11b5dc7ba63d3095dd
+@@ 7 0 1 -
++#include "app/app.h"
+@@ 32 1 1 Probability::InputProbability
++void Probability::InputProbability ( size_t value, int percentagechance )
+@@ 35 1 1 Probability::InputProbability
++	if ( value >= chances.size () )
+@@ 42 1 1 Probability::ChangeProbability
++void Probability::ChangeProbability ( size_t value, int percentagechance )
+@@ 45 2 4 Probability::ChangeProbability
++	if ( !chances.valid (value) ) {
++		App::Output ( "WARNING: Probability::ChangeProbability, invalid value passed\n" );
++		return;
++	}
+@@ 48 2 1 Probability::ChangeProbability
++	chances [value] = percentagechance;
+@@ 58 1 1 Probability::Validate
++	for ( size_t i = 0; i < chances.used (); ++i ) {
+@@ 60 1 1 Probability::Validate
++		if ( chances.valid (i) ) {
+@@ 86 1 1 Probability::GetValue
++	int r = (int) ( ( (float) rand () / (float) RAND_MAX ) * 100 );
+@@ 88 1 0 Probability::GetValue
+@@ 91 2 2 Probability::GetValue
++	for ( size_t i = 0; i < chances.size (); ++i ) {
++		if ( chances.valid (i) ) {
+@@ 94 2 1 Probability::GetValue
++				return i;
+@@ 101 1 1 Probability::GetValue
++	return 0;

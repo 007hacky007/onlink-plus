@@ -1,0 +1,18 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/tracetracker.h
+base-sha256 5f45f8e0cb7a84b78e4f08579394d4a3a0e6e4ce9184f224d949258f3b8644c5
+result-sha256 74e51b24a0a9d9e2e91d122c01f1a60791b1f0e3119f987f58d26289e2bfc9e5
+@@ 14 0 4 -
++public:
++
++	static int x, y;								// Where it was last
++
+@@ 16 1 0 -
+@@ 28 2 1 -
++    static void TraceDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 31 2 4 -
++	static void TraceClick ( EclButton *button );
++
++    static void AudioDraw ( EclButton *button, bool highlighted, bool clicked );
++    static void AudioClick ( EclButton *button );
+@@ 40 1 0 -

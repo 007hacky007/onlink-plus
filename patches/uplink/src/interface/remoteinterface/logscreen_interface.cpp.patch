@@ -1,0 +1,100 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/logscreen_interface.cpp
+base-sha256 c0957619fa2facb8d455e4fc6e4a3d93dd3e53efc7f5a9382cf5c9d2309b3325
+result-sha256 47a55aa7aa55e1f1f555a4ddcb7ea03ded7880401dc212ae6622f19c32d3556a
+@@ 35 0 2 -
++#include "interface/asecrypt.h"
++
+@@ 42 1 1 LogScreenInterface::CloseClick
++void LogScreenInterface::CloseClick ( EclButton *button )
+@@ 47 1 1 LogScreenInterface::CloseClick
++	UplinkAssert( compscreen->GetOBJECTID() == 38 );
+@@ 49 2 1 LogScreenInterface::CloseClick
++
+@@ 64 1 1 LogScreenInterface::LogClick
++void LogScreenInterface::LogClick ( EclButton *button )
+@@ 70 1 1 LogScreenInterface::LogClick
++	sscanf ( button->name, "%*s %d", &logindex );
+@@ 75 1 1 LogScreenInterface::LogClick
++	UplinkAssert( compscreen->GetOBJECTID() == 38 );
+@@ 82 1 3 LogScreenInterface::LogClick
++	int otherlogs = strcmp ( comp->companyname, "Player" );
++
++	if ( comp->security.IsRunning_Proxy () && otherlogs != 0 ) {
+@@ 90 1 0 LogScreenInterface::LogClick
+@@ 95 2 1 -
++int LogScreenInterface::NumItemsOnScreen ()
+@@ 99 14 2 LogScreenInterface::ScrollUpClick
++	int screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
++	return ( screenheight - 345 ) / 15;
+@@ 115 17 0 -
+@@ 137 3 4 LogScreenInterface::GetNbItems
++	size_t i;
++
++	for ( i = 0; i < logs->size (); i++ )
++		if ( logs->valid ( i ) && logs->get ( i ) ) {
+@@ 141 0 2 LogScreenInterface::GetNbItems
++			break;
++		}
+@@ 142 0 2 LogScreenInterface::GetNbItems
++	for ( ; i < logs->size (); i++ )
++		if ( logs->valid ( i ) && logs->get ( i ) )
+@@ 143 1 0 LogScreenInterface::GetNbItems
+@@ 155 2 2 LogScreenInterface::GetFirstItem
++	for ( size_t i = 0; i < logs->size (); i++ )
++		if ( logs->valid ( i ) )
+@@ 174 1 1 LogScreenInterface::ScrollChange
++void LogScreenInterface::ScrollChange ( char const *scrollname, int newValue )
+@@ 179 1 1 LogScreenInterface::ScrollChange
++	UplinkAssert( compscreen->GetOBJECTID() == 38 );
+@@ 185 1 1 LogScreenInterface::ScrollChange
++	for ( int i = 0; i < NumItemsOnScreen (); ++i ) {
+@@ 195 1 1 LogScreenInterface::LogDraw
++void LogScreenInterface::LogDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 205 1 1 LogScreenInterface::LogDraw
++	sscanf ( button->name, "%*s %d", &logindex );
+@@ 210 1 1 LogScreenInterface::LogDraw
++	UplinkAssert( compscreen->GetOBJECTID() == 38 );
+@@ 214 1 1 LogScreenInterface::LogDraw
++	if ( logbank->logs.valid (logindex) ) {
+@@ 216 1 1 LogScreenInterface::LogDraw
++		AccessLog *log = logbank->logs.get (logindex);
+@@ 240 1 1 LogScreenInterface::LogDraw
++		AseGciDrawText ( button->x + 10, button->y + 10, log->date.GetShortString () );
+@@ 243 1 1 LogScreenInterface::LogDraw
++		AseGciDrawText ( button->x + 100, button->y + 10, description );
+@@ 269 1 1 LogScreenInterface::Create
++	else app->Output ( "LogScreenInterface::Create, tried to create when LogScreen==NULL\n" );
+@@ 289 2 2 LogScreenInterface::Create
++		AseEclRegisterButton ( 15, 120, 96, 15, "Date", "", "logscreen_datetitle" );
++		AseEclRegisterButton ( 115, 120, 300, 15, "Action", "", "logscreen_actiontitle" );
+@@ 294 1 1 LogScreenInterface::Create
++		for ( int i = 0; i < NumItemsOnScreen (); ++i ) {
+@@ 298 1 1 LogScreenInterface::Create
++			AseEclRegisterButton ( 15, 140 + i * 15, 400, 14, "", "Select this log", name );
+@@ 303 3 0 LogScreenInterface::Create
+@@ 308 1 1 LogScreenInterface::Create
++		if ( nbLogs >= NumItemsOnScreen () ) {
+@@ 314 12 0 LogScreenInterface::Create
+@@ 330 2 2 LogScreenInterface::Create
++		AseEclRegisterButton ( 421, 121, 13, 13, "", "Close the Log Screen", "logscreen_close" );
++		button_assignbitmaps ( "logscreen_close", "close.png", "close_h.png", "close_c.png" );
+@@ 336 3 0 LogScreenInterface::Create
+@@ 349 1 1 LogScreenInterface::CreateScrollBar
++	                            NumItemsOnScreen () * 15, nbItems, NumItemsOnScreen (), 0,  ScrollChange );
+@@ 364 1 1 LogScreenInterface::Remove
++		for ( int i = 0; i < NumItemsOnScreen (); ++i ) {
+@@ 372 6 0 LogScreenInterface::Remove
+@@ 386 1 1 LogScreenInterface::IsVisible
++bool LogScreenInterface::IsVisible () const
+@@ 398 1 1 LogScreenInterface::Update
++	UplinkAssert( compscreen->GetOBJECTID() == 38 );
+@@ 402 3 0 LogScreenInterface::Update
+@@ 409 1 1 LogScreenInterface::Update
++		for ( int i = 0; i < NumItemsOnScreen (); ++i ) {
+@@ 423 6 0 LogScreenInterface::Update
+@@ 432 1 1 LogScreenInterface::Update
++		if ( newnumlogs >= NumItemsOnScreen () ) {
+@@ 449 2 0 LogScreenInterface::Update
+@@ 463 1 1 LogScreenInterface::ScreenID
++int LogScreenInterface::ScreenID () const

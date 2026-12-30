@@ -1,0 +1,8 @@
+uplink-patch 1
+file uplink/src/mainmenu/firsttimeloading_interface.cpp
+base-sha256 05d91774b8c9fb8c598b218c0afaf595431c2688ef02e8cf01269a72f2068711
+result-sha256 db66b06319f000915a572fdec011062cbbcad2cb73f9ce94d212ccc9a2cb4550
+@@ 69 1 1 FirstTimeLoadingInterface::IsVisible
++bool FirstTimeLoadingInterface::IsVisible () const
+@@ 76 1 1 FirstTimeLoadingInterface::ScreenID
++int FirstTimeLoadingInterface::ScreenID () const

@@ -1,0 +1,47 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/revelation.cpp
+base-sha256 05bfeb2c0ea03ea61f921624202380bb13151e2d70b5800e9639362d055c7e86
+result-sha256 40a6397023b5aeb9ac6c62c46e11cf11049c4b12435fb0e59bd03c24e057eeaa
+@@ 52 5 0 -
+@@ 59 2 0 Revelation::Tick
+@@ 65 1 1 Revelation::Tick
++		// "revelation pid X Y"
+@@ 68 1 1 Revelation::Tick
++        
+@@ 72 1 1 Revelation::Tick
++    
+@@ 74 1 1 Revelation::Tick
++			UplinkSnprintf ( bname, sizeof ( bname ), "revelation %d %d %d", pid, nextnumber, i );
+@@ 82 3 3 Revelation::Tick
++			int x = NumberGenerator::RandomNumber ( app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ) );
++			int y = NumberGenerator::RandomNumber ( app->GetOptions ()->GetOptionValue ( "graphics_screenheight" ) );
++            
+@@ 88 1 1 Revelation::Tick
++			EclRegisterButton ( x, y, 200, 15, caption, " ", bname );
+@@ 94 1 1 Revelation::Tick
++			int soundindex = ( captionIndex < 1 ) ? 1 : captionIndex;
+@@ 96 3 2 Revelation::Tick
++			UplinkSnprintf ( filename, sizeof ( filename ), "sounds/%d.wav", soundindex );
++				SgPlaySound ( filename, true );
+@@ 101 1 1 Revelation::Tick
++		}
+@@ 107 1 1 Revelation::Tick
++	}
+@@ 109 2 0 Revelation::Tick
+@@ 117 1 6 Revelation::Tick
++		    game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->Nuke ( false );
++
++			// The later versions also take the first gateway
++
++			if ( version > 1.0 )
++				game->GetWorld ()->GetPlayer ()->gateways.get (0)->Nuke ( false );
+@@ 122 1 0 Revelation::Tick
+@@ 136 1 1 Revelation::DrawRevelation
++void Revelation::DrawRevelation ( EclButton *button, bool highlighted, bool clicked )
+@@ 139 1 0 Revelation::DrawRevelation
+@@ 142 1 0 Revelation::DrawRevelation
+@@ 144 1 1 Revelation::DrawRevelation
++    sscanf ( button->name, "%*s %d %d %*d", &pid, &buttonnumber );
+@@ 173 1 1 Revelation::CreateInterface
++        SgPlaySound ( "sounds/revelation.wav", false );
+@@ 200 6 0 Revelation::ShowInterface

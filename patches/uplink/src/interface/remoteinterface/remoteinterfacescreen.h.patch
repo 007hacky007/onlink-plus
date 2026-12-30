@@ -1,0 +1,21 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/remoteinterfacescreen.h
+base-sha256 2a0baa6e7f1d9de921fd42bc08b07ab00be878f10eff26d8f0520d00af24c0cb
+result-sha256 38145acfb61b1cf39002527f1fbedeedde679a30b00b26353f282d9a14ea6996
+@@ 28 0 7 -
++public:
++
++	static int width;							// Of the part of the window for them
++	static int height;
++
++	static void InitRemoteVariables ();
++
+@@ 30 2 2 -
++	static void DrawMainTitle ( EclButton *button, bool highlighted, bool clicked );
++	static void DrawSubTitle ( EclButton *button, bool highlighted, bool clicked );
+@@ 47 1 1 -
++	virtual bool IsVisible () const;
+@@ 49 1 1 -
++	virtual int  ScreenID () const;			
+@@ 51 1 1 -
++	ComputerScreen *GetComputerScreen () const;			// Should override this with correct data type

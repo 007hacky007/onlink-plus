@@ -1,0 +1,16 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/logdeleter.h
+base-sha256 b638b815439845098be954c6ccbb91be9d2e55d146d1513650895a52d7a33bd2
+result-sha256 9deebd6e4591b9c8ac71dcce64a5adf70c14ded62cd9196b06df313e3508731b
+@@ 26 1 1 -
++	size_t sourceindex;
+@@ 28 1 1 -
++	size_t currentreplaceindex;			// Used by later versions to keep track of searches
+@@ 30 0 1 -
++	bool remotefile;							// The logs are on the server, not in the gateway
+@@ 31 3 0 -
+@@ 37 2 0 -
+@@ 40 2 0 -
+@@ 48 1 1 -
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );
+@@ 51 1 0 -

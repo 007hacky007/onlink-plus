@@ -1,0 +1,174 @@
+uplink-patch 1
+file uplink/src/world/scheduler/notificationevent.cpp
+base-sha256 3e3ec4d715fdacdc1e3732f5bb1e00b5fd147e3f6dab2a3ce922d62a669d8656
+result-sha256 ec16829356e3339755c1e833d9514c5ed7d719662d82be5ba7809712f86e9456
+@@ 2 1 1 -
++#include <sstream>
+@@ 23 0 4 -
++#include "world/generator/mailgenerator.h"
++#include "world/generator/namegenerator.h"
++#include "world/computer/bankcomputer.h"
++#include "world/computer/gateway.h"
+@@ 65 5 3 NotificationEvent::Run
++        case NOTIFICATIONEVENT_TYPE_BUYAGENTLIST:               BuyAgentList ();						break;
++        case NOTIFICATIONEVENT_TYPE_AGENTSONLISTDIE:            AgentsOnListDie ();					break;
++		case NOTIFICATIONEVENT_TYPE_SENDSPAM:					SendSpam ();							break;
+@@ 82 45 0 NotificationEvent::GetShortString
+@@ 132 4 4 NotificationEvent::ApplyMonthlyGrowth
++	for ( size_t i = 0; i < d_companies->size (); ++i ) {
++		if ( d_companies->valid (i) ) {
++			d_companies->get (i)->Grow ( 30 );
++			d_companies->get (i)->VaryGrowth ();
+@@ 159 0 1 NotificationEvent::GenerateNewMission
++	MissionGenerator::UpdateMissions ();
+@@ 174 18 0 NotificationEvent::DemoGenerateNewMission
+@@ 197 3 3 NotificationEvent::CheckForSecurityBreaches
++	for ( size_t i = 0; i < d_computers->size (); ++i )
++		if ( d_computers->valid (i) )
++			d_computers->get (i)->CheckForSecurityBreaches ();
+@@ 217 14 0 NotificationEvent::BuyAgentList
+@@ 241 3 3 NotificationEvent::ExpireOldStuff
++	for ( size_t i = 0; i < d_computers->size (); ++i )
++		if ( d_computers->valid (i) )
++			d_computers->get (i)->ManageOldLogs ();
+@@ 249 1 1 NotificationEvent::ExpireOldStuff
++	// Expire old news stories and missions
+@@ 253 37 2 NotificationEvent::ExpireOldStuff
++	UplinkAssert ( cu );
++	cu->ExpireOldStuff ();
+@@ 313 1 1 NotificationEvent::AddInterestOnLoans
++	for ( size_t i = 0; i < game->GetWorld ()->GetPlayer ()->accounts.size (); ++i ) {
+@@ 315 1 1 NotificationEvent::AddInterestOnLoans
++		char *fullacc = game->GetWorld ()->GetPlayer ()->accounts.get (i);
+@@ 320 1 1 NotificationEvent::AddInterestOnLoans
++		sscanf ( fullacc, "%23s %15s", ip, accno );
+@@ 333 1 1 NotificationEvent::AddInterestOnLoans
++				    amountpaid = (int) ( ( account->loan * MEDIUMLOAN_INTEREST ) / 12 );
+@@ 336 1 1 NotificationEvent::AddInterestOnLoans
++				    amountpaid = (int) ( ( account->loan * LARGELOAN_INTEREST ) / 12 );
+@@ 339 1 1 NotificationEvent::AddInterestOnLoans
++				    amountpaid = (int) ( ( account->loan * MAXLOAN_INTEREST ) / 12 );
+@@ 342 0 1 NotificationEvent::AddInterestOnLoans
++			    account->Dirty ();
+@@ 349 5 5 NotificationEvent::AddInterestOnLoans
++			    std::ostringstream body;
++			    body << "You have been charged interest on the following account:" << std::endl
++				     << "IP : " << ip << std::endl
++				     << "BANK : " << comp->name << std::endl
++				     << "ACCNO : " << account->accountnumber << std::endl << std::endl
+@@ 355 2 1 NotificationEvent::AddInterestOnLoans
++				     << "Your new loan is " << account->loan << "c.";
+@@ 362 1 1 NotificationEvent::AddInterestOnLoans
++			    msg->SetBody ( body.str ().c_str () );
+@@ 364 3 0 NotificationEvent::AddInterestOnLoans
+@@ 394 11 0 NotificationEvent::CheckMissionDueDates
+@@ 412 3 3 NotificationEvent::CheckRecentHackCount
++	for ( size_t i = 0; i < d_computers->size (); ++i )
++		if ( d_computers->valid (i) )
++			d_computers->get (i)->UpdateRecentHacks ();
+@@ 417 0 16 NotificationEvent::CheckRecentHackCount
++
++	// Banks also look at the balance of their accounts
++
++	DArray <Company *> *d_companies = game->GetWorld ()->companies.ConvertToDArray ();
++
++	for ( size_t i = 0; i < d_companies->size (); ++i ) {
++		if ( d_companies->valid (i) && d_companies->get (i)->TYPE == COMPANYTYPE_FINANCIAL ) {
++
++			BankComputer *bc = (BankComputer *) game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternationalBankName ( d_companies->get (i)->name ) );
++			UplinkAssert ( bc );
++			bc->UpdateRecentBankHacks ();
++
++		}
++	}
++
++	delete d_companies;
+@@ 467 1 1 NotificationEvent::GiveMissionToNPC
++	for ( size_t i = 0; i < fullist->size (); ++i ) {
+@@ 469 1 1 NotificationEvent::GiveMissionToNPC
++		Mission *mission = fullist->get (i);
+@@ 473 1 1 NotificationEvent::GiveMissionToNPC
++			 !( mission->TYPE == MISSION_TRACEUSER && mission->completionC && strcmp ( mission->completionC, agent->name ) == 0 ) ) {
+@@ 493 4 4 NotificationEvent::GiveMissionToNPC
++				for ( size_t j = 0; j < missions.size (); ++j ) {
++					if ( mission->difficulty < missions.get (j)->difficulty ) {
++						missions.insert_at ( mission, j );
++						missions_index.insert_at ( i, j );
+@@ 503 2 2 NotificationEvent::GiveMissionToNPC
++					missions.insert_back ( mission );
++					missions_index.insert_back ( i );
+@@ 521 1 1 NotificationEvent::GiveMissionToNPC
++		uplink->RemoveMission ( prioritymissionindex );
+@@ 543 1 1 NotificationEvent::GiveMissionToNPC
++		int nummissions = missions.size ();
+@@ 550 1 1 NotificationEvent::GiveMissionToNPC
++			Mission *targetmission = missions.get (missionindex);
+@@ 559 1 1 NotificationEvent::GiveMissionToNPC
++			uplink->RemoveMission ( missions_index.get (missionindex) );
+@@ 602 2 2 NotificationEvent::PayUplinkMonthlyFee
++	for ( size_t i = 0; i < people->size (); ++i ) {
++		if ( people->valid (i) ) {
+@@ 605 1 1 NotificationEvent::PayUplinkMonthlyFee
++			Person *person = people->get (i);
+@@ 612 8 6 NotificationEvent::PayUplinkMonthlyFee
++				std::ostringstream body;
++				body << "Uplink Corporation has deducted the standard monthly membership fee of " << COST_UPLINK_PERMONTH
++					 << " credits from you current account." << std::endl << std::endl
++					 << "We are confident you will agree that this represents incredible value for money and wish you "
++						"another successful and prosperous month with our organisation." << std::endl
++					 << "Thank you.";
+@@ 622 1 1 NotificationEvent::PayUplinkMonthlyFee
++				m->SetTo ( NameGenerator::GenerateEmailAddress ( "Uplink", ((Agent *) person)->handle ) );
+@@ 625 1 1 NotificationEvent::PayUplinkMonthlyFee
++				m->SetBody ( body.str ().c_str () );
+@@ 627 4 0 NotificationEvent::PayUplinkMonthlyFee
+@@ 654 1 1 NotificationEvent::DemoGameOver
++void NotificationEvent::BuyAgentList ()
+@@ 657 4 1 NotificationEvent::DemoGameOver
++    ScriptLibrary::RunScript ( 71 );
+@@ 664 1 1 NotificationEvent::WarezGameOver
++void NotificationEvent::AgentsOnListDie ()
+@@ 667 2 17 NotificationEvent::WarezGameOver
++    ScriptLibrary::RunScript ( 72 );
++
++}
++
++void NotificationEvent::SendSpam ()
++{
++
++	MailGenerator::SpamForPlayer ();
++
++	Date duedate;
++	duedate.SetDate ( &(game->GetWorld ()->date) );
++	duedate.AdvanceHour ( NumberGenerator::RandomNumber ( 6 ) + 6 );
++
++	NotificationEvent *ne = new NotificationEvent ();
++	ne->SetRunDate ( &duedate );
++	ne->SetTYPE ( NOTIFICATIONEVENT_TYPE_SENDSPAM );
++	game->GetWorld ()->scheduler.ScheduleEvent ( ne );
+@@ 727 0 8 NotificationEvent::ScheduleStartingEvents
++	NotificationEvent *spam = new NotificationEvent ();
++	spam->SetTYPE ( NOTIFICATIONEVENT_TYPE_SENDSPAM );
++	Date spamdate;
++	spamdate.SetDate ( &(game->GetWorld ()->date) );
++	spamdate.AdvanceHour ( NumberGenerator::RandomNumber ( 6 ) + 6 );
++	spam->SetRunDate ( &spamdate );
++	game->GetWorld ()->scheduler.ScheduleEvent ( spam );
++
+@@ 738 1 1 NotificationEvent::Load
++void NotificationEvent::Load ( DataFormat *data )
+@@ 741 1 1 NotificationEvent::Load
++	UplinkEvent::Load ( data );
+@@ 743 7 1 NotificationEvent::Load
++	TYPE = data->getInt ( "type" );
+@@ 753 1 1 NotificationEvent::Save
++DataFormat *NotificationEvent::Save ( bool &children, bool &removed )
+@@ 756 1 2 NotificationEvent::Save
++	CrissCross::System::MutexHolder lock ( &eventmutex );
++	DataFormat *data = UplinkEvent::Save ( children, removed );
+@@ 758 1 1 NotificationEvent::Save
++	data->insert ( "type", TYPE );
+@@ 760 3 1 NotificationEvent::Save
++	return data;
+@@ 766 16 1 NotificationEvent::Print
++int   NotificationEvent::GetOBJECTID () const

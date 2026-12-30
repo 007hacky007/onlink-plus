@@ -1,0 +1,36 @@
+uplink-patch 1
+file uplink/src/interface/scrollbox.h
+base-sha256 fdafb2b8921ada3eaf842df4aeb75c2dca37e875a29bd08e02f0826f23b9cd34
+result-sha256 f03714776362cd6f10098323bf012132a7d0863447da5f9c50f32f5d976c8432
+@@ 33 3 1 -
++    void (*callback) ( char const *, int );   // Function callback for when value is changed
+@@ 42 1 1 -
++    void SetName            ( char const *newname );
+@@ 44 0 1 -
++    void SetDimensions      ( int newx, int newy, int neww, int newh, int steps );		// Moves only 1 / steps of the way
+@@ 47 1 6 -
++    void SetCallback        ( void (*newcallback) (char const *, int) );
++
++    void ScrollUp ( int distance );
++    void ScrollDown ( int distance );
++
++    void MoveTo ( int newx, int newy, int time_ms );
+@@ 57 0 1 -
++    void ShowInterface ();
+@@ 60 9 6 -
++    static void ClickScrollUp       ( EclButton *button );
++    static void ClickScrollDown     ( EclButton *button );
++    static void ClickScrollBar      ( EclButton *button );
++    static void MouseDownScrollBar  ( EclButton *button );
++    static void MouseMoveScrollBar  ( EclButton *button );
++    static void DrawScrollBar       ( EclButton *button, bool highlighted, bool clicked );
+@@ 74 1 1 -
++    static void CreateScrollBox ( char const *name, 
+@@ 77 1 1 -
++                                  void (*callback)(char const *, int) = NULL );
+@@ 79 2 5 -
++    static void UpdateScrollBox ( char const *name, int numItems );		// Follows a list that grows
++
++    static void RemoveScrollBox ( char const *name );
++    static void ShowScrollBox ( char const *name );
++    static ScrollBox *GetScrollBox ( char const *name );

@@ -1,0 +1,18 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/useridscreen_interface.h
+base-sha256 b1d3d0a26cac16692b07a631b607a9db4d4815a6036f608514b3c115badc333c
+result-sha256 1d5003affb8fd00670a691c4a60c17dc1ed2916381721d30b5237a8821a8e1a1
+@@ 22 1 1 -
++	static void UserIDButtonDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 24 2 2 -
++	static void CodeButtonDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void CodeButtonClick ( EclButton *button );
+@@ 27 1 1 -
++	static void AccessCodeClick ( EclButton *button );
+@@ 29 2 2 -
++	static void BypassClick ( EclButton *button );
++	static void ProceedClick ( EclButton *button );
+@@ 39 1 1 -
++	bool IsVisible () const;
+@@ 41 1 1 -
++	int ScreenID () const;

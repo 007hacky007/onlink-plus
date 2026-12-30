@@ -1,0 +1,10 @@
+uplink-patch 1
+file lib/vanbakel/task.h
+base-sha256 77d206cda779728a8e200b65c97d4b3ed5f1b407e6edd442d11035250f0ded73
+result-sha256 8d09a00626f39c5da800fcf97b8de38e61ae310cd03b267cab939e90243d5e88
+@@ 30 0 2 -
++	int memoryused;					// By the program, for the player to see
++
+@@ 38 0 2 -
++	virtual void NullTick ( bool wait );				// Called instead of Tick when it gets no time
++	virtual bool ResetTargetProgram ( int pid );		// Give the mouse back to this task

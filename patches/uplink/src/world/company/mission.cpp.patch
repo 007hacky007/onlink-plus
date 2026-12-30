@@ -1,0 +1,386 @@
+uplink-patch 1
+file uplink/src/world/company/mission.cpp
+base-sha256 09cd76fa5e6f3aef5a85d1fdeac4852cc43b0f82bc5e43132f1111fbebaa1f01
+result-sha256 520ecddf654b613d4fc0f97fd3971a701751dcd2fcdb50a65b824b1aef06dcc1
+@@ 10 0 1 -
++#include "app/miscutils.h"
+@@ 14 0 2 -
++#include "world/generator/surprises.h"
++#include "world/computer/computer.h"
+@@ 16 0 2 -
++#include "world/generator/numbergenerator.h"
++#include "world/scheduler/notificationevent.h"
+@@ 18 0 2 -
++
++static CrissCross::System::Mutex m;
+@@ 22 0 2 Mission::Mission
++
++	createdate.SetDate ( &(game->GetWorld ()->date) );
+@@ 32 0 2 Mission::Mission
++	tier = 0;
++	surprise = SURPRISE_UNDECIDED;
+@@ 56 5 5 Mission::~Mission
++	delete [] details;
++	delete [] fulldetails;
++	delete [] whysomuchmoney;
++	delete [] howsecure;
++	delete [] whoisthetarget;
+@@ 69 0 9 Mission::SetTYPE
++void Mission::SetTier ( int newtier )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	tier = newtier;
++	Dirty ();
++
++}
++
+@@ 72 0 1 Mission::SetTYPE
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 73 0 1 Mission::SetTYPE
++	Dirty ();
+@@ 76 1 1 Mission::SetCompletion
++void Mission::SetCompletion ( char const *newA, char const *newB, char const *newC, char const *newD, char const *newE )
+@@ 79 0 1 Mission::SetCompletion
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 105 0 1 Mission::SetCompletion
++	Dirty ();
+@@ 108 1 1 Mission::SetCreateDate
++void Mission::SetCreateDate ( Date const *date )
+@@ 111 0 2 Mission::SetCreateDate
++	CrissCross::System::MutexHolder lock ( &m );
++
+@@ 112 0 1 Mission::SetCreateDate
++
+@@ 113 0 1 Mission::SetCreateDate
++	Dirty ();
+@@ 119 0 1 Mission::SetNpcPriority
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 120 0 1 Mission::SetNpcPriority
++	Dirty ();
+@@ 123 1 1 Mission::SetDescription
++void Mission::SetDescription ( char const *newdescription )
+@@ 126 1 3 Mission::SetDescription
++	UplinkAssert ( strlen(newdescription) < SIZE_MISSION_DESCRIPTION );
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 128 0 1 Mission::SetDescription
++	Dirty ();
+@@ 131 1 1 Mission::SetDetails
++void Mission::SetDetails ( char const *newdetails )
+@@ 134 0 1 Mission::SetDetails
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 138 0 1 Mission::SetDetails
++	Dirty ();
+@@ 141 1 1 Mission::SetFullDetails
++void Mission::SetFullDetails ( char const *newdetails )
+@@ 144 4 4 Mission::SetFullDetails
++	CrissCross::System::MutexHolder lock ( &m );
++	delete [] fulldetails;
++	fulldetails = cc_newstr ( newdetails );
++	Dirty ();
+@@ 151 1 1 Mission::SetWhySoMuchMoney
++void Mission::SetFullDetails ( char const *newdetails, bool female )
+@@ 154 0 11 Mission::SetWhySoMuchMoney
++	CrissCross::System::MutexHolder lock ( &m );
++	delete [] fulldetails;
++	fulldetails = ParseGender ( newdetails, female );
++	Dirty ();
++
++}
++
++void Mission::SetWhySoMuchMoney	( char const *answer )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 163 0 1 Mission::SetWhySoMuchMoney
++	Dirty ();
+@@ 166 1 1 Mission::SetHowSecure
++void Mission::SetHowSecure ( char const *answer )
+@@ 169 0 1 Mission::SetHowSecure
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 178 0 1 Mission::SetHowSecure
++	Dirty ();
+@@ 181 1 1 Mission::SetWhoIsTheTarget
++void Mission::SetWhoIsTheTarget ( char const *answer )
+@@ 184 1 3 Mission::SetWhoIsTheTarget
++	CrissCross::System::MutexHolder lock ( &m );
++	delete [] whoisthetarget;
++
+@@ 186 1 0 Mission::SetWhoIsTheTarget
+@@ 188 1 0 Mission::SetWhoIsTheTarget
+@@ 191 0 1 Mission::SetWhoIsTheTarget
++	}
+@@ 192 1 1 Mission::SetWhoIsTheTarget
++	Dirty ();
+@@ 196 1 1 Mission::SetEmployer
++void Mission::SetWhoIsTheTarget ( char const *answer, bool female )
+@@ 199 4 4 Mission::SetEmployer
++	CrissCross::System::MutexHolder lock ( &m );
++	delete [] whoisthetarget;
++	whoisthetarget = ParseGender ( answer, female );
++	Dirty ();
+@@ 206 1 1 Mission::SetContact
++void Mission::SetEmployer ( char const *newemployer )
+@@ 209 2 2 Mission::SetContact
++	UplinkAssert ( strlen(newemployer) < 64 );
++	UplinkAssert ( game->GetWorld()->GetCompany(newemployer) );
+@@ 212 0 13 Mission::SetContact
++	CrissCross::System::MutexHolder lock ( &m );
++	UplinkStrncpy ( employer, newemployer, sizeof ( employer ) );
++	Dirty ();
++
++}
++
++void Mission::SetContact ( char const *newcontact )
++{
++
++	UplinkAssert ( strlen(newcontact) < SIZE_PERSON_NAME );
++	UplinkAssert ( game->GetWorld()->GetMailTarget(newcontact) );
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 213 0 1 Mission::SetContact
++	Dirty ();
+@@ 219 0 1 Mission::SetPayment
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 220 6 2 Mission::SetPayment
++	maxpayment = ( newmaxpayment == -1 ) ? payment : newmaxpayment;
++	Dirty ();
+@@ 232 0 1 Mission::SetDifficulty
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 233 0 1 Mission::SetDifficulty
++	Dirty ();
+@@ 239 0 1 Mission::SetMinRating
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 240 0 1 Mission::SetMinRating
++	Dirty ();
+@@ 246 0 1 Mission::SetAcceptRating
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 247 0 1 Mission::SetAcceptRating
++	Dirty ();
+@@ 250 1 1 Mission::GiveLink
++void Mission::GiveLink ( char const *ip )
+@@ 253 5 3 Mission::GiveLink
++	UplinkAssert ( strlen(ip) < SIZE_VLOCATION_IP );
++
++	InsertItem ( &links, links.size (), cc_newstr ( ip ), this, "links" );
+@@ 261 1 1 Mission::GiveCode
++void Mission::GiveCode ( char const *ip, char const *code )
+@@ 264 3 1 Mission::GiveCode
++	UplinkAssert ( strlen(ip) < SIZE_VLOCATION_IP );
+@@ 268 4 1 Mission::GiveCode
++	InsertItem ( &codes, ip, cc_newstr ( code ), this, "codes" );
+@@ 275 1 1 Mission::SetDueDate
++void Mission::SetDueDate ( Date const *newdate )
+@@ 278 2 2 Mission::SetDueDate
++	{
++		CrissCross::System::MutexHolder lock ( &m );
+@@ 281 1 18 Mission::SetDueDate
++		if ( !duedate )
++			duedate = new Date ();
++
++		duedate->SetDate ( newdate );
++		Dirty ();
++	}
++
++	// Check the missions of the player when it is over
++
++	Date *checkdate = new Date ( *newdate );
++	checkdate->AdvanceMinute ( 1 );
++
++	NotificationEvent *event = new NotificationEvent ();
++	event->SetTYPE ( NOTIFICATIONEVENT_TYPE_CHECKMISSIONDUEDATES );
++	event->SetRunDate ( checkdate );
++	game->GetWorld ()->scheduler.ScheduleEvent ( event );
++
++	delete checkdate;
+@@ 285 1 11 Mission::GetDueDate
++void Mission::Deleteme ( bool children )
++{
++
++	DeleteLListData ( &links, children ? "links" : NULL, this );
++	DeleteBTreeData ( &codes, children ? this : NULL, "codes" );
++
++	UplinkObject::Deleteme ( true );
++
++}
++
++Date *Mission::GetDueDate () const
+@@ 292 1 1 Mission::GetDetails
++char *Mission::GetDetails () const
+@@ 300 1 1 Mission::GetFullDetails
++char *Mission::GetFullDetails () const
+@@ 308 1 1 Mission::GetWhySoMuchMoney
++char *Mission::GetWhySoMuchMoney () const
+@@ 315 1 1 Mission::GetHowSecure
++char *Mission::GetHowSecure	() const
+@@ 322 1 1 Mission::GetWhoIsTheTarget
++char *Mission::GetWhoIsTheTarget () const
+@@ 329 1 1 Mission::Load
++void Mission::Load ( DataFormat *data )
+@@ 332 1 1 Mission::Load
++	UplinkObject::Load ( data );
+@@ 334 1 2 Mission::Load
++	TYPE = data->getInt ( "type" );
++	tier = data->getData ( "tier" ) ? data->getInt ( "tier" ) : 0;
+@@ 336 7 3 Mission::Load
++	char const *text = data->getData ( "employer" );
++	if ( !text ) employer [0] = '\0';
++	else UplinkStrncpy ( employer, text, sizeof ( employer ) );
+@@ 344 1 3 Mission::Load
++	text = data->getData ( "contact" );
++	if ( !text ) contact [0] = '\0';
++	else UplinkStrncpy ( contact, text, sizeof ( contact ) );
+@@ 346 3 3 Mission::Load
++	text = data->getData ( "description" );
++	if ( !text ) description [0] = '\0';
++	else UplinkStrncpy ( description, text, sizeof ( description ) );
+@@ 350 14 3 Mission::Load
++	text = data->getData ( "completionA" );
++	if ( !text ) completionA [0] = '\0';
++	else UplinkStrncpy ( completionA, text, sizeof ( completionA ) );
+@@ 365 2 3 Mission::Load
++	text = data->getData ( "completionB" );
++	if ( !text ) completionB [0] = '\0';
++	else UplinkStrncpy ( completionB, text, sizeof ( completionB ) );
+@@ 368 3 46 Mission::Load
++	text = data->getData ( "completionC" );
++	if ( !text ) completionC [0] = '\0';
++	else UplinkStrncpy ( completionC, text, sizeof ( completionC ) );
++
++	text = data->getData ( "completionD" );
++	if ( !text ) completionD [0] = '\0';
++	else UplinkStrncpy ( completionD, text, sizeof ( completionD ) );
++
++	text = data->getData ( "completionE" );
++	if ( !text ) completionE [0] = '\0';
++	else UplinkStrncpy ( completionE, text, sizeof ( completionE ) );
++
++	payment = data->getInt ( "payment" );
++	maxpayment = data->getInt ( "maxpayment" );
++	paymentmethod = data->getInt ( "paymentmethod" );
++	difficulty = data->getInt ( "difficulty" );
++	minuplinkrating = data->getInt ( "minuplinkrating" );
++	acceptrating = data->getInt ( "acceptrating" );
++	npcpriority = ( data->getInt ( "npcpriority" ) != 0 );
++	surprise = data->getInt ( "surprise" );
++
++	text = data->getData ( "details" );
++	details = text ? cc_newstr ( text ) : NULL;
++
++	text = data->getData ( "fulldetails" );
++	fulldetails = text ? cc_newstr ( text ) : NULL;
++
++	text = data->getData ( "whysomuchmoney" );
++	whysomuchmoney = text ? cc_newstr ( text ) : NULL;
++
++	text = data->getData ( "howsecure" );
++	howsecure = text ? cc_newstr ( text ) : NULL;
++
++	text = data->getData ( "whoisthetarget" );
++	whoisthetarget = text ? cc_newstr ( text ) : NULL;
++
++	LoadLList ( &links, this, "links" );
++	LoadBTree ( &codes, this, "codes" );
++
++	createdate.SetDate ( data->getData ( "createdate" ) );
++
++	text = data->getData ( "duedate" );
++
++	if ( text ) {
++		if ( !duedate ) duedate = new Date ();
++		duedate->SetDate ( text );
+@@ 372 11 0 Mission::Load
+@@ 386 1 1 Mission::Save
++DataFormat *Mission::Save ( bool &children, bool &removed )
+@@ 389 1 2 Mission::Save
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
+@@ 391 7 25 Mission::Save
++	data->insert ( "type", TYPE );
++	data->insert ( "tier", tier );
++	data->insert ( "employer", employer, DataFormat::TYPE_STRING );
++	data->insert ( "contact", contact, DataFormat::TYPE_STRING );
++	data->insert ( "description", description, DataFormat::TYPE_STRING );
++	data->insert ( "completionA", completionA, DataFormat::TYPE_STRING );
++	data->insert ( "completionB", completionB, DataFormat::TYPE_STRING );
++	data->insert ( "completionC", completionC, DataFormat::TYPE_STRING );
++	data->insert ( "completionD", completionD, DataFormat::TYPE_STRING );
++	data->insert ( "completionE", completionE, DataFormat::TYPE_STRING );
++	data->insert ( "payment", payment );
++	data->insert ( "maxpayment", maxpayment );
++	data->insert ( "paymentmethod", paymentmethod );
++	data->insert ( "difficulty", difficulty );
++	data->insert ( "minuplinkrating", minuplinkrating );
++	data->insert ( "acceptrating", acceptrating );
++	data->insert ( "npcpriority", npcpriority );
++	data->insert ( "surprise", surprise );
++	data->insert ( "details", details, DataFormat::TYPE_STRING );
++	data->insert ( "fulldetails", fulldetails, DataFormat::TYPE_STRING );
++	data->insert ( "whysomuchmoney", whysomuchmoney, DataFormat::TYPE_STRING );
++	data->insert ( "howsecure", howsecure, DataFormat::TYPE_STRING );
++	data->insert ( "whoisthetarget", whoisthetarget, DataFormat::TYPE_STRING );
++	data->insert ( "createdate", createdate.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "duedate", duedate ? duedate->GetSaveString () : NULL, DataFormat::TYPE_STRING );
+@@ 399 29 1 Mission::Save
++	return data;
+@@ 431 2 1 Mission::Print
++	
+@@ 434 36 1 Mission::Print
++int Mission::GetOBJECTID () const
+@@ 476 0 55 -
++void Mission::Update ()
++{
++
++	// The computer can be better protected by now
++
++	VLocation *vl = game->GetWorld ()->GetVLocation ( completionA );
++	if ( !vl ) return;
++
++	Computer *comp = vl->GetComputer ();
++	int newtier = tier;
++
++	switch ( tier ) {
++
++		case 1:
++			if ( !comp->security.IsRunning_Proxy () ) break;
++			newtier = 3;
++
++		case 3:
++			if ( !comp->security.IsRunning_SessionKey () ) break;
++			newtier = 5;
++
++		case 5:
++			if ( !comp->security.IsRunning_Gateway () ) break;
++			newtier = 6;
++
++		case 6:
++			if ( !comp->security.IsRunning_Lifter () ) break;
++			newtier = 7;
++
++		case 7:
++			if ( !comp->security.IsRunning_Lifter () ) break;
++			newtier = 8;
++
++		case 8:
++			if ( !comp->security.IsRunning_AccessControl () ) break;
++			newtier = 9;
++
++		case 9:
++			if ( comp->security.IsRunning_AccessControl () ) newtier = 10;
++
++	}
++
++	if ( newtier > tier ) {
++
++		tier = newtier;
++
++		int lowest = newtier + 1;
++		int newdifficulty = (int) NumberGenerator::RandomNormalNumber ( (float) lowest, 2.0f );
++		difficulty = ( newdifficulty < lowest ) ? lowest : newdifficulty;
++		Dirty ();
++
++	}
++
++}
++

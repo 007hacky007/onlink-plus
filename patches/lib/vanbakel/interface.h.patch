@@ -1,0 +1,10 @@
+uplink-patch 1
+file lib/vanbakel/interface.h
+base-sha256 97be8ce88b2dda20b7b7f02038ab3c1c76ee95c63a1affdfde80206a1136b140
+result-sha256 f17414dd24debb0834bf1ebf0651548d3b2ffb37bfb88e57b04497f9a42300bb
+@@ 16 1 1 -
++void Svb_button_draw ( EclButton *button, bool highlighted, bool clicked );
+@@ 19 1 1 -
++void Svb_textbutton_draw ( EclButton *button, bool highlighted, bool clicked );
+@@ 22 1 1 -
++void Svb_column_draw ( EclButton *button, bool highlighted, bool clicked );

@@ -1,0 +1,8 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/revelation.h
+base-sha256 0dfbb289e40fc8acf996ccc473b3a14a51190509609e68979e721dca32d25f48
+result-sha256 6b177f3c78f4bccdf9d9a28c66c65a5bf6c6f04d1bf25241e1823cb36bd99af1
+@@ 26 1 1 -
++    static void DrawRevelation ( EclButton *button, bool highlighted, bool clicked );
+@@ 30 1 0 -
+@@ 35 1 0 -

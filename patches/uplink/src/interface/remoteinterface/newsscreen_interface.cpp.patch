@@ -1,0 +1,59 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/newsscreen_interface.cpp
+base-sha256 b27ea438b10c09049471558a0aa8459abbb233e95698a89d52492622ff1e00f2
+result-sha256 32c880fdf0ebf775893e9d0606fc46f20c9696fd1bdbc9b8d9fd59f278bdbb09
+@@ 49 1 1 NewsScreenInterface::ClickNewsButton
++void NewsScreenInterface::ClickNewsButton ( EclButton *button )
+@@ 53 1 1 NewsScreenInterface::ClickNewsButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 76 1 1 NewsScreenInterface::ClickNewsButton
++            EclButton *detailsButton = EclGetButton ( "news_details box" );
+@@ 80 3 3 NewsScreenInterface::ClickNewsButton
++				scrollBox->SetNumItems( wrappedtext->size () );
++				if ( wrappedtext->valid (0) && wrappedtext->get (0) )
++					delete [] wrappedtext->get (0);
+@@ 96 1 1 NewsScreenInterface::DrawNewsButton
++void NewsScreenInterface::DrawNewsButton ( EclButton *button, bool highlighted, bool clicked )
+@@ 100 1 1 NewsScreenInterface::DrawNewsButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 113 4 0 NewsScreenInterface::DrawNewsButton
+@@ 171 2 0 NewsScreenInterface::DrawNewsButton
+@@ 174 6 6 NewsScreenInterface::DrawNewsButton
++        size_t length = sizeof ( details ) - 1;
++        if ( firstendline && firstendline - fulldetails < 255 )
++            length = firstendline - fulldetails;
++        memcpy ( details, fulldetails, length );
++        details [length] = '\x0';
++        shortenTextInPlace ( details, button->width - 130, -1 );
+@@ 190 2 0 NewsScreenInterface::DrawNewsButton
+@@ 196 1 1 NewsScreenInterface::DrawDetails
++void NewsScreenInterface::DrawDetails ( EclButton *button, bool highlighted, bool clicked )
+@@ 208 1 1 NewsScreenInterface::DrawDetails
++	sscanf ( button->name, "%127s", name_base );
+@@ 211 1 1 NewsScreenInterface::DrawDetails
++    size_t offset = scrollBox->currentIndex;
+@@ 228 1 1 NewsScreenInterface::DrawDetails
++	size_t maxnumlines = (button->height - 10 ) / 15;
+@@ 236 1 1 NewsScreenInterface::DrawDetails
++		for ( size_t i = offset; i < wrappedtext->size (); ++i ) {
+@@ 244 1 1 NewsScreenInterface::DrawDetails
++			GciDrawText ( xpos, ypos, wrappedtext->get (i), HELVETICA_10 );
+@@ 249 2 2 NewsScreenInterface::DrawDetails
++		if ( wrappedtext->valid (0) && wrappedtext->get (0) )
++			delete [] wrappedtext->get (0);
+@@ 259 1 1 NewsScreenInterface::MousedownNewsButton
++void NewsScreenInterface::MousedownNewsButton ( EclButton *button )
+@@ 263 1 1 NewsScreenInterface::MousedownNewsButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 274 1 1 NewsScreenInterface::HighlightNewsButton
++void NewsScreenInterface::HighlightNewsButton ( EclButton *button )
+@@ 278 1 1 NewsScreenInterface::HighlightNewsButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 288 1 1 NewsScreenInterface::ExitClick
++void NewsScreenInterface::ExitClick ( EclButton *button )
+@@ 306 1 1 NewsScreenInterface::ScrollChange
++void NewsScreenInterface::ScrollChange ( char const *scrollname, int newValue )
+@@ 392 1 1 NewsScreenInterface::IsVisible
++bool NewsScreenInterface::IsVisible () const
+@@ 426 1 1 NewsScreenInterface::ScreenID
++int NewsScreenInterface::ScreenID () const

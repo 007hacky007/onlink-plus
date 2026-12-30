@@ -1,0 +1,28 @@
+-2
+
+ALTER TABLE connection ADD COLUMN bounceid INTEGER;
+
+UPDATE "saved-connection" SET "sup_ref"=NULL;
+
+UPDATE "onlink-game" SET version=2 WHERE id=1;
+
+-3
+
+UPDATE "accesslog" SET key=NULL,sup_ref=NULL WHERE id=(SELECT "accesslog".id FROM "accesslog" AS B WHERE B.original="accesslog".id);
+
+UPDATE "onlink-game" SET version=3 WHERE id=1;
+
+-4
+
+DELETE FROM person WHERE "key" LIKE '%@%.net';
+
+ALTER TABLE computer ADD COLUMN "generateSecurity" INTEGER DEFAULT 1;
+ALTER TABLE computer ADD COLUMN "generateEmails" INTEGER DEFAULT 1;
+ALTER TABLE bank ADD COLUMN "generateSecurity" INTEGER DEFAULT 1;
+ALTER TABLE bank ADD COLUMN "generateEmails" INTEGER DEFAULT 1;
+ALTER TABLE gateway ADD COLUMN "generateSecurity" INTEGER DEFAULT 1;
+ALTER TABLE gateway ADD COLUMN "generateEmails" INTEGER DEFAULT 1;
+ALTER TABLE lan ADD COLUMN "generateSecurity" INTEGER DEFAULT 1;
+ALTER TABLE lan ADD COLUMN "generateEmails" INTEGER DEFAULT 1;
+
+UPDATE "onlink-game" SET version=4 WHERE id=1;

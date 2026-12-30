@@ -1,0 +1,14 @@
+uplink-patch 1
+file uplink/src/mainmenu/revelationwon_interface.cpp
+base-sha256 196e4fe0253e5abdecbc01a542d4704f9f592daab28b36e2f3fd9edebf4232f9
+result-sha256 ba3af6958f2e5b05d6eda27f46e64630cabe74ad9e1c1c07a15717b4d1068ed4
+@@ 28 1 1 RevelationWonInterface::ReturnToMainMenuClick
++void RevelationWonInterface::ReturnToMainMenuClick ( EclButton *button )
+@@ 31 1 1 RevelationWonInterface::ReturnToMainMenuClick
++	app->CloseGame ();
+@@ 114 1 1 RevelationWonInterface::Update
++				button_assignbitmaps ( "revelationwon_mainmenu", "mainmenu/exitgame.png", "mainmenu/exitgame_h.png", "mainmenu/exitgame_c.png" );
+@@ 126 1 1 RevelationWonInterface::IsVisible
++bool RevelationWonInterface::IsVisible () const
+@@ 134 1 1 RevelationWonInterface::ScreenID
++int  RevelationWonInterface::ScreenID () const

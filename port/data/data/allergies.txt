@@ -1,0 +1,35 @@
+Dairy
+Eggs
+Peanuts
+Tree nuts
+Fish/Shellfish
+Soy
+Wheat
+Corn
+Sesame
+Insect Stings
+Mold spores
+Latex
+Metal
+Grass/weed pollen
+Tree pollen
+Pet dander
+Cockroach calyx
+Wool
+Dust mites
+Penicillin
+Sulfonamides
+NSAIDs
+IV contrast dye
+Sulfonamides
+Salicylates
+Novocaine
+Lidocanie
+Epinephrine
+SSRIs
+Beta blockers
+Bacitracin
+Group A corticosteroids
+Group B corticosteroids
+Group C corticosteroids
+Group D corticosteroids

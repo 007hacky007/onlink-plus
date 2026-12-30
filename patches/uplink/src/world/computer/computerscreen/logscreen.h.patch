@@ -1,0 +1,12 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/logscreen.h
+base-sha256 c91e14c8b72f3824449c2474cba594fdde9f65e7c525b70d77424e90b300bc3e
+result-sha256 e96832474332a6344eb38aa175f4e7b20f139f4a94102fc08f9e4ef6bb0fce55
+@@ 32 1 0 -
+@@ 40 2 1 -
++	void SetTarget ( int newTARGET );
+@@ 43 1 1 -
++	LogBank *GetTargetLogBank () const;								// Asserts log bank exists
+@@ 47 3 0 -
+@@ 51 2 1 -
++	int   GetOBJECTID () const;				

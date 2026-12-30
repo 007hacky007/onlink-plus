@@ -1,0 +1,18 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/finance_interface.h
+base-sha256 6fa0f7ff2c804c82dd65fede83eca2c29ded4eecdedb0075ace46e1f4b62d0b8
+result-sha256 8093ae29d13c2bceb53c40df65559d56c700a94484d3a8eb1295106001a1972f
+@@ 18 1 1 -
++	size_t previousnumaccounts;
+@@ 23 1 1 -
++	static void TitleClick ( EclButton *button );
+@@ 25 1 1 -
++	static void DrawAccountsTitle ( EclButton *button, bool highlighted, bool clicked );
+@@ 27 2 2 -
++	static void ClickAccountButton ( EclButton *button );
++	static void DrawAccountButton ( EclButton *button, bool highlighted, bool clicked );
+@@ 31 2 0 -
+@@ 40 1 1 -
++	bool IsVisible () const;
+@@ 42 1 1 -
++	int ScreenID () const;

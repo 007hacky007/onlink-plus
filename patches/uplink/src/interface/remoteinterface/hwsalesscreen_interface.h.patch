@@ -1,0 +1,25 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/hwsalesscreen_interface.h
+base-sha256 ec1cc5b7427ddb1284b29021720215170a3b0aca303d2acd417670a39bd61723
+result-sha256 24412c0a7f5d0d7bee77af07aafe79be15cb2f769dc4e8e8ec7ab8e73000da8d
+@@ 39 1 1 -
++	static void ShowSalesMenuClick ( EclButton *button );
+@@ 43 4 4 -
++	static void DrawHWButton       ( EclButton *button, bool highlighted, bool clicked );
++	static void ClickHWButton      ( EclButton *button );
++	static void MousedownHWButton  ( EclButton *button );
++	static void HighlightHWButton  ( EclButton *button );
+@@ 48 1 1 -
++	static void DrawDetails     ( EclButton *button, bool highlighted, bool clicked );
+@@ 50 4 3 -
++	static void AcceptClick		( EclButton *button );
++	static void ExitClick		( EclButton *button );
++	static void ScrollChange	( char const *scrollname, int newValue );
+@@ 72 3 3 -
++	bool IsVisible () const;
++	bool IsVisibleMenu () const;
++	bool IsVisibleSalesMenu () const;
+@@ 76 1 1 -
++	int ScreenID () const;
+@@ 78 1 1 -
++	GenericScreen *GetComputerScreen () const;

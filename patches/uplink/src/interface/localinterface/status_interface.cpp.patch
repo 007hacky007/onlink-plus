@@ -1,0 +1,23 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/status_interface.cpp
+base-sha256 85d96e53084368d201c091c54daed31aa38030ea4caf95703f4a966089256bc5
+result-sha256 b601ccfe23717bc94cb18ee73bc27a75a899a812e710d0501c9f937203f56826
+@@ 43 1 1 StatusInterface::TitleClick
++void StatusInterface::TitleClick ( EclButton *button )
+@@ 50 1 1 StatusInterface::MiniTitleDraw
++void StatusInterface::MiniTitleDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 65 7 0 StatusInterface::Create
+@@ 81 6 0 StatusInterface::Create
+@@ 111 3 3 StatusInterface::Create
++		CriminalRecord *rec = (CriminalRecord *) RecordGenerator::GetCriminal ( "PLAYER" );
++		char const *crimrec = "None";
++		if ( rec ) crimrec = rec->getConviction ();
+@@ 117 1 1 StatusInterface::Create
++		EclRegisterCaptionChange ( "status_legal", crimrec );
+@@ 125 1 0 StatusInterface::Create
+@@ 136 1 1 StatusInterface::Create
++                UplinkSnprintf ( filename, sizeof ( filename ), "awards/award%d.png", i );
+@@ 199 1 1 StatusInterface::IsVisible
++bool StatusInterface::IsVisible () const
+@@ 206 1 1 StatusInterface::ScreenID
++int StatusInterface::ScreenID () const

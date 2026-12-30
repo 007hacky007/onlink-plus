@@ -1,0 +1,221 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/worldmap/worldmap_layout.cpp
+base-sha256 64268a3fc6718aaba669f301845569a04028700f2e6dd456cc47acccdce917b2
+result-sha256 9289a30846ad22ea4b143fbd86744c83569931c8e39b51b9da83f904aecb8cc2
+@@ 16 0 1 -
++#include "app/serialise.h"
+@@ 19 0 2 -
++#include "options/options.h"
++
+@@ 21 2 2 -
++#include "world/vlocation.h"
++#include "world/player.h"
+@@ 31 1 15 WorldMapInterfaceObject::WorldMapInterfaceObject
++WorldMapInterfaceLabel::WorldMapInterfaceLabel( 
++    const MapRectangle &mapRect, 
++    const WorldMapInterfaceLocation *newFeaturePoint, 
++    const char *newCaption)
++
++    : featurePoint(newFeaturePoint),
++      caption(NULL),
++      x(0),
++      y(0),
++      labelWidth(0)
++{
++    Init(mapRect, newCaption);
++}
++
++WorldMapInterfaceLocation::WorldMapInterfaceLocation ()
+@@ 34 1 0 WorldMapInterfaceObject::WorldMapInterfaceObject
+@@ 42 0 4 WorldMapInterfaceObject::WorldMapInterfaceObject
++	colorR = 0;
++	colorG = 0;
++	colorB = 0;
++	label = NULL;
+@@ 45 1 1 WorldMapInterfaceObject::~WorldMapInterfaceObject
++WorldMapInterfaceLocation::~WorldMapInterfaceLocation ()
+@@ 51 6 2 -
++	if ( label )
++		delete label;
+@@ 60 2 1 -
++void WorldMapInterfaceLocation::SetPosition ( int newx, int newy )
+@@ 69 1 1 WorldMapInterfaceObject::SetBasePosition
++void WorldMapInterfaceLocation::SetBasePosition ( int newx, int newy )
+@@ 77 1 1 WorldMapInterfaceObject::SetIP
++void WorldMapInterfaceLocation::SetIP ( const char *newip )
+@@ 83 3 1 WorldMapInterfaceObject::SetIP
++	ip = cc_newstr ( newip );
+@@ 87 0 1 WorldMapInterfaceObject::SetIP
++	if ( ip ) {
+@@ 92 1 3 WorldMapInterfaceObject::SetIP
++		colorR = 0;
++		colorG = 0;
++		colorB = 0;
+@@ 97 1 1 WorldMapInterfaceObject::CheckIP
++void WorldMapInterfaceLocation::CheckIP ()
+@@ 99 0 2 WorldMapInterfaceObject::CheckIP
++
++	isColored = false;
+@@ 104 2 7 WorldMapInterfaceObject::CheckIP
++		VLocation *vl = game->GetWorld ()->GetVLocation ( ip );
++		if ( vl ) {
++			isColored = vl->colored;
++			colorR = vl->r;
++			colorG = vl->g;
++			colorB = vl->b;
++		}
+@@ 109 1 3 WorldMapInterfaceObject::CheckIP
++		colorR = 0;
++		colorG = 0;
++		colorB = 0;
+@@ 114 1 18 WorldMapInterfaceObject::GetIP
++void WorldMapInterfaceLocation::NewLabel ( const MapRectangle &mapRect, const char *caption )
++{
++
++	if ( label )
++		label->Init ( mapRect, caption );
++	else
++		label = new WorldMapInterfaceLabel ( mapRect, this, caption );
++
++}
++
++WorldMapInterfaceLabel *WorldMapInterfaceLocation::GetLabel ()
++{
++
++	return label;
++
++}
++
++const char *WorldMapInterfaceLocation::GetIP () const
+@@ 121 1 1 WorldMapInterfaceObject::Draw
++void WorldMapInterfaceLocation::Draw ( int xPos, int yPos, float zoom )
+@@ 124 1 8 WorldMapInterfaceObject::Draw
++	if ( isColored )
++		glColor4f ( colorR / 255.0f, colorG / 255.0f, colorB / 255.0f, 1.0f );
++	else if ( isMission )
++		glColor4f ( app->GetOptions ()->GetOptionValue ( "game_mission_r" ) / 255.0f,
++					app->GetOptions ()->GetOptionValue ( "game_mission_g" ) / 255.0f,
++					app->GetOptions ()->GetOptionValue ( "game_mission_b" ) / 255.0f, 1.0f );
++	else
++		glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f );
+@@ 126 22 0 WorldMapInterfaceObject::Draw
+@@ 159 9 0 WorldMapInterfaceObject::Draw
+@@ 170 1 1 WorldMapInterfaceObject::GetExtent
++MapRectangle WorldMapInterfaceLocation::GetExtent () const
+@@ 178 8 1 WorldMapInterfaceLabel::WorldMapInterfaceLabel
++void WorldMapInterfaceLabel::Init( const MapRectangle &mapRect, const char *newCaption )
+@@ 187 1 0 WorldMapInterfaceLabel::WorldMapInterfaceLabel
+@@ 193 0 8 WorldMapInterfaceLabel::CalculatePossibleLabelPositions
++void WorldMapInterfaceLabel::SetPosition ( int newx, int newy )
++{
++
++    x = newx;
++    y = newy;
++
++}
++
+@@ 196 0 1 WorldMapInterfaceLabel::CalculatePossibleLabelPositions
++    memset ( possLabelPos, 0, sizeof ( possLabelPos ) );
+@@ 206 2 1 WorldMapInterfaceLabel::SetCaption
++    caption = cc_newstr ( newcaption );
+@@ 225 3 0 WorldMapInterfaceLabel::Draw
+@@ 230 12 0 WorldMapInterfaceLabel::Draw
+@@ 243 2 2 WorldMapInterfaceLabel::Draw
++        int dX = x - featurePoint->baseX;
++        int dY = y - featurePoint->baseY;
+@@ 246 2 2 WorldMapInterfaceLabel::Draw
++        int xPos = (int) ( 23 + ( (featurePoint->baseX - 23) - xOffset ) * zoom );
++        int yPos = (int) ( 50 + ( (featurePoint->baseY - 50) - yOffset ) * zoom );
+@@ 254 1 1 WorldMapInterfaceLabel::Draw
++            GciDrawText ( xPos, yPos + 7, caption, -1 );
+@@ 257 1 1 WorldMapInterfaceLabel::Draw
++}
+@@ 259 5 3 WorldMapInterfaceLabel::Draw
++bool WorldMapInterfaceLabel::Overlaps (WorldMapInterfaceLabel *other) const
++{
++    return GetExtent().intersects(other->GetExtent());
+@@ 273 1 1 WorldMapInterfaceLabel::CalculateWidth
++    labelWidth = GciTextWidth(caption, -1);
+@@ 349 1 1 WorldMapInterfaceLabel::Overlaps
++bool WorldMapInterfaceLabel::Overlaps (WorldMapInterfaceLocation *other) const
+@@ 430 1 1 WorldMapObjectiveFunction::AddObject
++void WorldMapObjectiveFunction::AddObject( const WorldMapInterfaceLabel *label )
+@@ 432 1 1 WorldMapObjectiveFunction::AddObject
++    AddRect(label->GetExtent());
+@@ 435 1 1 WorldMapObjectiveFunction::SubObject
++void WorldMapObjectiveFunction::AddObject( const WorldMapInterfaceLocation *location )
+@@ 437 1 11 WorldMapObjectiveFunction::SubObject
++    AddRect(location->GetExtent());
++}
++
++void WorldMapObjectiveFunction::SubObject( const WorldMapInterfaceLabel *label )
++{
++    SubRect(label->GetExtent());
++}
++
++void WorldMapObjectiveFunction::SubObject( const WorldMapInterfaceLocation *location )
++{
++    SubRect(location->GetExtent());
+@@ 477 8 2 WorldMapLayout::DeleteLocations
++    labels.empty();
++    DeleteDArrayContents ( &locations );
+@@ 487 1 1 WorldMapLayout::AddLocation
++void WorldMapLayout::AddLocation ( int x, int y, const char *name, const char *ip, bool tempForConnection, bool showLabel )
+@@ 489 6 1 WorldMapLayout::AddLocation
++    WorldMapInterfaceLocation *thedot = new WorldMapInterfaceLocation ();
+@@ 499 1 1 WorldMapLayout::AddLocation
++    locations.insert (thedot);
+@@ 501 3 2 WorldMapLayout::AddLocation
++    if ( showLabel )
++        thedot->NewLabel ( mapRectangle, name );
+@@ 515 7 5 WorldMapLayout::DeleteLocationsTemp
++	size_t i = 0;
++	while ( i < locations.used () ) {
++		if ( locations.valid ( i ) && locations.get ( i )->tempForConnection ) {
++			delete locations.get ( i );
++			locations.remove ( i );
+@@ 538 1 1 WorldMapLayout::StartLayout
++    // Initial Layout
+@@ 540 1 1 WorldMapLayout::StartLayout
++    for ( size_t i = 0; i < locations.used (); ++i ) {
+@@ 542 1 4 WorldMapLayout::StartLayout
++	if ( !locations.valid (i) )
++	    continue;
++	
++	WorldMapInterfaceLocation *l = locations.get (i);
+@@ 544 5 0 WorldMapLayout::StartLayout
+@@ 550 2 6 WorldMapLayout::StartLayout
++	WorldMapInterfaceLabel *label = l->GetLabel ();
++	if ( label ) {
++	    labels.insert (label);
++	    objective.AddObject(label);
++	}
++	
+@@ 571 5 0 WorldMapLayout::PartialLayoutLabels
+@@ 579 0 5 WorldMapLayout::PartialLayoutLabels
++    int n = labels.used();
++    
++    if (n == 0) 
++        return;
++    
+@@ 580 1 6 WorldMapLayout::PartialLayoutLabels
++        int index = NumberGenerator::RandomNumber(n);
++        
++        if (!labels.valid(index))
++            continue;
++        
++        WorldMapInterfaceLabel *l = labels.get(index);
+@@ 592 9 1 WorldMapLayout::PartialLayoutLabels
++        else if (NumberGenerator::RandomUniformNumber() <= 1.0 - expf(-deltaE/T)) {
+@@ 607 1 0 WorldMapLayout::PartialLayoutLabels
+@@ 638 1 1 -
++DArray <WorldMapInterfaceLocation *> &
+@@ 644 1 1 -
++DArray <WorldMapInterfaceLabel *> &
+@@ 654 2 2 WorldMapLayout::GetCountLocationTemp
++	for ( size_t i = 0; i < locations.used (); i++ )
++		if ( locations.valid ( i ) && locations.get ( i )->tempForConnection )
+@@ 664 2 3 WorldMapLayout::CheckIPs
++	for ( size_t i = 0; i < locations.used (); i++ )
++		if ( locations.valid ( i ) )
++			locations.get ( i )->CheckIP ();

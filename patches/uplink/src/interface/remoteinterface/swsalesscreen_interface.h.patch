@@ -1,0 +1,21 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/swsalesscreen_interface.h
+base-sha256 6adbe1cda3ab7558c504c8b26d40f90af46d4a830ee16780b32cbfcd21309f12
+result-sha256 6f40db2a610602b6016270d67c0178598043b4f3f18c883c46db59520b46b04f
+@@ 32 4 4 -
++	static void DrawSWButton       ( EclButton *button, bool highlighted, bool clicked );
++	static void ClickSWButton      ( EclButton *button );
++	static void MousedownSWButton  ( EclButton *button );
++	static void HighlightSWButton  ( EclButton *button );
+@@ 37 1 1 -
++	static void DrawDetails     ( EclButton *button, bool highlighted, bool clicked );
+@@ 39 7 5 -
++	static void AcceptClick		 ( EclButton *button );
++	static void NextVersionClick ( EclButton *button );
++	static void PrevVersionClick ( EclButton *button );
++	static void ExitClick		 ( EclButton *button );
++    static void ScrollChange     ( char const *scrollname, int newValue );
+@@ 53 1 1 -
++	bool IsVisible () const;
+@@ 55 1 1 -
++	int ScreenID () const;

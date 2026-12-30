@@ -1,0 +1,18 @@
+uplink-patch 1
+file uplink/src/mainmenu/mainmenu.h
+base-sha256 fd0ad8c6f295685fc5db01954be8acdcbfb30a994d9d49ee84c49d728178961f
+result-sha256 e06a6f6d4a9780f91c686b088906db8d6caed8c88ef03de8951b023b7875a86b
+@@ 30 4 3 -
++#define  MAINMENU_REVELATIONWON     10
++#define  MAINMENU_REVELATIONLOST    11
++#define  MAINMENU_ARRESTED          12
+@@ 39 0 1 -
++#define  MAINMENU_AUDIOOPTIONS      24
+@@ 60 1 1 -
++	bool IsVisible () const;
+@@ 63 1 1 -
++	int InScreen () const;									// Returns id code of current screen
+@@ 66 1 1 -
++	MainMenuScreen *GetMenuScreen () const;				// Asserts screen
+@@ 71 3 0 -
+@@ 76 1 0 -

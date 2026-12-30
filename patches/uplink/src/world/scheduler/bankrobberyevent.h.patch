@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/world/scheduler/bankrobberyevent.h
+base-sha256 852d54bf604e8b1605446aeb0c6f25532050c33f1ad2de6a87dbe494f2e004fe
+result-sha256 57668fdee5038f961cd609da29dc2e05a75c16677106c7771d876bc38cc64326
+@@ 44 4 1 -
++                      int newamount, Date const *newhackdate );
+@@ 51 6 3 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int   GetOBJECTID () const;

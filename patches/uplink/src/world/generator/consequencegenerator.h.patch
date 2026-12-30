@@ -1,0 +1,9 @@
+uplink-patch 1
+file uplink/src/world/generator/consequencegenerator.h
+base-sha256 1c21b054528e3ecd8941e7f59ac48daf764698a14252c47c43565531eb408e35
+result-sha256 80f78692a87922ceace3df2557b7b5854c8fc94dd76662dfa2661fdf7107b328
+@@ 47 0 1 -
++	static void Released	  ( Person *person, Computer *comp, char *reason );
+@@ 50 0 1 -
++	static void LockedOut	  ( Person *person );
+@@ 59 1 0 -

@@ -1,0 +1,62 @@
+uplink-patch 1
+file uplink/src/app/globals.h
+base-sha256 5734780065c8dbe13006a2dec117ae8578edb831c428d331f8601dcd5d0c05ef
+result-sha256 a7a8ea4033847283ba0db55a0bf64ab2f36f73a5b6de6bd51fc53d17204264b5
+@@ 9 0 7 -
++
++#include <crisscross/universal_include.h>
++#include <crisscross/debug.h>
++#include <crisscross/mutex.h>
++#include <crisscross/console.h>
++
++extern CrissCross::IO::Console *g_console;		// The terminal that started the game
+@@ 47 7 5 -
++		    g_stdout->WriteLine (												\
++				     "Error : The game has encountered an issue and must stop execution.\n"	\
++				     "Please send the log file located at %slog to the development team.\n",	\
++				     app->GetApplicationSupportPath () );				\
++		    CoreAssert (x);													\
+@@ 105 2 6 -
++	    g_stdout->WriteLine (												\
++			     "Error : The game has encountered an issue and must stop execution.\n"	\
++			     "Please send the log file located at %slog to the development team.\n",	\
++			     app->GetApplicationSupportPath () );				\
++	    g_stderr->WriteLine ( "\n"											\
++			     "The game has been forced to Abort\n"						\
+@@ 111 1 4 -
++	    app->CoreDump ();													\
++	    GciRestoreScreenSize ();											\
++	    fflush (NULL);														\
++	    abort ();															\
+@@ 115 2 6 -
++	    g_stdout->WriteLine (												\
++			     "Error : The game has encountered an issue and must stop execution.\n"	\
++			     "Please send the log file located at %slog to the development team.\n",	\
++			     app->GetApplicationSupportPath () );				\
++	    g_stderr->Write ( "\n"												\
++			     "The game has been forced to Abort\n"						\
+@@ 118 3 3 -
++			     " Message   : " );											\
++	    g_stderr->Write ( msg, __VA_ARGS__ );								\
++	    g_stderr->Write ( "\n"												\
+@@ 123 1 4 -
++	    app->CoreDump ();													\
++	    GciRestoreScreenSize ();											\
++	    fflush (NULL);														\
++	    abort ();															\
+@@ 144 1 0 -
+@@ 146 2 4 -
++  g_stderr->WriteLine ( "\n=====================================================================\n"	\
++			"WARNING: %s ln %d :\n%s\n", __FILE__, __LINE__, msg );		\
++  CrissCross::Debug::PrintStackTrace ( g_stderr );						\
++  g_stderr->WriteLine ( "=====================================================================\n" );	\
+@@ 149 3 0 -
+@@ 187 18 1 -
++    #define  UplinkSnprintf(buf,bufsize,format,...) snprintf ( buf, bufsize, format, __VA_ARGS__ )
+@@ 238 15 3 -
++    // Always ends the copy, also when the text is too long
++
++    #define  UplinkStrncpy(strDest,strSource,count)  do {											\
+@@ 254 3 2 -
++			if ( (count) > 0 ) (strDest) [ (count) - 1 ] = '\0';									\
++		} while ( false )

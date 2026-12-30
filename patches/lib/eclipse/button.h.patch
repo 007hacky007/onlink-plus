@@ -1,0 +1,47 @@
+uplink-patch 1
+file lib/eclipse/button.h
+base-sha256 cd834f7b1c11e23e33e075ab634d5d6fbba056253266cd8da51136fbfa4fcdc7
+result-sha256 d7b7af15221ae80325c614d04d7a6f5ecba1693d95a91fb1629982b1c88bfe3c
+@@ 14 1 1 -
++class EclButton
+@@ 18 0 9 -
++
++	enum EditableType {							// What the player can type
++		NOT_EDITABLE = 0,
++		EDITABLE_NUMBER = 1,
++		EDITABLE_DECIMAL = 2,
++		EDITABLE_ADDRESS = 3,
++		EDITABLE_TEXT = 4,						// One line
++		EDITABLE_LINES = 5
++	};
+@@ 23 0 1 -
++	int userinfo;								// Used to represent other program data about the button.
+@@ 26 1 1 -
++	int nameend;								// In a button with an access code: length of the part with the name
+@@ 29 0 5 -
++
++	EditableType editable;
++	size_t maxlength;							// Of the text the player can type, 0 = no limit
++	bool returntrigger;							// The return key clicks it
++	bool clearcaption;							// Clear the text when the player starts to type
+@@ 36 4 4 -
++	void (*draw)      ( EclButton *, bool, bool );   // Draws the button.  highlighted, clicked.
++	void (*mousedown) ( EclButton * );               // Called when mouse down occurs
++	void (*mouseup)   ( EclButton * );               // Called when mouse up occurs
++	void (*mousemove) ( EclButton * );               // Called when moved over
+@@ 43 3 3 -
++	EclButton ();
++	EclButton ( int newx, int newy, int newwidth, int newheight,
++			 char const *newcaption, char const *newname );
+@@ 47 1 1 -
++	virtual ~EclButton ();
+@@ 50 1 1 -
++					     char const *newcaption, char const *newname );
+@@ 52 2 2 -
++	void SetCaption ( char const *newcaption );
++	void SetTooltip ( char const *newtooltip );
+@@ 57 4 4 -
++	void RegisterDrawFunction       ( void (*newdraw)      (EclButton *, bool, bool) );
++	void RegisterMouseUpFunction    ( void (*newmouseup)   (EclButton *) );
++	void RegisterMouseDownFunction  ( void (*newmousedown) (EclButton *) );	
++	void RegisterMouseMoveFunction  ( void (*newmousemove) (EclButton *) );

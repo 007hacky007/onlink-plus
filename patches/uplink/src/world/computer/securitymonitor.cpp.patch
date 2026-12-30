@@ -1,0 +1,17 @@
+uplink-patch 1
+file uplink/src/world/computer/securitymonitor.cpp
+base-sha256 d044b4b9f80d1ddd165454b8f9dce62e549826803eb06f100d4dff66a5821571
+result-sha256 a9207f5ff66dc05df4afe82042ffae5ccfe30e7417a44edeb6e68d54498d23db
+@@ 41 3 3 SecurityMonitor::BeginAttack
++		currentmonitor.setSize ( comp->security.NumSystems () );
++		for ( size_t i = 0; i < currentmonitor.size (); i++ )
++			currentmonitor.insert ( false, i );
+@@ 100 1 1 SecurityMonitor::Update
++					currentmonitor.insert ( true, nextmonitor_index );
+@@ 137 3 3 SecurityMonitor::Update
++					for ( size_t i = 0; i < currentmonitor.size (); ++i ) {
++						if ( currentmonitor.valid ( i) ) {
++							if ( currentmonitor.get ( i) ) {
+@@ 158 2 2 SecurityMonitor::Update
++				for ( size_t ic = 0; ic < currentmonitor.size (); ++ic ) 
++					currentmonitor.insert ( false, ic );

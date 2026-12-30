@@ -1,0 +1,34 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/dialogscreen.h
+base-sha256 04b5d494e37144730b41f4d09a825eeb8b6f949a469784a1bce3979c5b549e4e
+result-sha256 ea45ad272f7103d0fb81525bdc85b690d6d9c2097aa2719854b3f59a889ba8f7
+@@ 39 3 3 -
++	void AddWidget ( char const *name, int WIDGETTYPE, int x, int y, int width, int height, char const *caption, char const *tooltip );
++	void AddWidget ( char const *name, int WIDGETTYPE, int x, int y, int width, int height, char const *caption, char const *tooltip,
++					 int data1, int data2, char const *stringdata1, char const *stringdata2 );
+@@ 43 1 1 -
++	void RemoveWidget ( char const *name );
+@@ 45 2 2 -
++	void SetReturnKeyButton ( char const *name );
++    void SetEscapeKeyButton ( char const *name );
+@@ 50 3 0 -
+@@ 54 2 1 -
++	int   GetOBJECTID () const;				
+@@ 101 1 1 -
++	void SetName ( char const *newname );
+@@ 104 3 3 -
++	void setSize ( int newwidth, int newheight );
++	void SetTooltip ( char const *newtooltip );
++	void SetCaption ( char const *newcaption );
+@@ 108 3 3 -
++	char *GetName () const;
++	char *GetTooltip () const;
++	char *GetCaption () const;
+@@ 115 1 1 -
++	void SetStringData ( char const *newstringdata1, char const *newstringdata2 );
+@@ 117 2 2 -
++	char *GetStringData1 () const;
++	char *GetStringData2 () const;
+@@ 122 3 0 -
+@@ 126 2 1 -
++	int   GetOBJECTID () const;				

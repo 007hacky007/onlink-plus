@@ -1,0 +1,216 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/lan_interface.cpp
+base-sha256 4d380d94c218b120a2edb58402d2cc2d2f263e5aba100d43223d609b1b2f094b
+result-sha256 db2ccada6e4b6fcc570d730f0fc73d3537e034b9e950d1ec873df4017fcc6707
+@@ 44 16 16 -
++    "Router",                   "lan/router.png",           48, 32, "A router.\n\nThe public entry point to this LAN. The main external Internet connection runs through here.",
++    "Hub",                      "lan/hub.png",              48, 20, "A hub.\n\nConnects numerous seperate systems together.",
++    "Switch",                   "lan/hub.png",              48, 20, "A switch.\n\nConnects two computer systems together.",
++    "Terminal",                 "lan/terminal.png",         38, 37, "A terminal.\n\nA system inside the company, used by the employees.",
++    "Main Server",              "lan/centralsystem.png",    72, 51, "A main server.\n\nThe central controlling computer system.",
++    "Mail Server",              "lan/mailserver.png",       48, 51, "A mail server.\n\nStores employees personal emails, messages and address books.",
++    "File Server",              "lan/mailserver.png",       48, 51, "A file server.\n\nThe central file repository of the Network.",
++    "Authentication Server",    "lan/authentication.png",   48, 51, "An authentication server\n\nDirectly controls the status of a Lock system, permitting or denying access.",
++    "Lock",                     "lan/lock.png",             32, 32, "A lock.\n\nPrevents any access to the systems behind the lock when activated.",
++    "Isolation Bridge",         "lan/isolation.png",        32, 32, "An isolation bridge\n\nToggles the status of two Lock systems on the network.",
++    "Modem",                    "lan/modem.png",            32, 32, "A modem.\n\nCan be used as an external access point to the network.",
++    "Session Key Server",       "lan/session.png",          32, 32, "A session key server",
++    "Wireless Transmitter",     "lan/radiotrans.png",       32, 32, "A Wireless LAN transmitter.\n\nCan be used to connect to a Wireless receiver on the network.",
++    "Wireless Receiver",        "lan/radiorec.png",         32, 32, "A Wireless LAN receiver.\n\nCan be accessed by a Wireless transmitter on the network.",
++    "Fax Printer",              "lan/hub.png",              48, 20, "A fax printer",
++    "Log Server",               "lan/centralsystem.png",    72, 51, "A log server. Stores all access logs for this LAN."
+@@ 98 1 1 LanInterface::TitleClick
++void LanInterface::TitleClick ( EclButton *button )
+@@ 105 1 1 LanInterface::LanBackgroundDraw
++void LanInterface::LanBackgroundDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 117 1 1 LanInterface::LanBackgroundDraw
++    EclButton *background = EclGetButton ( "lan_background" );
+@@ 139 1 1 LanInterface::LanBackgroundDraw
++    LanComputer *lancomp = (LanComputer *) comp;
+@@ 146 1 1 LanInterface::LanBackgroundDraw
++	if ( lancomp->systems.valid( currentSelected ) ) {
+@@ 148 1 1 LanInterface::LanBackgroundDraw
++		LanComputerSystem *system = lancomp->systems.get( currentSelected );
+@@ 152 1 0 LanInterface::LanBackgroundDraw
+@@ 179 1 1 LanInterface::LanBackgroundDraw
++	if ( lancomp->systems.valid( currentSystem ) ) {
+@@ 181 1 1 LanInterface::LanBackgroundDraw
++		LanComputerSystem *system = lancomp->systems.get( currentSystem );
+@@ 185 1 0 LanInterface::LanBackgroundDraw
+@@ 217 2 2 LanInterface::LanBackgroundDraw
++    for ( int i = lancomp->links.size () - 1; i >= 0; --i ) {
++        if ( lancomp->links.valid(i) ) {
+@@ 220 1 1 LanInterface::LanBackgroundDraw
++            LanComputerLink *link = lancomp->links.get(i);
+@@ 225 4 4 LanInterface::LanBackgroundDraw
++				UplinkAssert (lancomp->systems.valid(link->from));
++				UplinkAssert (lancomp->systems.valid(link->to));
++                LanComputerSystem *from = lancomp->systems.get( link->from );
++                LanComputerSystem *to = lancomp->systems.get( link->to );
+@@ 234 2 0 LanInterface::LanBackgroundDraw
+@@ 329 1 1 LanInterface::LanBackgroundDraw
++    for ( size_t h = 0; h < thisInt->highlights.size (); ++h ) {
+@@ 331 1 1 LanInterface::LanBackgroundDraw
++        LanInterfaceHighlight *lih = thisInt->highlights.get(h);
+@@ 334 1 1 LanInterface::LanBackgroundDraw
++        if ( lancomp->systems.valid( lih->systemIndex ) ) {
+@@ 336 1 1 LanInterface::LanBackgroundDraw
++            LanComputerSystem *system = lancomp->systems.get( lih->systemIndex );
+@@ 340 1 0 LanInterface::LanBackgroundDraw
+@@ 388 1 1 LanInterface::LanBackgroundDraw
++	if ( lancomp->systems.valid( sysAdminCurrentSystem ) ) {
+@@ 390 1 1 LanInterface::LanBackgroundDraw
++		LanComputerSystem *system = lancomp->systems.get( sysAdminCurrentSystem );
+@@ 394 1 0 LanInterface::LanBackgroundDraw
+@@ 499 1 1 LanInterface::LanSystemDraw
++void LanInterface::LanSystemDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 505 1 1 LanInterface::LanSystemDraw
++    EclButton *background = EclGetButton ( "lan_background" );
+@@ 523 1 0 LanInterface::LanSystemDraw
+@@ 525 1 1 LanInterface::LanSystemDraw
++    sscanf ( button->name, "%*s %d", &systemIndex );
+@@ 527 2 2 LanInterface::LanSystemDraw
++    if ( !lancomp->systems.valid(systemIndex) ) return;
++    LanComputerSystem *system = lancomp->systems.get(systemIndex);
+@@ 563 1 1 LanInterface::LanSystemClick
++void LanInterface::LanSystemClick ( EclButton *button )
+@@ 566 1 0 LanInterface::LanSystemClick
+@@ 568 1 1 LanInterface::LanSystemClick
++    sscanf ( button->name, "%*s %d", &systemIndex );
+@@ 587 2 2 LanInterface::LanSystemClick
++	if ( lancomp->systems.valid ( systemIndex ) )
++		system = lancomp->systems.get(systemIndex);
+@@ 592 1 1 LanInterface::LanSystemClick
++    EclDirtyButton ( "int_background" );
+@@ 596 1 1 LanInterface::LanSystemMouseMove
++void LanInterface::LanSystemMouseMove ( EclButton *button )
+@@ 608 1 0 LanInterface::LanSystemMouseMove
+@@ 610 3 3 LanInterface::LanSystemMouseMove
++    sscanf ( button->name, "%*s %d", &systemIndex );
++	if ( !lancomp->systems.valid ( systemIndex ) ) return;
++    LanComputerSystem *system = lancomp->systems.get(systemIndex);
+@@ 621 1 0 LanInterface::LanSystemMouseMove
+@@ 628 1 0 LanInterface::LanSystemMouseMove
+@@ 633 0 2 -
++    button_highlight ( button );
++
+@@ 636 1 1 LanInterface::ConnectDraw
++void LanInterface::ConnectDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 655 1 1 LanInterface::ConnectClick
++void LanInterface::ConnectClick ( EclButton *button )
+@@ 674 1 1 LanInterface::ConnectClick
++        for ( int i = LanMonitor::connection.size () - 1; i >= 0; --i ) {
+@@ 691 1 1 LanInterface::ConnectClick
++		if ( lanComp->systems.valid(LanMonitor::currentSelected) ) {
+@@ 693 1 1 LanInterface::ConnectClick
++			LanComputerSystem *system = lanComp->systems.get(LanMonitor::currentSelected);
+@@ 705 1 1 LanInterface::ConnectMouseMove
++void LanInterface::ConnectMouseMove	( EclButton *button )
+@@ 724 1 1 LanInterface::CancelClick
++void LanInterface::CancelClick ( EclButton *button )
+@@ 741 2 2 LanInterface::CancelClick
++		if ( lc->systems.valid ( currentSystem ) ) {
++			LanComputerSystem *system = lc->systems.get(currentSystem);
+@@ 753 1 1 LanInterface::BackDraw
++void LanInterface::BackDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 763 1 1 LanInterface::BackDraw
++        LanMonitor::connection.size () > 1 ) {
+@@ 771 1 1 LanInterface::BackMouseMove
++void LanInterface::BackMouseMove ( EclButton *button )
+@@ 781 1 1 LanInterface::BackMouseMove
++        LanMonitor::connection.size () > 1 ) {
+@@ 789 1 1 LanInterface::BackClick
++void LanInterface::BackClick ( EclButton *button )
+@@ 796 38 1 LanInterface::GenerateClick
++void LanInterface::TitleDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 841 1 1 LanInterface::PanelBackgroundDraw
++void LanInterface::PanelBackgroundDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 858 1 1 LanInterface::ScrollClick
++void LanInterface::ScrollClick ( EclButton *button )
+@@ 863 1 0 LanInterface::ScrollClick
+@@ 865 1 1 LanInterface::ScrollClick
++    sscanf ( button->name, "%*s %d", &direction );
+@@ 887 0 6 -
++
++	while ( highlights.size () > 0 ) {
++		delete highlights.get (0);
++		highlights.remove (0);
++	}
++
+@@ 902 2 2 LanInterface::SelectSystem
++    if ( lancomp->systems.valid(systemIndex) ) {
++        system = lancomp->systems.get(systemIndex);
+@@ 924 6 0 LanInterface::SelectSystem
+@@ 931 1 0 LanInterface::SelectSystem
+@@ 944 2 2 LanInterface::SelectSystem
++    while ( highlights.valid(0) ) {
++        LanInterfaceHighlight *lih = highlights.get(0);
+@@ 947 1 1 LanInterface::SelectSystem
++        highlights.remove(0);
+@@ 949 1 1 LanInterface::SelectSystem
++    highlights.empty ();
+@@ 953 3 3 LanInterface::SelectSystem
++        case LANSYSTEM_AUTHENTICATION:      highlights.insert( new LanInterfaceHighlight ( system->data1, "Locks/Unlocks" ) );             break;        
++        case LANSYSTEM_ISOLATIONBRIDGE:     highlights.insert( new LanInterfaceHighlight ( system->data1, "Locks" ) );
++                                            highlights.insert( new LanInterfaceHighlight ( system->data2, "Unlocks" ) );                   break;
+@@ 959 3 3 LanInterface::SelectSystem
++            for ( size_t i = 0; i < lancomp->systems.size (); ++i ) {
++                if ( lancomp->systems.valid(i) ) {
++                    LanComputerSystem *thisSys = lancomp->systems.get(i);
+@@ 963 1 1 LanInterface::SelectSystem
++                        highlights.insert( new LanInterfaceHighlight ( i, "Controller" ) );
+@@ 965 1 3 LanInterface::SelectSystem
++                        highlights.insert( new LanInterfaceHighlight ( i, "Controller" ) );
++                    if ( thisSys->TYPE == LANSYSTEM_MAINSERVER && (thisSys->data1 == systemIndex || thisSys->data2 == systemIndex || thisSys->data3 == systemIndex) )
++                        highlights.insert( new LanInterfaceHighlight ( i, "Guarding" ) );
+@@ 973 3 3 LanInterface::SelectSystem
++            if ( system->data1 != -1 )      highlights.insert( new LanInterfaceHighlight ( system->data1, "GuardedBy" ) );
++            if ( system->data2 != -1 )      highlights.insert( new LanInterfaceHighlight ( system->data2, "GuardedBy" ) );
++            if ( system->data3 != -1 )      highlights.insert( new LanInterfaceHighlight ( system->data3, "GuardedBy" ) );
+@@ 980 3 3 LanInterface::SelectSystem
++    for ( size_t i = 0; i < system->validSubnets.size (); ++i ) 
++		if ( system->validSubnets.valid ( i ) )
++			highlights.insert( new LanInterfaceHighlight ( system->validSubnets.get(i), "Valid Subnet" ) );
+@@ 1000 1 1 LanInterface::CreateLayout
++        EclButton *background = EclGetButton ( "lan_background" );
+@@ 1006 2 2 LanInterface::CreateLayout
++        for ( size_t i = 0; i < lancomp->systems.size (); ++i ) {
++            if ( lancomp->systems.valid(i) ) {
+@@ 1009 1 1 LanInterface::CreateLayout
++                LanComputerSystem *lanSystem = lancomp->systems.get(i);
+@@ 1013 1 1 LanInterface::CreateLayout
++                UplinkSnprintf ( name, sizeof ( name ), "lansystem %lu", i );
+@@ 1018 1 0 LanInterface::CreateLayout
+@@ 1031 1 1 LanInterface::CreateLayout
++        if ( lancomp->systems.valid( LanMonitor::currentSystem ) ) {
+@@ 1033 1 1 LanInterface::CreateLayout
++		    LanComputerSystem *system = lancomp->systems.get(LanMonitor::currentSystem);
+@@ 1035 1 1 LanInterface::CreateLayout
++            EclButton *background = EclGetButton ( "lan_background" );
+@@ 1091 1 1 LanInterface::PositionLayout
++        EclButton *background = EclGetButton ( "lan_background" );
+@@ 1097 2 2 LanInterface::PositionLayout
++        for ( size_t i = 0; i < lancomp->systems.size (); ++i ) {
++            if ( lancomp->systems.valid(i) ) {
+@@ 1100 1 1 LanInterface::PositionLayout
++                LanComputerSystem *lanSystem = lancomp->systems.get(i);
+@@ 1104 1 1 LanInterface::PositionLayout
++                UplinkSnprintf ( name, sizeof ( name ), "lansystem %lu", i );
+@@ 1109 1 0 LanInterface::PositionLayout
+@@ 1111 1 1 LanInterface::PositionLayout
++                EclButton *button = EclGetButton ( name );
+@@ 1119 1 1 LanInterface::PositionLayout
++        EclDirtyButton ( "int_background" );
+@@ 1130 6 0 LanInterface::Create
+@@ 1139 2 2 LanInterface::Create
++    	//EclRegisterButton ( screenw - panelwidth - 3, paneltop, panelwidth, SY(300), "", "", "int_background" );
++		//EclRegisterButtonCallbacks ( "int_background", PanelBackgroundDraw, NULL, NULL, NULL );
+@@ 1175 17 0 LanInterface::Create
+@@ 1214 1 1 LanInterface::Remove
++        //EclRemoveButton ( "int_background" );
+@@ 1226 8 0 LanInterface::Remove
+@@ 1249 10 0 LanInterface::Update
+@@ 1272 1 1 LanInterface::IsVisible
++bool LanInterface::IsVisible () const
+@@ 1279 1 1 LanInterface::ScreenID
++int  LanInterface::ScreenID () const

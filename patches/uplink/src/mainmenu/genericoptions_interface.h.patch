@@ -1,0 +1,19 @@
+uplink-patch 1
+file uplink/src/mainmenu/genericoptions_interface.h
+base-sha256 d26b7ecf85da4434669c9c42b6277d2da50964b007f54c2e88b95a159454f6c7
+result-sha256 2004a950e2b4b81cd2e39720002bdd76b61af7892b16bec27dadb032eeabd0e3
+@@ 31 2 2 -
++	static void ApplyClick ( EclButton *button );
++	static void ReturnToMainMenuClick ( EclButton *button );
+@@ 34 2 2 -
++	static void ToggleBoxDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void ToggleBoxClick ( EclButton *button );
+@@ 37 1 1 -
++    static void ExitGameClick ( EclButton *button );
+@@ 44 2 2 -
++	void SetOptionTYPE ( char const *newtype );						// eg GAME, SOUND etc
++	void ChangeOptionValue ( char const *option, int newvalue );
+@@ 50 1 1 -
++	bool IsVisible () const;
+@@ 52 1 1 -
++	int  ScreenID () const;		

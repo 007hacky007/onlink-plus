@@ -1,0 +1,8 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/faith.cpp
+base-sha256 a5aaf50bb1cd8d06eda486dc67eec7f72ae191ba81335e083622e082be2a42d2
+result-sha256 8290f895ced06af4309fec1c2c961feb4317ef0556db409ff1fdb10b4a97cfb9
+@@ 23 5 0 -
+@@ 35 1 1 Faith::Tick
++    SgPlaySound ( "sounds/faith.wav", false );
+@@ 58 17 0 -

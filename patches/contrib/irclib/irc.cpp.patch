@@ -1,0 +1,12 @@
+uplink-patch 1
+file contrib/irclib/irc.cpp
+base-sha256 57d88a6faa91d94504719e4eb61339a13effb73e9828d6a0c1c6d19f147a25b4
+result-sha256 7e7e5e8cc07d03199fbd83b416cc67061035893228eebae24adbe7c9b526f474
+@@ 345 1 1 CIrcSession::AddMonitor
++void CIrcSession::AddSessionMonitor(IIrcSessionMonitor* pMonitor)
+@@ 353 1 1 CIrcSession::RemoveMonitor
++void CIrcSession::RemoveSessionMonitor(IIrcSessionMonitor* pMonitor)
+@@ 373 0 1 CIrcSessionInfo::CIrcSessionInfo
++		sChannel(si.sChannel),
+@@ 388 0 1 CIrcSessionInfo::Reset
++	sChannel = "";

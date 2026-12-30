@@ -1,0 +1,28 @@
+uplink-patch 1
+file lib/gucci/image.h
+base-sha256 781233edcee03ed0adc294036aad6aadcf7ca04da42a2c488018c6fbbbde8cf0
+result-sha256 5bb1d359c6442a0dd5daf59def60ac7072a6a553a1d219dc8e4ea60eaaff59a7
+@@ 15 0 2 -
++struct SDL_Surface;
++
+@@ 20 1 2 -
++	unsigned int textureid;					// In OpenGL, 0 = none
++	size_t width, height;
+@@ 23 0 1 -
++	SDL_Surface *m_surface;					// That it was made from, can be NULL
+@@ 24 1 0 -
+@@ 31 0 1 -
++	Image( SDL_Surface *surface );
+@@ 35 3 0 -
+@@ 53 0 4 -
++	void DrawWithAlpha ( int x, int y );
++
++	void Load ();
++	void Release ();								// The texture
+@@ 56 3 3 -
++	char GetPixelR ( size_t x, size_t y );
++	char GetPixelG ( size_t x, size_t y );
++	char GetPixelB ( size_t x, size_t y );
+@@ 62 0 2 -
++Image *LoadTIF ( char const *filename );					// Any format, also from the theme. Asserts that it exists.
++

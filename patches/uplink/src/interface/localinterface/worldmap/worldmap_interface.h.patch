@@ -1,0 +1,55 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/worldmap/worldmap_interface.h
+base-sha256 1af398d9867811f33ae423a0eb7e2a070f566d693a08fdf089afc24b2e2d812c
+result-sha256 19b63f6b8ac561d5f9846010e701aae9ec3f1917b3a959787339079b631d71b3
+@@ 37 2 2 -
++    static void FullScreenClick ( EclButton *button );	
++    static void LocationClick   ( EclButton *button );
+@@ 40 4 4 -
++    static void ConnectClick     ( EclButton *button );
++    static void ConnectMouseMove ( EclButton *button );
++    static void ConnectMouseDown ( EclButton *button );
++    static void ConnectDraw      ( EclButton *button, bool highlighted, bool clicked );
+@@ 45 3 4 -
++    static void CancelClick       ( EclButton *button );
++    static void RandomClick       ( EclButton *button );
++    static void TraceAdvanceClick ( EclButton *button );
++    static void CloseClick        ( EclButton *button );
+@@ 49 2 2 -
++    static void SaveConnectionClick ( EclButton *button );
++    static void LoadConnectionClick ( EclButton *button );
+@@ 52 4 4 -
++    static void ZoomInClick ( EclButton *button );
++    static void ZoomOutClick ( EclButton *button );    
++    static void ZoomButtonClick ( EclButton *button );
++    static void ZoomButtonDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 57 3 3 -
++    static void DrawWorldMapSmall ( EclButton *button, bool highlighted, bool clicked );
++    static void DrawWorldMapLarge ( EclButton *button, bool highlighted, bool clicked );
++    static void DrawLocation ( EclButton *button, bool highlighted, bool clicked );
+@@ 64 1 0 -
+@@ 71 0 7 -
++
++public:
++
++    void LoadConnection ();
++
++
++    static MapRectangle GetLargeMapRect();			// Where the large map is on the screen
+@@ 87 0 2 -
++public:
++
+@@ 88 0 3 -
++
++protected:
++
+@@ 89 1 0 -
+@@ 112 1 0 -
+@@ 121 1 1 -
++    bool IsVisible () const;					
+@@ 123 1 3 -
++    int ScreenID () const;
++    bool UseRemoteSpace () const;
++    int GetOBJECTID () const;
+@@ 127 3 0 -
+@@ 131 1 0 -

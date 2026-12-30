@@ -1,0 +1,29 @@
+uplink-patch 1
+file uplink/src/world/computer/bankaccount.h
+base-sha256 1536927f0cf93a317e368e99071921320ba0f07df0db365bc68771a8553b3419
+result-sha256 99371d9a2ed4ed09cdc5d1aad8589316e2e74c26dda27af0b453e015ac4bad92
+@@ 27 0 5 -
++protected:
++
++	int lastAuditBalance;
++	Date lastaudit;
++
+@@ 40 1 1 -
++	BankAccount ( bool dirtychildren = true );
+@@ 43 2 2 -
++	void SetOwner		 ( char const *newname );
++	void SetSecurity	 ( char const *newpassword, int newsecurity );
+@@ 48 1 1 -
++	void ChangeBalance	 ( int amount, char const *description = NULL );	
+@@ 56 1 4 -
++	Person *GetPerson () const;									// The player, if nobody else has that name
++
++	void ChangeLoan	  ( int amount );							// Changes the balance as well
++	void CheckBalance ( char *bankip );					// Looks for money that no log explains
+@@ 61 1 1 -
++								int amount, Person *person, Date const *date = NULL );		// date = NULL means now
+@@ 65 6 4 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	void Deleteme ( bool children );
++	int   GetOBJECTID () const;

@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/disconnectedscreen_interface.h
+base-sha256 3f977b9f49ed8d4777eff9266768987cc63f2b1f151e0115b50173bf8868a4b5
+result-sha256 b22e1b82e2bf21ffb2c5e9403a4a68bd86346bc12db5df27036e4174aaa876c3
+@@ 22 1 1 -
++	static void Click ( EclButton *button );
+@@ 31 1 1 -
++	bool IsVisible () const;
+@@ 33 1 1 -
++	int ScreenID () const;

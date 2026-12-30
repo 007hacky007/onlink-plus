@@ -1,0 +1,816 @@
+uplink-patch 2
+file uplink/src/world/generator/worldgenerator.cpp
+base-sha256 fcfc653cdcfd169b248a8c5d3fd561eb2582f36857e491bea5b768bc063d844e
+result-sha256 fbf724afcc9db7ca802dd6b69e1888cfe93d7c4df9fb5ea01b9e1387488257bb
+@@ 8 0 1 -
++#include <sstream>
+@@ 16 0 2 -
++#include "unrar.h"
++#include "app/resource.h"
+@@ 27 1 0 -
+@@ 34 0 2 -
++#include "world/generator/medical.h"
++#include "world/generator/computergenerator.h"
+@@ 75 7 9 WorldGenerator::Initialise
++	char worldmaps [3] [12] = { "", "_defcon", "_defcon_hd" };
++
++	Option *option = app->GetOptions ()->GetOption ( "graphics_worldmap" );
++	UplinkAssert ( option );
++
++	char filename [255];
++	UplinkSnprintf ( filename, sizeof ( filename ), "worldmaplarge_mask%s.png", worldmaps [option->value] );
++
++	worldmapmask = LoadTIF ( filename );
+@@ 84 1 0 WorldGenerator::Initialise
+@@ 91 1 1 WorldGenerator::Shutdown
++	// The map mask stays in memory
+@@ 98 3 2 WorldGenerator::GenerateAll
++	GenerateSpecifics ();								// The player as well
++	GenerateRandomWorld ();
+@@ 127 3 3 WorldGenerator::GenerateValidMapPos
++			for ( int i = vls->size () - 1; i >= 0; i-- ) {
++				if ( vls->valid (i) ) {
++					VLocation *vl = vls->get (i);
+@@ 159 1 5 WorldGenerator::GenerateRandomWorld
++	for ( size_t i = 0; i < NUM_STARTING_COMPANIES; i++ ) {
++		if ( i % 2 == 0 ) g_console->Write ( "Generating companies... %3d\r", i );
++		GenerateCompany ();
++	}
++	g_console->WriteLine ( "Generating companies... %3d", NUM_STARTING_COMPANIES );
+@@ 161 1 5 WorldGenerator::GenerateRandomWorld
++	for ( size_t i = 0; i < NUM_STARTING_SALESCOMPANIES; i++ ) {
++		if ( i % 2 == 0 ) g_console->Write ( "Generating sales companies... %2d\r", i );
++		GenerateSalesCompany ();
++	}
++	g_console->WriteLine ( "Generating sales companies... %3d", NUM_STARTING_SALESCOMPANIES );
+@@ 163 2 5 WorldGenerator::GenerateRandomWorld
++	for ( size_t i = 0; i < NUM_STARTING_ISPS; i++ ) {
++		if ( i % 2 == 0 ) g_console->Write ( "Generating ISPs... %d\r", i );
++		GenerateISP ();
++	}
++	g_console->WriteLine ( "Generating ISPs... %d", NUM_STARTING_ISPS );
+@@ 166 1 5 WorldGenerator::GenerateRandomWorld
++	for ( size_t i = 0; i < NUM_STARTING_BANKS; i++ ) {
++		if ( i % 2 == 0 ) g_console->Write ( "Generating banks... %d\r", i );
++		GenerateCompany_Bank ();
++	}
++	g_console->WriteLine ( "Generating banks... %d", NUM_STARTING_BANKS );
+@@ 168 2 5 WorldGenerator::GenerateRandomWorld
++	for ( size_t i = 0; i < NUM_STARTING_PEOPLE; i++ ) {
++		if ( i % 2 == 0 ) g_console->Write ( "Generating people (male)... %3d\r", i );
++		GeneratePerson ( false );
++	}
++	g_console->WriteLine ( "Generating people (male)... %3d", NUM_STARTING_PEOPLE );
+@@ 171 1 5 WorldGenerator::GenerateRandomWorld
++	for ( size_t i = 0; i < NUM_STARTING_PEOPLE; i++ ) {
++		if ( i % 2 == 0 ) g_console->Write ( "Generating people (female)... %3d\r", i );
++		GeneratePerson ( true );
++	}
++	g_console->WriteLine ( "Generating people (female)... %3d", NUM_STARTING_PEOPLE );
+@@ 173 2 5 WorldGenerator::GenerateRandomWorld
++	for ( size_t i = 0; i < NUM_STARTING_AGENTS; i++ ) {
++		if ( i % 2 == 0 ) g_console->Write ( "Generating agents (male)... %2d\r", i );
++		GenerateAgent ( false );
++	}
++	g_console->WriteLine ( "Generating agents (male)... %2d", NUM_STARTING_AGENTS );
+@@ 176 1 5 WorldGenerator::GenerateRandomWorld
++	for ( size_t i = 0; i < NUM_STARTING_FEMALEAGENTS; i++ ) {
++		if ( i % 2 == 0 ) g_console->Write ( "Generating agents (female)... %2d\r", i );
++		GenerateAgent ( true );
++	}
++	g_console->WriteLine ( "Generating agents (female)... %2d", NUM_STARTING_FEMALEAGENTS );
+@@ 178 6 2 WorldGenerator::GenerateRandomWorld
++	for ( size_t i = 0; i < NUM_STARTING_MISSIONS; i++ ) {
++		if ( i % 2 == 0 ) g_console->Write ( "Generating missions... %2d\r", i );
+@@ 185 1 2 WorldGenerator::GenerateRandomWorld
++	}
++	g_console->WriteLine ( "Generating missions... %2d", NUM_STARTING_MISSIONS );
+@@ 189 0 2 WorldGenerator::GenerateRandomWorld
++	g_console->WriteLine ( "Generating corporate employment data..." );
++
+@@ 190 1 1 WorldGenerator::GenerateRandomWorld
++	UplinkAssert ( companies );
+@@ 192 1 2 WorldGenerator::GenerateRandomWorld
++	for ( size_t i = 0; i < companies->size (); i++ ) {
++		if ( companies->valid ( i ) ) {
+@@ 194 1 2 WorldGenerator::GenerateRandomWorld
++			Company *company = companies->get ( i );
++			UplinkAssert ( company );
+@@ 196 2 1 WorldGenerator::GenerateRandomWorld
++			Person *person = game->GetWorld ()->GetPerson ( company->name );
+@@ 201 1 2 WorldGenerator::GenerateRandomWorld
++				 strcmp ( company->name, "Player" ) != 0 &&
++				 !person ) {
+@@ 205 3 2 WorldGenerator::GenerateRandomWorld
++				UplinkAssert ( ceo );
++				UplinkAssert ( admin );
+@@ 210 0 1 WorldGenerator::GenerateRandomWorld
++				game->GetWorld ()->LoadMailAddress ( NameGenerator::GenerateEmailAddress ( company->name, ceo->name ), ceo );
+@@ 211 0 1 WorldGenerator::GenerateRandomWorld
++				game->GetWorld ()->LoadMailAddress ( NameGenerator::GenerateEmailAddress ( company->name, admin->name ), admin );
+@@ 213 0 1 WorldGenerator::GenerateRandomWorld
++
+@@ 214 1 0 WorldGenerator::GenerateRandomWorld
+@@ 217 1 45 WorldGenerator::GenerateRandomWorld
++	game->GetWorld ()->plotgenerator.Initialise ();
++
++	// Every computer gets an entry on the name servers
++
++	DArray <VLocation *> *locations = game->GetWorld ()->locations.ConvertToDArray ();
++	UplinkAssert ( locations );
++	DArray <Computer *> *computers = game->GetWorld ()->computers.ConvertToDArray ();
++
++	for ( size_t i = 0; i < computers->size (); i++ ) {
++		if ( computers->valid ( i ) ) {
++
++			Computer *computer = computers->get ( i );
++			UplinkAssert ( computer );
++
++			if ( computer->TYPE & ( COMPUTER_TYPE_PERSONALCOMPUTER | COMPUTER_TYPE_LOCALMACHINE ) )
++				RecordGenerator::GenerateNameServerRecord ( computer, computer->companyname, true );
++			else if ( strchr ( computer->ip, '-' ) )
++				RecordGenerator::GeneratePublicNameServerRecord ( computer, true );
++			else if ( computer->TYPE == 0x200 )
++				RecordGenerator::GeneratePublicNameServerRecord ( computer, false );
++			else
++				RecordGenerator::GenerateNameServerRecord ( computer, computer->companyname, false );
++
++			if ( !strstr ( computer->name, "Name Server" ) && strcmp ( computer->name, "InterNIC" ) != 0 ) {
++				computers->remove ( i );
++				i--;
++			}
++
++		}
++	}
++
++	g_console->WriteLine ( "Generating DNS servers..." );
++
++	for ( size_t i = 0; i < locations->size (); i++ ) {
++		if ( locations->valid ( i ) && locations->get ( i )->GetOBJECTID () == OID_VLOCATIONSPECIAL ) {
++
++			RecordGenerator::GeneratePublicNameServerRecord ( locations->get ( i ) );
++			RecordGenerator::GenerateNameServerRecord ( locations->get ( i ) );
++
++		}
++	}
++
++	delete locations;
++	delete companies;
++	delete computers;
+@@ 221 52 1 WorldGenerator::GenerateSimpleStartingMissionA
++Player *WorldGenerator::GeneratePlayer ( char const *handle )
+@@ 276 0 1 WorldGenerator::GeneratePlayer
++
+@@ 277 0 1 WorldGenerator::GeneratePlayer
++	player->GiveGateway ( generateLocalMachine () );
+@@ 279 0 1 WorldGenerator::GeneratePlayer
++	player->SetRealName					( "PLAYER" );
+@@ 281 1 1 WorldGenerator::GeneratePlayer
++	player->SetLocalHost				( IP_LOCALHOST );
+@@ 288 4 1 WorldGenerator::GeneratePlayer
++	game->GetWorld ()->CreatePerson ( player );
+@@ 299 0 2 WorldGenerator::GeneratePlayer
++	player->GiveLink ( IP_UPLINKCREDITSMACHINE );
++	player->GiveLink ( IP_RECONNECTEDCREDITSMACHINE );
+@@ 300 11 2 WorldGenerator::GeneratePlayer
++	game->GetWorld ()->LoadMailAddress ( "PLAYER", player );
++	game->GetWorld ()->LoadMailAddress ( "Player", player );
+@@ 313 119 0 WorldGenerator::GeneratePlayer
+@@ 438 3 0 WorldGenerator::GenerateSpecifics
+@@ 443 0 1 WorldGenerator::GenerateSpecifics
++	// The databases belong to the government
+@@ 444 2 1 WorldGenerator::GenerateSpecifics
++	GenerateCompany ( "Government", 5, COMPANYTYPE_GOVERNMENT, 10, -20 );
+@@ 447 1 7 WorldGenerator::GenerateSpecifics
++	generateGlobalCriminalDatabase ();
++	generateInternationalSocialSecurityDatabase ();
++	generateGlobalMedicalDatabase ();
++	generateInternationalAcademicDatabase ();
++	generateInterNIC ();
++	generatePhoneDatabase ();
++	generateStockMarket ();
+@@ 449 9 1 WorldGenerator::GenerateSpecifics
++	// Not part of any mission
+@@ 459 5 4 WorldGenerator::GenerateSpecifics
++	generateProtoVision ();
++	generateOCP ();
++	generateSJGames ();
++	generateIntroversion ();
+@@ 466 0 2 WorldGenerator::GenerateSpecifics
++
++	GeneratePlayer ( "NEWAGENT" );
+@@ 476 1 1 WorldGenerator::LoadDynamics
++	g_console->Write ( "Loading custom LANs..." );
+@@ 478 2 1 WorldGenerator::LoadDynamics
++    LList <char *> *files = ListDirectory ( "data/lans/", ".txt" );
+@@ 481 1 4 WorldGenerator::LoadDynamics
++    for ( size_t k = 0; k < files->size (); ++k ) {
++        if ( files->get (k) ) {
++
++            char *filename = files->get (k);
+@@ 487 1 1 WorldGenerator::LoadDynamics
++	DeleteLListData ( files );
+@@ 489 0 2 WorldGenerator::LoadDynamics
++
++	g_console->WriteLine ( " done." );
+@@ 495 0 2 WorldGenerator::LoadDynamicsGatewayDefs
++	g_console->Write ( "Loading custom gateway..." );
++
+@@ 499 4 3 WorldGenerator::LoadDynamicsGatewayDefs
++    LList <char *> *extraGateways = ListDirectory ( "data/gateways/", ".txt" );
++    for ( size_t j = 0; j < extraGateways->size (); ++j ) {
++        if ( extraGateways->get (j) ) {
+@@ 504 4 4 WorldGenerator::LoadDynamicsGatewayDefs
++            char *gatewayFilename = extraGateways->get (j);
++			MemMappedFile *file = app->resource.GetUncompressedFile ( gatewayFilename );
++	        UplinkAssert (file);
++			std::istringstream thisFile ( std::string ( (char const *) file->m_data, file->m_size ) );
+@@ 517 2 2 WorldGenerator::LoadDynamicsGatewayDefs
++            strcat ( filename, ".png" );
++            strcat ( thumbnail, "_t.png" );
+@@ 525 3 0 WorldGenerator::LoadDynamicsGatewayDefs
+@@ 530 1 1 WorldGenerator::LoadDynamicsGatewayDefs
++    DeleteLListData ( extraGateways );
+@@ 532 0 2 WorldGenerator::LoadDynamicsGatewayDefs
++
++	g_console->WriteLine ( " done." );
+@@ 539 0 1 WorldGenerator::GenerateCompanyUplink
++
+@@ 541 5 9 WorldGenerator::GenerateCompanyUplink
++	generateUplinkPublicAccessServer ();
++	generateUplinkInternalServicesSystem ();
++	generateUplinkTestMachine ();
++	generateUplinkCreditsMachine ();
++	generateReconnectedCreditsMachine ();
++	generateSourceReactor ();
++	cu->logo = (char *) "logos/uplinkism.png";
++
++	Computer *ubank = generatePublicBankServer ( "Uplink" );
+@@ 548 2 4 WorldGenerator::GenerateCompanyUplink
++	char email [128];
++	UplinkSnprintf ( email, sizeof ( email ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( "Uplink" ) );
++	game->GetWorld ()->LoadMailAddress ( email, NULL );
++	game->GetWorld ()->LoadMailAddress ( "internal@uplinkcorp.net", NULL );
+@@ 551 1 1 WorldGenerator::GenerateCompanyUplink
++	// Generate the items for sale
+@@ 553 73 1 WorldGenerator::GenerateCompanyUplink
++	cu->GenerateSales ();
+@@ 629 1 1 WorldGenerator::GenerateUplinkPublicAccessServer
++void WorldGenerator::LoadEmailAddresses ()
+@@ 632 8 32 WorldGenerator::GenerateUplinkPublicAccessServer
++	game->GetWorld ()->LoadMailAddress ( "internal@andromeda.net", NULL );
++	game->GetWorld ()->LoadMailAddress ( "internal@uplinkcorp.net", NULL );
++
++	DArray <Company *> *companies = game->GetWorld ()->companies.ConvertToDArray ();
++	UplinkAssert ( companies );
++
++	for ( size_t i = 0; i < companies->size (); ++i ) {
++		if ( companies->valid (i) ) {
++
++			Company *company = companies->get (i);
++			UplinkAssert ( company );
++
++			game->GetWorld ()->LoadMailAddress ( company );
++
++			// A company with the name of a person has only one address
++
++			Person *person = game->GetWorld ()->GetPerson ( company->name );
++
++			if ( strcmp ( company->name, "Government" ) != 0 &&
++				 strcmp ( company->name, "Uplink" ) != 0 &&
++				 strcmp ( company->name, "Player" ) != 0 &&
++				 !person ) {
++
++				Person *ceo = game->GetWorld ()->GetPerson ( company->boss );
++				Person *admin = game->GetWorld ()->GetPerson ( company->administrator );
++
++				if ( ceo ) game->GetWorld ()->LoadMailAddress ( NameGenerator::GenerateEmailAddress ( company->name, ceo->name ), ceo );
++				if ( admin ) game->GetWorld ()->LoadMailAddress ( NameGenerator::GenerateEmailAddress ( company->name, admin->name ), admin );
++
++			}
++
++		}
+@@ 642 931 1 WorldGenerator::GenerateUplinkPublicAccessServer
++	delete companies;
+@@ 1579 1 1 WorldGenerator::GenerateCompanyGovernment
++	Company *company = GenerateCompany ( "Government", 5, 6, 10, -20 );
+@@ 1586 1 1 WorldGenerator::GenerateGlobalCriminalDatabase
++bool WorldGenerator::IsPublicIP ( int a, int b, int c, int d )
+@@ 1589 1 1 WorldGenerator::GenerateGlobalCriminalDatabase
++	if ( a < 1 || a > 223 || b < 0 || b > 255 || c < 0 || c > 255 || d < 1 || d > 254 ) return false;
+@@ 1591 3 8 WorldGenerator::GenerateGlobalCriminalDatabase
++	if ( a == 10 || a == 127 ) return false;							// Private networks, this computer
++	if ( a == 172 && b >= 16 && b < 32 ) return false;
++	if ( a == 192 && b == 168 ) return false;
++	if ( a == 100 && b >= 64 && b < 128 ) return false;					// Inside of a provider
++	if ( a == 169 && b == 254 ) return false;							// Without a server for addresses
++	if ( a == 192 && b == 0 && ( c == 0 || c == 2 ) ) return false;		// Examples and tests
++	if ( a == 198 && ( b == 18 || b == 19 || ( b == 51 && c == 100 ) ) ) return false;
++	if ( a == 203 && b == 0 && c == 113 ) return false;
+@@ 1595 148 1 WorldGenerator::GenerateGlobalCriminalDatabase
++	return true;
+@@ 1746 1 1 WorldGenerator::GenerateInternationalSocialSecurityDatabase
++void WorldGenerator::GenerateIP ( char *ip, size_t size )
+@@ 1749 1 1 WorldGenerator::GenerateInternationalSocialSecurityDatabase
++	int a, b, c, d;
+@@ 1751 3 1 WorldGenerator::GenerateInternationalSocialSecurityDatabase
++	do {
+@@ 1755 1 4 WorldGenerator::GenerateInternationalSocialSecurityDatabase
++		a = NumberGenerator::RandomNumber ( 223 ) + 1;
++		b = NumberGenerator::RandomNumber ( 256 );
++		c = NumberGenerator::RandomNumber ( 256 );
++		d = NumberGenerator::RandomNumber ( 254 ) + 1;
+@@ 1757 12 1 WorldGenerator::GenerateInternationalSocialSecurityDatabase
++		UplinkSnprintf ( ip, size, "%d.%d.%d.%d", a, b, c, d );
+@@ 1770 958 1 WorldGenerator::GenerateInternationalSocialSecurityDatabase
++	} while ( !IsPublicIP ( a, b, c, d ) || game->GetWorld ()->GetVLocation ( ip ) );
+@@ 2738 1 1 WorldGenerator::GenerateLocation
++	GenerateIP ( ip, sizeof ( ip ) );
+@@ 2749 1 1 WorldGenerator::GenerateCompany
++Company *WorldGenerator::GenerateCompany ( char const *companyname, size_t size, int TYPE, size_t growth, int alignment )
+@@ 2754 1 1 WorldGenerator::GenerateCompany
++	company->setSize ( size );
+@@ 2763 4 3 WorldGenerator::GenerateCompany
++	generatePublicAccessServer ( companyname );
++	generateInternalServicesMachine ( companyname );
++	generateCentralMainframe ( companyname );
+@@ 2768 2 16 WorldGenerator::GenerateCompany
++	if ( company->size > MINCOMPANYSIZE_EBS )
++		generateEbsServer ( companyname );
++	if ( company->size > MINCOMPANYSIZE_GATEWAY )
++		generateGateway ( companyname );
++	if ( company->size > MINCOMPANYSIZE_LIFTER )
++		generateLiftingServer ( companyname );
++	if ( company->size > MINCOMPANYSIZE_LIFTER2 )
++		generateLiftingServer ( companyname );
++	if ( company->size > MINCOMPANYSIZE_ACCESSCONTROL )
++		generateACLServer ( companyname );
++
++	generateLAN ( companyname );
++	generateNameServer ( companyname );
++
++	for ( size_t i = 0; i < size/20; ++i )
++		generateAccessTerminal ( companyname );
+@@ 2773 8 3 WorldGenerator::GenerateCompany
++	char mailaddress [128];
++	UplinkSnprintf ( mailaddress, sizeof ( mailaddress ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( companyname ) );
++	game->GetWorld ()->LoadMailAddress ( mailaddress, NULL );
+@@ 2819 1 1 WorldGenerator::GenerateCompany_Bank
++	generatePublicBankServer ( company->name );
+@@ 2825 1 1 WorldGenerator::GenerateComputer
++Company *WorldGenerator::GenerateSalesCompany ()
+@@ 2828 7 2 WorldGenerator::GenerateComputer
++	char companyname [SIZE_COMPANY_NAME];
++	strcpy ( companyname, NameGenerator::GenerateCompanyName () );
+@@ 2836 1 3 WorldGenerator::GenerateComputer
++	size_t size   = NumberGenerator::RandomNormalNumber ( COMPANYSIZE_AVERAGE, COMPANYSIZE_RANGE );
++	size_t growth = NumberGenerator::RandomNormalNumber ( COMPANYGROWTH_AVERAGE, COMPANYGROWTH_RANGE );
++	int alignment = (int) NumberGenerator::RandomNormalNumber ( COMPANYALIGNMENT_AVERAGE, COMPANYALIGNMENT_RANGE );
+@@ 2838 7 6 WorldGenerator::GenerateComputer
++	CompanySales *company = new CompanySales ();
++	company->SetName ( companyname );
++	company->setSize ( size );
++	company->SetTYPE ( COMPANYTYPE_COMMERCIAL );
++	company->SetGrowth ( growth );
++	company->SetAlignment ( alignment );
+@@ 2846 5 1 WorldGenerator::GenerateComputer
++	game->GetWorld ()->CreateCompany ( company );
+@@ 2852 1 1 WorldGenerator::GenerateComputer
++	// Generate the computers owned by this company
+@@ 2854 2 37 WorldGenerator::GenerateComputer
++	generatePublicSalesServer ( companyname );
++	generateInternalServicesMachine ( companyname );
++	generateCentralMainframe ( companyname );
++
++	if ( game->GetWorld ()->GetCompany ( companyname )->size > MINCOMPANYSIZE_EBS )
++		generateEbsServer ( companyname );
++	if ( game->GetWorld ()->GetCompany ( companyname )->size > MINCOMPANYSIZE_GATEWAY )
++		generateGateway ( companyname );
++	if ( game->GetWorld ()->GetCompany ( companyname )->size > MINCOMPANYSIZE_LIFTER )
++		generateLiftingServer ( companyname );
++	if ( game->GetWorld ()->GetCompany ( companyname )->size > MINCOMPANYSIZE_LIFTER2 )
++		generateLiftingServer ( companyname );
++	if ( game->GetWorld ()->GetCompany ( companyname )->size > MINCOMPANYSIZE_ACCESSCONTROL )
++		generateACLServer ( companyname );
++
++	generateLAN ( companyname );
++	generateNameServer ( companyname );
++
++	for ( size_t i = 0; i < size/20; ++i )
++		generateAccessTerminal ( companyname );
++
++	// Generate contact addresses for this company
++
++	char const *contactcomputer = NameGenerator::GeneratePublicAccessServerName ( companyname );
++	Computer *comp = game->GetWorld ()->GetComputer ( contactcomputer );
++	UplinkAssert (comp);
++
++	char mailaddress [128];
++	UplinkSnprintf ( mailaddress, sizeof ( mailaddress ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( companyname ) );
++	game->GetWorld ()->LoadMailAddress ( mailaddress, NULL );
++
++	// Set up our share prices for the start
++
++	company->Grow ( 0 );
++	company->GenerateSales ();
++
++	return company;
+@@ 2859 1 1 WorldGenerator::GenerateComputer
++Company *WorldGenerator::GenerateISP ()
+@@ 2862 9 48 WorldGenerator::GenerateComputer
++	char companyname [SIZE_COMPANY_NAME];
++	strcpy ( companyname, NameGenerator::GenerateISPName () );
++
++	size_t size   = (int) NumberGenerator::RandomNormalNumber ( COMPANYSIZE_AVERAGE, COMPANYSIZE_RANGE );
++	size_t growth = (int) NumberGenerator::RandomNormalNumber ( COMPANYGROWTH_AVERAGE, COMPANYGROWTH_RANGE );
++	int alignment = (int) NumberGenerator::RandomNormalNumber ( COMPANYALIGNMENT_AVERAGE, COMPANYALIGNMENT_RANGE );
++
++	Company *company = new Company ();
++	company->SetName ( companyname );
++	company->setSize ( size );
++	company->SetTYPE ( COMPANYTYPE_ISP );
+=2756 7
++	generatePublicNetworkAccessServer ( companyname );
++	generateInternalServicesMachine ( companyname );
++	generateCentralMainframe ( companyname );
++
++	if ( game->GetWorld ()->GetCompany ( companyname )->size > MINCOMPANYSIZE_EBS )
++		generateEbsServer ( companyname );
++	if ( game->GetWorld ()->GetCompany ( companyname )->size > MINCOMPANYSIZE_GATEWAY )
++		generateGateway ( companyname );
++	if ( game->GetWorld ()->GetCompany ( companyname )->size > MINCOMPANYSIZE_LIFTER )
++		generateLiftingServer ( companyname );
++	if ( game->GetWorld ()->GetCompany ( companyname )->size > MINCOMPANYSIZE_LIFTER2 )
++		generateLiftingServer ( companyname );
++	if ( game->GetWorld ()->GetCompany ( companyname )->size > MINCOMPANYSIZE_ACCESSCONTROL )
++		generateACLServer ( companyname );
++
++	generateLAN ( companyname );
++	generateNameServer ( companyname );
++
++	for ( size_t i = 0; i < size/20; ++i )
++		generateAccessTerminal ( companyname );
++
++	// Generate contact addresses for this company
++
++	char const *contactcomputer = NameGenerator::GeneratePublicNetworkAccessServerName ( companyname );
++	Computer *comp = game->GetWorld ()->GetComputer ( contactcomputer );
++	UplinkAssert (comp);
++
++	char mailaddress [128];
++	UplinkSnprintf ( mailaddress, sizeof ( mailaddress ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( companyname ) );
++	game->GetWorld ()->LoadMailAddress ( mailaddress, NULL );
++
++	// Set up our share prices for the start
++
++	company->Grow ( 0 );
++
++	return company;
+@@ 2874 1 1 WorldGenerator::GeneratePublicAccessServer
++Person *WorldGenerator::GeneratePerson ( bool female )
+@@ 2877 828 2 WorldGenerator::GeneratePublicAccessServer
++	char name [SIZE_PERSON_NAME];
++	UplinkStrncpy ( name, NameGenerator::GeneratePersonName ( female ), sizeof ( name ) );
+@@ 3708 3 8 WorldGenerator::GeneratePerson
++	person->SetVitals ( female );
++
++	Computer *comp = generatePersonalComputer ( person );
++	UplinkAssert ( comp );
++
++	Computer *phone = generateVoicePhoneSystem ( name );
++	UplinkAssert ( phone );
++
+@@ 3722 2 1 WorldGenerator::GeneratePerson
++	RecordGenerator::GenerateNameServerRecord ( comp, name, true );
+@@ 3729 1 1 WorldGenerator::GenerateAgent
++Agent *WorldGenerator::GenerateAgent ( bool female )
+@@ 3735 2 2 WorldGenerator::GenerateAgent
++	UplinkStrncpy ( name, NameGenerator::GeneratePersonName ( female ), sizeof ( name ) );
++	UplinkStrncpy ( handle, NameGenerator::GenerateAgentAlias (), sizeof ( handle ) );
+@@ 3738 2 1 WorldGenerator::GenerateAgent
++	int uplinkrating = (int) NumberGenerator::RandomNormalNumber ( 10.0, 10.0, 2.0 );
+@@ 3741 2 1 WorldGenerator::GenerateAgent
++	// Every agent can log in to Uplink
+@@ 3744 7 5 WorldGenerator::GenerateAgent
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( handle );
++	record->setPassword ( NameGenerator::GenerateComplexPassword () );
++	record->setSecurity ( 5 );
++	game->GetWorld ()->GetComputer ( NAME_UPLINKINTERNALSERVICES )->recordbank.AddRecord ( record );
+@@ 3755 3 12 WorldGenerator::GenerateAgent
++	person->SetVitals ( female );
++	person->rating.SetUplinkRating ( uplinkrating );
++
++	Computer *comp = generatePersonalComputer ( person );
++	UplinkAssert ( comp );
++
++	Computer *phone = generateVoicePhoneSystem ( name );
++	UplinkAssert ( phone );
++
++	Gateway *gateway = person->gateways.get ( 0 );
++	if ( gateway ) gateway->SetStatus ( 255 );
++
+@@ 3760 3 1 WorldGenerator::GenerateAgent
++	person->SetPhoneNumber ( phone->ip );
+@@ 3774 1 1 WorldGenerator::UpdateSoftwareUpgrades
++VLocation *WorldGenerator::GetRandomLocation ()
+@@ 3777 1 2 WorldGenerator::UpdateSoftwareUpgrades
++	DArray <char const *> *vls = game->GetWorld ()->locations.ConvertIndexToDArray ();
++	UplinkAssert ( vls->used() > 0 );
+@@ 3779 2 1 WorldGenerator::UpdateSoftwareUpgrades
++	DArray <size_t> indexes ( vls->used () );
+@@ 3782 1 1 WorldGenerator::UpdateSoftwareUpgrades
++	for ( size_t i = 0; i < vls->size (); i++ ) {
+@@ 3784 7 1 WorldGenerator::UpdateSoftwareUpgrades
++		if ( vls->valid ( i ) ) {
+@@ 3792 1 1 WorldGenerator::UpdateSoftwareUpgrades
++			Computer *comp = game->GetWorld ()->GetVLocation ( vls->get ( i ) )->GetComputer ();
+@@ 3794 10 2 WorldGenerator::UpdateSoftwareUpgrades
++			if ( comp && !comp->istargetable && strcmp ( comp->companyname, "Player" ) != 0 )
++				indexes.insert ( i );
+@@ 3806 1 0 WorldGenerator::UpdateSoftwareUpgrades
+@@ 3808 1 1 WorldGenerator::UpdateSoftwareUpgrades
++	}
+@@ 3810 4 1 WorldGenerator::UpdateSoftwareUpgrades
++	int index = indexes.get ( NumberGenerator::RandomNumber ( indexes.used () ) );
+@@ 3815 5 3 WorldGenerator::UpdateSoftwareUpgrades
++	VLocation *vl = game->GetWorld ()->GetVLocation ( vls->get ( index ) );
++	delete vls;
++	return vl;
+@@ 3821 1 1 WorldGenerator::UpdateSoftwareUpgrades
++}
+@@ 3823 1 64 WorldGenerator::UpdateSoftwareUpgrades
++Company *WorldGenerator::GetISP ( Person *person )
++{
++
++	// The provider whose name server knows a computer of this person
++
++	DArray <Company *> *comps = game->GetWorld ()->companies.ConvertToDArray ();
++	UplinkAssert ( comps->used() > 0 );
++
++	for ( size_t i = 0; i < comps->size (); i++ ) {
++
++		if ( comps->valid ( i ) && comps->get ( i )->TYPE == COMPANYTYPE_ISP ) {
++
++			Computer *ns = game->GetWorld ()->GetComputer ( NameGenerator::GenerateNameServerName ( comps->get ( i )->name ) );
++
++			if ( ns ) {
++
++				int index = -1;
++
++				while ( ( index = ns->recordbank.FindNextRecord ( OID_DNSRECORD, index ) ) != -1 )
++					if ( strstr ( ns->recordbank.GetRecord ( index )->getName (), person->name ) )
++						return comps->get ( i );
++
++			}
++
++		}
++
++	}
++
++	delete comps;
++
++	return NULL;
++
++}
++
++Company *WorldGenerator::GetRandomCompany ( int TYPE )
++{
++
++	DArray <char const *> *comps = game->GetWorld ()->companies.ConvertIndexToDArray ();
++	UplinkAssert ( comps->used() > 0 );
++
++	DArray <size_t> indexes ( comps->used () );
++
++	for ( size_t i = 0; i < comps->size (); i++ )
++		if ( comps->valid ( i ) )
++			indexes.insert ( i );
++
++	while (1) {
++
++		int index = indexes.get ( NumberGenerator::RandomNumber ( indexes.used () ) );
++
++		Company *comp = game->GetWorld ()->GetCompany ( comps->get ( index ) );
++		UplinkAssert ( comp );
++
++		// Make sure we haven't picked up the player's computer
++		// Or a persons private company
++		// Or a Government computer
++		// Or an Uplink computer
+=3864 5
++			 !game->GetWorld ()->plotgenerator.IsPlotCompany ( comp->name ) &&
++			 comp->TYPE != COMPANYTYPE_UNKNOWN &&
++			 ( TYPE == COMPANYTYPE_UNKNOWN || comp->TYPE == TYPE ) ) {
++
++			delete comps;
++			return comp;
+@@ 3831 1 2 WorldGenerator::GetRandomLocation
++
++Computer *WorldGenerator::GetRandomComputer ( int TYPE, char const *notcompany, int maxsize, int minsize )
+@@ 3834 2 1 WorldGenerator::GetRandomLocation
++	// Create an array of all valid computers
+@@ 3837 2 1 WorldGenerator::GetRandomLocation
++	DArray <Computer *> *typecomps = new DArray <Computer *> ();
+@@ 3840 3 1 WorldGenerator::GetRandomLocation
++	for ( size_t i = 0; i < 32; i++ ) {
+@@ 3844 1 1 -
++		if ( TYPE & ( 1 << i ) && game->GetWorld ()->computerindex.valid ( i ) ) {
+@@ 3846 2 2 WorldGenerator::GetRandomCompany
++			CrissCross::Data::RedBlackTree <Computer *, Computer *> *tree = game->GetWorld ()->computerindex.get ( i );
++			UplinkAssert ( tree );
+@@ 3849 2 1 WorldGenerator::GetRandomCompany
++			DArray <Computer *> *comps = tree->ConvertToDArray ();
+@@ 3852 1 1 WorldGenerator::GetRandomCompany
++			for ( size_t j = 0; j < comps->size (); j++ ) {
+@@ 3854 2 1 WorldGenerator::GetRandomCompany
++				if ( comps->valid ( j ) ) {
+@@ 3857 2 1 WorldGenerator::GetRandomCompany
++					Computer *comp = comps->get ( j );
+@@ 3860 5 4 WorldGenerator::GetRandomCompany
++					if ( comp->istargetable && comp->isrunning &&
++						 strcmp ( comp->companyname, "Government" ) != 0 &&
++						 !MissionGenerator::IsIPTargetOfMissions ( comp->ip ) &&
++						 ( !notcompany || strcmp ( comp->companyname, notcompany ) != 0 ) ) {
+@@ 3866 6 11 WorldGenerator::GetRandomCompany
++						int size = game->GetWorld ()->GetCompany ( comp->companyname )->size;
++
++						if ( ( maxsize == -1 || size < maxsize ) && size >= minsize )
++							typecomps->insert ( comp );
++
++					}
++
++				}
++
++			}
++
+@@ 3873 54 0 WorldGenerator::GetRandomCompany
+@@ 3932 1 1 WorldGenerator::GetRandomComputer
++	if ( typecomps->used () == 0 ) {
+@@ 3934 2 1 WorldGenerator::GetRandomComputer
++		delete typecomps;
+@@ 3937 2 2 WorldGenerator::GetRandomComputer
++		// We couldn't find a valid computer
++		// Generate one now
+@@ 3940 1 1 WorldGenerator::GetRandomComputer
++		App::Output ( "WorldGenerator WARNING: Couldn't find any computers - generated a new one\n" );
+@@ 3942 33 3 WorldGenerator::GetRandomComputer
++		Company *company = GetRandomCompany ();
++		UplinkAssert ( company );
++		return generateComputer ( company->name, TYPE );
+@@ 3977 0 1 WorldGenerator::GetRandomLowSecurityComputer
++	else {
+@@ 3978 1 10 WorldGenerator::GetRandomLowSecurityComputer
++		int index = NumberGenerator::RandomNumber ( typecomps->used () );
++
++		Computer *comp = typecomps->get ( index );
++		UplinkAssert ( comp );
++
++		delete typecomps;
++
++		return comp;
++
++	}
+@@ 3985 3 1 WorldGenerator::GetRandomPerson
++	// Build a list of all valid People
+@@ 3989 2 2 WorldGenerator::GetRandomPerson
++	DArray <char const *> *people = game->GetWorld ()->people.ConvertIndexToDArray ();
++	UplinkAssert ( people->used() > 0 );
+@@ 3992 1 1 WorldGenerator::GetRandomPerson
++	DArray <Person *> validPeople;
+@@ 3994 2 1 WorldGenerator::GetRandomPerson
++	for ( size_t i = 0; i < people->size (); i++ ) {
+@@ 3997 2 1 WorldGenerator::GetRandomPerson
++		if ( !people->valid ( i ) ) continue;
+@@ 4000 5 5 WorldGenerator::GetRandomPerson
++		Person *person = game->GetWorld ()->GetPerson ( people->get ( i ) );
++		UplinkAssert ( person );
++
++		if ( person->istargetable && person->GetStatus () == PERSON_STATUS_NONE )
++			validPeople.insert ( person );
+@@ 4007 1 0 WorldGenerator::GetRandomPerson
+@@ 4009 2 1 WorldGenerator::GetRandomPerson
++	delete people;
+@@ 4012 2 1 WorldGenerator::GetRandomPerson
++	if ( validPeople.size () == 0 ) {
+@@ 4015 1 2 WorldGenerator::GetRandomPerson
++		// No person fits the criteria
++		// Create a new one and return him
+@@ 4017 1 1 WorldGenerator::GetRandomPerson
++		return GeneratePerson ( false );
+@@ 4019 1 2 WorldGenerator::GetRandomPerson
++	}
++	else {
+@@ 4021 2 3 WorldGenerator::GetRandomPerson
++		int index = NumberGenerator::RandomNumber ( validPeople.used () );
++		UplinkAssert ( validPeople.valid(index) );
++		return validPeople.get ( index );
+@@ 4024 26 1 WorldGenerator::GetRandomPerson
++	}
+@@ 4056 2 1 WorldGenerator::GetRandomAgent
++	// Build a list of all valid Agents
+@@ 4059 1 2 WorldGenerator::GetRandomAgent
++	DArray <char const *> *people = game->GetWorld ()->people.ConvertIndexToDArray ();
++	UplinkAssert ( people->used() > 0 );
+@@ 4061 3 1 WorldGenerator::GetRandomAgent
++	DArray <Person *> validPeople;
+@@ 4065 1 1 WorldGenerator::GetRandomAgent
++	for ( size_t i = 0; i < people->size (); i++ ) {
+@@ 4067 2 1 WorldGenerator::GetRandomAgent
++		if ( !people->valid ( i ) ) continue;
+@@ 4070 24 2 WorldGenerator::GetRandomAgent
++		Person *person = game->GetWorld ()->GetPerson ( people->get ( i ) );
++		UplinkAssert ( person );
+@@ 4098 0 1 WorldGenerator::GetRandomAgent
++			validPeople.insert ( person );
+@@ 4099 1 1 WorldGenerator::GetRandomAgent
++	}
+@@ 4101 1 1 WorldGenerator::GetRandomAgent
++	delete people;
+@@ 4103 1 1 WorldGenerator::GetRandomAgent
++	if ( validPeople.used () == 0 ) {
+@@ 4105 0 2 WorldGenerator::GetRandomAgent
++		// No agent fits the criteria
++		// Create a new one and return him
+@@ 4106 1 1 WorldGenerator::GetRandomAgent
++		return GenerateAgent ( false );
+@@ 4108 2 2 WorldGenerator::GetRandomAgent
++	}
++	else {
+@@ 4111 2 3 WorldGenerator::GetRandomAgent
++		int index = NumberGenerator::RandomNumber ( validPeople.used () );
++		UplinkAssert ( validPeople.valid(index) );
++		return (Agent *) validPeople.get ( index );
+@@ 4114 8 1 WorldGenerator::GetRandomAgent
++	}
+@@ 4132 1 1 WorldGenerator::GetRandomMission
++	UplinkAssert ( missions->size() > 0 );
+@@ 4134 2 2 WorldGenerator::GetRandomMission
++	int index = NumberGenerator::RandomNumber ( missions->size () );
++	UplinkAssert ( missions->valid(index) );
+@@ 4137 1 1 WorldGenerator::GetRandomMission
++	Mission *mission = missions->get ( index );
+@@ 4146 1 1 WorldGenerator::ReplaceAdminCompanies
++	DArray <Company *> *companies = game->GetWorld ()->companies.ConvertToDArray ();
+@@ 4148 1 2 WorldGenerator::ReplaceAdminCompanies
++	for ( int i = companies->size () - 1; i >= 0; --i ) {
++		if ( companies->valid (i) ) {
+@@ 4150 3 2 WorldGenerator::ReplaceAdminCompanies
++			Company *company = companies->get (i);
++			Person *samename = game->GetWorld ()->GetPerson ( company->name );
+@@ 4154 1 1 WorldGenerator::ReplaceAdminCompanies
++			if ( company->administrator && strcmp ( person->name, company->administrator ) == 0 && !samename ) {
+@@ 4157 2 2 WorldGenerator::ReplaceAdminCompanies
++				UplinkAssert ( newadmin );
++				company->SetAdmin ( newadmin->name );
+@@ 4163 1 0 WorldGenerator::ReplaceAdminCompanies
+@@ 4166 1 1 WorldGenerator::ReplaceAdminCompanies
++	delete companies;
+@@ 4170 1 1 WorldGenerator::ReplaceInvalidCompanyAdmins
++void WorldGenerator::ReplaceInvalidCompanyAdmins ()
+@@ 4174 1 1 WorldGenerator::ReplaceInvalidCompanyAdmins
++	DArray <Company *> *companies = world->companies.ConvertToDArray ();
+@@ 4176 1 2 WorldGenerator::ReplaceInvalidCompanyAdmins
++	for ( int i = companies->size () - 1; i >= 0; --i ) {
++		if ( companies->valid (i) ) {
+@@ 4178 1 1 WorldGenerator::ReplaceInvalidCompanyAdmins
++			Company *company = companies->get (i);
+@@ 4180 5 1 WorldGenerator::ReplaceInvalidCompanyAdmins
++			if ( company->administrator ) {
+@@ 4186 4 7 WorldGenerator::ReplaceInvalidCompanyAdmins
++				Person *samename = game->GetWorld ()->GetPerson ( company->name );
++				Person *admin = world->GetPerson ( company->administrator );
++
++				// Not every name belongs to a person
++
++				if ( admin && admin->GetStatus () != PERSON_STATUS_NONE && !samename ) {
++
+@@ 4192 2 2 WorldGenerator::ReplaceInvalidCompanyAdmins
++					company->SetAdmin ( newadmin->name );
++
+@@ 4199 1 0 WorldGenerator::ReplaceInvalidCompanyAdmins
+@@ 4202 1 1 WorldGenerator::ReplaceInvalidCompanyAdmins
++	delete companies;
+@@ 4212 1 1 WorldGenerator::VerifyPlayerGateway
++	Gateway *plgateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
+@@ 4242 0 19 -
++void WorldGenerator::GenerateBankAccount ( Person *person )
++{
++
++	BankComputer *bank = (BankComputer *) GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER );
++
++	int creditrating = (int) NumberGenerator::RandomNormalNumber ( 10.0, 10.0 );
++	int balance = (int) ( NumberGenerator::RandomNormalNumber ( 1000.0, 500.0 ) * ( creditrating - 6 ) );
++	int loan = 0;
++
++	if ( creditrating < 10 ) {
++		loan = (int) ( NumberGenerator::RandomNormalNumber ( 10.0f - creditrating, 5.0 ) * 1000.0f ) / 100 * 100;
++		if ( loan < 0 ) loan = 0;
++	}
++
++	person->CreateNewAccount ( bank, person->name, NameGenerator::GeneratePassword (), balance, loan );
++	person->rating.SetCreditRating ( creditrating );
++
++}
++
+@@ 4251 0 1 -
++

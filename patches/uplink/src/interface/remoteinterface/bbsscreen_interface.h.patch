@@ -1,0 +1,20 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/bbsscreen_interface.h
+base-sha256 73488dec9eaf87fffb56631951039e59352b6e3e71a656624fa6ad2930c6b5a3
+result-sha256 7674e9d65d18f98d918c4c9380d17d9c135c11d6628df37489139e7dd0f3748a
+@@ 34 4 4 -
++	static void DrawBBSButton      ( EclButton *button, bool highlighted, bool clicked );
++	static void ClickBBSButton     ( EclButton *button );
++	static void MousedownBBSButton ( EclButton *button );
++	static void HighlightBBSButton ( EclButton *button );
+@@ 39 1 1 -
++	static void DrawDetails     ( EclButton *button, bool highlighted, bool clicked );
+@@ 41 6 4 -
++	static void AcceptClick		( EclButton *button );
++	static void ContactClick	( EclButton *button );
++	static void ExitClick		( EclButton *button );
++	static void ScrollChange    ( char const *scrollname, int newValue );
+@@ 55 1 1 -
++	bool IsVisible () const;
+@@ 57 1 1 -
++	int ScreenID () const;

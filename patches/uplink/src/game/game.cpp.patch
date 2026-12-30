@@ -1,0 +1,194 @@
+uplink-patch 1
+file uplink/src/game/game.cpp
+base-sha256 4cbe70db53e1d067391cd7a309b3139c6ec66ed188af7bdf6a4bba68e23f095b
+result-sha256 de8785363d21c38eb44b99ea7ef2c61f6d5993f8144cfc815f6704b4806a0aad
+@@ 6 0 1 -
++#include "vanbakel.h"
+@@ 31 0 3 -
++#include "world/computer/gateway.h"
++#include "world/generator/missiongenerator.h"
++#include "world/generator/namegenerator.h"
+@@ 36 0 2 -
++
++static CrissCross::System::Mutex m;
+@@ 45 0 2 Game::Game
++	lastsave = time(NULL) + 60;
++
+@@ 46 0 1 Game::Game
++
+@@ 48 3 1 Game::Game
++	loadedSavefileVer = SAVEGAME_VERSION;
+@@ 57 1 11 Game::Game
++}
++
++Game::~Game ()
++{
++
++	Reset ();
++
++	delete [] winningCodeDesc;
++	winningCodeDesc = NULL;
++	delete [] winningCodeExtra;
++	winningCodeExtra = NULL;
+@@ 61 1 1 Game::~Game
++void Game::Reset ()
+@@ 64 3 4 Game::~Game
++	if ( app->savegameid != (size_t) -1 ) {
++		app->sync.close ( app->savegameid, true );
++		app->savegameid = -1;
++	}
+@@ 68 1 1 Game::~Game
++	SvbReset ();
+@@ 70 6 8 Game::~Game
++	delete gob;
++	gob = NULL;
++	delete ui;
++	ui = NULL;
++	delete view;
++	view = NULL;
++	delete world;
++	world = NULL;
+@@ 81 1 3 Game::NewGame
++
++	saveid = 0;
++
+@@ 87 10 0 Game::NewGame
+@@ 99 3 1 Game::NewGame
++	app->SetSaveFile ( "newsave" );
+@@ 103 1 1 Game::NewGame
++	// Initialise the random number generator
+@@ 105 1 1 Game::NewGame
++	srand( (unsigned) time( NULL ) );
+@@ 108 0 1 Game::NewGame
++
+@@ 112 3 2 Game::NewGame
++	NameGenerator::LoadNames ( true );
++	world->GenerateWorld ();
+@@ 116 1 1 Game::NewGame
++	SgPlaySound ( "sounds/ringout.wav", false );
+@@ 118 1 2 Game::NewGame
++	// Initialise the view
++
+@@ 123 0 1 Game::NewGame
++
+@@ 124 2 2 Game::NewGame
++	GetInterface ()->Create ( true );
++
+@@ 127 0 1 Game::NewGame
++
+@@ 134 1 3 Game::NewGame
++
++	g_console->Write ( "Generating world history... " );
++
+@@ 142 2 2 Game::NewGame
++		if ( NumberGenerator::RandomNumber (5) == 0 ) 	MissionGenerator::GenerateSimpleStartingMission ();
++		if ( NumberGenerator::RandomNumber (5) == 0 ) 	MissionGenerator::GenerateSimpleStartingMission ();
+@@ 146 0 11 Game::NewGame
++
++	g_console->WriteLine ( "done." );
++
++	if ( app->GetOptions ()->GetOption ( "game_easystart" )->value )
++		MissionGenerator::Adjust ();
++
++	world->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->AdjustRAM ();
++
++	Dirty ();
++
++	MissionGenerator::UpdateMissions ();
+@@ 159 0 1 Game::SetGameSpeed
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 160 0 1 Game::SetGameSpeed
++	Dirty ();
+@@ 173 1 1 Game::IsRunning
++	return ( gamespeed > GAMESPEED_PAUSED && ui && world && view );
+@@ 177 1 1 Game::GameOver
++void Game::GameOver ( char const *reason, bool arrested )
+@@ 180 1 3 Game::GameOver
++	CrissCross::System::MutexHolder lock ( &m );
++
++	gamespeed = arrested ? GAMESPEED_ARRESTED : GAMESPEED_GAMEOVER;
+@@ 185 2 0 Game::GameOver
+@@ 188 10 1 Game::DemoGameOver
++	Dirty ();
+@@ 201 1 1 Game::WarezGameOver
++void Game::LoadVersion ( DataFormat *data )
+@@ 204 7 3 Game::WarezGameOver
++	char const *version = data->getData ( "version" );
++	UplinkAssert ( version );
++	loadedSavefileVer = atoi ( version );
+@@ 214 1 1 Game::GetInterface
++Interface *Game::GetInterface () const
+@@ 222 1 1 Game::GetView
++View *Game::GetView () const
+@@ 230 1 1 Game::GetWorld
++World *Game::GetWorld () const
+@@ 238 1 1 Game::GetObituary
++GameObituary *Game::GetObituary () const
+@@ 246 62 1 Game::LoadGame
++void Game::Load ( DataFormat *data )
+@@ 312 4 1 Game::Load
++	SvbReset ();
+@@ 317 5 6 Game::Load
++	delete ui;
++	ui = NULL;
++	delete view;
++	view = NULL;
++	delete world;
++	world = NULL;
+@@ 323 1 1 Game::Load
++	saveid = 1;
+@@ 325 1 1 Game::Load
++	if ( data->getInt ( "lost" ) == 1 ) {
+@@ 327 1 10 Game::Load
++		// This is a "game over" game
++
++		DataFormat *object = app->sync.loadObject ( app->savegameid, "obituary", 1 );
++		gob = new GameObituary ();
++
++		if ( !object ) gob->Recover ();
++		else {
++			gob->Load ( object );
++			delete object;
++		}
+@@ 332 9 2 Game::Load
++		int speed = data->getInt ( "speed" );
++		gamespeed = speed >= 0 ? GAMESPEED_NORMAL : speed;
+@@ 344 6 3 Game::Load
++		ui	    = new Interface ();
++		view    = new View ();
++		world   = new World ();
+@@ 351 5 2 Game::Load
++		WorldGenerator::LoadDynamicsGatewayDefs ();
++		NameGenerator::LoadNames ( true );								// New missions need them
+@@ 357 1 4 Game::Load
++		DataFormat *object = app->sync.loadObject ( app->savegameid, "world", 1 );
++		UplinkAssert ( object );
++		world->Load ( object );
++		delete object;
+@@ 359 54 3 Game::Load
++		object = app->sync.loadObject ( app->savegameid, "interface", 1 );
++		ui->Load ( object );
++		delete object;
+@@ 418 1 1 Game::Print
++DataFormat *Game::Save ( bool &children, bool &removed )
+@@ 421 1 1 Game::Print
++	Clean ();								// First, what changes from now on is saved again
+@@ 423 1 1 Game::Print
++	DataFormat *data = new DataFormat ( SAVEGAME_ROOT, saveid );
+@@ 425 5 1 Game::Print
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 431 1 3 -
++	data->insert ( "version", SAVEGAME_VERSION );
++	data->insert ( "speed", gamespeed );
++	data->insert ( "lost", gob != NULL );
+@@ 433 4 1 Game::GetID
++	return data;
+@@ 442 4 0 Game::Update
+@@ 455 11 0 Game::Update
+@@ 468 1 1 Game::GetLoadedSavefileVer
++size_t Game::GetLoadedSavefileVer () const
+@@ 471 4 1 Game::GetLoadedSavefileVer
++	return loadedSavefileVer;
+@@ 483 2 1 Game::WinCode
++	winningCodeWon = 1;
+@@ 592 8 0 Game::GetWorldMapType

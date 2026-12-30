@@ -1,0 +1,23 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/uplinktask.h
+base-sha256 f64ec526aa077f0ec5f0c66880adbe58afdab084929921b0d4a7d8c267d3d5d5
+result-sha256 bd386c5931f8d1c038a6ac608509dd266661b0a7cd1e8ac22deaa502be85f65d
+@@ 10 0 1 -
++#include "eclipse.h"
+@@ 28 0 6 -
++
++	int status;									// Each task has its own values
++	float numticksrequired;
++	float ticksdone;
++	float progress;
++
+@@ 38 1 1 -
++	virtual void SetTarget ( UplinkObject *newtargetobject, char const *newtargetstring, int targetint );
+@@ 40 0 7 -
++
++	static void DisplayDraw		( EclButton *button, bool highlighted, bool clicked );
++	static void BorderDraw		( EclButton *button, bool highlighted, bool clicked );
++	static void ProgressDraw	( EclButton *button, bool highlighted, bool clicked );
++	static void TitleClick		( EclButton *button );
++	static void CloseClick		( EclButton *button );
++	static void BorderClick		( EclButton *button );

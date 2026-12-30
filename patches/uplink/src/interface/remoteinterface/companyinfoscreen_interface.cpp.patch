@@ -1,0 +1,27 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/companyinfoscreen_interface.cpp
+base-sha256 c712ff416fb942cee90f77e8cffe2f66c01420f0987ddc7b3e3bbf2c29d1b15d
+result-sha256 328897adf472434723bd3d46a96c1d83e9e089defcc478947103651343b66892
+@@ 17 0 2 -
++
++#include "world/generator/namegenerator.h"
+@@ 37 1 1 CompanyInfoScreenInterface::MdAddClick
++void CompanyInfoScreenInterface::MdAddClick ( EclButton *button )
+@@ 57 1 1 CompanyInfoScreenInterface::AdminAddClick
++void CompanyInfoScreenInterface::AdminAddClick ( EclButton *button )
+@@ 77 1 1 CompanyInfoScreenInterface::BackClick
++void CompanyInfoScreenInterface::BackClick ( EclButton *button )
+@@ 85 15 0 CompanyInfoScreenInterface::BackClick
+@@ 138 3 3 CompanyInfoScreenInterface::Create
++			char *bossnameEmail = NameGenerator::GenerateEmailName ( company->boss );
++			char *administratornameEmail = NameGenerator::GenerateEmailName ( company->administrator );
++			char *companynameEmail = NameGenerator::GenerateEmailDomain ( companyname );
+@@ 149 1 0 CompanyInfoScreenInterface::Create
+@@ 171 1 1 CompanyInfoScreenInterface::Create
++			button_assignbitmaps ( "companyscreen_mdadd", "add.png", "add_h.png", "add_c.png" );
+@@ 182 1 1 CompanyInfoScreenInterface::Create
++			button_assignbitmaps ( "companyscreen_adminadd", "add.png", "add_h.png", "add_c.png" );
+@@ 240 1 1 CompanyInfoScreenInterface::IsVisible
++bool CompanyInfoScreenInterface::IsVisible () const
+@@ 248 1 1 CompanyInfoScreenInterface::ScreenID
++int CompanyInfoScreenInterface::ScreenID () const

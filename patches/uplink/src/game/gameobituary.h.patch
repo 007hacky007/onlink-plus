@@ -1,0 +1,14 @@
+uplink-patch 1
+file uplink/src/game/gameobituary.h
+base-sha256 ef8ca262ed9728438e166377d92242162a31c4231bc72456bb86f5c2a4e5d1e4
+result-sha256 6a08d63bb069e39a8ea8cbdff242edb497d0d4c270d70f10f9b4bc496aa3d52f
+@@ 39 4 1 -
++	    
+@@ 48 1 1 -
++	void SetGameOverReason ( char const *newreason );
+@@ 50 3 1 -
++	void Recover ();								// When its data was not saved
+@@ 57 3 2 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
+@@ 61 1 0 -

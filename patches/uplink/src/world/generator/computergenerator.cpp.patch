@@ -1,0 +1,3027 @@
+uplink-patch 3
+file uplink/src/world/generator/computergenerator.cpp
+base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+result-sha256 9235c10925659e8ab1b9e820d30e9e6c483a21f9463f4acbd74e29426b60d411
+@@ 1 0 3022 -
++// ComputerGenerator.cpp: builds the computers of the world and their screens
++
++#include <strstream>
++#include <sstream>
++
++#include <crisscross/version.h>
++
++#include "gucci.h"
++#include "redshirt.h"
++
++#include "game/game.h"
++#include "game/data/data.h"
++
++#include "app/app.h"
++#include "unrar.h"
++#include "app/resource.h"
++#include "app/globals.h"
++#include "app/miscutils.h"
++#include "app/serialise.h"
++
++#include "interface/localinterface/localinterface.h"
++#include "interface/localinterface/hud_interface.h"
++#include "interface/remoteinterface/remoteinterface.h"
++
++#include "options/options.h"
++
++#include "app/opengl_interface.h"
++
++#include "world/world.h"
++#include "world/player.h"
++#include "world/vlocation.h"
++#include "world/generator/worldgenerator.h"
++#include "world/generator/medical.h"
++#include "world/generator/computergenerator.h"
++#include "world/generator/missiongenerator.h"
++#include "world/generator/recordgenerator.h"
++#include "world/generator/namegenerator.h"
++#include "world/generator/numbergenerator.h"
++#include "world/generator/langenerator.h"
++#include "world/generator/plotgenerator.h"
++#include "world/company/companyuplink.h"
++#include "world/company/sale.h"
++#include "world/company/mission.h"
++#include "world/computer/computer.h"
++#include "world/computer/bankcomputer.h"
++#include "world/computer/logbank.h"
++#include "world/computer/recordbank.h"
++#include "world/computer/securitysystem.h"
++#include "world/computer/lancomputer.h"
++
++#include "world/computer/computerscreen/genericscreen.h"
++#include "world/computer/computerscreen/messagescreen.h"
++#include "world/computer/computerscreen/menuscreen.h"
++#include "world/computer/computerscreen/dialogscreen.h"
++#include "world/computer/computerscreen/passwordscreen.h"
++#include "world/computer/computerscreen/useridscreen.h"
++#include "world/computer/computerscreen/logscreen.h"
++#include "world/computer/computerscreen/bbsscreen.h"
++#include "world/computer/computerscreen/linksscreen.h"
++#include "world/computer/computerscreen/shareslistscreen.h"
++#include "world/computer/computerscreen/cypherscreen.h"
++#include "world/computer/computerscreen/highsecurityscreen.h"
++#include "world/computer/computerscreen/disconnectedscreen.h"
++#include "world/computer/computerscreen/vdpinscreen.h"
++#include "world/computer/computerscreen/vsecscreen.h"
++
++#include "mmgr.h"
++
++Gateway *generateLocalMachine ()
+=317 7 uplink/src/world/generator/worldgenerator.cpp
++	localaddress->SetComputer ( "Gateway" );
+=325 2 uplink/src/world/generator/worldgenerator.cpp
++
++	Gateway *gateway = new Gateway ();
++	RecordBank *recordbank = &gateway->recordbank;
++	gateway->SetName ( "Gateway" );
++	gateway->SetCompanyName ( "PLAYER" );
++	gateway->SetIP ( IP_LOCALHOST );
++	gateway->SetMAC ( NameGenerator::GenerateMACAddress () );
++	gateway->SetIsTargetable ( false );
++	gateway->SetTYPE ( COMPUTER_TYPE_LOCALMACHINE );
++	gateway->SetGenerateMails ( false );
++	gateway->databank.setGenerate ( false );
++	gateway->logbank.setGenerate ( false );
++	gateway->GiveStartingHardware ();
++	gateway->GiveStartingSoftware ();
++	gateway->SetStatus ( 255 );
++	game->GetWorld ()->CreateComputer ( gateway );
++
++	ShortcutRecord *shortcutrecord = new ShortcutRecord ( "F0", "<<Reserved>>" );
++	recordbank->AddRecordSorted ( shortcutrecord );
++
++	ShortcutRecord *shortcutrecord2 = new ShortcutRecord ( "F9", "**SCREENSHOT" );
++	recordbank->AddRecordSorted ( shortcutrecord2 );
++
++	ShortcutRecord *shortcutrecord3 = new ShortcutRecord ( "F12", "**EXIT" );
++	recordbank->AddRecordSorted ( shortcutrecord3 );
++	generateLocalMachineScreens ( gateway );
++	return gateway;
++
++}
++
++void generateLocalMachineScreens ( Computer *localmachine )
++{
++
++	UplinkAssert ( localmachine );
+=328 34 uplink/src/world/generator/worldgenerator.cpp
++	dlg3->SetReturnKeyButton ( "okbutton" );
+=362 13 uplink/src/world/generator/worldgenerator.cpp
++	dlg6->SetReturnKeyButton ( "okbutton" );
+=375 7 uplink/src/world/generator/worldgenerator.cpp
++	dlg7->AddWidget ( "caption", WIDGET_CAPTION, 50, 120, 400, 280, "Your Gateway computer has been successfully set up and will accept only your username and password in the future. When you next start Uplink on your home computer, you will be connected automatically to this Gateway.\n\nIn your email you will find a message from Uplink Corporation, with some useful IP addresses.\nYou will also find the Uplink Test Mission, which will allow you to practice hacking.\n\nWOULD YOU LIKE TO RUN THE TUTORIAL?\n(Recommended for first time users)", "" );
+=391 2 uplink/src/world/generator/worldgenerator.cpp
++	dlg7->SetReturnKeyButton ( "runtutorial" );
++	dlg7->SetEscapeKeyButton ( "dontruntutorial" );
+=393 40 uplink/src/world/generator/worldgenerator.cpp
++	MessageScreen *msg4 = new MessageScreen ();
++	msg4->SetMainTitle ( "Error" );
++	msg4->SetSubTitle ( "Number not found" );
++	msg4->SetTextMessage ( "The number you have dialed has not been recognised.\nPlease check and try again." );
++	msg4->SetButtonMessage ( "OK" );
++	msg4->SetNextPage ( 0 );
++	localmachine->AddComputerScreen ( msg4, 11 );
++
++	DisconnectedScreen *dcs3 = new DisconnectedScreen ();
++	dcs3->SetMainTitle ( "Error" );
++	dcs3->SetSubTitle ( "Connection Lost" );
++	dcs3->SetTextMessage ( "The connection to your wireless router has been terminated." );
++	dcs3->SetNextPage ( 0 );
++	localmachine->AddComputerScreen ( dcs3, 12 );
++
++	DisconnectedScreen *dcs4 = new DisconnectedScreen ();
++	dcs4->SetMainTitle ( "" );
++	dcs4->SetSubTitle ( "" );
++	dcs4->SetTextMessage ( "Connection terminated by remote host\n\n\nServer Message: Your connection bandwidth has been exceeded." );
++	dcs4->SetNextPage ( 0 );
++	localmachine->AddComputerScreen ( dcs4, 13 );
++
++	DisconnectedScreen *dcs5 = new DisconnectedScreen ();
++	dcs5->SetMainTitle ( "" );
++	dcs5->SetSubTitle ( "" );
++	dcs5->SetTextMessage ( "Connection terminated by remote host\n\n\nServer Message: Tread not where Angels dare." );
++	dcs5->SetNextPage ( 0 );
++	localmachine->AddComputerScreen ( dcs5, 14 );
++
++	MessageScreen *msg5 = new MessageScreen ();
++	msg5->SetMainTitle ( "Could not establish connection" );
++	msg5->SetSubTitle ( "System not found" );
++	msg5->SetTextMessage ( "The IP address you specified did not \nhave a valid computer host.\n\nDomain servers report the IP address given has not yet been assigned." );
++	msg5->SetButtonMessage ( "OK" );
++	msg5->SetNextPage ( 0 );
++	localmachine->AddComputerScreen ( msg5, 15 );
+=2903 2 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetScreenType ( 6 );
++	gs->SetMainTitle ( "Gateway" );
++	gs->SetSubTitle ( "File server" );
++	gs->SetNextPage ( 0 );
++	localmachine->AddComputerScreen ( gs, 16 );
+=909 2 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls->SetMainTitle ( "Gateway" );
+=1521 1 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetNextPage ( 0 );
++	localmachine->AddComputerScreen ( ls, 17 );
+=3177 2 uplink/src/world/generator/worldgenerator.cpp
++	gs2->SetScreenType ( 20 );
++	gs2->SetMainTitle ( "Gateway" );
++	gs2->SetSubTitle ( "Console" );
+=3182 1 uplink/src/world/generator/worldgenerator.cpp
++	localmachine->AddComputerScreen ( gs2, 18 );
++
++	MessageScreen *msg6 = new MessageScreen ();
++	msg6->SetMainTitle ( "Failed to establish connection" );
++	msg6->SetSubTitle ( "Connection Refused - Invalid Host" );
++	msg6->SetTextMessage ( "The computer you tried to access will not accept connections outside of its VPN. Only connections from trusted access points will be allowed to connect.\n\nIf you wish to establish a connection to this system, you must first route your connection through a trusted system with a matching session key." );
++	msg6->SetButtonMessage ( "OK" );
++	msg6->SetNextPage ( 0 );
++	localmachine->AddComputerScreen ( msg6, 19 );
++
++	MessageScreen *msg7 = new MessageScreen ();
++	msg7->SetMainTitle ( "Failed to establish connection" );
++	msg7->SetSubTitle ( "Connection Refused - Maintenance Mode" );
++	msg7->SetTextMessage ( "The computer you tried to access will not accept connections at this time. Connection refusal response implies that the system is presently in maintenance mode.\n\nSystems usually lock themselves down when they have either recovered from a serious error, or have been infected and thus isolated. Maintenance mode is usually fully automated with an email sent to the listed administrator. Worst case scenarios usually take six hours for a system to complete its self preservation routines.\n\nIf you continue to be unable to connect to this system, you should contact the administrator via email, which you can retrieve from the company's public access server." );
++	msg7->SetButtonMessage ( "OK" );
++	msg7->SetNextPage ( 0 );
++	localmachine->AddComputerScreen ( msg7, 20 );
++
++	MessageScreen *msg8 = new MessageScreen ();
++	msg8->SetMainTitle ( "Gateway" );
++	msg8->SetSubTitle ( "Upgrade complete" );
++	msg8->SetTextMessage ( "Congratulations agent - your new gateway is now operational your old one is already being dismantled.\n\nIf you view your hardware profile through the administration interface you should see the new gateway in place.\nIf you experience any problems with this new system, please get in contact with us at\nProblems@UplinkCorporation.net.\n\nPlease note that if you were performing multiple gateway upgrades, you may need to log out and back \nin again for them to take effect. You will receive another email if the need arises." );
++	msg8->SetButtonMessage ( "OK" );
++	msg8->SetNextPage ( 0 );
++	localmachine->AddComputerScreen ( msg8, 21 );
++
++	DisconnectedScreen *dcs6 = new DisconnectedScreen ();
++	dcs6->SetMainTitle ( "" );
++	dcs6->SetSubTitle ( "" );
++	dcs6->SetTextMessage ( "Connection terminated: No route to host." );
++	dcs6->SetNextPage ( 0 );
++	localmachine->AddComputerScreen ( dcs6, 22 );
++
++}
++
++void generateUplinkPublicAccessServerGatewayLostScreen ( Computer *comp, Gateway *gateway )
++{
++
++	DialogScreen *ds = new DialogScreen ();
++	ds->SetMainTitle ( "Uplink" );
++	ds->SetSubTitle ( "Gateway connection failed" );
++
++	char *caption;
++
++	if ( gateway->expertise == 3 ) {
++		caption = ParseGender ( "We have been unable to connect you to your Gateway computer.\n\nOur technician has reported a fault with one of the component. {He She} wasn't able to prevent the destruction of your component. {He She} suffered no injuries.\n\nWe are aware that Uplink Agents occasionally suffer 'difficulties' with their Gateway systems and sometimes require a new one as a result. If this is the case, click YES below and we will assign you a new gateway. (There will be an administrative charge of 1000 credits if you take this action.) Otherwise, click NO to log off and try again later.\n\nRent a new Gateway computer?", NumberGenerator::RandomNumber ( 1 ) != 0 );
++	}
++	else if ( gateway->expertise == 2 ) {
++		caption = cc_newstr ( "We have been unable to connect you to your Gateway computer.\n\nDuring the maintenance of your gateway, an incident occurred preventing our technician to continue his task. Unfortunately, this incident caused the destruction of your gateway. Our employee barely dodged danger and only received small injuries.\n\nWe are aware that Uplink Agents occasionally suffer 'difficulties' with their Gateway systems and sometimes require a new one as a result. If this is the case, click YES below and we will assign you a new gateway. (There will be an administrative charge of 1000 credits if you take this action.) Otherwise, click NO to log off and try again later.\n\nRent a new Gateway computer?" );
++	}
++	else if ( gateway->expertise == 1 ) {
++		caption = ParseGender ( "We have been unable to connect you to your Gateway computer.\n\nIt appears that the cause might be linked to a recent hardware update that you had requested.\nDuring maintenance, our technician may have mishandled some components, causing the destruction of your gateway and seriously injuring our employee. Fortunately, {his her} life is no longer in danger, but {he she} will not be working with us in the future.\n\nWe are aware that Uplink Agents occasionally suffer 'difficulties' with their Gateway systems and sometimes require a new one as a result. If this is the case, click YES below and we will assign you a new gateway. (There will be an administrative charge of 1000 credits if you take this action.) Otherwise, click NO to log off and try again later.\n\nRent a new Gateway computer?", NumberGenerator::RandomNumber ( 1 ) != 0 );
++	}
++	else {
++		caption = cc_newstr ( "We have been unable to connect you to your Gateway computer.\n\nThis may be due to a fault in our communications lines, and if this is the case then we apologise and ask you to try again later.\n\nWe are aware that Uplink Agents occasionally suffer 'difficulties' with their Gateway systems and sometimes require a new one as a result. If this is the case, click YES below and we will assign you a new gateway. (There will be an administrative charge of 1000 credits if you take this action.) Otherwise, click NO to log off and try again later.\n\nRent a new Gateway computer?" );
++	}
++	ds->AddWidget ( "caption1", WIDGET_CAPTION, 100, 130, 400, 270, caption, "", 0, 0, NULL, NULL );
++	ds->AddWidget ( "yes", WIDGET_SCRIPTBUTTON, 170, 380, 100, 20, "YES", "Click here to rent a new Gateway", 50, 4, NULL, NULL );
++	ds->AddWidget ( "no", WIDGET_SCRIPTBUTTON, 300, 380, 100, 20, "NO", "Click here to log out", 51, -1, NULL, NULL );
++	comp->AddComputerScreen ( ds, 10 );
++
++	delete [] caption;
++
++}
++
++void generateUplinkInternalServicesSystemScreens ( Computer *comp )
++{
+=646 1 uplink/src/world/generator/worldgenerator.cpp
+=822 17 uplink/src/world/generator/worldgenerator.cpp
++	menu2->AddOption ( "Software Market", "Buy new Software", 6 );
++	menu2->AddOption ( "Hardware Market", "Buy new Hardware", 7 );
++	menu2->AddOption ( "Gateway Market", "Exchange your gateway for a better model", 8 );
++	menu2->AddOption ( "Auxiliary Gateways", "Purchase an auxiliary gateway", 52 );
+=842 69 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
+=912 74 uplink/src/world/generator/worldgenerator.cpp
++	ms22->SetTextMessage ( "When you connect to a computer from your links screen, a direct connection is established between  your Gateway and the computer. This type of connection is very easy to trace back to your Gateway. If a connection is traced back to your Gateway, you will receive blame for the crime and risk legal action. \n\nThis section of the help files will teach you to establish safe connections that cannot be traced back to you." );
+=990 9 uplink/src/world/generator/worldgenerator.cpp
++	ms23->SetTextMessage ( "The first step in establishing a secure untraceable connection is to route your connection through multiple servers all over the world. In order to trace you, the agents on the target machine will be forced to trace each link individually, which takes time. They will get you eventually, but it will take much longer and you will have warning before they finally get back to you.\n\nCall bouncing can be set up from the main map screen - simply click on each location to route the call through, clicking finally on the target as the final node in the chain. Then click on the connect button to establish the connection." );
+=1006 9 uplink/src/world/generator/worldgenerator.cpp
++	ms24->SetTextMessage ( "Whenever you begin to act suspiciously, the target machine will begin to trace you. Many computers are running security software which begins a trace on certain key actions - such as trying hundreds of passwords very fast (eg a Dictionary Hacker), deleting logs or use of the admin account. \n\nWhilst you are connected you will be traced with an Active Trace - the agents on the target machine trace the physical lines that you are using. This method can result in a trace back to your Gateway in as little as one minute. You can see an active trace with the Trace_Tracker utility, which should provide ample warning before the trace completes. You are strongly advised to disconnect before an active trace is completed." );
+=1022 9 uplink/src/world/generator/worldgenerator.cpp
++	ms25->SetTextMessage ( "Whenever you use call bouncing to connect to a computer, you will leave logs behind on each computer used. Normally this is not a problem, but this information can be used against you. If you disconnect before an active trace has completed, the company that owned that computer may begin a Passive Trace. \n\nThey will dig up any logs left by you and trace you that way. It can take longer - usually several hours, but the results can be just as severe. Because of this, you should make every effort to delete the logs you leave.\n\nYou never need to delete all the logs on every system you bounce through. Deleting the logs on one system will be sufficient to break the chain and prevent traces from proceeding." );
+=1038 9 uplink/src/world/generator/worldgenerator.cpp
++	ms26->SetTextMessage ( "Whilst you are hacking, it is inevitable that people will attempt to trace you. It is very important that you avoid being traced - this of course requires that you know how close you are to being traced at any point.\n\nIf you purchase the relevant HUD upgrade (from the software sales screen), the mini-map will show you the progress of any Active Traces visually. You can also purchase software such as the Trace Tracker which will sit in the corner of your screen and will report on the progress of any active traces. Some later versions even report the time you have remaining before you are traced. " );
+=1054 9 uplink/src/world/generator/worldgenerator.cpp
++	ms27->SetTextMessage ( "There are several methods of preventing Passive traces from coming back to you. Here are some suggestions. \nFirst, it is best to delete any logs left behind on the target machine. This is not always possible though, (you may be forced to disconnect quickly) and it is not always successful.\n\nIf you can establish one link in the chain on a computer that you can access easily, you can erase the logs on that machine after every call bounce. This requires admin access on a low security system. Academic systems are ideal for this due to the low consequence if caught.\n\nAnother common trick is to route through a financial or government system. These companies are typically very resistive to opening their logs to other agents, due to the sensitivity of their data. " );
+=1071 21 uplink/src/world/generator/worldgenerator.cpp
++	ms29->SetTextMessage ( "When an Uplink agent logs on to his local machine, the Uplink software on his computer establishes a direct connection to his Gateway computer and runs the Uplink Operating System on that Gateway. This allows each agent to retain a safe distance from his jumping off point onto the Web. This gives Uplink Agents virtual anonymity in the world - there is no way to trace an agent from a Gateway.\n\nA gateway also provides the processor power, storage and high bandwidth connection necessary for an Uplink agent to complete his tasks.\nGateway computers are rented to Uplink Agents as part of the contract and are stored in secure server rooms around the world." );
+=1100 9 uplink/src/world/generator/worldgenerator.cpp
++	ms30->SetTextMessage ( "A gateway computer gives total physical anonymity to all Uplink Agents who use them. A gateway computer is programmed to automatically disconnect any connection that has been traced back to the Gateway, thus ensuring that an agents physical location can never be determined. Gateway computers keep no logs of access. Further more, there is no record of which real person uses which username. This means that, in a worse case scenario when a connection is traced back to a Gateway, any federal agents inspecting the Gateway will be able to determine the username but not the real person who uses that username.\nUnfortunately, when this happens it is often necessary for Uplink Corporation to disavow the agent in question, in order to avoid any legal consequences. That user's account and rating will be deleted, and his gateway will be given to another agent." );
+=1118 9 uplink/src/world/generator/worldgenerator.cpp
++	ms31->SetTextMessage ( "Uplink Corporation owns several large offices around the world, which are used to house hundreds of Gateway computers. These computers are openly connected to the phone network, allowing Agents to connect to them from any local computer. The buildings are under 24 hour guard. Engineering teams from Uplink Corporation routinely service the computers inside, installing new hardware when requested.\n\nAs such, the physical specifications of each machine can vary drastically. With enough money, an Uplink Agent could upgrade his Gateway to enormous power. Typically a Gateway contains an inbound modem (to allow the agent to dial in), a high speed processor and large quantities of memory storage, and a high speed broadband connection to the Net." );
+=1134 9 uplink/src/world/generator/worldgenerator.cpp
++	ms32->SetTextMessage ( "You can order new hardware upgrades for your Gateway from the Hardware Menu on the Uplink Internal Services Machine. All hardware will be installed within 24 hours by a certified Uplink technician. Available upgrades include faster processors, more memory capacity, higher speed connections to the Net, and many more.\n\nYou can also add extra security to your Gateway by buying security camera's, laser trip wires etc, which will inform you if your Gateway is about to be seized by Federal Agents. This can give you warning, allowing you to destroy any incriminating evidence. You can even fit your Gateway to self-destruct on your command. In this case, Federal Agents have no way of finding out who was using the Gateway - allowing you to keep your username and established reputation. " );
+=1150 11 uplink/src/world/generator/worldgenerator.cpp
++	ms35->AddOption ( "The Proxy", "Information on the Proxy security system", 37 );
++	ms35->AddOption ( "The Firewall", "Information on the Firewall security system", 38 );
++	ms35->AddOption ( "The Monitor", "Information on the Monitor security system", 49 );
+=1164 10 uplink/src/world/generator/worldgenerator.cpp
++	ms36->SetTextMessage ( "As you accept more work from Uplink Corporation you will encounter more and more security systems of different types and strengths. All security systems are designed with one primary goal - to keep you out, and as an Agent you must learn to bypass them.\n\nMost systems can be simply disabled once Administrative access has been gained, but this method is considered unprofessional and is 'noisy' - most systems will detect this act and will begin tracing your connection immediately.\nIn nearly all cases a better method exists - most systems can be bypassed or fooled in some way." );
+=1179 9 uplink/src/world/generator/worldgenerator.cpp
++	ms37->SetTextMessage ( "The primary purpose of the Proxy server is to stop unauthorised users from modifying records or logs. A system with a good Proxy server will permit you to examine records and logs but will not allow you to change them. As such, you will not be able to remove any logs of your actions, nor will you be able to make any alterations to any records on the target system.\n\nProxy servers are extremely popular on government data systems (such as the social security database) and other systems were the data itself is sensitive. They can be bypassed simply by disabling them on the target computer (which will typically require admin access) or by running a Proxy_Disable tool. Both of these methods will cause you to get noticed. You can also bypass them silently with more advanced software tools and a Connection Analyser." );
+=1195 9 uplink/src/world/generator/worldgenerator.cpp
++	ms38->SetTextMessage ( "The primary purpose of the firewall is to prevent unauthorised usage of files on the target system. A good Firewall will stop you from copying, deleting or downloading any files in existence on the target computer.\n\nFirewalls are common on File Servers or any system where the contents of the files are sensitive or valuable. They can be bypassed simply by disabling them on the target computer (which will typically require admin access) or by running a Firewall_Disable tool. Both of these methods will cause you to get noticed. You can also bypass them silently with more advanced software tools and a Connection Analyser." );
+=1210 24 uplink/src/world/generator/worldgenerator.cpp
++	ms41->SetTextMessage ( "This section of the help documents is designed to help new Uplink Agents with their first few hours online.\n\nWe will start with the Uplink Test Mission. You will notice this mission has already been given to you (it is given to all new agents) and you can read the details by clicking on its icon at the bottom right of the screen. This mission is the perfect opportunity to test yourself against real computer defenses, without risking jail time.\n\nWe will go over the basic equipment needed, how to do the mission, and how to acquire more missions afterwards." );
+=1239 9 uplink/src/world/generator/worldgenerator.cpp
++	ms42->SetTextMessage ( "The basic tools that you will require for the Uplink Test mission will also be required for almost every other type of mission, so you will not be wasting your money when you buy these. We recommend you purchase these tools immediately as they will be essential.\n\nPassword Breaker (V1.0) - You will need this to break through password protection screens.\nLog Deleter (V1.0) - For removing traces of your actions.\nTrace Tracker (V2.0) - Will allow you to monitor your communication lines, so you will know when you are about to be traced. We recommend version 2.0 for beginners as it will show you the percentage of your connection that has been traced.\n\nYou can purchase all of these items with your starting loan, from the 'Software Sales' section of this site." );
+=1256 10 uplink/src/world/generator/worldgenerator.cpp
++	ms43->SetTextMessage ( "The Uplink Test Mission requires you to connect to the Uplink Test Machine and steal a file. You should not connect directly to it - they would be able to trace you very quickly. Instead, you should bounce our call around the world.\nOpen the Communications map by clicking on the world map, top right. Click on a few other nodes to bounce through them. Bounce through at least 3 other nodes before the Uplink Test Machine. Click on the connect button to connect to the target computer.\n\nNow would be a good time to start up your TraceTracker  (click the software menu bottom left). This tool will tell you if you are being traced. Once you start hacking, you'll have a couple of minutes before they trace you and cut you off. In the real world, this would get you in trouble." );
+=1272 10 uplink/src/world/generator/worldgenerator.cpp
++	ms44->SetTextMessage ( "Once connected to the Uplink Test Machine, you will see the main login screen. Since you do not have security clearance to use this machine, you will need to hack through this screen. Passwords can be broken in one of two ways - either using a dictionary hacker (which tries every english word from a large dictionary) or a password cracker, which takes longer but can break non-english-word passwords. \n\nRun your Password Breaker and target the password box. It will take around 10 seconds to break this password (security is low) and they will begin tracing you immediately." );
+=1287 10 uplink/src/world/generator/worldgenerator.cpp
++	ms45->SetTextMessage ( "Once you are in the system, you should have no trouble accessing the file server and downloading the file you need. (Use the file copier and download the file 'uplink test data' into your memory banks.)  In many cases this might not be so easy - you may find that Firewall or Proxy systems are running, which will prevent you from just copying files easily. You will learn to bypass these in time.\n\nOnce you've got the file, disconnect from the system as soon as possible.\nYou can now send it to the employer (by clicking on 'reply' in the mission screen) and receive your payment, which in this case will be zero (it was only a test after all)." );
+=1303 10 uplink/src/world/generator/worldgenerator.cpp
++	ms46->SetTextMessage ( "The final step in any hack is to cover your tracks. Access the log banks and run your log deleter. Remember to keep an eye on the trace tracker. Locate the logs that you have created from your actions (especially the ones that detail where your connection came from) and target your log deleter on them. The logs will be deleted but will leave a clear marker behind. More advanced versions of the log deleter can cover your tracks better, but this will be sufficient for now.\n\nIn the real world of hacking, you would probably not delete the logs on the target machine - you would not have time. Instead, you would bounce your connection through a system on which you have admin access. After the hack, you would connect to that system and remove those logs in safety - breaking the chain of logs between yourself and the target." );
+=1321 10 uplink/src/world/generator/worldgenerator.cpp
++	ms47->SetTextMessage ( "The Uplink test mission is the easiest mission you will ever attempt. Once you feel good enough, connect to the Uplink Internal Services Machine and go to the Missions section. You will see some missions that are already available. You may be able to auto-accept some of them, and you will need to contact the employer to accept others. As your rating increases, more and more missions will appear here. You will find that you will need to upgrade your hardware and software before the more complex missions can be attempted." );
+=1335 26 uplink/src/world/generator/worldgenerator.cpp
++	ms49->SetTextMessage ( "Monitor systems are designed to detect unauthorised activity. They are usually triggered when a user attempts to hack a password, or makes use of the Admin account, or starts deleting files. Once they have detected illegal activity they will sound the alarm and start an Active Trace on your connection. They will also flag your logs as suspicious.\n\nMonitor systems will also periodically check the other security systems running locally, to see if they have been disabled.\n\nYou can bypass a monitor system with a connection Analyser HUD upgrade and a Monitor Bypass. This will allow you to hack without being noticed." );
+=1366 9 uplink/src/world/generator/worldgenerator.cpp
++	ms50->SetTextMessage ( "Many systems that require a specific person to log in use Voice Print technology. The users voice is first sampled and analysed by the company, then digitised and encrypted onto their system. When that person logs in, he reproduces a certain phrase or set of words. These are then analysed and compared.\n\nRecent advances in this area have made it very difficult to crack. For many years Digital Approximation software was capable of defeating these systems, but this is no longer the case. In most modern systems, the only real way is to obtain a sample of the users voice directly. Agents can then use Voice Analysis software to reproduce the phrase digitally from that sample." );
+=1381 9 uplink/src/world/generator/worldgenerator.cpp
++	ms51->SetTextMessage ( "Faced with the growing threat of hackers, many companies have begun using Elliptic Curve Cryptography. A user on a system must input a large block of data in sequence, synchronised with the system. This cannot be done by hand - the timings must be perfect. Elliptic Curve Cryptography is popular due to the large amount of CPU power needed to force crack it.\n\nHowever, as with all cryptography, even this system can be broken given enough time and CPU cycles. Agents can use the Decypher software tool to force crack one of these systems, but a fast CPU rig will be required." );
+=1395 4 uplink/src/world/generator/worldgenerator.cpp
+=777 1 uplink/src/world/generator/worldgenerator.cpp
++	gs9->SetScreenType ( 40 );
+=778 1 uplink/src/world/generator/worldgenerator.cpp
++	gs9->SetSubTitle ( "Auxiliary gateway" );
++	gs9->SetNextPage ( 1 );
++	comp->AddComputerScreen ( gs9, 52 );
++
++}
++
++void generateUplinkInternalServicesSystem ()
+=630 3 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
+=809 1 uplink/src/world/generator/worldgenerator.cpp
++	game->GetWorld ()->CreateComputer ( "Uplink Internal Services System", "Uplink", IP_UPLINKINTERNALSERVICES );
++	Computer *comp = game->GetWorld ()->GetComputer ( "Uplink Internal Services System" );
+=813 8 uplink/src/world/generator/worldgenerator.cpp
++	comp->security.AddSystem ( SECURITY_TYPE_ENCRYPTION, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_SENTRY, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 5.0 );
+=647 1 uplink/src/world/generator/worldgenerator.cpp
+=1398 3 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( RECORDBANK_ADMIN );
++	record->setPassword ( NameGenerator::GenerateComplexPassword () );
++	record->setSecurity ( 1 );
+=1405 4 uplink/src/world/generator/worldgenerator.cpp
++    comp->databank.setSize ( 100 );
+=1410 3 uplink/src/world/generator/worldgenerator.cpp
++    program->SetDetails ( DATATYPE_PROGRAM, 2, 0, 0, 0, 1.0, SOFTWARETYPE_OTHER );
++    comp->databank.insert ( program );
++
++	for ( size_t i = 0; i < 10; ++i ) {
+=1417 2 uplink/src/world/generator/worldgenerator.cpp
++		UplinkSnprintf ( datatitle, sizeof ( datatitle ), "Uplink_Agent_Data %lu.dat", i );
++
++		Data *file = new Data ();
++		file->SetTitle ( datatitle );
++		file->SetDetails ( DATATYPE_DATA, 5, 7 );
++		comp->databank.insert ( file );
++
++	}
++
++	generateUplinkInternalServicesSystemScreens ( comp );
++
++}
++
++void generateUplinkTestMachineScreens ( Computer *comp )
++{
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=1478 8 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetTextMessage ( "This will be your first opportunity to hack into a real computer system with real defenses. There is no point in trying to hack a real computer system until you can do the Uplink Test in your sleep.\n\nYou will be traced during your attempts, so remember to monitor the communications lines, however no action will be taken against you should you be traced.\n\nHINT : Never connect directly to your target server. Bounce your connection around the world - it will make you much harder to track and give you longer to complete your work.\nRemember that you will leave logs on the computers you use as relays (which can be traced back to you) - ideally your connection should use a computer which allows you easy and risk free log access, so you can erase your tracks without fear of punishment.\n" );
+=1493 26 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
+=1520 25 uplink/src/world/generator/worldgenerator.cpp
++void generateUplinkTestMachine ()
+=630 3 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
+=1442 1 uplink/src/world/generator/worldgenerator.cpp
++	Computer *comp = game->GetWorld ()->CreateComputer ( "Uplink Test Machine", "Uplink", IP_UPLINKTESTMACHINE );
+=1448 6 uplink/src/world/generator/worldgenerator.cpp
++	comp->databank.setSize ( 40 );
++	comp->databank.setGenerate ( false );
+=1455 3 uplink/src/world/generator/worldgenerator.cpp
++	data1->SetDetails ( DATATYPE_DATA, 6 );
++	comp->databank.insert ( data1 );
+=1460 4 uplink/src/world/generator/worldgenerator.cpp
++	comp->databank.insert ( data2 );
+=1465 3 uplink/src/world/generator/worldgenerator.cpp
++	data3->SetDetails ( DATATYPE_PROGRAM, 2, 0, 0, 0, 20.0 );
++	comp->databank.insert ( data3 );
++
++	Data *data4 = new Data ();
++	data4->SetTitle ( "Sample Library" );
++	data4->SetDetails ( 3, 3 );
++	comp->databank.insert ( data4 );
++
++	Data *data5 = new Data ();
++	data5->SetTitle ( "eclipsecore.cpp" );
++	data5->SetDetails ( 4, 3 );
++	comp->databank.insert ( data5 );
++
++	Data *data6 = new Data ();
++	data6->SetTitle ( "eclipsedata.cpp" );
++	data6->SetDetails ( 4, 3 );
++	comp->databank.insert ( data6 );
++
++	Data *data7 = new Data ();
++	data7->SetTitle ( "eclipsespec.cpp" );
++	data7->SetDetails ( 4, 3 );
++	comp->databank.insert ( data7 );
++
++	Data *data8 = new Data ();
++	data8->SetTitle ( "proxy.cpp" );
++	data8->SetDetails ( 5, 3 );
++	comp->databank.insert ( data8 );
++
++	Data *data9 = new Data ();
++	data9->SetTitle ( "proxydisable.makefile" );
++	data9->SetDetails ( 6, 3 );
++	comp->databank.insert ( data9 );
+=1470 3 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( RECORDBANK_ADMIN );
++	record->setPassword ( "rosebud" );
++	record->setSecurity ( 1 );
+=1405 1 uplink/src/world/generator/worldgenerator.cpp
++	generateUplinkTestMachineScreens ( comp );
++
++}
++
++void generateUplinkCreditsMachineScreens ( Computer *comp )
++{
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=1558 4 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetTextMessage ( "Produced by INTROVERSION SOFTWARE\n\nChris 'Abandon' Delay\nMark 'Monkey' Morris\nTom 'Blissfully-ignorant' Arundel\n\nWITH HELP FROM\nJohn 'Rotton-smell' Knottenbelt'\nGareth 'D-V-D' Sidebottom'\n\nDEVELOPMENT TIME : 816 days\nSOURCE CODE SIZE : 93102 lines\n\nA-N-D  C-O-U-N-T-I-N-G" );
+=1572 4 uplink/src/world/generator/worldgenerator.cpp
++void generateUplinkCreditsMachine ()
+=630 3 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
+=1550 1 uplink/src/world/generator/worldgenerator.cpp
++	Computer *comp = game->GetWorld ()->CreateComputer ( "Uplink Credits Machine", "Uplink", IP_UPLINKCREDITSMACHINE );
+=1448 2 uplink/src/world/generator/worldgenerator.cpp
++	generateUplinkCreditsMachineScreens ( comp );
++
++}
++
++void generateReconnectedCreditsMachineScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( "Uplink: Reconnected" );
++	msg->SetSubTitle ( "The Credits Machine" );
++	msg->SetTextMessage ( "An unofficial mod for the game by\nINTROVERSION SOFTWARE\n\nBuilt on the work of\nFERROUS MOON\nand\nUPLINK LABORATORIES\n\nMiah Clayton\nDynamic Go-getter, Genius\n\nSteven Noonan\nMan from Ireland\n\nGauthier Picalausa\nReviver of Projects\n\nContinued by everybody at\ngithub.com/007hacky007/uplink-reconnected" );
++	msg->SetButtonMessage ( "-->" );
++	msg->SetNextPage ( 1 );
++	comp->AddComputerScreen ( msg, 0 );
++
++	MessageScreen *msg2 = new MessageScreen ();
++	msg2->SetMainTitle ( "Uplink: Reconnected" );
++	msg2->SetSubTitle ( "Contributions" );
++
++	char powered [512];
++	sprintf ( powered, "Powered by CrissCross v%s\nhttp://www.uplinklabs.net/crisscross/\n(c) 2006-2015 by Uplink Laboratories. Licensed under the New BSD License.", CrissCross::Version::Long () );
++	msg2->SetTextMessage ( powered );
++	msg2->SetButtonMessage ( "." );
++	msg2->SetNextPage ( 2 );
++	comp->AddComputerScreen ( msg2, 1 );
++
++	MessageScreen *msg3 = new MessageScreen ();
++	msg3->SetMainTitle ( "Uplink: Reconnected" );
++	msg3->SetSubTitle ( "In Loving Honour and Memory" );
++	msg3->SetTextMessage ( "Dedicated by MJC to\n\nViviano Uresti III\n\nMarianne Betty Taylor -- 28 January 2005\n\nMarie \"Usagi\" Gunsolus -- 02 July 2005" );
++	msg3->SetButtonMessage ( "<--" );
++	msg3->SetNextPage ( 0 );
++	comp->AddComputerScreen ( msg3, 2 );
++
++}
++
++void generateReconnectedCreditsMachine ()
+=630 3 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
++	game->GetWorld ()->CreateVLocation ( IP_RECONNECTEDCREDITSMACHINE, x, y );
++	Computer *comp = game->GetWorld ()->CreateComputer ( COMPUTERNAME_RECONNECTEDCREDITS, "Uplink", IP_RECONNECTEDCREDITSMACHINE );
+=1448 2 uplink/src/world/generator/worldgenerator.cpp
++	generateReconnectedCreditsMachineScreens ( comp );
++
++}
++
++void generateSourceReactorScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( "Free Software Incentive" );
++	msg->SetSubTitle ( "Source Reactor" );
++	msg->SetTextMessage ( "Todo." );
++	msg->SetButtonMessage ( "I accept" );
++	msg->SetNextPage ( 1 );
++	comp->AddComputerScreen ( msg, 0 );
+=2903 2 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetScreenType ( 6 );
++	gs->SetMainTitle ( "Source Reactor" );
++	gs->SetSubTitle ( "File server" );
++	gs->SetNextPage ( 1 );
+=2908 2 uplink/src/world/generator/worldgenerator.cpp
++}
++
++void generateSourceReactor ()
++{
++
++	WorldGenerator::GenerateCompany ( "Free Software Incentive", 5, 4, 0, 100 );
++	VLocation *vl = WorldGenerator::GenerateLocation ();
++	vl->SetListed ( true );
+=1596 3 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetName ( "Source Reactor Public Server" );
++	comp->SetCompanyName ( "Free Software Incentive" );
++	comp->SetTraceSpeed ( (int) NumberGenerator::RandomNormalNumber ( 15.0, 1.5 ) );
+=2844 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++	comp->security.AddSystem ( SECURITY_TYPE_AUDIT, 1.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_SAN, 1.0 );
+=2111 2 uplink/src/world/generator/worldgenerator.cpp
++	comp->databank.setSize ( 200 );
++
++	Data *data = new Data ();
++	data->SetTitle ( "analyse.lib" );
++	data->SetDetails ( 3, 2, 0, 0, 0, 1.0, 0, "TODO" );
++	comp->databank.insert ( data );
+=1460 2 uplink/src/world/generator/worldgenerator.cpp
++	data2->SetTitle ( "analyse.h" );
++	data2->SetDetails ( 5, 1 );
++	comp->databank.insert ( data2 );
+=1465 2 uplink/src/world/generator/worldgenerator.cpp
++	data3->SetTitle ( "network.lib" );
++	data3->SetDetails ( 3, 4, 0, 0, 0, 1.0, 0, "TODO" );
++	comp->databank.insert ( data3 );
++
++	Data *data4 = new Data ();
++	data4->SetTitle ( "network.h" );
++	data4->SetDetails ( 5, 1 );
++	comp->databank.insert ( data4 );
++	generateSourceReactorScreens ( comp );
++
++}
++
++void generateGlobalCriminalDatabaseScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=1609 6 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetTextMessage ( "This is a Government owned computer system - all attempts at\nillegal access will be severely punished to the full extent of the law.\n\nAn Elliptic-Curve encryption cypher will be required for full system access.\n\nValid User Accounts\n====================\n\nadmin     - Complete system wide access\nreadwrite  - Read/Write access to all records\nreadonly   - Read only access to all records\n" );
+=1623 11 uplink/src/world/generator/worldgenerator.cpp
++	hs->AddSystem ( "VDPIN", 10 );
+=1634 27 uplink/src/world/generator/worldgenerator.cpp
+=1664 16 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
+=1681 42 uplink/src/world/generator/worldgenerator.cpp
++	VdpinScreen *vdpin = new VdpinScreen ();
++	vdpin->SetMainTitle ( "Global Criminal Database" );
++	vdpin->SetSubTitle ( "Virtual Dynamic Person Identification Number" );
++	vdpin->SetDifficulty ( 180 );
++	vdpin->SetNextPage ( 1 );
++	comp->AddComputerScreen ( vdpin, 10 );
++
++	CypherScreen *cs2 = new CypherScreen ();
++	cs2->SetMainTitle ( "Global Criminal Database" );
++	cs2->SetSubTitle ( "Enter Elliptic-Curve encryption cypher" );
++	cs2->SetDifficulty ( 300 );
++	cs2->SetNextPage ( 1 );
++	comp->AddComputerScreen ( cs2, 15 );
++
++}
++
++void generateGlobalCriminalDatabase ()
+=1587 5 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
+=1593 9 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
+=1602 6 uplink/src/world/generator/worldgenerator.cpp
++	comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 1.0 );
+=1608 1 uplink/src/world/generator/worldgenerator.cpp
+=1722 4 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( RECORDBANK_ADMIN );
++	record->setPassword ( NameGenerator::GenerateComplexPassword () );
++	record->setSecurity ( 1 );
+=1405 2 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record2 = new LogInRecord ();
++	record2->setName ( RECORDBANK_READWRITE );
++	record2->setPassword ( NameGenerator::GenerateComplexPassword () );
++	record2->setSecurity ( 2 );
+=1736 2 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record3 = new LogInRecord ();
++	record3->setName ( RECORDBANK_READONLY );
++	record3->setPassword ( NameGenerator::GeneratePassword () );
++	record3->setSecurity ( 4 );
+=1742 1 uplink/src/world/generator/worldgenerator.cpp
++	generateGlobalCriminalDatabaseScreens ( comp );
++
++}
++
++void generateGlobalIntelligenceAgency ()
++{
++
++	return;
++
++}
++
++void generateInternationalSocialSecurityDatabaseScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=1769 6 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetTextMessage ( "This is a Government owned computer system - all attempts at\nillegal access will be severely punished to the full extent of the law.\n\nValid User Accounts\n====================\n\nadmin    - Complete system wide access\nreadwrite  - Read/Write access to all records\nreadonly  - Read only access to all records\n" );
+=1782 19 uplink/src/world/generator/worldgenerator.cpp
+=1804 15 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
+=1820 33 uplink/src/world/generator/worldgenerator.cpp
++}
++
++void generateInternationalSocialSecurityDatabase ()
+=1587 5 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
+=1753 9 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
+=1762 8 uplink/src/world/generator/worldgenerator.cpp
+=1853 2 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( RECORDBANK_ADMIN );
++	record->setPassword ( NameGenerator::GeneratePassword () );
++	record->setSecurity ( 1 );
+=1405 2 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record2 = new LogInRecord ();
++	record2->setName ( RECORDBANK_READWRITE );
++	record2->setPassword ( NameGenerator::GeneratePassword () );
++	record2->setSecurity ( 2 );
+=1736 2 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record3 = new LogInRecord ();
++	record3->setName ( RECORDBANK_READONLY );
++	record3->setPassword ( NameGenerator::GeneratePassword () );
++	record3->setSecurity ( 4 );
+=1742 1 uplink/src/world/generator/worldgenerator.cpp
++	generateInternationalSocialSecurityDatabaseScreens ( comp );
++
++}
++
++void generateInternationalAcademicDatabaseScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=1985 6 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetTextMessage ( "This is a Government owned computer system - all attempts at\nillegal access will be severely punished to the full extent of the law.\n\nValid User Accounts\n====================\n\nadmin    - Complete system wide access\nreadwrite  - Read/Write access to all records\nreadonly  - Read only access to all records\n" );
+=1998 19 uplink/src/world/generator/worldgenerator.cpp
+=2020 15 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
+=2036 33 uplink/src/world/generator/worldgenerator.cpp
++}
++
++void generateInternationalAcademicDatabase ()
+=1587 5 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
+=1970 9 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
+=1979 7 uplink/src/world/generator/worldgenerator.cpp
+=1853 2 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( RECORDBANK_ADMIN );
++	record->setPassword ( NameGenerator::GeneratePassword () );
++	record->setSecurity ( 1 );
+=1405 2 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record2 = new LogInRecord ();
++	record2->setName ( RECORDBANK_READWRITE );
++	record2->setPassword ( NameGenerator::GeneratePassword () );
++	record2->setSecurity ( 2 );
+=1736 2 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record3 = new LogInRecord ();
++	record3->setName ( RECORDBANK_READONLY );
++	record3->setPassword ( NameGenerator::GeneratePassword () );
++	record3->setSecurity ( 4 );
+=1742 1 uplink/src/world/generator/worldgenerator.cpp
++	generateInternationalAcademicDatabaseScreens ( comp );
++
++}
++
++void generateInterNICScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=2113 7 uplink/src/world/generator/worldgenerator.cpp
++	ms0->SetTextMessage ( "Welcome to the Internet Information Center.\n\nUse of this service is free and open to all." );
+=2122 29 uplink/src/world/generator/worldgenerator.cpp
++	Record *rec = comp->recordbank.GetScreenRecord ( "pscreen3" );
++	ps3->SetPassword ( ( (LogInRecord *) rec )->getPassword () );
+=2152 9 uplink/src/world/generator/worldgenerator.cpp
++	ms4->AddOption ( "DNS Records", "Click here to view DNS records", 7 );
+=2161 8 uplink/src/world/generator/worldgenerator.cpp
++	ls5->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
+=2170 3 uplink/src/world/generator/worldgenerator.cpp
+=2904 1 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetMainTitle ( "InterNIC" );
++	gs->SetSubTitle ( "View DNS record" );
++	gs->SetNextPage ( 7 );
++	gs->SetScreenType ( 38 );
++	comp->AddComputerScreen ( gs, 6 );
++
++	DialogScreen *ds = new DialogScreen ();
++	ds->SetMainTitle ( "InterNIC" );
++	ds->SetSubTitle ( "Search for DNS record" );
++	ds->AddWidget ( "name", WIDGET_TEXTBOX, 150, 200, 200, 15, "Enter name or IP here", "Type the name or IP of the computer to search for here" );
++	ds->AddWidget ( "OK", WIDGET_SCRIPTBUTTON, 150, 240, 80, 15, "OK", "Click here when done", 14, -1, NULL, NULL );
++	ds->AddWidget ( "Cancel", WIDGET_NEXTPAGE, 270, 240, 80, 15, "Cancel", "Click here to return to the menu", 4, -1, NULL, NULL );
++	ds->AddWidget ( "border1", WIDGET_BASIC, 120, 170, 260, 4, "", "" );
++	ds->AddWidget ( "border2", WIDGET_BASIC, 120, 266, 260, 4, "", "" );
++	ds->AddWidget ( "border3", WIDGET_BASIC, 120, 170, 4, 100, "", "" );
++	ds->AddWidget ( "border4", WIDGET_BASIC, 380, 170, 4, 100, "", "" );
++	ds->SetReturnKeyButton ( "OK" );
++	ds->SetEscapeKeyButton ( "Cancel" );
++	comp->AddComputerScreen ( ds, 7 );
+=3177 2 uplink/src/world/generator/worldgenerator.cpp
++	gs2->SetScreenType ( 43 );
++	gs2->SetMainTitle ( "InterNIC" );
++	gs2->SetSubTitle ( "Render 3D" );
++	comp->AddComputerScreen ( gs2, 9 );
++
++}
++
++void generateInterNIC ()
+=1587 5 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
+=2099 9 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
+=2108 6 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *login = new LogInRecord ();
++	login->setName ( "pscreen3" );
++	login->setPassword ( NameGenerator::GeneratePassword () );
++	comp->recordbank.AddRecord ( login );
++	generateInterNICScreens ( comp );
++
++}
++
++void generatePhoneDatabaseScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( "International Telephone Database" );
++	msg->SetSubTitle ( "Unauthorised Access will be punished" );
++	msg->SetTextMessage ( "This is a Government owned computer system - all attempts at\nillegal access will be severely punished to the full extent of the law.\n\nWelcome to the International Telephone Database.\n\nThe Directory Services by this computer are free and open to all." );
++	msg->SetButtonMessage ( "Proceed" );
++	msg->SetNextPage ( 1 );
++	comp->AddComputerScreen ( msg, 0 );
+=2997 2 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetMainTitle ( "International Telephone Database" );
++	ms->SetSubTitle ( "Main menu" );
++	ms->AddOption ( "Browse/Search", "Click here to use a list of all listed Phone Numbers", 3 );
++	ms->AddOption ( "Admin", "Click here to modify the database", 2 );
+=3005 2 uplink/src/world/generator/worldgenerator.cpp
++	HighSecurityScreen *hss = new HighSecurityScreen ();
++	hss->SetMainTitle ( "International Telephone Database" );
++	hss->SetSubTitle ( "Authorisation required" );
++	hss->AddSystem ( "UserID / password verification", 4 );
++	hss->AddSystem ( "Elliptic-Curve Encryption Cypher", 10 );
++	hss->SetNextPage ( 5 );
++	comp->AddComputerScreen ( hss, 2 );
++
++	LinksScreen *lks = new LinksScreen ();
++	lks->SetMainTitle ( "International Telephone Database" );
++	lks->SetSubTitle ( "Search list" );
++	lks->SetScreenType ( 4 );
++	lks->SetNextPage ( 1 );
++	comp->AddComputerScreen ( lks, 3 );
+=824 2 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetMainTitle ( "International Telephone Database" );
++	uid->SetSubTitle ( "Login Screen" );
+=1503 1 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetDifficulty ( 60 );
++	comp->AddComputerScreen ( uid, 4 );
++
++	MenuScreen *ms2 = new MenuScreen ();
++	ms2->SetMainTitle ( "International Telephone Database" );
++	ms2->SetSubTitle ( "Admin menu" );
++	ms2->AddOption ( "Account Records", "Click here to view account records", 7 );
++	ms2->AddOption ( "Access Logs", "Click here to view access logs", 8 );
++	ms2->AddOption ( "Exit", "Return to the main menu", 1 );
++	comp->AddComputerScreen ( ms2, 5 );
+=2903 2 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetMainTitle ( "International Telephone Database" );
++	gs->SetSubTitle ( "View DNS record" );
++	gs->SetNextPage ( 7 );
++	gs->SetScreenType ( 38 );
++	comp->AddComputerScreen ( gs, 6 );
++
++	DialogScreen *ds = new DialogScreen ();
++	ds->SetMainTitle ( "International Telephone Database" );
++	ds->SetSubTitle ( "Search for DNS record" );
++	ds->AddWidget ( "name", WIDGET_TEXTBOX, 150, 200, 200, 15, "Enter name or IP here", "Type the name or IP of the computer to search for here" );
++	ds->AddWidget ( "OK", WIDGET_SCRIPTBUTTON, 150, 240, 80, 15, "OK", "Click here when done", 14, -1, NULL, NULL );
++	ds->AddWidget ( "Cancel", WIDGET_NEXTPAGE, 270, 240, 80, 15, "Cancel", "Click here to return to the menu", 5, -1, NULL, NULL );
++	ds->AddWidget ( "border1", WIDGET_BASIC, 120, 170, 260, 4, "", "" );
++	ds->AddWidget ( "border2", WIDGET_BASIC, 120, 266, 260, 4, "", "" );
++	ds->AddWidget ( "border3", WIDGET_BASIC, 120, 170, 4, 100, "", "" );
++	ds->AddWidget ( "border4", WIDGET_BASIC, 380, 170, 4, 100, "", "" );
++	ds->SetReturnKeyButton ( "OK" );
++	ds->SetEscapeKeyButton ( "Cancel" );
++	comp->AddComputerScreen ( ds, 7 );
+=909 2 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetMainTitle ( "International Telephone Database" );
+=913 1 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls->SetNextPage ( 5 );
++	comp->AddComputerScreen ( ls, 8 );
+=2243 2 uplink/src/world/generator/worldgenerator.cpp
++	ds2->SetMainTitle ( "International Telephone Database" );
++	ds2->SetSubTitle ( "Phone Account Search" );
++	ds2->AddWidget ( "name", WIDGET_TEXTBOX, 150, 200, 200, 15, "Enter number here", "Type the phone number to search for here" );
++	ds2->AddWidget ( "OK", WIDGET_SCRIPTBUTTON, 150, 240, 80, 15, "OK", "Click here when done", 22, -1, NULL, NULL );
++	ds2->AddWidget ( "Done", WIDGET_NEXTPAGE, 270, 240, 80, 15, "Done", "Click here to return to the menu", 5, -1, NULL, NULL );
++	ds2->AddWidget ( "border1", WIDGET_BASIC, 120, 170, 260, 4, "", "" );
++	ds2->AddWidget ( "border2", WIDGET_BASIC, 120, 266, 260, 4, "", "" );
++	ds2->AddWidget ( "border3", WIDGET_BASIC, 120, 170, 4, 100, "", "" );
++	ds2->AddWidget ( "border4", WIDGET_BASIC, 380, 170, 4, 100, "", "" );
++	ds2->SetReturnKeyButton ( "OK" );
++	ds2->SetEscapeKeyButton ( "Done" );
++	comp->AddComputerScreen ( ds2, 9 );
+=1647 2 uplink/src/world/generator/worldgenerator.cpp
++	cs->SetMainTitle ( "International Telephone Database" );
+=1650 1 uplink/src/world/generator/worldgenerator.cpp
++	cs->SetNextPage ( 2 );
++	cs->SetDifficulty ( 60 );
++	comp->AddComputerScreen ( cs, 10 );
++
++}
++
++void generatePhoneDatabase ()
+=630 3 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
++	game->GetWorld ()->CreateVLocation ( "192.104.54.5", x, y );
+=1596 3 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetName ( "International Telephone Database" );
+=1600 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetIP ( "192.104.54.5" );
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++	comp->SetTraceSpeed ( 15 );
++	comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_WARNINGMAIL );
+=2111 3 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *login = new LogInRecord ();
++	login->setName ( RECORDBANK_ADMIN );
++	login->setPassword ( NameGenerator::GeneratePassword () );
++	login->setSecurity ( 1 );
++	comp->recordbank.AddRecord ( login );
++	generatePhoneDatabaseScreens ( comp );
++
++}
++
++void generateProtoVisionScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=2384 4 uplink/src/world/generator/worldgenerator.cpp
++	ps0->SetMainTitle ( comp->companyname );
+=2389 1 uplink/src/world/generator/worldgenerator.cpp
+=2392 1 uplink/src/world/generator/worldgenerator.cpp
++	Record *rec = comp->recordbank.GetScreenRecord ( "pscreen0" );
++	ps0->SetPassword ( ( (LogInRecord *) rec )->getPassword () );
+=2390 1 uplink/src/world/generator/worldgenerator.cpp
+=2393 5 uplink/src/world/generator/worldgenerator.cpp
++	ms1->SetMainTitle ( comp->companyname );
+=2399 8 uplink/src/world/generator/worldgenerator.cpp
++	ms2->SetScreenType ( 34 );
++	ms2->SetMainTitle ( comp->companyname );
+=2409 7 uplink/src/world/generator/worldgenerator.cpp
++	ms3->SetMainTitle ( comp->companyname );
+=2417 1 uplink/src/world/generator/worldgenerator.cpp
++	ms3->SetTextMessage ( "I seem to remember something of them...\n\nIt seems to me their frontman was always speaking of Sol.\n\nThey guard its secret, I'm told. He used to tell me that I always saw Sol setting, but never understood that it set only to rise again. To this day I am still not certain what he meant.\n\nHe said she was much better... looked to the future instead of the past. Isn't that what his setting Sol means? How could that be better?\n\nI remember his favoured student. Spoke with an accent. He said his student didn't see Sol at all, and that was the perfect way to be if he ever wanted to see it for was in its whole.\n\nI wish I knew what happened to them. I can't even find the student anymore. Would help if I knew his full name. I can barely remember his first.\n\nVasilis? Vasilidos? Vasiliades?\n\nI guess it doesn't matter, anyway. That's what he always said; \"Shigata ga nai.\"\n\nMaybe I do understand, after all. I just wish I could know for sure." );
++	ms3->SetButtonMessage ( "->" );
+=2269 1 uplink/src/world/generator/worldgenerator.cpp
+=2422 5 uplink/src/world/generator/worldgenerator.cpp
++	gs4->SetScreenType ( 35 );
++	gs4->SetMainTitle ( comp->companyname );
+=2429 4 uplink/src/world/generator/worldgenerator.cpp
++	MessageScreen *msg2 = new MessageScreen ();
++	msg2->SetMainTitle ( comp->companyname );
++	msg2->SetSubTitle ( "Hints" );
++	msg2->SetTextMessage ( "Is is said that Creation is synonymous with Destruction.\n\nPerhaps a sharp enough jog to Life can cause new knowledge...\n\n\n\n...and untold rewards." );
++	msg2->SetBackButtonMessage ( "." );
++	msg2->SetButtonMessage ( "OK" );
++	msg2->SetBackPage ( 6 );
++	msg2->SetNextPage ( 1 );
++	comp->AddComputerScreen ( msg2 );
++
++	MessageScreen *msg3 = new MessageScreen ();
++	msg3->SetMainTitle ( comp->companyname );
++	msg3->SetSubTitle ( "Hints" );
++	msg3->SetTextMessage ( "Once more the storm is howling, and half hid\nUnder this cradle-hood and coverlid\nMy child sleeps on. There is no obstacle\nBut Gregory's wood and one bare hill\nWhereby the haystack- and roof-levelling wind.\nBred on the Atlantic, can be stayed;\nAnd for an hour I have walked and prayed\nBecause of the great gloom that is in my mind.\nI have walked and prayed for this young child an hour\nAnd heard the sea-wind scream upon the tower,\nAnd-under the arches of the bridge, and scream\nIn the elms above the flooded stream;\nImagining in excited reverie\nThat the future years had come,\nDancing to a frenzied drum,\nOut of the murderous innocence of the sea." );
++	msg3->SetBackButtonMessage ( "<-" );
++	msg3->SetButtonMessage ( "->" );
++	msg3->SetBackPage ( 5 );
++	msg3->SetNextPage ( 7 );
++	comp->AddComputerScreen ( msg3 );
++
++	MessageScreen *msg4 = new MessageScreen ();
++	msg4->SetMainTitle ( comp->companyname );
++	msg4->SetSubTitle ( "Hints" );
++	msg4->SetTextMessage ( "May she be granted beauty and yet not\nBeauty to make a stranger's eye distraught,\nOr hers before a looking-glass, for such,\nBeing made beautiful overmuch,\nConsider beauty a sufficient end,\nLose natural kindness and maybe\nThe heart-revealing intimacy\nThat chooses right, and never find a friend.\nHelen being chosen found life flat and dull\nAnd later had much trouble from a fool,\nWhile that great Queen, that rose out of the spray,\nBeing fatherless could have her way\nYet chose a bandy-legged smith for man.\nIt's certain that fine women eat\nA crazy salad with their meat\nWhereby the Horn of plenty is undone.\nIn courtesy I'd have her chiefly learned;\nHearts are not had as a gift but hearts are earned\nBy those that are not entirely beautiful;\nYet many, that have played the fool\nFor beauty's very self, has charm made wise." );
++	msg4->SetBackButtonMessage ( "<-" );
++	msg4->SetButtonMessage ( "->" );
++	msg4->SetBackPage ( 6 );
++	msg4->SetNextPage ( 8 );
++	comp->AddComputerScreen ( msg4 );
++
++	MessageScreen *msg5 = new MessageScreen ();
++	msg5->SetMainTitle ( comp->companyname );
++	msg5->SetSubTitle ( "Hints" );
++	msg5->SetTextMessage ( "And many a poor man that has roved,\nLoved and thought himself beloved,\nFrom a glad kindness cannot take his eyes.\nMay she become a flourishing hidden tree\nThat all her thoughts may like the linnet be,\nAnd have no business but dispensing round\nTheir magnanimities of sound,\nNor but in merriment begin a chase,\nNor but in merriment a quarrel.\nO may she live like some green laurel\nRooted in one dear perpetual place.\nMy mind, because the minds that I have loved,\nThe sort of beauty that I have approved,\nProsper but little, has dried up of late,\nYet knows that to be choked with hate\nMay well be of all evil chances chief.\nIf there's no hatred in a mind\nAssault and battery of the wind\nCan never tear the linnet from the leaf.\nAn intellectual hatred is the worst,\nSo let her think opinions are accursed." );
++	msg5->SetBackButtonMessage ( "<-" );
++	msg5->SetButtonMessage ( "->" );
++	msg5->SetBackPage ( 7 );
++	msg5->SetNextPage ( 9 );
++	comp->AddComputerScreen ( msg5 );
++
++	MessageScreen *msg6 = new MessageScreen ();
++	msg6->SetMainTitle ( comp->companyname );
++	msg6->SetSubTitle ( "Hints" );
++	msg6->SetTextMessage ( "Have I not seen the loveliest woman born\nOut of the mouth of plenty's horn,\nBecause of her opinionated mind\nBarter that horn and every good\nBy quiet natures understood\nFor an old bellows full of angry wind?\nConsidering that, all hatred driven hence,\nThe soul recovers radical innocence\nAnd learns at last that it is self-delighting,\nSelf-appeasing, self-affrighting,\nAnd that its own sweet will is Heaven's will;\nShe can, though every face should scowl\nAnd every windy quarter howl\nOr every bellows burst, be happy Still.\nAnd may her bridegroom bring her to a house\nWhere all's accustomed, ceremonious;\nFor arrogance and hatred are the wares\nPeddled in the thoroughfares.\nHow but in custom and in ceremony\nAre innocence and beauty born?\nCeremony's a name for the rich horn,\nAnd custom for the spreading laurel tree." );
++	msg6->SetBackButtonMessage ( "<-" );
++	msg6->SetButtonMessage ( "OK" );
++	msg6->SetBackPage ( 8 );
++	msg6->SetNextPage ( 1 );
++	comp->AddComputerScreen ( msg6 );
++
++}
++
++void generateProtoVision ()
+=1587 5 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
+=2365 4 uplink/src/world/generator/worldgenerator.cpp
++	Company *company = WorldGenerator::GenerateCompany ( "Protovision", 20, COMPANYTYPE_COMMERCIAL, 10, 0 );
+=2370 7 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetCompanyName ( company->name );
+=2378 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
+=2379 6 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *login = new LogInRecord ();
++	login->setName ( "pscreen0" );
++	login->setPassword ( "joshua" );
++	comp->recordbank.AddRecord ( login );
++	generateProtoVisionScreens ( comp );
++
++}
++
++void generateOCPScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=2464 6 uplink/src/world/generator/worldgenerator.cpp
++	ms0->SetTextMessage ( "\n\n\n\n\n\n\nServe the public trust\nProtect the innocent\nUphold the law\n(Classified)" );
+=2474 3 uplink/src/world/generator/worldgenerator.cpp
++}
++
++void generateOCP ()
+=1587 5 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
+=2442 6 uplink/src/world/generator/worldgenerator.cpp
++	company->setSize ( 20 );
+=2449 11 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetCompanyName ( company->name );
+=2461 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
+=2111 3 uplink/src/world/generator/worldgenerator.cpp
+=2479 1 uplink/src/world/generator/worldgenerator.cpp
++	strncpy ( contactcomputer, "OCP remote monitoring system", sizeof ( contactcomputer ) );
+=2481 2 uplink/src/world/generator/worldgenerator.cpp
++	game->GetWorld ()->LoadMailAddress ( "internal@ocp.net", NULL );
++	generateOCPScreens ( comp );
++
++}
++
++void generateSJGamesScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=2520 6 uplink/src/world/generator/worldgenerator.cpp
++	ms0->SetTextMessage ( "ATTENTION\n\nThis computer system has been seized\nby the United States Secret Service\nin the interests of National Security.\n\n\nYour IP has been logged." );
+=2474 3 uplink/src/world/generator/worldgenerator.cpp
++}
++
++void generateSJGames ()
+=1587 5 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
+=2498 6 uplink/src/world/generator/worldgenerator.cpp
++	company->setSize ( 3 );
+=2505 13 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
+=2111 3 uplink/src/world/generator/worldgenerator.cpp
+=2479 1 uplink/src/world/generator/worldgenerator.cpp
++	strncpy ( contactcomputer, "Steve Jackson Games Server", sizeof ( contactcomputer ) );
+=2481 2 uplink/src/world/generator/worldgenerator.cpp
++	game->GetWorld ()->LoadMailAddress ( "internal@stevejacksongames.net", NULL );
++	generateSJGamesScreens ( comp );
++
++}
++
++void generateIntroversionScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=2578 6 uplink/src/world/generator/worldgenerator.cpp
++	ms0->SetTextMessage ( "Welcome, employee\nAll design documents relating to the forthcoming Introversion title\ncodenamed 'Uplink2: TERMINAL' are to be copied to this site\nfor easy access by all employees.\n\nAll data on this site is strictly confidential." );
+=2589 9 uplink/src/world/generator/worldgenerator.cpp
++	Record *rec = comp->recordbank.GetScreenRecord ( "pscreen1" );
++	ps1->SetPassword ( ( (LogInRecord *) rec )->getPassword () );
+=2599 22 uplink/src/world/generator/worldgenerator.cpp
++	ms3->SetTextMessage ( "The aim of this site is to serve as a repository for all ideas and documents relating to the design of the next Uplink product, to be released by Introversion Software.\n\nCurrently nothing is finalised, other than the sequel to Uplink must be a hacking tool of a similar nature to Uplink itself.\n\nIf any employees have any good ideas, please email them to the company designer. Please use his real-world address, as his Uplink email address is under almost constant surveillance from federal agents and hackers, and any good ideas will no doubt be stolen.\n\nContact Chris at chris@introversion.co.uk" );
+=2631 9 uplink/src/world/generator/worldgenerator.cpp
++	ms4->SetTextMessage ( "At some point I would like one of our members to perform a postmortem on Uplink itself, and come up with a list of possible improvements.\n\n<todo>" );
+=2643 9 uplink/src/world/generator/worldgenerator.cpp
++	ms5->SetTextMessage ( "One possible direction for Uplink to go is shown in the film Mission:Impossible, starring Tom Cruise when he was a much younger actor and long before his terrible accident.\n\nThis film came out in the late 20th century, but the basic idea was that a squad of real people would enter the target site (eg a bank, corporation HQ etc) and they would be assisted by a tech guy on the outside. The tech guy would be running Uplink2, and he would be able to see the agents moving around the target site. He would have voice control over his squad. He would need to open doors, block elevator shafts, override building security, distract guards etc.\n\nSuccess would attract agents with better skills who could rob more advanced buildings and sites. Failure would lead to the arrest of the Agents under the guys command." );
+=2661 9 uplink/src/world/generator/worldgenerator.cpp
++	ms6->SetTextMessage ( "Around 15 years ago a film was released in what was then called Hollywood, called Johnny Mnemonic. The film was almost universally hated, however it did contain some fantastic visualisations of the Internet of 2010. It is frequently hilarious to see how inaccurate those predictions were.\n\nNevertheless, Uplink2 would look fantastic with a similar look. The Internet would be rendered in 3D, with major corporate computer systems appearing as huge 3D sky-scrapers. Every tool and action would be extremely visual.\n\nIt is thought that this feel would give Uplink2 a broader appeal, but would alienate the hard-core Uplink player who values its (semi) realism. In addition, it would require a team of artists to produce the 3d models." );
+=2678 9 uplink/src/world/generator/worldgenerator.cpp
++	ms7->SetTextMessage ( "Assassination mission. The target is flying on a chartered flight. Agent has to hack into airport system and find out which flight the target is on. Then hack into air-traffic control and cause the plane to crash.\n\nPower grids. A terrorist group is planning to attack a bank, and will cut you in for 10 percent if you can cut the power to the bank vault at just the right moment.\n\nRemote control security drone. The agent takes control of a security drone, viewing the world through a black-and-white CCTV camera in the room. \n\nThe agent takes control of a government owned satellite weapon, and uses it to destroy a target." );
+=2695 9 uplink/src/world/generator/worldgenerator.cpp
++	ms8->SetTextMessage ( "The founder of Introversion Software believes the definitive version of Uplink could only be achieved as an online massively-muliplayer universe. When a player launches Uplink2, it would connect to a global network of Uplink2 clients. Each agent would be able to attack other Agent computer systems and steal things from them. A number of 'core' systems would be run by Introversion Software, including most of the Government systems. Agents would need to work in teams to properly hack the well guarded systems.\n\nAgents would also need to defend their own systems from hackers. In effect, it would be similar in design to Napster - everyone can see everyone else on the Uplink Network.\n\nIt is not clear what the legal situation would be - could anyone actually be prosecuted under this system?" );
+=2712 4 uplink/src/world/generator/worldgenerator.cpp
++}
++
++void generateIntroversion ()
+=1587 5 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
+=2555 7 uplink/src/world/generator/worldgenerator.cpp
++	company->setSize ( 10 );
+=2563 13 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
+=2111 2 uplink/src/world/generator/worldgenerator.cpp
++	Computer *contact = game->GetWorld ()->GetComputer ( "Introversion Software" );
+=2482 2 uplink/src/world/generator/worldgenerator.cpp
++	char mailaddress [128];
++	UplinkSnprintf ( mailaddress, sizeof ( mailaddress ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( "Introversion Software" ) );
++	game->GetWorld ()->LoadMailAddress ( mailaddress, NULL );
++
++	LogInRecord *login = new LogInRecord ();
++	login->setName ( "pscreen1" );
++	login->setPassword ( NameGenerator::GenerateComplexPassword () );
++	comp->recordbank.AddRecord ( login );
++	generateIntroversionScreens ( comp );
++
++}
++
++void generateAccessTerminalScreens ( Computer *comp )
++{
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( comp->companyname );
++	msg->SetSubTitle ( "Access Terminal" );
++	msg->SetTextMessage ( "No public log-ons permitted" );
++	comp->AddComputerScreen ( msg );
++
++}
++
++Computer *generateAccessTerminal ( char const *companyname )
++{
++
++	char computername [MAX_COMPUTERNAME];
++	strncpy ( computername, NameGenerator::GenerateAccessTerminalName ( companyname ), MAX_COMPUTERNAME );
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=2837 8 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++	generateAccessTerminalScreens ( comp );
+=1608 1 uplink/src/world/generator/worldgenerator.cpp
+=2855 4 uplink/src/world/generator/worldgenerator.cpp
++void generatePublicAccessServerScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=1482 2 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetMainTitle ( comp->companyname );
+=2898 1 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetTextMessage ( comp->name );
+=2900 5 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetMainTitle ( comp->companyname );
+=2906 4 uplink/src/world/generator/worldgenerator.cpp
++}
++
++Computer *generatePublicAccessServer ( char const *companyname )
++{
++
+=2878 3 uplink/src/world/generator/worldgenerator.cpp
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=2887 5 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTraceSpeed ( (int) NumberGenerator::RandomNormalNumber ( -1.0, -0.1 ) );
+=2844 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++	generatePublicAccessServerScreens ( comp );
+=2909 9 uplink/src/world/generator/worldgenerator.cpp
++void generatePublicSalesServerScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( comp->companyname );
++	msg->SetSubTitle ( "Public Sales Server" );
++	msg->SetTextMessage ( comp->name );
++	msg->SetButtonMessage ( "OK" );
++	msg->SetNextPage ( 1 );
++	comp->AddComputerScreen ( msg, 0 );
+=2997 2 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetMainTitle ( comp->companyname );
++	ms->SetSubTitle ( "Sales Server Main Menu" );
++	ms->AddOption ( "Software Sales", "Access the software market", 3 );
++	ms->AddOption ( "Contact", "View the company contact information", 2 );
+=3005 2 uplink/src/world/generator/worldgenerator.cpp
+=2904 1 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetMainTitle ( comp->companyname );
+=2906 1 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetScreenType ( 28 );
++	gs->SetNextPage ( 1 );
++	comp->AddComputerScreen ( gs, 2 );
+=3177 2 uplink/src/world/generator/worldgenerator.cpp
++	gs2->SetScreenType ( 9 );
++	gs2->SetMainTitle ( comp->companyname );
++	gs2->SetSubTitle ( "Software Sales" );
++	gs2->SetNextPage ( 1 );
++	comp->AddComputerScreen ( gs2, 3 );
++
++}
++
++Computer *generatePublicSalesServer ( char const *companyname )
++{
++
++	char computername [MAX_COMPUTERNAME];
++	strncpy ( computername, NameGenerator::GeneratePublicAccessServerName ( companyname ), MAX_COMPUTERNAME );
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=1596 2 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTYPE ( 3 );
+=2839 2 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTraceSpeed ( (int) NumberGenerator::RandomNormalNumber ( -1.0, -0.1 ) );
+=2844 1 uplink/src/world/generator/worldgenerator.cpp
++	generatePublicSalesServerScreens ( comp );
+=1608 1 uplink/src/world/generator/worldgenerator.cpp
+=2855 4 uplink/src/world/generator/worldgenerator.cpp
++void generatePublicNetworkAccessServerScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
++	char message [256];
++	UplinkSnprintf ( message, sizeof ( message ), "Welcome to our Network Access Server. If you wish you use us as your ISP, please contact support@%s.net.\n\nWe look forward to doing business with you.", NameGenerator::GenerateEmailDomain ( comp->companyname ) );
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( comp->companyname );
++	msg->SetSubTitle ( "Public Access Server" );
++	msg->SetTextMessage ( message );
++	msg->SetButtonMessage ( "OK" );
++	msg->SetNextPage ( 1 );
++	comp->AddComputerScreen ( msg, 0 );
+=2903 2 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetMainTitle ( comp->companyname );
+=2906 1 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetScreenType ( 28 );
+=2908 2 uplink/src/world/generator/worldgenerator.cpp
++}
++
++Computer *generatePublicNetworkAccessServer ( char const *companyname )
++{
++
++	char computername [MAX_COMPUTERNAME];
++	strncpy ( computername, NameGenerator::GeneratePublicNetworkAccessServerName ( companyname ), MAX_COMPUTERNAME );
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=2887 5 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTraceSpeed ( (int) NumberGenerator::RandomNormalNumber ( -1.0, -0.1 ) );
+=2844 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++	generatePublicNetworkAccessServerScreens ( comp );
+=1608 1 uplink/src/world/generator/worldgenerator.cpp
+=2855 4 uplink/src/world/generator/worldgenerator.cpp
++void generateInternalServicesMachineScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=2987 4 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetMainTitle ( comp->companyname );
+=1641 1 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetDifficulty ( (int) NumberGenerator::RandomNormalNumber ( 45.0, 6.75 ) );
+=2995 4 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetMainTitle ( comp->companyname );
+=3000 9 uplink/src/world/generator/worldgenerator.cpp
++	fss->SetMainTitle ( comp->companyname );
+=3010 5 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls->SetMainTitle ( comp->companyname );
+=3017 6 uplink/src/world/generator/worldgenerator.cpp
++	rs->SetMainTitle ( comp->companyname );
+=3024 6 uplink/src/world/generator/worldgenerator.cpp
++	gs5->SetMainTitle ( comp->companyname );
+=3031 5 uplink/src/world/generator/worldgenerator.cpp
++	ls6->SetMainTitle ( comp->companyname );
+=3037 6 uplink/src/world/generator/worldgenerator.cpp
++	ms7->SetMainTitle ( comp->companyname );
+=3044 9 uplink/src/world/generator/worldgenerator.cpp
++	gs8->SetMainTitle ( comp->companyname );
+=3054 4 uplink/src/world/generator/worldgenerator.cpp
++}
++
++Computer *generateInternalServicesMachine ( char const *companyname )
++{
++
+=2922 3 uplink/src/world/generator/worldgenerator.cpp
+=2928 3 uplink/src/world/generator/worldgenerator.cpp
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=2935 7 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTraceSpeed ( (int) NumberGenerator::RandomNormalNumber ( 15.0, 1.5 ) );
+=2844 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
+=2945 4 uplink/src/world/generator/worldgenerator.cpp
++		int monitorstrength = (company->size - MINCOMPANYSIZE_MONITOR) / 10;
+=2950 6 uplink/src/world/generator/worldgenerator.cpp
++		int proxystrength = (company->size - MINCOMPANYSIZE_PROXY) / 10;
+=2957 6 uplink/src/world/generator/worldgenerator.cpp
++		int firewallstrength = (company->size - MINCOMPANYSIZE_FIREWALL) / 10;
+=2964 5 uplink/src/world/generator/worldgenerator.cpp
++	if ( company->size > MINCOMPANYSIZE_ENCRYPTION ) {
++		int encryptionstrength = (company->size - MINCOMPANYSIZE_ENCRYPTION) / 10;
++		if ( encryptionstrength > 5 ) encryptionstrength = 5;
++		if ( encryptionstrength < 1 ) encryptionstrength = 1;
++		comp->security.AddSystem ( SECURITY_TYPE_ENCRYPTION, encryptionstrength );
++	}
++
++	if ( company->size > MINCOMPANYSIZE_SENTRY ) {
++		int sentrystrength = (company->size - MINCOMPANYSIZE_SENTRY) / 10;
++		if ( sentrystrength > 5 ) sentrystrength = 5;
++		if ( sentrystrength < 1 ) sentrystrength = 1;
++		comp->security.AddSystem ( SECURITY_TYPE_SENTRY, sentrystrength );
++	}
++	
+=2970 12 uplink/src/world/generator/worldgenerator.cpp
++	if ( strcmp ( companyname, "Government" ) == 0 ) {
+=2984 1 uplink/src/world/generator/worldgenerator.cpp
++	}
++	generateInternalServicesMachineScreens ( comp );
+=2851 3 uplink/src/world/generator/worldgenerator.cpp
+=3095 2 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( "admin" );
++	record->setPassword ( NameGenerator::GeneratePassword () );
++	record->setSecurity ( 1 );
+=3101 7 uplink/src/world/generator/worldgenerator.cpp
++void generateCentralMainframeScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
++
++    Company *company = game->GetWorld ()->GetCompany (comp->companyname);
+=3159 4 uplink/src/world/generator/worldgenerator.cpp
++	hs->SetMainTitle ( comp->companyname );
+=3164 7 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetMainTitle ( comp->companyname );
+=1641 1 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetDifficulty ( (int) NumberGenerator::RandomNormalNumber ( 80.0, 12.0 ) );
+=3175 4 uplink/src/world/generator/worldgenerator.cpp
++	gs2->SetMainTitle ( comp->companyname );
+=3180 6 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetMainTitle ( comp->companyname );
+=3187 1 uplink/src/world/generator/worldgenerator.cpp
++	ms->AddOption ( "File Server", "Access the file server", 4, 3 );
+=3189 1 uplink/src/world/generator/worldgenerator.cpp
++	if ( company->size > MINCOMPANYSIZE_SESSIONKEY ) {
++		ms->AddOption ( "VPN Session Key Server", "Generate a key for access to the corporate LAN", 8, 1 );
++	}
+=3190 5 uplink/src/world/generator/worldgenerator.cpp
++	fss->SetMainTitle ( comp->companyname );
+=3196 5 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls->SetMainTitle ( comp->companyname );
+=3203 6 uplink/src/world/generator/worldgenerator.cpp
++	gs6->SetMainTitle ( comp->companyname );
+=3210 3 uplink/src/world/generator/worldgenerator.cpp
++	if ( company->size < 60 ) {
++
++	}
++
++	if ( company->size <= MINCOMPANYSIZE_SESSIONKEY ) return;
++
++	DialogScreen *ds = new DialogScreen ();
++	ds->SetMainTitle ( comp->companyname );
++	ds->SetSubTitle ( "VPN Key Service" );
++	ds->AddWidget ( "ip", WIDGET_BASIC, 80, 140, 170, 20, "Enter connecting IP", "Enter the numeric IP that will be connecting to the LAN" );
++	ds->AddWidget ( "major", WIDGET_BASIC, 80, 170, 170, 20, "Enter Major Seed", "Enter the major seed number. It is X in XX.Y" );
++	ds->AddWidget ( "minor", WIDGET_BASIC, 80, 200, 170, 20, "Enter Minor Seed", "Enter the minor seed number. It is Y in XX.Y" );
++	ds->AddWidget ( "iptext", WIDGET_TEXTBOX, 270, 140, 170, 20, "Enter numeric IP", "Enter the numeric IP that will be connecting to the LAN", 0, 15, 0, 0 );
++	ds->AddWidget ( "majortext", WIDGET_TEXTBOX, 270, 170, 170, 20, "Fill this in", "Enter the major seed number. It is X in XX.Y", 1, 2, 0, 0 );
++	ds->AddWidget ( "minortext", WIDGET_TEXTBOX, 270, 200, 170, 20, "Fill this in", "Enter the minor seed number. It is Y in XX.Y", 1, 1, 0, 0 );
++	ds->AddWidget ( "moretext", WIDGET_CAPTION, 80, 230, 300, 105, "To generate a public key, contact the LAN administrator for the random seed.\n\nVPN Session Keys are to be distributed sparingly. Dissemination of VPN Session Keys to non-personal will result in employment termination and could lead to pressing of criminal charges.", "" );
++	ds->AddWidget ( "back", WIDGET_NEXTPAGE, 80, 350, 100, 20, "Back", "Return to the Main Menu", 3, -1, 0, 0 );
++	ds->AddWidget ( "continue", WIDGET_SCRIPTBUTTON, 270, 350, 100, 20, "Done", "Click here when finished", 84, -1, 0, 0 );
++	ds->SetEscapeKeyButton ( "back" );
++	ds->SetReturnKeyButton ( "continue" );
++	comp->AddComputerScreen ( ds, 8 );
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( comp->companyname );
++	msg->SetSubTitle ( "Create VPN Session Key" );
++	msg->SetTextMessage ( "Your session key has been created." );
++	msg->SetButtonMessage ( "OK" );
++	msg->SetNextPage ( 4 );
++	comp->AddComputerScreen ( msg, 9 );
++
++}
++
++Computer *generateCentralMainframe ( char const *companyname )
++{
++
+=3112 3 uplink/src/world/generator/worldgenerator.cpp
+=3118 3 uplink/src/world/generator/worldgenerator.cpp
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=3123 7 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTraceSpeed ( (int) NumberGenerator::RandomNormalNumber ( 5.0, 0.5 ) );
+=3132 4 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++	int monitorstrength = (company->size - MINCOMPANYSIZE_MONITOR) / 10;
+=3140 1 uplink/src/world/generator/worldgenerator.cpp
++	if ( monitorstrength < 1 ) monitorstrength = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_MONITOR, monitorstrength );
++	int proxystrength = (company->size - MINCOMPANYSIZE_PROXY) / 10;
+=3145 1 uplink/src/world/generator/worldgenerator.cpp
++	if ( proxystrength < 1 ) proxystrength = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_PROXY, proxystrength );
++	int firewallstrength = (company->size - MINCOMPANYSIZE_FIREWALL) / 10;
+=3150 1 uplink/src/world/generator/worldgenerator.cpp
++	if ( firewallstrength < 1 ) firewallstrength = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, firewallstrength );
++	int strength4 = (company->size - MINCOMPANYSIZE_ENCRYPTION) / 10;
++	if ( strength4 > 5 ) strength4 = 5;
++	if ( strength4 < 1 ) strength4 = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_ENCRYPTION, strength4 );
++	int strength5 = (company->size - MINCOMPANYSIZE_SENTRY) / 10;
++	if ( strength5 > 5 ) strength5 = 5;
++	if ( strength5 < 1 ) strength5 = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_SENTRY, strength5 );
++	int strength6 = (company->size - MINCOMPANYSIZE_BANDWIDTHMONITOR) / 10;
++	if ( strength6 > 5 ) strength6 = 5;
++	if ( strength6 < 1 ) strength6 = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, (int) strength6 );
++	if ( strcmp ( companyname, "Government" ) == 0 ) {
+=2984 1 uplink/src/world/generator/worldgenerator.cpp
++	}
+=3156 3 uplink/src/world/generator/worldgenerator.cpp
++	generateCentralMainframeScreens ( comp );
+=3094 3 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( "admin" );
++	record->setPassword ( NameGenerator::GenerateComplexPassword () );
++	record->setSecurity ( 1 );
+=3101 7 uplink/src/world/generator/worldgenerator.cpp
++void generatePublicBankServerScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=3289 6 uplink/src/world/generator/worldgenerator.cpp
++	s0->SetMainTitle ( comp->companyname );
+=3296 10 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetMainTitle ( comp->companyname );
+=3307 8 uplink/src/world/generator/worldgenerator.cpp
++	s2->SetMainTitle ( comp->companyname );
+=3316 8 uplink/src/world/generator/worldgenerator.cpp
++	s3->SetMainTitle ( comp->companyname );
+=3325 5 uplink/src/world/generator/worldgenerator.cpp
++	s3->AddOption ( "Close account", "Close account", 19 );
+=3330 7 uplink/src/world/generator/worldgenerator.cpp
++	ds4->SetMainTitle ( comp->companyname );
+=3338 2 uplink/src/world/generator/worldgenerator.cpp
++	ds4->AddWidget ( "password", WIDGET_BASIC, 80, 210, 170, 20, "Enter your password", "You\'ll need this to access your account" );
+=3341 15 uplink/src/world/generator/worldgenerator.cpp
++	ms5->SetMainTitle ( comp->companyname );
+=3357 9 uplink/src/world/generator/worldgenerator.cpp
++	hs->SetMainTitle ( comp->companyname );
+=3367 4 uplink/src/world/generator/worldgenerator.cpp
++	hs->AddSystem ( "VDPIN", 21 );
+=3371 6 uplink/src/world/generator/worldgenerator.cpp
++	ds7->SetMainTitle ( comp->companyname );
+=3378 6 uplink/src/world/generator/worldgenerator.cpp
++	ds7->AddWidget ( "s_accno_value", WIDGET_FIELDVALUE, 250, 150, 200, 15, "", "", -1, -1, "Name", "" );
++	ds7->AddWidget ( "t_ip_value", WIDGET_TEXTBOX, 250, 200, 200, 15, "Fill this in", "Fill this in", 2, 0, 0, 0 );
++	ds7->AddWidget ( "t_accno_value", WIDGET_TEXTBOX, 250, 230, 200, 15, "Fill this in", "Fill this in", 1, 0, 0, 0 );
++	ds7->AddWidget ( "amount_value", WIDGET_TEXTBOX, 250, 280, 200, 15, "Fill this in", "Fill this in", 1, 0, 0, 0 );
+=3389 9 uplink/src/world/generator/worldgenerator.cpp
++	ms8->SetMainTitle ( comp->companyname );
+=3399 9 uplink/src/world/generator/worldgenerator.cpp
++	ms9->SetMainTitle ( comp->companyname );
+=3409 10 uplink/src/world/generator/worldgenerator.cpp
++	gs10->SetMainTitle ( comp->companyname );
+=3420 7 uplink/src/world/generator/worldgenerator.cpp
++	log11->SetTarget ( LOGSCREEN_TARGET_ACCOUNTLOGS );
++	log11->SetMainTitle ( comp->companyname );
+=3429 8 uplink/src/world/generator/worldgenerator.cpp
++	view12->SetMainTitle ( comp->companyname );
+=3438 8 uplink/src/world/generator/worldgenerator.cpp
++	ps13->SetMainTitle ( comp->companyname );
+=3447 1 uplink/src/world/generator/worldgenerator.cpp
++	Record *rec = comp->recordbank.GetScreenRecord ( "pscreen13" );
++	ps13->SetPassword ( ( (LogInRecord *) rec )->getPassword () );
+=3449 7 uplink/src/world/generator/worldgenerator.cpp
++	gs14->SetMainTitle ( comp->companyname );
+=3457 8 uplink/src/world/generator/worldgenerator.cpp
++	cs->SetMainTitle ( comp->companyname );
+=3466 9 uplink/src/world/generator/worldgenerator.cpp
++	ms16->SetMainTitle ( comp->companyname );
+=3476 10 uplink/src/world/generator/worldgenerator.cpp
++	rs17->SetMainTitle ( comp->companyname );
+=3487 7 uplink/src/world/generator/worldgenerator.cpp
++	ls18->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls18->SetMainTitle ( comp->companyname );
+=3496 7 uplink/src/world/generator/worldgenerator.cpp
++	ds19->SetMainTitle ( comp->companyname );
+=3504 10 uplink/src/world/generator/worldgenerator.cpp
++	ms20->SetMainTitle ( comp->companyname );
+=3515 1 uplink/src/world/generator/worldgenerator.cpp
++	ms20->SetTextMessage ( "Your account has been closed.\nClick OK to return to the main menu." );
+=3518 4 uplink/src/world/generator/worldgenerator.cpp
++	VdpinScreen *vdpin = new VdpinScreen ();
++	vdpin->SetMainTitle ( comp->companyname );
++	vdpin->SetSubTitle ( "Virtual Dynamic Person Identification Number" );
++	vdpin->SetDifficulty ( 250 );
++	vdpin->SetNextPage ( 6 );
++	comp->AddComputerScreen ( vdpin, 21 );
++
++}
++
++Computer *generatePublicBankServer ( char const *companyname )
++{
++
+=3270 3 uplink/src/world/generator/worldgenerator.cpp
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=3278 10 uplink/src/world/generator/worldgenerator.cpp
++	comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 5.0 );
+=2844 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++
++	LogInRecord *login = new LogInRecord ();
++	login->setName ( "pscreen13" );
++	login->setPassword ( NameGenerator::GenerateComplexPassword () );
++	comp->recordbank.AddRecord ( login );
++	generatePublicBankServerScreens ( comp );
+=3521 7 uplink/src/world/generator/worldgenerator.cpp
++void generateEmptyFileServerScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=3554 6 uplink/src/world/generator/worldgenerator.cpp
++	uid0->SetMainTitle ( comp->companyname );
+=3561 7 uplink/src/world/generator/worldgenerator.cpp
++	gs1->SetMainTitle ( comp->companyname );
+=3569 4 uplink/src/world/generator/worldgenerator.cpp
++}
++
++Computer *generateEmptyFileServer ( char const *companyname )
++{
++
+=3532 3 uplink/src/world/generator/worldgenerator.cpp
+=3538 2 uplink/src/world/generator/worldgenerator.cpp
++	if ( existing ) return existing;
++
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=3123 3 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTYPE ( COMPUTER_TYPE_EMPTYFILESERVER );
+=3547 6 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++	comp->databank.setSize ( 200 );
++	comp->databank.setGenerate ( false );
++	generateEmptyFileServerScreens ( comp );
+=2851 2 uplink/src/world/generator/worldgenerator.cpp
+=2855 4 uplink/src/world/generator/worldgenerator.cpp
++void generateProjectServerScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
++
++	HighSecurityScreen *hss = new HighSecurityScreen ();
++	hss->SetMainTitle ( comp->companyname );
++	hss->SetSubTitle ( "Authorisation required" );
++	hss->AddSystem ( "UserID / password verification", 1 );
++	hss->AddSystem ( "Voice Print Identification", 2 );
++	hss->SetNextPage ( 3 );
++	comp->AddComputerScreen ( hss, 0 );
+=824 2 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetMainTitle ( comp->companyname );
+=1641 1 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetDifficulty ( (int) NumberGenerator::RandomNormalNumber ( 80.0, 12.0 ) );
+=3175 3 uplink/src/world/generator/worldgenerator.cpp
+=2904 1 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetMainTitle ( comp->companyname );
++	gs->SetSubTitle ( "Voice print analysis required" );
++	gs->SetScreenType ( 27 );
++	gs->SetNextPage ( 0 );
++	comp->AddComputerScreen ( gs, 2 );
+=2997 2 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetMainTitle ( comp->companyname );
++	ms->SetSubTitle ( "Project Server Main Menu" );
++	ms->AddOption ( "File Server", "Access the file server", 4, 3 );
+=3189 4 uplink/src/world/generator/worldgenerator.cpp
+=3178 1 uplink/src/world/generator/worldgenerator.cpp
++	gs2->SetScreenType ( 6 );
++	gs2->SetMainTitle ( comp->companyname );
++	gs2->SetSubTitle ( "File server" );
++	gs2->SetNextPage ( 3 );
++	comp->AddComputerScreen ( gs2, 4 );
+=909 2 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls->SetMainTitle ( comp->companyname );
+=3203 4 uplink/src/world/generator/worldgenerator.cpp
++	GenericScreen *gs3 = new GenericScreen ();
++	gs3->SetScreenType ( 20 );
++	gs3->SetMainTitle ( comp->companyname );
++	gs3->SetSubTitle ( "Console" );
++	gs3->SetNextPage ( 3 );
++	comp->AddComputerScreen ( gs3, 6 );
++
++}
++
++Computer *generateProjectServer ( char const *companyname )
++{
++
++	char computername [MAX_COMPUTERNAME];
++	strncpy ( computername, NameGenerator::GenerateProjectServerName ( companyname ), MAX_COMPUTERNAME );
+=2929 1 uplink/src/world/generator/worldgenerator.cpp
++	UplinkAssert ( company );
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=3123 3 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTYPE ( COMPUTER_TYPE_PROJECTSERVER );
+=3127 3 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTraceSpeed ( (int) NumberGenerator::RandomNormalNumber ( 5.0, 0.5 ) );
++	comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_LEGAL );
+=2844 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++	comp->databank.setGenerate ( false );
++	int strength = ( ( company->size - 1 ) / 10 ) + 1;
++	if ( strength > 5 ) strength = 5;
++	if ( strength < 1 ) strength = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_MONITOR, strength );
++	int strength2 = ( ( company->size - 20 ) / 10 ) + 1;
++	if ( strength2 > 5 ) strength2 = 5;
++	if ( strength2 < 1 ) strength2 = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_PROXY, strength2 );
++	int strength3 = ( ( company->size - 28 ) / 10 ) + 1;
++	if ( strength3 > 5 ) strength3 = 5;
++	if ( strength3 < 1 ) strength3 = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, strength3 );
++	int strength4 = (company->size - MINCOMPANYSIZE_BANDWIDTHMONITOR) / 10;
++	if ( strength4 > 5 ) strength4 = 5;
++	if ( strength4 < 1 ) strength4 = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, (int) strength4 );
++	if ( strcmp ( companyname, "Government" ) == 0 ) {
++		comp->SetIsTargetable ( false );
++	}
+=1608 1 uplink/src/world/generator/worldgenerator.cpp
++	generateProjectServerScreens ( comp );
++	comp->databank.setSize ( (int) NumberGenerator::RandomNormalNumber ( 100.0, 40.0 ) );
++
++	LogInRecord *login = new LogInRecord ();
++	login->setName ( "admin" );
++	login->setPassword ( NameGenerator::GenerateComplexPassword () );
++	login->setSecurity ( 1 );
++	comp->recordbank.AddRecord ( login );
+=2855 4 uplink/src/world/generator/worldgenerator.cpp
++void generateGatewayScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( comp->companyname );
++	msg->SetSubTitle ( "Gateway Security System" );
++	msg->SetTextMessage ( "No external log-ins permitted." );
++	comp->AddComputerScreen ( msg, 0 );
++
++	HighSecurityScreen *hss = new HighSecurityScreen ();
++	hss->SetMainTitle ( "Gateway Security System" );
++	hss->SetSubTitle ( "Authorisation required" );
++	hss->AddSystem ( "UserID / password verification", 2 );
++	hss->AddSystem ( "Elliptic-Curve Encryption Cypher", 3 );
++	hss->AddSystem ( "VDPIN", 5 );
++	hss->AddSystem ( "Voice Print Identification", 8 );
++	hss->SetNextPage ( 12 );
++	comp->AddComputerScreen ( hss, 1 );
++
++	PasswordScreen *ps = new PasswordScreen ();
++	ps->SetMainTitle ( "Gateway Security System" );
++	ps->SetSubTitle ( "Password authorisation required" );
++	ps->SetNextPage ( 1 );
++	Record *rec = comp->recordbank.GetScreenRecord ( "pscreen2" );
++	ps->SetPassword ( ( (LogInRecord *) rec )->getPassword () );
++	ps->SetDifficulty ( 180 );
++	comp->AddComputerScreen ( ps, 2 );
+=1647 2 uplink/src/world/generator/worldgenerator.cpp
++	cs->SetMainTitle ( "Gateway Security System" );
+=1650 1 uplink/src/world/generator/worldgenerator.cpp
++	cs->SetDifficulty ( 180 );
+=1652 3 uplink/src/world/generator/worldgenerator.cpp
++	VdpinScreen *vdpin = new VdpinScreen ();
++	vdpin->SetMainTitle ( "Gateway Security System" );
++	vdpin->SetSubTitle ( "Virtual Dynamic Person Identification Number" );
++	vdpin->SetDifficulty ( 250 );
++	vdpin->SetNextPage ( 1 );
++	comp->AddComputerScreen ( vdpin, 5 );
+=2903 2 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetMainTitle ( comp->companyname );
++	gs->SetSubTitle ( "Voice print analysis required" );
++	gs->SetScreenType ( 27 );
++	gs->SetNextPage ( 1 );
++	comp->AddComputerScreen ( gs, 8 );
+=2997 2 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetMainTitle ( "Gateway Security System" );
++	ms->SetSubTitle ( "Main Menu" );
++	ms->AddOption ( "Access Files", "", 13 );
++	ms->AddOption ( "Admin Menu", "", 17, 1 );
++	comp->AddComputerScreen ( ms, 12 );
+=3177 2 uplink/src/world/generator/worldgenerator.cpp
++	gs2->SetScreenType ( 6 );
++	gs2->SetMainTitle ( "Gateway Security System" );
++	gs2->SetSubTitle ( "Data Bank" );
++	gs2->SetNextPage ( 12 );
++	comp->AddComputerScreen ( gs2, 13 );
++
++	VsecScreen *vsec = new VsecScreen ();
++	vsec->SetMainTitle ( "Gateway Security System" );
++	vsec->SetSubTitle ( "VDPIN Secure" );
++	vsec->SetDifficulty ( NumberGenerator::RandomNumber ( MAXDIFFICULTY_VSEC ), 1 );
++	vsec->SetNextPage ( 18 );
++	comp->AddComputerScreen ( vsec, 17 );
++
++	MenuScreen *ms2 = new MenuScreen ();
++	ms2->SetMainTitle ( "Gateway Security System" );
++	ms2->SetSubTitle ( "Admin Menu" );
++	ms2->AddOption ( "View Logs", "", 21 );
++	ms2->AddOption ( "View Security", "", 23 );
++	ms2->AddOption ( "Console", "", 25 );
++	comp->AddComputerScreen ( ms2, 18 );
+=909 2 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls->SetMainTitle ( "Gateway Security System" );
+=1521 1 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetNextPage ( 18 );
++	comp->AddComputerScreen ( ls, 21 );
++
++	GenericScreen *gs3 = new GenericScreen ();
++	gs3->SetScreenType ( 17 );
++	gs3->SetMainTitle ( "Gateway Security System" );
++	gs3->SetSubTitle ( "Security settings" );
++	gs3->SetNextPage ( 18 );
++	comp->AddComputerScreen ( gs3, 23 );
+=728 2 uplink/src/world/generator/worldgenerator.cpp
++	gs4->SetScreenType ( 20 );
++	gs4->SetMainTitle ( "Gateway Security System" );
++	gs4->SetSubTitle ( "Console" );
++	gs4->SetNextPage ( 18 );
++	comp->AddComputerScreen ( gs4, 25 );
++
++}
++
++Computer *generateGateway ( char const *companyname )
++{
++
++	char computername [MAX_COMPUTERNAME];
++	strncpy ( computername, NameGenerator::GenerateGatewayName ( companyname ), MAX_COMPUTERNAME );
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=3123 1 uplink/src/world/generator/worldgenerator.cpp
++	Computer *comp2 = game->GetWorld ()->GetComputer ( NameGenerator::GenerateCentralMainframeName ( companyname ) );
++	if ( !comp2 ) {
++		comp2 = game->GetWorld ()->GetComputer ( NameGenerator::GeneratePersonalComputerName ( companyname ) );
++		UplinkAssert ( comp2 );
++	}
++
++	int size = comp2->databank.GetSize ();
+=1596 2 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTYPE ( COMPUTER_TYPE_GATEWAY );
+=3547 3 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_LEGAL );
+=2844 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++	comp->databank.setSize ( size );
+=647 1 uplink/src/world/generator/worldgenerator.cpp
++	comp2->databank.Copy ( &comp->databank );
++	if ( !comp2->databank.generate ) {
++		comp->databank.setGenerate ( false );
++	}
++	comp2->security.AddSystem ( SECURITY_TYPE_GATEWAY, 1.0 );
++	comp2->SetGatewayIP ( comp->ip );
++	comp->SetServerIP ( comp2->ip );
++
++	LogInRecord *login = new LogInRecord ();
++	login->setName ( "pscreen2" );
++	login->setPassword ( NameGenerator::GeneratePassword () );
++	comp->recordbank.AddRecord ( login );
++	generateGatewayScreens ( comp );
+=2929 1 uplink/src/world/generator/worldgenerator.cpp
++	UplinkAssert ( company );
++	int strength = (company->size - MINCOMPANYSIZE_MONITOR) / 10;
++	if ( strength > 5 ) strength = 5;
++	if ( strength < 1 ) strength = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_MONITOR, strength );
++	int strength2 = (company->size - MINCOMPANYSIZE_PROXY) / 10;
++	if ( strength2 > 5 ) strength2 = 5;
++	if ( strength2 < 1 ) strength2 = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_PROXY, strength2 );
++	int strength3 = (company->size - MINCOMPANYSIZE_FIREWALL) / 10;
++	if ( strength3 > 5 ) strength3 = 5;
++	if ( strength3 < 1 ) strength3 = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, strength3 );
++	int strength4 = (company->size - MINCOMPANYSIZE_ENCRYPTION) / 10;
++	if ( strength4 > 5 ) strength4 = 5;
++	if ( strength4 < 1 ) strength4 = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_ENCRYPTION, strength4 );
++	int strength5 = (company->size - MINCOMPANYSIZE_SENTRY) / 10;
++	if ( strength5 > 5 ) strength5 = 5;
++	if ( strength5 < 1 ) strength5 = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_SENTRY, strength5 );
++	int strength6 = (company->size - MINCOMPANYSIZE_BANDWIDTHMONITOR) / 10;
++	if ( strength6 > 5 ) strength6 = 5;
++	if ( strength6 < 1 ) strength6 = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, strength6 );
++
++	LogInRecord *login2 = new LogInRecord ();
++	login2->setName ( "read" );
++	login2->setPassword ( NameGenerator::GeneratePassword () );
++	login2->setSecurity ( 4 );
++	comp->recordbank.AddRecord ( login2 );
+=1608 1 uplink/src/world/generator/worldgenerator.cpp
+=2855 4 uplink/src/world/generator/worldgenerator.cpp
++void generateEbsServerScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=824 2 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetMainTitle ( comp->companyname );
++	uid->SetSubTitle ( "Backup File Server" );
+=2995 3 uplink/src/world/generator/worldgenerator.cpp
+=2904 1 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetMainTitle ( comp->companyname );
++	gs->SetSubTitle ( "Backup File Server" );
++	gs->SetScreenType ( 6 );
+=2908 2 uplink/src/world/generator/worldgenerator.cpp
++}
++
++Computer *generateEbsServer ( char const *companyname )
++{
++
++	char computername [MAX_COMPUTERNAME];
++	strncpy ( computername, NameGenerator::GenerateEbsServerName ( companyname ), MAX_COMPUTERNAME );
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=3123 1 uplink/src/world/generator/worldgenerator.cpp
++	Computer *comp2 = game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( companyname ) );
++	UplinkAssert ( comp2 );
++
++	int size = comp2->databank.GetSize ();
+=1596 2 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTYPE ( COMPUTER_TYPE_EBS );
+=3547 6 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++	comp->databank.setSize ( size );
+=647 1 uplink/src/world/generator/worldgenerator.cpp
++	comp2->databank.Copy ( &comp->databank );
++	if ( !comp2->databank.generate ) {
++		comp->databank.setGenerate ( false );
++	}
++	comp2->security.AddSystem ( SECURITY_TYPE_EBS, 1.0 );
++	comp2->SetGatewayIP ( comp->ip );
++	comp->SetServerIP ( comp2->ip );
++	generateEbsServerScreens ( comp );
++
++	LogInRecord *login = new LogInRecord ();
++	login->setName ( "admin" );
++	login->setPassword ( NameGenerator::GenerateComplexPassword () );
++	login->setSecurity ( 1 );
++	comp->recordbank.AddRecord ( login );
+=2929 1 uplink/src/world/generator/worldgenerator.cpp
++	UplinkAssert ( company );
++
++	if ( company->size > MINCOMPANYSIZE_FIREWALL ) {
++		int firewallstrength = (company->size - MINCOMPANYSIZE_FIREWALL) / 10;
++		if ( firewallstrength > 5 ) firewallstrength = 5;
++		if ( firewallstrength < 1 ) firewallstrength = 1;
++		comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, firewallstrength );
++	}
++
++	if ( company->size > MINCOMPANYSIZE_ENCRYPTION ) {
++		int encryptionstrength = (company->size - MINCOMPANYSIZE_ENCRYPTION) / 10;
++		if ( encryptionstrength > 5 ) encryptionstrength = 5;
++		if ( encryptionstrength < 1 ) encryptionstrength = 1;
++		comp->security.AddSystem ( SECURITY_TYPE_ENCRYPTION, encryptionstrength );
++	}
++
++	if ( company->size > MINCOMPANYSIZE_SENTRY ) {
++		int sentrystrength = (company->size - MINCOMPANYSIZE_SENTRY) / 10;
++		if ( sentrystrength > 5 ) sentrystrength = 5;
++		if ( sentrystrength < 1 ) sentrystrength = 1;
++		comp->security.AddSystem ( SECURITY_TYPE_SENTRY, sentrystrength );
++	}
+=1608 1 uplink/src/world/generator/worldgenerator.cpp
+=2855 4 uplink/src/world/generator/worldgenerator.cpp
++void generateLiftingServerScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( comp->companyname );
++	msg->SetSubTitle ( "Lifting Server" );
++	msg->SetTextMessage ( "No public log-ons permitted" );
++	comp->AddComputerScreen ( msg );
++
++	HighSecurityScreen *hss = new HighSecurityScreen ();
++	hss->SetMainTitle ( comp->companyname );
++	hss->SetSubTitle ( "Authorisation required" );
++	hss->AddSystem ( "UserID / password verification", 2 );
++	hss->AddSystem ( "Cypher Encoded Password", 3 );
++	hss->AddSystem ( "VDPIN", 5 );
++	hss->AddSystem ( "Voice Print Identification", 8 );
++	hss->SetNextPage ( 26 );
++	comp->AddComputerScreen ( hss, 1 );
+=824 2 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetMainTitle ( comp->companyname );
+=1641 1 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetDifficulty ( (int) NumberGenerator::RandomNormalNumber ( 160.0, 24.0 ) );
+=1643 3 uplink/src/world/generator/worldgenerator.cpp
+=1648 1 uplink/src/world/generator/worldgenerator.cpp
++	cs->SetMainTitle ( comp->companyname );
+=3466 1 uplink/src/world/generator/worldgenerator.cpp
++	cs->SetDifficulty ( 160 );
+=1652 3 uplink/src/world/generator/worldgenerator.cpp
++	VdpinScreen *vdpin = new VdpinScreen ();
++	vdpin->SetMainTitle ( comp->companyname );
++	vdpin->SetSubTitle ( "Virtual Dynamic Person Identification Number" );
++	vdpin->SetDifficulty ( 160 );
++	vdpin->SetNextPage ( 1 );
++	comp->AddComputerScreen ( vdpin, 5 );
+=2903 2 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetMainTitle ( comp->companyname );
++	gs->SetSubTitle ( "Voice print analysis required" );
++	gs->SetScreenType ( 27 );
++	gs->SetNextPage ( 1 );
++	comp->AddComputerScreen ( gs, 8 );
+=2997 2 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetMainTitle ( comp->companyname );
++	ms->SetSubTitle ( "Lifting Server Main Menu" );
++	ms->AddOption ( "File Server", "Access the file server", 18, 3 );
++	ms->AddOption ( "View logs", "View the access logs on this system", 19, 1 );
++	comp->AddComputerScreen ( ms, 17 );
+=3177 2 uplink/src/world/generator/worldgenerator.cpp
++	gs2->SetScreenType ( 6 );
++	gs2->SetMainTitle ( "Lifting Server" );
++	gs2->SetSubTitle ( "Data Bank" );
++	gs2->SetNextPage ( 17 );
++	comp->AddComputerScreen ( gs2, 18 );
+=909 2 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls->SetMainTitle ( "Lifting Server" );
+=1521 1 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetNextPage ( 17 );
++	comp->AddComputerScreen ( ls, 19 );
++
++	MessageScreen *msg2 = new MessageScreen ();
++	msg2->SetMainTitle ( comp->companyname );
++	msg2->SetSubTitle ( "Lifting Server" );
++	msg2->SetTextMessage ( "No public log-ons permitted" );
++	comp->AddComputerScreen ( msg2, 26 );
++
++}
++
++Computer *generateLiftingServer ( char const *companyname )
++{
++
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=3123 2 uplink/src/world/generator/worldgenerator.cpp
++	// The second one of a company stands behind the first
++
++	bool secondary = false;
++	char computername [MAX_COMPUTERNAME];
++
++	if ( game->GetWorld ()->GetComputer ( NameGenerator::GenerateLiftingServerName ( companyname ) ) ) {
++		secondary = true;
++		strncpy ( computername, NameGenerator::GenerateSecondaryLiftingServerName ( companyname ), MAX_COMPUTERNAME );
++	}
+=79 1 uplink/src/world/generator/worldgenerator.cpp
++		strncpy ( computername, NameGenerator::GenerateLiftingServerName ( companyname ), MAX_COMPUTERNAME );
++
++	if ( computername [MAX_COMPUTERNAME - 1] != '\0' ) computername [MAX_COMPUTERNAME - 1] = '\0';
+=2837 4 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTYPE ( COMPUTER_TYPE_LIFTER );
+=2841 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_LEGAL );
+=2843 2 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++	comp->databank.setSize ( 30 );
++	comp->databank.setGenerate ( false );
++
++	if ( secondary ) {
++		game->GetWorld ()->GetComputer ( NameGenerator::GenerateLiftingServerName ( companyname ) )->SetServerIP ( vl->ip );
++		comp->SetServerIP ( game->GetWorld ()->GetComputer ( NameGenerator::GenerateLiftingServerName ( companyname ) )->ip );
++	}
++
++	game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( companyname ) )->security.AddSystem ( secondary ? SECURITY_TYPE_LIFTER2 : SECURITY_TYPE_LIFTER, 1.0 );
++	game->GetWorld ()->GetComputer ( NameGenerator::GenerateCentralMainframeName ( companyname ) )->security.AddSystem ( secondary ? SECURITY_TYPE_LIFTER2 : SECURITY_TYPE_LIFTER, 1.0 );
++	game->GetWorld ()->GetComputer ( NameGenerator::GenerateEbsServerName ( companyname ) )->security.AddSystem ( secondary ? SECURITY_TYPE_LIFTER2 : SECURITY_TYPE_LIFTER, 1.0 );
++	game->GetWorld ()->GetComputer ( NameGenerator::GenerateGatewayName ( companyname ) )->security.AddSystem ( secondary ? SECURITY_TYPE_LIFTER2 : SECURITY_TYPE_LIFTER, 1.0 );
++
++	generateLiftingServerScreens ( comp );
++
++	LogInRecord *login = new LogInRecord ();
++	login->setName ( "read" );
++	login->setPassword ( NameGenerator::GenerateComplexPassword () );
++	login->setSecurity ( 4 );
++	comp->recordbank.AddRecord ( login );
++
++	LogInRecord *login2 = new LogInRecord ();
++	login2->setName ( "write" );
++	login2->setPassword ( NameGenerator::GenerateComplexPassword () );
++	login2->setSecurity ( 3 );
++	comp->recordbank.AddRecord ( login2 );
++
++	LogInRecord *login3 = new LogInRecord ();
++	login3->setName ( "system" );
++	login3->setPassword ( NameGenerator::GenerateComplexPassword () );
++	login3->setSecurity ( 2 );
++	comp->recordbank.AddRecord ( login3 );
++
++	LogInRecord *login4 = new LogInRecord ();
++	login4->setName ( "admin" );
++	login4->setPassword ( NameGenerator::GenerateComplexPassword () );
++	login4->setSecurity ( 1 );
++	comp->recordbank.AddRecord ( login4 );
++	comp->security.AddSystem ( SECURITY_TYPE_MONITOR, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_PROXY, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_ENCRYPTION, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_SENTRY, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_STONEWALL, 1.0 );
++
++	Data *data = new Data ();
++	data->SetTitle ( "kernel.sys" );
++	data->SetDetails ( DATATYPE_NONE, 10 );
++	comp->databank.insert ( data );
+=1460 2 uplink/src/world/generator/worldgenerator.cpp
++	data2->SetTitle ( "os.sys" );
++	data2->SetDetails ( DATATYPE_NONE, 10 );
++	comp->databank.insert ( data2 );
+=1465 2 uplink/src/world/generator/worldgenerator.cpp
++	data3->SetTitle ( "boot.sys" );
++	data3->SetDetails ( DATATYPE_NONE, 10 );
++	comp->databank.insert ( data3 );
+=1608 1 uplink/src/world/generator/worldgenerator.cpp
+=2855 4 uplink/src/world/generator/worldgenerator.cpp
++void generateACLServerScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( comp->companyname );
++	msg->SetSubTitle ( "Access Control System" );
++	msg->SetTextMessage ( "No public log-ons permitted" );
++	comp->AddComputerScreen ( msg );
++
++	MessageScreen *msg2 = new MessageScreen ();
++	msg2->SetMainTitle ( comp->companyname );
++	msg2->SetSubTitle ( "Access Control System" );
++	msg2->SetTextMessage ( "No public log-ons permitted" );
++	comp->AddComputerScreen ( msg2 );
++
++	HighSecurityScreen *hss = new HighSecurityScreen ();
++	hss->SetMainTitle ( comp->companyname );
++	hss->SetSubTitle ( "Authorisation required" );
++	hss->AddSystem ( "UserID / password verification", 2 );
++	hss->AddSystem ( "Cypher Encoded Password", 3 );
++	hss->AddSystem ( "VDPIN", 5 );
++	hss->AddSystem ( "Voice Print Identification", 8 );
++	hss->SetNextPage ( 26 );
++	comp->AddComputerScreen ( hss, 1 );
+=824 2 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetMainTitle ( comp->companyname );
+=1641 1 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetDifficulty ( (int) NumberGenerator::RandomNormalNumber ( 200.0, 30.0 ) );
+=1643 3 uplink/src/world/generator/worldgenerator.cpp
+=1648 1 uplink/src/world/generator/worldgenerator.cpp
++	cs->SetMainTitle ( comp->companyname );
+=3466 1 uplink/src/world/generator/worldgenerator.cpp
++	cs->SetDifficulty ( 200 );
+=1652 3 uplink/src/world/generator/worldgenerator.cpp
++	VdpinScreen *vdpin = new VdpinScreen ();
++	vdpin->SetMainTitle ( comp->companyname );
++	vdpin->SetSubTitle ( "Virtual Dynamic Person Identification Number" );
++	vdpin->SetDifficulty ( 200 );
++	vdpin->SetNextPage ( 1 );
++	comp->AddComputerScreen ( vdpin, 5 );
+=2903 2 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetMainTitle ( comp->companyname );
++	gs->SetSubTitle ( "Voice print analysis required" );
++	gs->SetScreenType ( 27 );
++	gs->SetNextPage ( 1 );
++	comp->AddComputerScreen ( gs, 8 );
+=2997 2 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetMainTitle ( comp->companyname );
++	ms->SetSubTitle ( "Access Control System" );
++	ms->AddOption ( "File Server", "Access the file server", 18, 3 );
++	ms->AddOption ( "View logs", "View the access logs on this system", 19, 2 );
++	ms->AddOption ( "Console", "Access the Console", 25, 2 );
++	comp->AddComputerScreen ( ms, 17 );
+=3177 2 uplink/src/world/generator/worldgenerator.cpp
++	gs2->SetScreenType ( 6 );
++	gs2->SetMainTitle ( "Access Control System" );
++	gs2->SetSubTitle ( "Data Bank" );
++	gs2->SetNextPage ( 17 );
++	comp->AddComputerScreen ( gs2, 18 );
+=909 2 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls->SetMainTitle ( "Access Control System" );
+=1521 1 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetNextPage ( 17 );
++	comp->AddComputerScreen ( ls, 19 );
++
++	GenericScreen *gs3 = new GenericScreen ();
++	gs3->SetScreenType ( 20 );
++	gs3->SetMainTitle ( "Access Control System" );
++	gs3->SetSubTitle ( "Console" );
++	gs3->SetNextPage ( 17 );
++	comp->AddComputerScreen ( gs3, 24 );
++
++	VsecScreen *vsec = new VsecScreen ();
++	vsec->SetMainTitle ( "Access Control System" );
++	vsec->SetSubTitle ( "VDPIN Secure" );
++	vsec->SetDifficulty ( NumberGenerator::RandomNumber ( MAXDIFFICULTY_VSEC ), 1 );
++	vsec->SetNextPage ( 24 );
++	comp->AddComputerScreen ( vsec, 25 );
++
++	MessageScreen *msg3 = new MessageScreen ();
++	msg3->SetMainTitle ( comp->companyname );
++	msg3->SetSubTitle ( "Access Control System" );
++	msg3->SetTextMessage ( "No public log-ons permitted" );
++	comp->AddComputerScreen ( msg3, 26 );
++
++}
++
++Computer *generateACLServer ( char const *companyname )
++{
++
++	char computername [MAX_COMPUTERNAME];
++	strncpy ( computername, NameGenerator::GenerateACLServerName ( companyname ), MAX_COMPUTERNAME );
++	computername [MAX_COMPUTERNAME - 1] = '\0';
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=3123 1 uplink/src/world/generator/worldgenerator.cpp
+=2837 4 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTYPE ( COMPUTER_TYPE_ACCESSCONTROL );
+=2841 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_LEGAL );
+=2843 2 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++	comp->databank.setSize ( 100 );
++	comp->databank.setGenerate ( false );
++	Computer *comp2 = game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( companyname ) );
++	comp2->security.AddSystem ( SECURITY_TYPE_ACCESSCONTROL, 1.0 );
++	Computer *comp3 = game->GetWorld ()->GetComputer ( NameGenerator::GenerateCentralMainframeName ( companyname ) );
++	comp3->security.AddSystem ( SECURITY_TYPE_ACCESSCONTROL, 1.0 );
++	Computer *comp4 = game->GetWorld ()->GetComputer ( NameGenerator::GenerateEbsServerName ( companyname ) );
++	comp4->security.AddSystem ( SECURITY_TYPE_ACCESSCONTROL, 1.0 );
++	Computer *comp5 = game->GetWorld ()->GetComputer ( NameGenerator::GenerateGatewayName ( companyname ) );
++	comp5->security.AddSystem ( SECURITY_TYPE_ACCESSCONTROL, 1.0 );
++	Computer *comp6 = game->GetWorld ()->GetComputer ( NameGenerator::GenerateLiftingServerName ( companyname ) );
++	comp6->security.AddSystem ( SECURITY_TYPE_ACCESSCONTROL, 1.0 );
++	Computer *comp7 = game->GetWorld ()->GetComputer ( NameGenerator::GenerateSecondaryLiftingServerName ( companyname ) );
++	if ( comp7 ) {
++		comp7->security.AddSystem ( SECURITY_TYPE_ACCESSCONTROL, 1.0 );
++	}
++	generateACLServerScreens ( comp );
++
++	LogInRecord *login = new LogInRecord ();
++	login->setName ( "read" );
++	login->setPassword ( NameGenerator::GenerateComplexPassword () );
++	login->setSecurity ( 4 );
++	comp->recordbank.AddRecord ( login );
++
++	LogInRecord *login2 = new LogInRecord ();
++	login2->setName ( "write" );
++	login2->setPassword ( NameGenerator::GenerateComplexPassword () );
++	login2->setSecurity ( 3 );
++	comp->recordbank.AddRecord ( login2 );
++
++	LogInRecord *login3 = new LogInRecord ();
++	login3->setName ( "system" );
++	login3->setPassword ( NameGenerator::GenerateComplexPassword () );
++	login3->setSecurity ( 2 );
++	comp->recordbank.AddRecord ( login3 );
++
++	LogInRecord *login4 = new LogInRecord ();
++	login4->setName ( "admin" );
++	login4->setPassword ( NameGenerator::GenerateComplexPassword () );
++	login4->setSecurity ( 1 );
++	comp->recordbank.AddRecord ( login4 );
++	comp->security.AddSystem ( SECURITY_TYPE_MONITOR, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_PROXY, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_ENCRYPTION, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_SENTRY, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_AUDIT, 1.0 );
++
++	Data *data = new Data ();
++	data->SetTitle ( "Compressor" );
++	data->SetDetails ( DATATYPE_PROGRAM, 3, 0, 0, 0, 4.0, 1 );
++	comp->databank.insert ( data );
+=1460 2 uplink/src/world/generator/worldgenerator.cpp
++	data2->SetTitle ( "Decompressor" );
++	data2->SetDetails ( DATATYPE_PROGRAM, 3, 0, 0, 0, 4.0, 1 );
++	comp->databank.insert ( data2 );
+=1465 2 uplink/src/world/generator/worldgenerator.cpp
++	data3->SetTitle ( "Decrypter" );
++	data3->SetDetails ( DATATYPE_PROGRAM, 5, 0, 0, 0, 7.0, 1 );
++	comp->databank.insert ( data3 );
++
++	Data *data4 = new Data ();
++	data4->SetTitle ( "Defrag" );
++	data4->SetDetails ( DATATYPE_PROGRAM, 2, 0, 0, 0, 1.0, 1 );
++	comp->databank.insert ( data4 );
++
++	Data *data5 = new Data ();
++	data5->SetTitle ( "Encrypter" );
++	data5->SetDetails ( DATATYPE_PROGRAM, 5, 0, 0, 0, 7.0, 1 );
++	comp->databank.insert ( data5 );
++
++	Data *data6 = new Data ();
++	data6->SetTitle ( "LAN_Agent" );
++	data6->SetDetails ( DATATYPE_PROGRAM, 3, 0, 0, 0, 1.0, 9 );
++	comp->databank.insert ( data6 );
++
++	Data *data7 = new Data ();
++	data7->SetTitle ( "Log_UnDeleter" );
++	data7->SetDetails ( DATATYPE_PROGRAM, 1, 0, 0, 0, 1.0, 3 );
++	comp->databank.insert ( data7 );
+=1608 1 uplink/src/world/generator/worldgenerator.cpp
+=2855 4 uplink/src/world/generator/worldgenerator.cpp
++Computer *generateLAN ( char const *companyname )
++{
+=2928 2 uplink/src/world/generator/worldgenerator.cpp
++	if ( !company ) return NULL;
++
++	return LanGenerator::GenerateLAN ( companyname );
++
++}
++
++void generateNameServerScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
++
++	HighSecurityScreen *hss = new HighSecurityScreen ();
++	hss->SetMainTitle ( comp->companyname );
++	hss->SetSubTitle ( "Authorisation required" );
++	hss->AddSystem ( "UserID / password verification", 1 );
++	hss->AddSystem ( "Elliptic-Curve Encryption Cypher", 2 );
++	hss->SetNextPage ( 3 );
++	comp->AddComputerScreen ( hss, 0 );
+=824 2 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetMainTitle ( comp->companyname );
+=1641 1 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetDifficulty ( (int) NumberGenerator::RandomNormalNumber ( 45.0, 6.75 ) );
+=3175 3 uplink/src/world/generator/worldgenerator.cpp
+=1648 1 uplink/src/world/generator/worldgenerator.cpp
++	cs->SetMainTitle ( comp->companyname );
+=1650 1 uplink/src/world/generator/worldgenerator.cpp
++	cs->SetDifficulty ( 45 );
++	cs->SetNextPage ( 0 );
++	comp->AddComputerScreen ( cs, 2 );
+=2997 2 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetMainTitle ( comp->companyname );
++	ms->SetSubTitle ( "Nameserver Administration" );
++	ms->AddOption ( "View logs", "View the access logs on this system", 7, 2 );
++	ms->AddOption ( "View Links", "Click here to view the local links", 4 );
++	ms->AddOption ( "Search DB", "Click here to search for a DNS record", 5 );
+=3191 2 uplink/src/world/generator/worldgenerator.cpp
++	LinksScreen *lks = new LinksScreen ();
++	lks->SetMainTitle ( comp->companyname );
++	lks->SetSubTitle ( "Links" );
++	lks->SetScreenType ( LINKSSCREENTYPE_LOCALLINKS );
++	lks->SetNextPage ( 3 );
++	comp->AddComputerScreen ( lks, 4 );
++
++	DialogScreen *ds = new DialogScreen ();
++	ds->SetMainTitle ( comp->companyname );
++	ds->SetSubTitle ( "Search for DNS record" );
++	ds->AddWidget ( "name", WIDGET_TEXTBOX, 150, 200, 200, 15, "Enter name or IP here", "Type the name or IP of the computer to search for here" );
++	ds->AddWidget ( "OK", WIDGET_SCRIPTBUTTON, 150, 240, 80, 15, "OK", "Click here when done", 14, -1, 0, 0 );
++	ds->AddWidget ( "Cancel", WIDGET_NEXTPAGE, 270, 240, 80, 15, "Cancel", "Click here to return to the menu", 3, -1, 0, 0 );
++	ds->AddWidget ( "border1", WIDGET_BASIC, 120, 170, 260, 4, "", "" );
++	ds->AddWidget ( "border2", WIDGET_BASIC, 120, 266, 260, 4, "", "" );
++	ds->AddWidget ( "border3", WIDGET_BASIC, 120, 170, 4, 100, "", "" );
++	ds->AddWidget ( "border4", WIDGET_BASIC, 380, 170, 4, 100, "", "" );
++	ds->SetReturnKeyButton ( "OK" );
++	ds->SetEscapeKeyButton ( "Cancel" );
++	comp->AddComputerScreen ( ds, 5 );
+=2903 2 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetMainTitle ( comp->companyname );
++	gs->SetSubTitle ( "View DNS record" );
++	gs->SetNextPage ( 5 );
++	gs->SetScreenType ( 38 );
++	comp->AddComputerScreen ( gs, 6 );
+=909 2 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls->SetMainTitle ( comp->companyname );
+=1521 1 uplink/src/world/generator/worldgenerator.cpp
+=3204 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->AddComputerScreen ( ls, 7 );
++
++}
++
++Computer *generateNameServer ( char const *companyname )
++{
++
++	char computername [MAX_COMPUTERNAME];
++	strncpy ( computername, NameGenerator::GenerateNameServerName ( companyname ), MAX_COMPUTERNAME );
++	if ( computername [MAX_COMPUTERNAME - 1] != '\0' ) computername [MAX_COMPUTERNAME - 1] = '\0';
+=2929 1 uplink/src/world/generator/worldgenerator.cpp
++	UplinkAssert ( company );
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=3123 3 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTYPE ( COMPUTER_TYPE_NAMESERVER );
+=2839 2 uplink/src/world/generator/worldgenerator.cpp
+=2844 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTraceSpeed ( 15 );
++	comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_FINE );
+=1608 1 uplink/src/world/generator/worldgenerator.cpp
++	int monitorstrength = (company->size - MINCOMPANYSIZE_MONITOR) / 10;
++	if ( monitorstrength > 5 ) monitorstrength = 5;
++	if ( monitorstrength < 1 ) monitorstrength = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_MONITOR, monitorstrength );
++	int proxystrength = (company->size - MINCOMPANYSIZE_PROXY) / 10;
++	if ( proxystrength > 5 ) proxystrength = 5;
++	if ( proxystrength < 1 ) proxystrength = 1;
++	comp->security.AddSystem ( SECURITY_TYPE_PROXY, proxystrength );
++	generateNameServerScreens ( comp );
++
++	LogInRecord *login = new LogInRecord ();
++	login->setName ( "admin" );
++	login->setPassword ( NameGenerator::GenerateComplexPassword () );
++	login->setSecurity ( 1 );
++	comp->recordbank.AddRecord ( login );
++
++	LogInRecord *login2 = new LogInRecord ();
++	login2->setName ( "readwrite" );
++	login2->setPassword ( NameGenerator::GenerateComplexPassword () );
++	login2->setSecurity ( 2 );
++	comp->recordbank.AddRecord ( login2 );
+=2855 4 uplink/src/world/generator/worldgenerator.cpp
++void generatePersonalComputerScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=3620 4 uplink/src/world/generator/worldgenerator.cpp
++	ms0->SetMainTitle ( comp->companyname );
+=3625 4 uplink/src/world/generator/worldgenerator.cpp
++	HighSecurityScreen *hss = new HighSecurityScreen ();
++	hss->SetMainTitle ( "Personal Computer" );
++	hss->SetSubTitle ( "Authorisation required" );
++	hss->AddSystem ( "UserID / password verification", 2 );
++	hss->AddSystem ( "Voice Print Identification", 8 );
++	hss->SetNextPage ( 26 );
++	comp->AddComputerScreen ( hss, 1 );
++
++	PasswordScreen *ps = new PasswordScreen ();
++	ps->SetMainTitle ( "Personal Computer" );
++	ps->SetSubTitle ( "Password authorisation required" );
++	ps->SetNextPage ( 1 );
++	Record *rec = comp->recordbank.GetScreenRecord ( "pscreen2" );
++	ps->SetPassword ( ( (LogInRecord *) rec )->getPassword () );
++	ps->SetDifficulty ( 70 );
++	comp->AddComputerScreen ( ps, 2 );
+=1647 2 uplink/src/world/generator/worldgenerator.cpp
++	cs->SetMainTitle ( "Personal Computer" );
+=1650 1 uplink/src/world/generator/worldgenerator.cpp
++	cs->SetDifficulty ( 180 );
+=1652 3 uplink/src/world/generator/worldgenerator.cpp
+=2904 1 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetMainTitle ( comp->companyname );
++	gs->SetSubTitle ( "Voice print analysis required" );
++	gs->SetScreenType ( 27 );
++	gs->SetNextPage ( 1 );
++	comp->AddComputerScreen ( gs, 8 );
+=2997 2 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetMainTitle ( "Personal Computer" );
++	ms->SetSubTitle ( "Main Menu" );
++	ms->AddOption ( "Access Files", "", 13 );
++	ms->AddOption ( "Access Emails", "", 14 );
++	ms->AddOption ( "Owner Information", "", 15, 0 );
++	ms->AddOption ( "System Information", "", 16, 0 );
++	comp->AddComputerScreen ( ms, 12 );
+=3177 2 uplink/src/world/generator/worldgenerator.cpp
++	gs2->SetScreenType ( 6 );
++	gs2->SetMainTitle ( "Personal Computer" );
++	gs2->SetSubTitle ( "Data Bank" );
++	gs2->SetNextPage ( 12 );
++	comp->AddComputerScreen ( gs2, 13 );
++
++	GenericScreen *gs3 = new GenericScreen ();
++	gs3->SetScreenType ( 46 );
++	gs3->SetMainTitle ( "Personal Computer" );
++	gs3->SetSubTitle ( "Emails" );
++	gs3->SetNextPage ( 12 );
++	comp->AddComputerScreen ( gs3, 14 );
++
++	MenuScreen *ms2 = new MenuScreen ();
++	ms2->SetMainTitle ( "Personal Computer" );
++	ms2->SetSubTitle ( "Admin Menu" );
++	ms2->AddOption ( "Common Links", "", 19, 0 );
++	ms2->AddOption ( "Finance Information", "", 20, 0 );
++	ms2->AddOption ( "View Logs", "", 21 );
++	ms2->AddOption ( "View Records", "", 22 );
++	ms2->AddOption ( "View Security", "", 23 );
++	ms2->AddOption ( "Uninstall Software", "", 24, 0 );
++	comp->AddComputerScreen ( ms2, 17 );
+=909 2 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls->SetMainTitle ( "Personal Computer" );
+=1521 1 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetNextPage ( 17 );
++	comp->AddComputerScreen ( ls, 21 );
+=728 2 uplink/src/world/generator/worldgenerator.cpp
++	gs4->SetScreenType ( 11 );
++	gs4->SetMainTitle ( "Personal Computer" );
++	gs4->SetSubTitle ( "User accounts" );
++	gs4->SetNextPage ( 17 );
++	comp->AddComputerScreen ( gs4, 22 );
+=866 2 uplink/src/world/generator/worldgenerator.cpp
++	gs5->SetScreenType ( 17 );
++	gs5->SetMainTitle ( "Personal Computer" );
++	gs5->SetSubTitle ( "Security settings" );
++	gs5->SetNextPage ( 17 );
++	comp->AddComputerScreen ( gs5, 23 );
+=1845 2 uplink/src/world/generator/worldgenerator.cpp
++	gs6->SetScreenType ( 20 );
++	gs6->SetMainTitle ( "Personal Computer" );
+=3210 1 uplink/src/world/generator/worldgenerator.cpp
++	gs6->SetNextPage ( 12 );
++	comp->AddComputerScreen ( gs6, 25 );
++
++	MessageScreen *msg2 = new MessageScreen ();
++	msg2->SetMainTitle ( comp->companyname );
++	msg2->SetSubTitle ( "Personal Computer" );
++	msg2->SetTextMessage ( "No external log-ins permitted.\nPlease leave now." );
++	comp->AddComputerScreen ( msg2, 26 );
++
++}
++
++void generateVoicePhoneSystemScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
+=3666 4 uplink/src/world/generator/worldgenerator.cpp
++	gs0->SetMainTitle ( comp->companyname );
++	gs0->SetSubTitle ( comp->ip );
+=3672 3 uplink/src/world/generator/worldgenerator.cpp
++}
++
++Computer *generateVoicePhoneSystem ( char const *personname )
++{
++
+=3640 3 uplink/src/world/generator/worldgenerator.cpp
+=631 2 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
+=2736 2 uplink/src/world/generator/worldgenerator.cpp
++	UplinkSnprintf ( ip, sizeof ( ip ), "%05d-%06d", NumberGenerator::RandomNumber ( 100000 ), NumberGenerator::RandomNumber ( 1000000 ) );
+=2740 4 uplink/src/world/generator/worldgenerator.cpp
++	vl->SetListed ( true );
+=3657 9 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++	generateVoicePhoneSystemScreens ( comp );
+=3521 7 uplink/src/world/generator/worldgenerator.cpp
++void generateAuxiliaryGatewayScreens ( Gateway *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
++
++	GatewayDef *gateway = comp->curgatewaydef;
++	UplinkAssert ( gateway );
+=824 3 uplink/src/world/generator/worldgenerator.cpp
++	uid->SetSubTitle ( "External Router" );
++	uid->SetNextPage ( 3 );
+=830 2 uplink/src/world/generator/worldgenerator.cpp
+=2904 1 uplink/src/world/generator/worldgenerator.cpp
++	gs->SetMainTitle ( "Uplink" );
++	gs->SetSubTitle ( "File Server" );
++	gs->SetScreenType ( 6 );
++	gs->SetNextPage ( 3 );
+=2908 2 uplink/src/world/generator/worldgenerator.cpp
+=910 1 uplink/src/world/generator/worldgenerator.cpp
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
+=912 1 uplink/src/world/generator/worldgenerator.cpp
+=1521 1 uplink/src/world/generator/worldgenerator.cpp
+=3204 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->AddComputerScreen ( ls, 2 );
+=2997 2 uplink/src/world/generator/worldgenerator.cpp
+=1484 1 uplink/src/world/generator/worldgenerator.cpp
++	ms->SetSubTitle ( "Main Menu" );
++	ms->AddOption ( "View Files", "Access the memory banks", 1, 1 );
++	ms->AddOption ( "View Logs", "Access the logs", 2, 1 );
++	ms->AddOption ( "Information", "View hardware information", 4, 1 );
+=3191 2 uplink/src/world/generator/worldgenerator.cpp
++	char *details = new char [256];
++	sprintf ( details, "Gateway: %s\n\nCPU: %lu x 100GHz\nMemory: %lu GigaQuads\nModem: %lu GQ/s\n\nType: Auxiliary\nAgent: %s\n",
++			  gateway->name, gateway->maxcpus, gateway->maxmemory * 8, gateway->bandwidth, comp->companyname );
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( "Uplink" );
++	msg->SetSubTitle ( "Gateway Information" );
++	msg->SetTextMessage ( details );
++	msg->SetButtonMessage ( "OK" );
++	msg->SetNextPage ( 3 );
++	comp->AddComputerScreen ( msg, 4 );
++
++	delete [] details;
++
++}
++
++Gateway *generateAuxiliaryGateway ( int TYPE, Agent *agent )
++{
++
++	GatewayDef *gateway = game->GetWorld ()->GetGatewayDef ( TYPE );
++	UplinkAssert ( gateway );
++	char computername [MAX_COMPUTERNAME];
++	strncpy ( computername, NameGenerator::GenerateUplinkGatewayName (), MAX_COMPUTERNAME );
++	computername [ sizeof ( computername ) - 1 ] = 0;
++
++	char const *handle = agent->handle;
++
++	// The computer that this gateway belongs to
++
++	Computer *comp2;
++
++	if ( agent->GetOBJECTID () == OID_PLAYER )
++		comp2 = agent->GetGateway ( 16 );
+=79 1 uplink/src/world/generator/worldgenerator.cpp
++		comp2 = game->GetWorld ()->GetComputer ( NameGenerator::GeneratePersonalComputerName ( agent->name ) );
++
++	UplinkAssert ( comp2 );
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=3123 2 uplink/src/world/generator/worldgenerator.cpp
++	Gateway *gateway2 = new Gateway ();
++	gateway2->GiveStartingHardware ();
++	gateway2->SetGateway ( gateway );
++	gateway2->SetTYPE ( COMPUTER_TYPE_LOCALMACHINE );
++	gateway2->SetName ( computername );
++	gateway2->SetCompanyName ( agent->name );
++	gateway2->SetTraceSpeed ( 0 );
++	gateway2->SetTraceAction ( COMPUTER_TRACEACTION_NONE );
++	gateway2->SetIsTargetable ( false );
++	gateway2->SetIsExternallyOpen ( false );
++	gateway2->SetIP ( vl->ip );
++	gateway2->SetMAC ( NameGenerator::GenerateMACAddress () );
++	gateway2->logbank.setGenerate ( false );
++	gateway2->databank.setGenerate ( false );
++	if ( agent->GetOBJECTID () != OID_PLAYER ) {
++
++		for ( size_t i = 0; i < gateway->maxcpus; i++ )
++			gateway2->GiveCPU ( "CPU ( Nano 400 Ghz )" );
++
++		for ( size_t i = 0; i < gateway->maxrams; i++ )
++			gateway2->GiveRAM ( "RAM ( 96 Gq )" );
++
++		gateway2->SetMemorySize ( gateway->maxmemory * 8 );
++		gateway2->SetModemType ( "Satellite Modem", gateway->bandwidth * 2 );
++
++	}
++
++	agent->GiveGateway ( gateway2 );
++	generateAuxiliaryGatewayScreens ( gateway2 );
++	game->GetWorld ()->CreateComputer ( gateway2 );
++	Computer *ism = game->GetWorld ()->GetComputer ( "Uplink Internal Services System" );
++	UplinkAssert ( ism );
++	Record *old = ism->recordbank.GetRecordFromName ( handle );
++	UplinkAssert ( old );
++
++	LogInRecord *login = new LogInRecord ();
++	login->setName ( old->getName () );
++	login->setPassword ( ( (LogInRecord *) old )->getPassword () );
++	login->setSecurity ( 1 );
++	gateway2->recordbank.AddRecord ( login );
++
++	Data *data = new Data ();
++	data->SetTitle ( "File_Copier" );
++	data->SetDetails ( DATATYPE_PROGRAM, 1, 0, 0, 0, 1.0, 1 );
++	gateway2->databank.insert ( data );
+=1460 2 uplink/src/world/generator/worldgenerator.cpp
++	data2->SetTitle ( "File_Deleter" );
++	data2->SetDetails ( DATATYPE_PROGRAM, 1, 0, 0, 0, 1.0, 1 );
++	gateway2->databank.insert ( data2 );
+=1465 2 uplink/src/world/generator/worldgenerator.cpp
++	data3->SetTitle ( "Tutorial" );
++	data3->SetDetails ( DATATYPE_PROGRAM, 4, 0, 0, 0, 1.0, 15 );
++	gateway2->databank.insert ( data3 );
++	comp2->SetServerIP ( gateway2->ip );
++	gateway2->SetServerIP ( comp2->ip );
++	return gateway2;
++
++}
++
++Computer *generatePersonalComputer ( Person *person )
++{
++
+=635 1 uplink/src/world/generator/worldgenerator.cpp
++	strncpy ( computername, NameGenerator::GeneratePersonalComputerName ( person->name ), MAX_COMPUTERNAME );
++
++	computername [ sizeof ( computername ) - 1 ] = 0;
++
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+=3123 1 uplink/src/world/generator/worldgenerator.cpp
++	game->GetWorld ()->CreateCompany ( person->name );
+=3611 4 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetCompanyName ( person->name );
+=3549 1 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_FINE );
+=2843 2 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++
++	LogInRecord *login = new LogInRecord ();
++	login->setName ( "pscreen2" );
++	login->setPassword ( NameGenerator::GeneratePassword () );
++	comp->recordbank.AddRecord ( login );
++	generatePersonalComputerScreens ( comp );
++
++	LogInRecord *login2 = new LogInRecord ();
++	login2->setName ( "read" );
++	login2->setPassword ( NameGenerator::GeneratePassword () );
++	login2->setSecurity ( 4 );
++	comp->recordbank.AddRecord ( login2 );
++
++	LogInRecord *login3 = new LogInRecord ();
++	login3->setName ( "write" );
++	login3->setPassword ( NameGenerator::GeneratePassword () );
++	login3->setSecurity ( 3 );
++	comp->recordbank.AddRecord ( login3 );
++
++	LogInRecord *login4 = new LogInRecord ();
++	login4->setName ( "system" );
++	login4->setPassword ( NameGenerator::GenerateComplexPassword () );
++	login4->setSecurity ( 2 );
++	comp->recordbank.AddRecord ( login4 );
++
++	LogInRecord *login5 = new LogInRecord ();
++	login5->setName ( "root" );
++	login5->setPassword ( NameGenerator::GenerateComplexPassword () );
++	login5->setSecurity ( 1 );
++	comp->recordbank.AddRecord ( login5 );
++	if ( person->rating.uplinkrating == 0 ) {
++		comp->security.AddSystem ( SECURITY_TYPE_MONITOR, 1.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_PROXY, 1.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, 1.0 );
++	}
++	else if ( person->rating.uplinkrating >= 10 ) {
++		comp->security.AddSystem ( SECURITY_TYPE_MONITOR, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_PROXY, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_ENCRYPTION, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_SENTRY, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 5.0 );
++	}
++	else if ( person->rating.uplinkrating >= 8 ) {
++		comp->security.AddSystem ( SECURITY_TYPE_MONITOR, 4.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_PROXY, 4.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, 4.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_ENCRYPTION, 2.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_SENTRY, 4.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 3.0 );
++	}
++	else if ( person->rating.uplinkrating >= 6 ) {
++		comp->security.AddSystem ( SECURITY_TYPE_MONITOR, 3.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_PROXY, 3.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, 3.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_SENTRY, 2.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 1.0 );
++	}
++	else {
++		comp->security.AddSystem ( SECURITY_TYPE_MONITOR, 2.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_PROXY, 2.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, 2.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_SENTRY, 1.0 );
++	}
+=2851 2 uplink/src/world/generator/worldgenerator.cpp
++	if ( person->rating.uplinkrating > 7 ) {
++		generateAuxiliaryGateway ( NumberGenerator::RandomNumber ( 3 ) + 8, (Agent *) person );
++	}
+=2913 5 uplink/src/world/generator/worldgenerator.cpp
++Computer *generateComputer ( char const *companyname, int TYPE )
++{
++
++	if ( ( TYPE & 1 ) != 0 ) {
++		return generatePublicAccessServer ( companyname );
++	}
++	if ( ( TYPE & 16 ) != 0 ) {
++		return generateInternalServicesMachine ( companyname );
++	}
++	if ( ( TYPE & 32 ) != 0 ) {
++		return generateCentralMainframe ( companyname );
++	}
++	if ( ( TYPE & 8 ) != 0 ) {
++		return generatePublicBankServer ( companyname );
++	}
++	if ( ( TYPE & 64 ) != 0 ) {
++		Person *person = game->GetWorld ()->GetPerson ( companyname );
++		return generatePersonalComputer ( person );
++	}
++	if ( ( TYPE & 128 ) != 0 ) {
++		return generateVoicePhoneSystem ( companyname );
++	}
++	if ( ( TYPE & 4096 ) != 0 ) {
++		return generateEbsServer ( companyname );
++	}
++	if ( ( TYPE & 2048 ) != 0 ) {
++		return generateGateway ( companyname );
++	}
++	if ( ( TYPE & 256 ) != 0 ) {
++		return generateLAN ( companyname );
++	}
++	if ( ( TYPE & 512 ) != 0 ) {
++		return generateNameServer ( companyname );
++	}
++	if ( ( TYPE & 32768 ) != 0 ) {
++		return generateLiftingServer ( companyname );
++	}
++	if ( ( TYPE & 65536 ) == 0 ) {
++		return NULL;
++	}
++	return generateACLServer ( companyname );
++
++}
++
++void generateStockMarketScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
++
++	std::ostringstream txtmsg;
++	txtmsg << "Welcome to the International Stock Market trading System." << std::endl
++		   << "This system is open to all, however you will need an access account if you wish to trade in shares." << std::endl << std::endl
++		   << "Select 'new user' from the menu to create a new account." << std::endl
++		   << "Log in as 'guest', password 'guest' to browse share prices." << std::endl
++		   << "Otherwise, use your provided log in name and password." << std::endl << std::endl;
+=2216 4 uplink/src/world/generator/worldgenerator.cpp
++	ms0->SetTextMessage ( txtmsg.str ().c_str () );
+=2221 3 uplink/src/world/generator/worldgenerator.cpp
+=2227 7 uplink/src/world/generator/worldgenerator.cpp
++	ms1->AddOption ( "New User", "Create a new user account to trade in shares", 2 );
+=2239 10 uplink/src/world/generator/worldgenerator.cpp
++	ds2->AddWidget ( "password", WIDGET_BASIC, 80, 210, 170, 20, "Enter your password", "You'll need this to access your account" );
+=2250 16 uplink/src/world/generator/worldgenerator.cpp
++	ms3->SetTextMessage ( "Your new user account has been created successfully.\nYou are now authorised to trade shares on this system." );
+=2268 39 uplink/src/world/generator/worldgenerator.cpp
+=2310 16 uplink/src/world/generator/worldgenerator.cpp
++	ls10->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
+=2327 14 uplink/src/world/generator/worldgenerator.cpp
++}
++
++void generateStockMarket ()
+=1587 5 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
+=2183 9 uplink/src/world/generator/worldgenerator.cpp
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
+=2192 9 uplink/src/world/generator/worldgenerator.cpp
+=2342 2 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( RECORDBANK_ADMIN );
++	record->setPassword ( NameGenerator::GeneratePassword () );
++	record->setSecurity ( 1 );
+=1405 2 uplink/src/world/generator/worldgenerator.cpp
++	LogInRecord *record2 = new LogInRecord ();
++	record2->setName ( "guest" );
++	record2->setPassword ( "guest" );
++	record2->setSecurity ( 10 );
+=1736 1 uplink/src/world/generator/worldgenerator.cpp
++	generateStockMarketScreens ( comp );
++
++}
++
++void generateUplinkPublicAccessServerScreens ( Computer *comp )
++{
+=646 1 uplink/src/world/generator/worldgenerator.cpp
+=649 9 uplink/src/world/generator/worldgenerator.cpp
++
++	std::ostringstream txtmsg;
++	txtmsg << "Welcome to the Uplink Public Access Server.\n\nUplink Corporation maintains the largest list of freelance agents in the world, and we have operated for the last decade with a flawless record of satisfied customers and successful agents. Our company acts as an anonymous job centre, bringing corporations together with agents who can work for them. Our company also provides rental of essential gateway computers to all agents, which allow unparalleled security in a high risk environment." << std::endl << std::endl
++	      << "You are here because you wish to join this company.";
++	msg1->SetTextMessage ( txtmsg.str ().c_str () );
+=669 17 uplink/src/world/generator/worldgenerator.cpp
++
++	std::ostringstream txtmsg2;
++	txtmsg2 << "Your Uplink membership package includes : " << std::endl << std::endl
++	      << "- A Gateway computer at a secure location. You will connect to this machine from your home computer when you are working for Uplink. You can have it upgraded at a later stage if necessary." << std::endl << std::endl
++	      << "- A low interest loan of " << PLAYER_START_BALANCE << " credits with Uplink International Bank, to get you started." << std::endl << std::endl
++	      << "- Access to our Bulletin Board system - the usual place for Uplink Agents to find work." << std::endl << std::endl
++	      << "- You will be officially rated as an Uplink Agent, and we will monitor your progress. As your rating increases you will find new avenues of work become available.";
++	dlg2->AddWidget ( "caption1", WIDGET_CAPTION, 100, 110, 380, 270, txtmsg2.str ().c_str (), "" );
+=699 10 uplink/src/world/generator/worldgenerator.cpp
++	dlg3->AddWidget ( "realname", WIDGET_BASIC, 80, 140, 170, 20, "Enter your name", "Enter the name you wish to use" );
++	dlg3->AddWidget ( "name", WIDGET_BASIC, 80, 170, 170, 20, "Enter your alias", "Enter the alias you wish to use" );
++	dlg3->AddWidget ( "password", WIDGET_BASIC, 80, 200, 170, 20, "Enter your password", "You will need this to access the Uplink Services Machine" );
++	dlg3->AddWidget ( "password2", WIDGET_BASIC, 80, 230, 170, 20, "Re-type your password", "For verification purposes" );
++	dlg3->AddWidget ( "realtext", WIDGET_TEXTBOX, 270, 140, 170, 20, "Fill this in", "Enter your name here" );
++	dlg3->AddWidget ( "nametext", WIDGET_TEXTBOX, 270, 170, 170, 20, "Fill this in", "Enter your name here" );
++	dlg3->AddWidget ( "passwordtext", WIDGET_PASSWORDBOX, 270, 200, 170, 20, "", "Enter your password here" );
++	dlg3->AddWidget ( "passwordtext2", WIDGET_PASSWORDBOX, 270, 230, 170, 20, "", "Re-type your password here" );
++	dlg3->AddWidget ( "moretext", WIDGET_CAPTION, 80, 270, 360, 100, "Uplink Corporation will not ask for any more personal details. In the event of you being charged with illegal operations, our corporation will be forced to disavow all knowledge of your actions, however you will be safe from arrest as your real world address will never be stored.", "" );
+=723 10 uplink/src/world/generator/worldgenerator.cpp
++	gs4->SetNextPage ( 5 );
+=735 8 uplink/src/world/generator/worldgenerator.cpp
++
++	std::ostringstream txtmsg3;
++	txtmsg3 << "Registration is now taking place." << std::endl << std::endl
++	      << "As part of your membership, we will assign you a Gateway computer system in your chosen server room. This will act as your jumping off point to the rest of the Net. When you next log in you will connect directly from your home computer to this gateway machine, and from there to the rest of the world." << std::endl << std::endl
++	      << "Should any of your actions be traced back to your Gateway, Uplink Corporation will disavow any knowledge of your actions and will destroy your account. Your Gateway machine will also be destroyed." << std::endl << std::endl
++	      << "Rental of your Gateway computer will cost " << COST_UPLINK_PERMONTH << " credits a month.";
++	dlg5->AddWidget ( "caption1", WIDGET_CAPTION, 100, 130, 380, 270, txtmsg3.str ().c_str (), "" );
++	dlg5->AddWidget ( "continue", WIDGET_SCRIPTBUTTON, 270, 380, 100, 20, "Done", "Click here when finished", 34, 6, NULL, NULL );
+=762 7 uplink/src/world/generator/worldgenerator.cpp
++	int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
++	int screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+=771 4 uplink/src/world/generator/worldgenerator.cpp
++}
++
++void generateUplinkPublicAccessServer ()
+=630 3 uplink/src/world/generator/worldgenerator.cpp
++	WorldGenerator::GenerateValidMapPos ( x, y );
++	char computername [MAX_COMPUTERNAME];
++	UplinkStrncpy ( computername, NameGenerator::GeneratePublicAccessServerName ( "Uplink" ), sizeof ( computername ) );
++	computername [ sizeof ( computername ) - 1 ] = 0;
+=641 8 uplink/src/world/generator/worldgenerator.cpp
++	generateUplinkPublicAccessServerScreens ( comp );
++
++}
++
++void generateRandomLogs ( LogBank *logbank )
++{
++
++	Date *now = &game->GetWorld ()->date;
++
++	Date date;
++	Date enddate;
++
++	date.SetDate ( now );
++	date.AdvanceDay ( -7 );
++
++	size_t position = 0;
++
++	while ( date.Before ( now ) ) {
++
++		// Somebody came, took up to two files and left
++
++		enddate.SetDate ( &date );
++
++		int delay = NumberGenerator::RandomNumber ( 300 ) + 90;
++		int numfiles = NumberGenerator::RandomNumber ( 3 );
++		char *ip = WorldGenerator::GetRandomLocation ()->ip;
++
++		delay /= 2;
++
++		enddate.AdvanceSecond ( delay * numfiles + 1 );
++		if ( enddate.After ( now ) ) break;
++
++		AccessLog *log = new AccessLog ();
++		log->SetProperties ( &date, ip, " ", LOG_NOTSUSPICIOUS, LOG_TYPE_CONNECTIONOPENED );
++		logbank->AddSortedLog ( log, position );
++
++		date.AdvanceSecond ( delay );
++
++		for ( int i = 0; i < numfiles; ++i ) {
++
++			AccessLog *filelog = new AccessLog ();
++			filelog->SetProperties ( &date, ip, " ", LOG_NOTSUSPICIOUS, LOG_TYPE_TEXT );
++			filelog->SetData1 ( "Accessed File" );
++			logbank->AddSortedLog ( filelog, position );
++
++		}
++
++		date.AdvanceSecond ( delay );
++
++		AccessLog *endlog = new AccessLog ();
++		endlog->SetProperties ( &date, ip, " ", LOG_NOTSUSPICIOUS, LOG_TYPE_CONNECTIONCLOSED );
++		logbank->AddSortedLog ( endlog, position );
++
++		date.AdvanceHour ( NumberGenerator::RandomNumber ( 150 ) + 2 );
++
++	}
++
++	logbank->setGenerate ( false );
++
++}
++
++void generateRandomBankLogs ( Computer *bank, BankAccount *acc )
++{
++
++	// Transfers between this account and others, from its first log until today
++
++	UplinkAssert ( bank );
++	UplinkAssert ( acc );
++
++	Player *player = game->GetWorld ()->GetPlayer ();
++
++	char accno [32];
++	UplinkSnprintf ( accno, sizeof ( accno ), "%d", acc->accountnumber );
++
++	if ( !player->IsPersonAccount ( bank->ip, accno ) && acc->balance > 0 ) {
++
++		char source_accno [16];
++		UplinkSnprintf ( source_accno, sizeof ( source_accno ), "%d", acc->accountnumber );
++
++		Date *now = &game->GetWorld ()->date;
++		Date date;
++
++		for ( size_t i = 0; i < acc->log.logs.size (); i++ )
++			if ( acc->log.logs.valid ( i ) ) {
++				date.SetDate ( &acc->log.logs.get ( i )->date );
+=4222 2 uplink/src/world/generator/worldgenerator.cpp
++
++		date.AdvanceDay ( NumberGenerator::RandomNumber ( 14 ) );
++		date.AdvanceHour ( NumberGenerator::RandomNumber ( 24 ) );
++		date.AdvanceMinute ( NumberGenerator::RandomNumber ( 60 ) );
++		date.AdvanceSecond ( NumberGenerator::RandomNumber ( 60 ) );
++
++		while ( date.Before ( now ) ) {
++
++			BankComputer *target_bank = (BankComputer *) WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER );
++			UplinkAssert ( target_bank );
++
++			BankAccount *target_account = target_bank->GetRandomAccount ();
++
++			if ( target_account && target_account != acc ) {
++
++				char target_accno [16];
++				UplinkSnprintf ( target_accno, sizeof ( target_accno ), "%d", target_account->accountnumber );
++
++				if ( !player->IsPersonAccount ( target_bank->ip, target_accno ) ) {
++
++					int amount = (int) NumberGenerator::RandomNormalNumber ( acc->balance * 0.3f, acc->balance * 0.2f );
++					amount = ( amount / 50 ) * 50;
++
++					if ( amount > 0 ) {
++
++						if ( NumberGenerator::RandomNumber ( 2 ) == 0 )
++							BankAccount::TransferMoney ( bank->ip, source_accno, target_bank->ip, target_accno, amount, acc->GetPerson (), &date );
++						else
++							BankAccount::TransferMoney ( target_bank->ip, target_accno, bank->ip, source_accno, amount, target_account->GetPerson (), &date );
++
++					}
++
++				}
++
++			}
++
++			date.AdvanceDay ( NumberGenerator::RandomNumber ( 14 ) );
++			date.AdvanceHour ( NumberGenerator::RandomNumber ( 24 ) );
++			date.AdvanceMinute ( NumberGenerator::RandomNumber ( 60 ) );
++			date.AdvanceSecond ( NumberGenerator::RandomNumber ( 60 ) );
++
++		}
++
++	}
++
++	acc->log.setGenerate ( false );
++
++}
++
++void generateRandomData ( Computer *comp )
++{
++
++	// The same files also lie on its gateway and on its server
++
++	Computer *gateway = NULL;
++	Computer *server = NULL;
++
++	if ( comp->gatewayip [0] != '\0' ) {
++		VLocation *vl = game->GetWorld ()->GetVLocation ( comp->gatewayip );
++		UplinkAssert (vl);
++		gateway = vl->GetComputer ();
++	}
++
++	if ( comp->serverip [0] != '\0' ) {
++		VLocation *vl = game->GetWorld ()->GetVLocation ( comp->serverip );
++		UplinkAssert (vl);
++		server = vl->GetComputer ();
++	}
+=3063 3 uplink/src/world/generator/worldgenerator.cpp
++	if ( comp->databank.GetSize () == 0 )
++		comp->databank.setSize ( (int) NumberGenerator::RandomNormalNumber ( 100, 40 ) );
++
++	comp->databank.setGenerate ( false );
++
++	for ( int i = 0; i < numfiles; ++i ) {
+=3225 3 uplink/src/world/generator/worldgenerator.cpp
+=3070 2 uplink/src/world/generator/worldgenerator.cpp
++		char *dataname = NameGenerator::GenerateDataName ( comp->companyname, TYPE );
+=3073 2 uplink/src/world/generator/worldgenerator.cpp
++		data->SetTitle ( dataname );
++		data->SetDetails ( TYPE, size, encrypted ? NumberGenerator::RandomNumber ( 5 ) : 0,
++						   compressed ? NumberGenerator::RandomNumber ( 5 ) : 0 );
++
++		if ( !comp->databank.insert ( data ) ) data->Deleteme ( true );
++
++	}
++
++	comp->databank.RandomizeDataPlacement ();
++
++	if ( gateway ) {
++		if ( gateway->databank.GetSize () < comp->databank.GetSize () ) gateway->databank.setSize ( comp->databank.GetSize () );
++		comp->databank.Copy ( &gateway->databank );
++		gateway->databank.setGenerate ( false );
++	}
++
++	if ( server ) {
++		if ( server->databank.GetSize () < comp->databank.GetSize () ) server->databank.setSize ( comp->databank.GetSize () );
++		comp->databank.Copy ( &server->databank );
++		server->databank.setGenerate ( false );
++	}
++
++}
++
++void LoadScreens ( Computer *comp )
++{
++
+=1448 1 uplink/src/world/generator/worldgenerator.cpp
++
++	if ( PlotGenerator::LoadComputerScreens ( comp ) ) return;
++
++	//
++	// Computers with a name of their own
++	//
++
++	if ( strcmp ( comp->ip, IP_LOCALHOST ) == 0 )
++		generateLocalMachineScreens ( comp );
++
++	else if ( strcmp ( comp->name, NameGenerator::GeneratePublicAccessServerName ( "Uplink" ) ) == 0 )
++	generateUplinkPublicAccessServerScreens ( comp );
++
++	else if ( strcmp ( comp->name, "Uplink Internal Services System" ) == 0 )
++	generateUplinkInternalServicesSystemScreens ( comp );
++
++	else if ( strcmp ( comp->name, "Uplink Test Machine" ) == 0 )
++	generateUplinkTestMachineScreens ( comp );
++
++	else if ( strcmp ( comp->name, "Uplink Credits Machine" ) == 0 )
++	generateUplinkCreditsMachineScreens ( comp );
++
++	else if ( strcmp ( comp->name, COMPUTERNAME_RECONNECTEDCREDITS ) == 0 )
++	generateReconnectedCreditsMachineScreens ( comp );
++
++	else if ( strcmp ( comp->name, "Free Software Incentive" ) == 0 )
++	generateSourceReactorScreens ( comp );
++
++	else if ( strcmp ( comp->name, "Global Criminal Database" ) == 0 )
++	generateGlobalCriminalDatabaseScreens ( comp );
++
++	else if ( strcmp ( comp->name, "International Social Security Database" ) == 0 )
++	generateInternationalSocialSecurityDatabaseScreens ( comp );
++
++	else if ( strcmp ( comp->name, COMPUTERNAME_MEDICALDATABASE ) == 0 )
++	generateGlobalMedicalDatabaseScreens ( comp );
++
++	else if ( strcmp ( comp->name, "International Academic Database" ) == 0 )
++	generateInternationalAcademicDatabaseScreens ( comp );
++
++	else if ( strcmp ( comp->name, "InterNIC" ) == 0 )
++	generateInterNICScreens ( comp );
++
++	else if ( strcmp ( comp->name, "International Telephone Database" ) == 0 )
++	generatePhoneDatabaseScreens ( comp );
++
++	else if ( strcmp ( comp->name, "International Stock Market System" ) == 0 )
++	generateStockMarketScreens ( comp );
++
++	else if ( strcmp ( comp->name, "Protovision Game Server" ) == 0 )
++	generateProtoVisionScreens ( comp );
++
++	else if ( strcmp ( comp->name, "OCP remote monitoring system" ) == 0 )
++	generateOCPScreens ( comp );
++
++	else if ( strcmp ( comp->name, "Steve Jackson Games Server" ) == 0 )
++	generateSJGamesScreens ( comp );
++
++	else if ( strcmp ( comp->name, "Introversion Software" ) == 0 )
++	generateIntroversionScreens ( comp );
++
++	//
++	// All others by their type
++	//
++
++	else if ( comp->TYPE & COMPUTER_TYPE_PUBLICACCESSSERVER )
++	generatePublicAccessServerScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_PUBLICSALESSERVER )
++	generatePublicSalesServerScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_PUBLICNETWORKACCESS )
++	generatePublicNetworkAccessServerScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_PUBLICBANKSERVER )
++	generatePublicBankServerScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_INTERNALSERVICESMACHINE )
++	generateInternalServicesMachineScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_CENTRALMAINFRAME )
++	generateCentralMainframeScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_PERSONALCOMPUTER )
++	generatePersonalComputerScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_VOICEPHONESYSTEM )
++	generateVoicePhoneSystemScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_LAN )
++		LanGenerator::GenerateLanScreens ( (LanComputer *) comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_NAMESERVER )
++	generateNameServerScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_GATEWAY )
++	generateGatewayScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_LOCALMACHINE )
++		generateAuxiliaryGatewayScreens ( (Gateway *) comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_EBS )
++	generateEbsServerScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_EMPTYFILESERVER )
++	generateEmptyFileServerScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_PROJECTSERVER )
++	generateProjectServerScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_LIFTER )
++	generateLiftingServerScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_ACCESSCONTROL )
++	generateACLServerScreens ( comp );
++
+=79 1 uplink/src/world/generator/worldgenerator.cpp
++	generateAccessTerminalScreens ( comp );
++
++}

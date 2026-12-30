@@ -1,0 +1,13 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/academicscreen_interface.h
+base-sha256 fad5b4b3774d41c2151488699c2bfe56b792a7669a50b26635b728ea5c84e036
+result-sha256 01824e28706cd06bce368df42d93cadee4c36569730be766a77a5568ac278421
+@@ 35 1 1 -
++	static void DetailsDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 37 2 2 -
++	static void CommitClick			( EclButton *button );
++	static void CloseClick			( EclButton *button );
+@@ 53 1 1 -
++	bool IsVisible () const;
+@@ 55 1 1 -
++	int ScreenID () const;

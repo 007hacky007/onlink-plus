@@ -1,0 +1,171 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/cheat_interface.cpp
+base-sha256 d4b6889ef226bc5a2131f043746b9476267167924d64427a6a880cb7f844be25
+result-sha256 0461a458f01fe9bb9dfa2f10c907bd14ff25a082d155cbada53a58e64d5d50f2
+@@ 36 1 8 CheatInterface::TitleClick
++void CheatInterface::TitleClick ( EclButton *button )
++{
++
++	game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
++
++}
++
++void CheatInterface::AllLinksClick ( EclButton *button )
+@@ 39 1 3 CheatInterface::TitleClick
++	game->GetWorld ()->GetPlayer ()->GiveAllLinks ();
++#else
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
+@@ 43 1 1 CheatInterface::AllLinksClick
++void CheatInterface::AllSoftwareClick ( EclButton *button )
+@@ 46 1 4 CheatInterface::AllLinksClick
++	game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->SetMemorySize ( 256 );
++	game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveAllSoftware ();
++#else
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
+@@ 50 1 1 CheatInterface::AllSoftwareClick
++void CheatInterface::AllHardwareClick ( EclButton *button )
+@@ 53 2 3 CheatInterface::AllSoftwareClick
++    game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveAllHardware ();
++#else
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
+@@ 58 1 8 CheatInterface::AllHardwareClick
++void CheatInterface::AuxilliaryClick ( EclButton *button )
++{
++
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
++
++}
++
++void CheatInterface::LotsOfMoneyClick ( EclButton *button )
+@@ 61 1 3 CheatInterface::AllHardwareClick
++	game->GetWorld ()->GetPlayer ()->ChangeBalance ( 10000, "You cheating motherfucker!" );
++#else
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
+@@ 65 8 1 CheatInterface::LotsOfMoneyClick
++void CheatInterface::MaxRatingsClick ( EclButton *button )
+@@ 77 0 2 CheatInterface::MaxRatingsClick
++#else
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
+@@ 80 1 1 CheatInterface::NextRatingClick
++void CheatInterface::NextRatingClick ( EclButton *button )
+@@ 85 0 2 CheatInterface::NextRatingClick
++#else
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
+@@ 88 1 1 CheatInterface::EventQueueClick
++void CheatInterface::EventQueueClick ( EclButton *button )
+@@ 92 0 2 CheatInterface::EventQueueClick
++#else
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
+@@ 95 1 1 CheatInterface::RevelationClick
++void CheatInterface::RevelationClick ( EclButton *button )
+@@ 100 1 1 CheatInterface::RevelationClick
++        Computer *comp = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_ANY );
+@@ 104 0 2 CheatInterface::RevelationClick
++#else
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
+@@ 107 1 1 CheatInterface::EndGameClick
++void CheatInterface::EndGameClick ( EclButton *button )
+@@ 122 0 2 CheatInterface::EndGameClick
++#else
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
+@@ 125 1 1 CheatInterface::ShowLANClick
++void CheatInterface::ShowLANClick ( EclButton *button )
+@@ 157 0 2 CheatInterface::ShowLANClick
++#else
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
+@@ 160 1 1 CheatInterface::CancelTraceClick
++void CheatInterface::CancelTraceClick ( EclButton *button )
+@@ 164 0 2 CheatInterface::CancelTraceClick
++#else
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
+@@ 167 1 29 CheatInterface::DebugPrintClick
++void CheatInterface::DenialClick ( EclButton *button )
++{
++
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
++
++}
++
++void CheatInterface::SecureClick ( EclButton *button )
++{
++
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
++
++}
++
++void CheatInterface::GenMissionClick ( EclButton *button )
++{
++
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
++
++}
++
++void CheatInterface::MissionTierCountDisplayClick ( EclButton *button )
++{
++
++	UplinkAbort ( "What the hell? Did you hack the EXE? Get lost." );
++
++}
++
++void CheatInterface::DebugPrintClick ( EclButton *button )
+@@ 170 1 0 CheatInterface::DebugPrintClick
+@@ 183 5 0 CheatInterface::Create
+@@ 193 1 1 CheatInterface::Create
++		// The cheats
+@@ 195 1 1 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 20, panelwidth - 7, 15, "Give all links", "cheat_alllinks" );
+@@ 197 2 0 CheatInterface::Create
+@@ 200 1 1 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 40, panelwidth - 7, 15, "Give all software", "cheat_allsoftware" );
+@@ 203 3 1 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 60, panelwidth - 7, 15, "Give all hardware", "cheat_allhardware" );
+@@ 208 1 2 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 80, panelwidth - 7, 15, "Give an auxilliary gateway", "cheat_auxgat" );
++		EclRegisterButtonCallback ( "cheat_auxgat", AuxilliaryClick );
+@@ 210 1 1 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 100, panelwidth - 7, 15, "Give lots of money", "cheat_money" );
+@@ 213 3 1 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 120, panelwidth - 7, 15, "Give next rating", "cheat_nextrating" );
+@@ 218 3 1 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 140, panelwidth - 7, 15, "Give max ratings", "cheat_maxratings" );
+@@ 223 3 1 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 160, panelwidth - 7, 15, "Cancel current trace", "cheat_canceltrace" );
+@@ 228 1 2 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 180, panelwidth - 7, 15, "End Game", "cheat_endgame" );
++		EclRegisterButtonCallback ( "cheat_endgame", EndGameClick );
+@@ 230 6 1 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 200, panelwidth - 7, 15, "Debug Print", "cheat_debugprint" );
+@@ 238 1 2 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 220, panelwidth - 7, 15, "Event Queue", "cheat_eventqueue" );
++		EclRegisterButtonCallback ( "cheat_eventqueue", EventQueueClick );
+@@ 240 4 2 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 240, panelwidth - 7, 15, "Run Revelation", "cheat_revelation" );
++		EclRegisterButtonCallback ( "cheat_revelation", RevelationClick );
+@@ 245 2 2 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 260, panelwidth - 7, 15, "Show Local Area Network", "cheat_showlan" );
++		EclRegisterButtonCallback ( "cheat_showlan", ShowLANClick );
+@@ 248 1 2 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 280, panelwidth - 7, 15, "Run Denial", "cheat_denial" );
++		EclRegisterButtonCallback ( "cheat_denial", DenialClick );
+@@ 250 2 8 CheatInterface::Create
++		EclRegisterButton ( screenw - panelwidth, paneltop + 300, panelwidth - 7, 15, "Beef up Security", "cheat_secure" );
++		EclRegisterButtonCallback ( "cheat_secure", SecureClick );
++
++		EclRegisterButton ( screenw - panelwidth, paneltop + 320, panelwidth - 7, 15, "Generate Tier Mission", "cheat_genmission" );
++		EclRegisterButtonCallback ( "cheat_genmission", GenMissionClick );
++
++		EclRegisterButton ( screenw - panelwidth, paneltop + 340, panelwidth - 7, 15, "Display Mission type count", "cheat_missioncount" );
++		EclRegisterButtonCallback ( "cheat_missioncount", MissionTierCountDisplayClick );
+@@ 269 0 1 CheatInterface::Remove
++		EclRemoveButton ( "cheat_auxgat" );
+@@ 276 1 1 CheatInterface::Remove
++		EclRemoveButton ( "cheat_revelation" );
+@@ 278 0 4 CheatInterface::Remove
++		EclRemoveButton ( "cheat_denial" );
++		EclRemoveButton ( "cheat_secure" );
++		EclRemoveButton ( "cheat_genmission" );
++		EclRemoveButton ( "cheat_missioncount" );
+@@ 287 1 1 CheatInterface::IsVisible
++bool CheatInterface::IsVisible () const
+@@ 294 1 1 CheatInterface::ScreenID
++int CheatInterface::ScreenID () const

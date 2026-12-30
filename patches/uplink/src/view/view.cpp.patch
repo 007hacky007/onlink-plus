@@ -1,0 +1,5 @@
+uplink-patch 1
+file uplink/src/view/view.cpp
+base-sha256 b05f2bdf3d1e7d89cc60f055f76c97fbc44b1c6b4cdf4c8e540655667dd3a5bc
+result-sha256 a0f58937bbd3b91c8ec812f6478a39d75c076ba684de65af110daa5a588e6054
+@@ 47 35 0 View::Load

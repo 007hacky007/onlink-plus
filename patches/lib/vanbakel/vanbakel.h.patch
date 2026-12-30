@@ -1,0 +1,17 @@
+uplink-patch 1
+file lib/vanbakel/vanbakel.h
+base-sha256 7026b4ede7b299e2eda274f16d5b3b4efc7165f290c62746a3fb6fa4502e34b4
+result-sha256 10ead6adf765e57a4c6c4b6a8789be7339a9c7165e0ae5669e68222d1da4f318
+@@ 36 2 2 SvbRegisterTask
++int  SvbRegisterTask ( char const *name, Task *task );			// Returns PID
++void SvbRemoveTask ( int pid, bool keeprevelation = false );		// With keeprevelation, pid is the index of the task
+@@ 43 0 1 SvbRegisterTask
++LList <TaskWrapper *> *SvbGetTaskList ();
+@@ 46 1 1 SvbRegisterTask
++Task *SvbGetTask               ( char const *name );
+@@ 49 1 1 SvbGetTaskWrapperAtIndex
++TaskWrapper *SvbGetTaskWrapperAtIndex ( size_t index );					// Careful - indexes are not constant
+@@ 51 1 1 SvbGetTaskWrapperAtIndex
++int  SvbLookupPID			   ( Task const *task );
+@@ 65 1 1 SvbCompensatePriorities
++void SvbChangePriority ( size_t index, double amount, bool locked = false );

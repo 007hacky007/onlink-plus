@@ -1,0 +1,89 @@
+uplink-patch 1
+file uplink/src/world/computer/securitysystem.cpp
+base-sha256 c4293f118fbd17735876e5d4c7bbd2ff94e8c0b6ac9020a38674acb6f8d3c682
+result-sha256 287899cff756e06b46e3b0196d4e9b7a042282543933d0e622f641238d4c0436
+@@ 2 0 1 -
++#include "app/globals.h"
+@@ 8 0 2 -
++static CrissCross::System::Mutex m;
++
+@@ 13 1 8 -
++							"Monitor",
++							"Sentry",
++							"B.Monitor",
++							"Gateway",
++							"Session Key",
++							"",
++							"",
++							"EBS" };
+@@ 35 0 1 SecuritySystem::SetTYPE
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 36 0 1 SecuritySystem::SetTYPE
++	Dirty ();
+@@ 39 1 1 SecuritySystem::SetLevel
++void SecuritySystem::SetLevel ( float newlevel )
+@@ 42 0 1 SecuritySystem::SetLevel
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 43 0 1 SecuritySystem::SetLevel
++	Dirty ();
+@@ 49 0 1 SecuritySystem::Enable
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 50 0 1 SecuritySystem::Enable
++	Dirty ();
+@@ 56 0 1 SecuritySystem::Disable
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 57 0 1 SecuritySystem::Disable
++	Dirty ();
+@@ 63 0 1 SecuritySystem::Bypass
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 64 0 1 SecuritySystem::Bypass
++	Dirty ();
+@@ 70 0 1 SecuritySystem::EndBypass
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 71 0 1 SecuritySystem::EndBypass
++	Dirty ();
+@@ 74 1 1 SecuritySystem::GetName
++static char const *NameOf ( int TYPE )
+@@ 77 1 1 SecuritySystem::GetName
++	return TYPE >= 0 && TYPE < (int) ( sizeof ( names ) / sizeof ( names [0] ) ) ? names [TYPE] : names [0];
+@@ 81 1 1 SecuritySystem::Load
++char *SecuritySystem::GetName () const
+@@ 84 1 3 SecuritySystem::Load
++	static char temp [24];
++	snprintf ( temp, sizeof ( temp ), "%s", NameOf ( TYPE ) );
++	return temp;
+@@ 86 9 0 SecuritySystem::Load
+@@ 97 1 1 SecuritySystem::Save
++char *SecuritySystem::GetNameVersion () const
+@@ 99 2 0 SecuritySystem::Save
+@@ 102 7 4 SecuritySystem::Save
++	static char temp [24];
++	UplinkSnprintf ( temp, sizeof ( temp ), "%s:\nLv %1.1f", NameOf ( TYPE ), level );
++	return temp;
++
+@@ 111 1 1 SecuritySystem::Print
++void SecuritySystem::Load ( DataFormat *data )
+@@ 114 2 21 SecuritySystem::Print
++	UplinkObject::Load ( data );
++
++	TYPE = data->getInt ( "type" );
++	if ( TYPE < SECURITY_TYPE_NONE || TYPE > SECURITY_TYPE_SAN ) TYPE = SECURITY_TYPE_NONE;
++	enabled = ( data->getInt ( "enabled" ) != 0 );
++	level = (float) data->getReal ( "level" );
++
++}
++
++DataFormat *SecuritySystem::Save ( bool &children, bool &removed )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	DataFormat *data = UplinkObject::Save ( children, removed );
++
++	data->insert ( "type", TYPE );
++	data->insert ( "enabled", enabled );
++	data->insert ( "level", level );
++
++	return data;
+@@ 123 9 1 -
++int SecuritySystem::GetOBJECTID () const

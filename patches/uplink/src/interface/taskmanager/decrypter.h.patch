@@ -1,0 +1,11 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/decrypter.h
+base-sha256 801f59d92b14512a1a4e7aa3b87829aa9090681cfde498ffdddfedc04d3f66d4
+result-sha256 72cd72e2b6aee8f14184c128349a51e550fcf1b205655156f98dd8abf393e5cd
+@@ 27 1 0 -
+@@ 30 2 0 -
+@@ 35 2 0 -
+@@ 38 2 0 -
+@@ 46 1 1 -
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );
+@@ 49 1 0 -

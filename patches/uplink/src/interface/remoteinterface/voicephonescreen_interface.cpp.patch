@@ -1,0 +1,20 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/voicephonescreen_interface.cpp
+base-sha256 cde782a8e5ca1015428c934f0bab97bf031246cb0610828a30a6e5fbbda5ff2a
+result-sha256 d058acef611cc752b8152416c4a8ee58b4d7238e72dcf83a8a68a0d33ba5a0a6
+@@ 48 1 1 VoicePhoneScreenInterface::AddToText
++void VoicePhoneScreenInterface::AddToText ( char const *newtext )
+@@ 52 1 1 VoicePhoneScreenInterface::AddToText
++	EclButton *button = EclGetButton ("voicescreen_text");
+@@ 137 1 1 VoicePhoneScreenInterface::Update
++					SgPlaySound ( "sounds/ringout.wav", true );
+@@ 156 1 1 VoicePhoneScreenInterface::Update
++					SgPlaySound ( "sounds/phonepickup.wav", true );
+@@ 172 1 1 VoicePhoneScreenInterface::Update
++					SgPlaySound ( filename, true );
+@@ 188 1 1 VoicePhoneScreenInterface::Update
++					SgPlaySound ( "sounds/phonepickup.wav", true );
+@@ 201 1 1 VoicePhoneScreenInterface::IsVisible
++bool VoicePhoneScreenInterface::IsVisible () const
+@@ 209 1 1 VoicePhoneScreenInterface::ScreenID
++int VoicePhoneScreenInterface::ScreenID () const

@@ -1,0 +1,22 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/radiotransmitterscreen_interface.h
+base-sha256 3bf73c7eb970c9143bc9dd9512f3d483f660fd2785b4cd2881ed0358cd1fe11f
+result-sha256 a1ab16131dd2f53c6fe40dd232ea33a2f5696d37d78049e6489b7905acb431a4
+@@ 20 2 2 -
++    static void BackgroundDraw  ( EclButton *button, bool highlighted, bool clicked );
++    static void FrequencyDraw   ( EclButton *button, bool highlighted, bool clicked );
+@@ 23 2 2 -
++    static void DownClick       ( EclButton *button );
++    static void BigDownClick    ( EclButton *button );
+@@ 26 2 2 -
++    static void UpClick         ( EclButton *button );
++    static void BigUpClick      ( EclButton *button );
+@@ 29 1 1 -
++    static void ConnectClick    ( EclButton *button );
+@@ 33 2 2 -
++    static int frequencyGHz;
++    static int frequencyMHz;
+@@ 46 1 1 -
++	bool IsVisible () const;
+@@ 48 1 1 -
++	int ScreenID () const;

@@ -1,0 +1,21 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/cypherscreen_interface.cpp
+base-sha256 36c002e50611ba2b10a56174177ae624bcad321c44b18d040b8c75526f17ac8d
+result-sha256 97933b77f7483146227c4a97de85e06bb62e48d7ab2712792b3e544147adcd92
+@@ 58 1 1 CypherScreenInterface::DrawCypher
++void CypherScreenInterface::DrawCypher ( EclButton *button, bool highlighted, bool clicked )
+@@ 115 1 1 CypherScreenInterface::ClickCypher
++void CypherScreenInterface::ClickCypher ( EclButton *button )
+@@ 128 1 1 CypherScreenInterface::BypassClick
++void CypherScreenInterface::BypassClick ( EclButton *button )
+@@ 144 1 1 CypherScreenInterface::ProceedClick
++void CypherScreenInterface::ProceedClick ( EclButton *button )
+@@ 262 1 1 CypherScreenInterface::Create
++		button_assignbitmaps ( "cypherscreen_proceed", "proceed.png", "proceed_h.png", "proceed_c.png" );
+@@ 264 6 0 CypherScreenInterface::Create
+@@ 291 1 1 CypherScreenInterface::IsVisible
++bool CypherScreenInterface::IsVisible () const
+@@ 310 1 1 CypherScreenInterface::ScreenID
++int CypherScreenInterface::ScreenID () const
+@@ 318 1 1 CypherScreenInterface::GetComputerScreen
++CypherScreen *CypherScreenInterface::GetComputerScreen () const

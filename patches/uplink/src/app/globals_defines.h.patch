@@ -1,0 +1,6 @@
+uplink-patch 1
+file uplink/src/app/globals_defines.h
+base-sha256 8eef951a55424c55fb784add644c8b4148f690be6a5bcf22dd2889384704af5b
+result-sha256 d26b84dd3b032f138f8edb40d83808c2598f83b65402ad694a32ae7618231bef
+@@ 85 1 1 -
++#define     MULTIMONITOR_SUPPORT                                // Is the multi-monitor support is enabled

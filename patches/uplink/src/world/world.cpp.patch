@@ -1,0 +1,692 @@
+uplink-patch 1
+file uplink/src/world/world.cpp
+base-sha256 e1962905c792663a03a5610f59a0c9e0c2021c3da1387c8980a13783a0d5e482
+result-sha256 e223003e1239f8d22f100b5ba97db8d87750775ae2adc6e21af5f5bee5f26ed1
+@@ 8 1 5 -
++#include <sstream>
++
++#include <crisscross/mutex.h>
++#include <crisscross/rbtree.h>
++#include <crisscross/sort.h>
+@@ 18 1 3 -
++#include "app/resource.h"
++#include "unrar.h"
++#include "app/text_stream_readers.h"
+@@ 24 0 1 -
++#include "world/darwinia.h"
+@@ 28 0 2 -
++#include "world/company/sale.h"
++#include "world/computer/securitysystem.h"
+@@ 40 1 0 -
+@@ 44 1 1 -
++#include "world/scheduler/releasesoftwareevent.h"
+@@ 47 0 51 -
++
++static CrissCross::System::Mutex m;
++
++
++Tech::Tech ()
++{
++
++	techlevel = 5;
++	bypasser = false;
++	disabler = false;
++	date.SetDate ( &Date::nulldate );
++
++}
++
++Tech::~Tech ()
++{
++}
++
++void Tech::Load ( DataFormat *data )
++{
++
++	saveid = data->getID ();
++
++	techlevel = data->getInt ( "techlevel" );
++	disabler = ( data->getInt ( "disabler" ) == 1 );
++	bypasser = ( data->getInt ( "bypasser" ) == 1 );
++	date.SetDate ( data->getData ( "date" ) );
++
++}
++
++DataFormat *Tech::Save ( bool &children, bool &removed )
++{
++
++	Clean ();								// First, what changes from now on is saved again
++
++	DataFormat *data = new DataFormat ( "tech", saveid );
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	data->insert ( "techlevel", techlevel );
++	data->insert ( "disabler", disabler );
++	data->insert ( "bypasser", bypasser );
++	data->insert ( "date", date.GetSaveString (), DataFormat::TYPE_STRING );
++
++	return data;
++
++}
++
++
++// ============================================================================
++
+@@ 54 0 1 World::World
++	numMachines = 0;
+@@ 73 1 1 World::World
++	TextReader *file = app->resource.GetTextReader ( "data/wordlist.txt" );
+@@ 75 2 0 World::World
+@@ 78 2 4 World::World
++	while ( file->ReadLine () ) {
++
++		char line [256];
++		sscanf ( file->m_line, "%255s\n", line );
+@@ 84 1 1 World::World
++	delete file;
+@@ 90 4 3 World::World
++	MemMappedFile *list = app->resource.GetUncompressedFile ( "data/newgatewaydefs.txt" );
++	std::istringstream thefile ( std::string ( (char const *) list->m_data, list->m_size ) );
++
+@@ 95 1 1 World::World
++	size_t numgateways;
+@@ 99 2 2 World::World
++	for ( size_t i = 0; i < numgateways; ++i ) {
++
+@@ 106 2 2 World::World
++		UplinkSnprintf ( filename, sizeof ( filename ), "gateway/gateway%lu.png", i );
++		UplinkSnprintf ( thumbnail, sizeof ( thumbnail ), "gateway/gateway_t%lu.png", i );
+@@ 110 1 1 World::World
++
+@@ 114 3 0 World::World
+@@ 127 0 1 World::~World
++	g_console->Write ( "Freeing vlocations...\r" );
+@@ 128 0 3 World::~World
++	g_console->WriteLine ( "Freeing vlocations... done" );
++
++	g_console->Write ( "Freeing companies...\r" );
+@@ 129 0 3 World::~World
++	g_console->WriteLine ( "Freeing companies... done" );
++
++	g_console->Write ( "Freeing computers...\r" );
+@@ 130 0 3 World::~World
++	g_console->WriteLine ( "Freeing computers... done" );
++
++	g_console->Write ( "Freeing people...\r" );
+@@ 131 0 6 World::~World
++	g_console->WriteLine ( "Freeing people... done" );
++
++	for ( size_t i = 0; i < computerindex.size (); ++i )
++		if ( computerindex.valid (i) )
++			delete computerindex.get (i);
++	computerindex.empty ();
+@@ 134 4 4 World::~World
++	for ( size_t i = 0; i < gatewaydefs.size (); ++i )
++		if ( gatewaydefs.valid (i) )
++			delete gatewaydefs.get (i);
++	gatewaydefs.empty ();
+@@ 141 1 1 World::CreateVLocation
++void World::GenerateWorld ()
+@@ 144 1 4 World::CreateVLocation
++	Dirty ();
++	for ( int i = 0; i < 6; ++i ) tech [i].Dirty ();
++	plotgenerator.darwinia->Dirty ();
++	plotgenerator.Dirty ();
+@@ 146 0 15 World::CreateVLocation
++	mailperson = CreatePerson ( "Clair Patterson", NULL );
++	mailperson->SetIsTargetable ( false );
++
++	WorldGenerator::GenerateAll ();
++
++	Computer *internic = game->GetWorld ()->GetComputer ( "InterNIC" );
++	mailperson->SetLocalHost ( internic->ip );
++	mailperson->SetRemoteHost ( internic->ip );
++
++}
++
++VLocation *World::CreateVLocation ( char const *ip, int phys_x, int phys_y )
++{
++
++	if ( locations.find ( ip ) != NULL ) {
+@@ 149 1 0 World::CreateVLocation
+@@ 153 2 0 World::CreateVLocation
+@@ 157 1 1 World::CreateVLocation
++	CreateVLocation ( vl );
+@@ 162 14 1 World::VerifyVLocation
++Company *World::CreateCompany ( char const *name )
+@@ 179 2 0 World::CreateCompany
+@@ 182 1 1 World::CreateCompany
++	InsertItem ( (BTree <UplinkObject *> *) &companies, name, company, this );
+@@ 187 1 1 World::CreateComputer
++Computer *World::CreateComputer ( char const *name, char const *companyname, char const *ip )
+@@ 191 2 0 World::CreateComputer
+@@ 196 0 2 World::CreateComputer
++	computer->SetMAC ( NameGenerator::GenerateMACAddress () );
++	InsertItem ( (BTree <UplinkObject *> *) &computers, name, computer, this );
+@@ 197 1 1 World::CreateComputer
++	UplinkAssert ( GetVLocation(ip) );
+@@ 200 0 1 World::CreateComputer
++	UpdateComputerIndex ( computer );
+@@ 204 1 1 World::CreatePerson
++Person *World::CreatePerson ( char const *name, char const *localhost )
+@@ 208 1 1 World::CreatePerson
++	person->SetName ( name );
+@@ 210 1 1 World::CreatePerson
++	if ( localhost ) {
+@@ 213 0 1 World::CreatePerson
++	}
+@@ 214 0 1 World::CreatePerson
++	InsertItem ( (BTree <UplinkObject *> *) &people, name, person, this );
+@@ 220 1 1 World::CreateVLocation
++
+@@ 224 1 1 World::CreateVLocation
++	InsertItem ( (BTree <UplinkObject *> *) &locations, vlocation->ip, vlocation, this );
+@@ 234 1 1 World::CreateCompany
++	InsertItem ( (BTree <UplinkObject *> *) &companies, company->name, company, this );
+@@ 244 1 2 World::CreateComputer
++	computers.insert ( computer->name, computer );
++	InsertItem ( (BTree <UplinkObject *> *) &computers, computer->name, computer, this );
+@@ 246 1 1 World::CreateComputer
++	UplinkAssert ( GetVLocation(computer->ip) );
+@@ 248 0 2 World::CreateComputer
++
++	UpdateComputerIndex ( computer );
+@@ 257 1 2 World::CreatePerson
++	InsertItem ( (BTree <UplinkObject *> *) &people, person->name, person, this );
++	LoadMailAddress ( person->name, person );
+@@ 261 1 1 World::CreatePassword
++void World::CreatePassword  ( char const *password )
+@@ 266 1 1 World::CreatePassword
++	passwords.insert ( newpassword );
+@@ 278 1 1 World::CreateGatewayDef
++	gatewaydefs.insert ( newdef );
+@@ 280 1 3 World::CreateGatewayDef
++	CrissCross::Data::HeapSort <GatewayDef *> *sorter = new CrissCross::Data::HeapSort <GatewayDef *> ();
++	gatewaydefs.sort ( sorter );
++	delete sorter;
+@@ 284 1 1 World::GetVLocation
++VLocation *World::GetVLocation  ( char const *ip ) const
+@@ 287 4 1 World::GetVLocation
++	return locations.find ( ip );
+@@ 294 1 1 World::GetCompany
++Company *World::GetCompany ( char const *name ) const
+@@ 297 4 1 World::GetCompany
++	return companies.find ( name );
+@@ 304 1 1 World::GetComputer
++Computer *World::GetComputer ( char const *name ) const
+@@ 307 4 1 World::GetComputer
++	return computers.find ( name );
+@@ 314 1 1 World::GetPerson
++Person *World::GetPerson ( char const *name ) const
+@@ 317 1 3 World::GetPerson
++	UplinkAssert ( name != NULL );
++
++	if ( strcmp ( name, GetPlayer ()->GetRealName () ) == 0 ) {
+@@ 327 4 1 World::GetPerson
++		return people.find ( name );
+@@ 336 1 1 World::GetPassword
++char *World::GetPassword ( size_t index ) const				
+@@ 339 2 2 World::GetPassword
++	if ( passwords.valid ( index ) )
++		return passwords.get ( index );
+@@ 347 1 12 World::GetGatewayDef
++GatewayDef *World::GetGatewayDef ( size_t index )
++{
++
++	if ( gatewaydefs.valid ( index ) )
++		return gatewaydefs.get ( index );
++
++	else
++		return NULL;
++
++}
++
++GatewayDef *World::GetGatewayDef ( char const *name ) const
+@@ 351 1 0 World::GetGatewayDef
+@@ 353 2 1 World::GetGatewayDef
++		char *trimmed = TrimSpaces ( name );
+@@ 356 6 10 World::GetGatewayDef
++		for ( size_t i = 0; i < gatewaydefs.size (); ++i ) {
++			if ( gatewaydefs.valid (i) && gatewaydefs.get (i) ) {
++
++				char *other = TrimSpaces ( gatewaydefs.get (i)->name );
++				int difference = strcmp ( trimmed, other );
++				delete [] other;
++
++				if ( difference == 0 ) {
++					delete [] trimmed;
++					return gatewaydefs.get (i);
+@@ 367 1 2 World::GetGatewayDef
++		delete [] trimmed;
++
+@@ 374 1 1 World::GetPlayer
++void World::UpdateComputerIndex ( Computer *computer )
+@@ 377 1 240 World::GetPlayer
++	for ( int i = 0; i < 32; ++i ) {
++
++		CrissCross::Data::RedBlackTree <Computer *, Computer *> *index;
++
++		if ( computerindex.valid (i) )
++			index = computerindex.get (i);
++
++		else {
++			index = new CrissCross::Data::RedBlackTree <Computer *, Computer *> ();
++			computerindex.insert ( index, i );
++		}
++
++		bool listed = index->exists ( computer );
++
++		if ( computer->TYPE & ( 1 << i ) ) {
++			if ( !listed ) index->insert ( computer, computer );
++		}
++		else if ( listed )
++			index->erase ( computer );
++
++	}
++
++}
++
++void World::UpdateAllComputerIndices ()
++{
++
++	for ( size_t i = 0; i < computerindex.size (); ++i )
++		if ( computerindex.valid (i) )
++			delete computerindex.get (i);
++	computerindex.empty ();
++
++	DArray <Computer *> *list = computers.ConvertToDArray ();
++	for ( size_t i = 0; i < list->size (); ++i )
++		if ( list->valid (i) )
++			UpdateComputerIndex ( list->get (i) );
++	delete list;
++
++}
++
++void World::AddUpgrade ( int type, float version, bool bypasser, bool both )
++{
++
++	CompanySales *uplink = (CompanySales *) GetCompany ( "Uplink" );
++
++	char bypassername [64], disablername [64];
++	char bypasserdetails [256], disablerdetails [256];
++
++	if ( type == SECURITY_TYPE_PROXY ) {
++
++		UplinkSafeStrcpy ( bypassername, "Proxy_Bypass" );
++		UplinkSnprintf ( bypasserdetails, sizeof ( bypasserdetails ), "PROXY BYPASS V%1.1f\n"
++						"TYPE: software.Bypasser\n\n"
++						"Actively bypasses a proxy with a security level of %1.0f or below\n"
++						"All bypassers require a 'HUD:ConnectionAnalysis' upgrade first", version, version );
++		UplinkSafeStrcpy ( disablername, "Proxy_Disable" );
++		UplinkSnprintf ( disablerdetails, sizeof ( disablerdetails ), "PROXY DISABLE V%1.1f\n"
++						"TYPE: software.Disabler\n\n"
++						"Disables a proxy with a security level of %1.0f or below\n"
++						"This action will be detected immediately", version, version );
++
++	}
++	else if ( type == SECURITY_TYPE_FIREWALL ) {
++
++		UplinkSafeStrcpy ( bypassername, "Firewall_Bypass" );
++		UplinkSnprintf ( bypasserdetails, sizeof ( bypasserdetails ), "FIREWALL BYPASS V%1.1f\n"
++						"TYPE: software.Bypasser\n\n"
++						"Actively bypasses a firewall with a security level of %1.0f or below\n"
++						"All bypassers require a 'HUD:ConnectionAnalysis' upgrade first", version, version );
++		UplinkSafeStrcpy ( disablername, "Firewall_Disable" );
++		UplinkSnprintf ( disablerdetails, sizeof ( disablerdetails ), "FIREWALL DISABLE V%1.1f\n"
++						"TYPE: software.Disabler\n\n"
++						"Disables a firewall with a security level of %1.0f or below\n"
++						"This action will be detected immediately", version, version );
++
++	}
++	else if ( type == SECURITY_TYPE_MONITOR ) {
++
++		UplinkSafeStrcpy ( bypassername, "Monitor_Bypass" );
++		UplinkSnprintf ( bypasserdetails, sizeof ( bypasserdetails ), "MONITOR BYPASS V%1.1f\n"
++						"TYPE: software.Bypasser\n\n"
++						"Actively bypasses a monitor with a security level of %1.0f or below\n"
++						"All bypassers require a 'HUD:ConnectionAnalysis' upgrade first", version, version );
++		UplinkSafeStrcpy ( disablername, "" );
++		UplinkSafeStrcpy ( disablerdetails, "" );
++
++	}
++	else if ( type == SECURITY_TYPE_BANDWIDTHMONITOR ) {
++
++		UplinkSafeStrcpy ( bypassername, "B.Monitor_Bypass" );
++		UplinkSnprintf ( bypasserdetails, sizeof ( bypasserdetails ), "BANDWIDTH MONITOR BYPASS V%1.1f\n"
++						"TYPE: software.Bypasser\n\n"
++						"Actively bypasses bandwidth monitors with a security level of %1.0f or below\n"
++						"All bypassers require a 'HUD:ConnectionAnalysis' upgrade first", version, version );
++		UplinkSafeStrcpy ( disablername, "B.Monitor_Disable" );
++		UplinkSnprintf ( disablerdetails, sizeof ( disablerdetails ), "BANDWIDTH MONITOR DISABLE V%1.1f\n"
++						"TYPE: software.Disabler\n\n"
++						"Disables a bandwidth monitor with a security level of %1.0f or below\n"
++						"This action will be detected immediately", version, version );
++
++	}
++	else if ( type == SECURITY_TYPE_SENTRY ) {
++
++		UplinkSafeStrcpy ( bypassername, "Sentry_Bypass" );
++		UplinkSnprintf ( bypasserdetails, sizeof ( bypasserdetails ), "SENTRY BYPASS V%1.1f\n"
++						"TYPE: software.Bypasser\n\n"
++						"Actively bypasses a sentry system with a security level of %1.0f or below\n"
++						"All bypassers require a 'HUD:ConnectionAnalysis' upgrade first", version, version );
++		UplinkSafeStrcpy ( disablername, "Sentry_Disable" );
++		UplinkSnprintf ( disablerdetails, sizeof ( disablerdetails ), "SENTRY DISABLE V%1.1f\n"
++						"TYPE: software.Disabler\n\n"
++						"Disables a sentry with a security level of %1.0f or below\n"
++						"This action will be detected immediately", version, version );
++
++	}
++	else if ( type == SECURITY_TYPE_ENCRYPTION ) {
++
++		UplinkSafeStrcpy ( bypassername, "Encryption_Bypass" );
++		UplinkSnprintf ( bypasserdetails, sizeof ( bypasserdetails ), "ACTIVE SERVER ENCRYPTION BYPASS V%1.1f\n"
++						"TYPE: software.Bypasser\n\n"
++						"Actively bypasses an Active Server Encryption System with a security level of %1.0f or "
++						"below\n"
++						"All bypassers require a 'HUD:ConnectionAnalysis' upgrade first", version, version );
++		UplinkSafeStrcpy ( disablername, "Encryption_Disable" );
++		UplinkSnprintf ( disablerdetails, sizeof ( disablerdetails ), "ACTIVE SERVER ENCRYPTION DISABLE V%1.1f\n"
++						"TYPE: software.Disabler\n\n"
++						"Disables an Active Server Encryption System with a security level of %1.0f or below\n"
++						"This action will be detected immediately", version, version );
++
++	}
++	else
++		UplinkAbort ( "Adaptive security strikes again! *ninja-poof*" );
++
++	for ( size_t i = 0; i < uplink->sw_sales.size (); ++i ) {
++
++		Sale *sale = uplink->GetSWSale ( i );
++
++		if ( strcmp ( sale->title, bypassername ) == 0 && ( bypasser || both ) ) {
++			SaleVersion *last = sale->GetVersion ( sale->versions.used () - 1 );
++			sale->AddVersion ( bypasserdetails, last->cost + last->cost / last->data, last->size, (int) version );
++		}
++		else if ( strcmp ( sale->title, disablername ) == 0 && ( !bypasser || both ) ) {
++			SaleVersion *last = sale->GetVersion ( sale->versions.used () - 1 );
++			sale->AddVersion ( disablerdetails, last->cost + last->cost / last->data, last->size + 1, (int) version );
++		}
++
++	}
++
++}
++
++void World::UpgradeSoftware ( int type, float version, bool bypasser, bool both )
++{
++
++	AddUpgrade ( type, version, bypasser, both );
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	// The other one of this level can be on sale already
++
++	if ( bypasser || both ) tech [type - 1].bypasser = true;
++	if ( !bypasser || both ) tech [type - 1].disabler = true;
++	tech [type - 1].Dirty ();
++
++}
++
++void World::UpgradeTechLevel ( Computer *computer, int type )
++{
++
++	int newlevel = (int) computer->security.GetSystem ( type )->level + 1;
++	int newtype = computer->security.GetSystem ( type )->TYPE;
++
++	if ( newlevel <= tech [newtype - 1].techlevel )
++		computer->security.GetSystem ( type )->SetLevel ( newlevel );
++
++	else if ( tech [newtype - 1].date.Before ( &game->GetWorld ()->date ) ) {
++
++		CrissCross::System::MutexHolder lock ( &m );
++
++		computer->security.GetSystem ( type )->SetLevel ( newlevel );
++
++		++tech [newtype - 1].techlevel;
++		tech [newtype - 1].date.SetDate ( &game->GetWorld ()->date );
++		tech [newtype - 1].date.AdvanceHour ( NumberGenerator::RandomNumber ( 72 ) + 168 );
++
++		// The software against it follows some days later
++
++		Date disablerdate, bypasserdate;
++		disablerdate.SetDate ( &game->GetWorld ()->date );
++		disablerdate.AdvanceHour ( NumberGenerator::RandomNumber ( 60 ) + 60 );
++		bypasserdate.SetDate ( &game->GetWorld ()->date );
++		bypasserdate.AdvanceHour ( NumberGenerator::RandomNumber ( 60 ) + 108 );
++
++		ReleaseSoftwareEvent *event = new ReleaseSoftwareEvent ();
++		event->SetDetails ( newtype, newlevel, false );
++		event->SetRunDate ( &disablerdate );
++		game->GetWorld ()->scheduler.ScheduleEvent ( event );
++
++		event = new ReleaseSoftwareEvent ();
++		event->SetDetails ( newtype, newlevel, true );
++		event->SetRunDate ( &bypasserdate );
++		game->GetWorld ()->scheduler.ScheduleEvent ( event );
++
++		tech [newtype - 1].disabler = false;
++		tech [newtype - 1].bypasser = false;
++		tech [newtype - 1].Dirty ();
++
++	}
++
++}
++
++void World::LoadTech ()
++{
++
++	for ( size_t type = 1; type <= 6; ++type ) {
++
++		DataFormat *object = app->sync.loadObject ( app->savegameid, "tech", type );
++		UplinkAssert ( object );
++		tech [type - 1].Load ( object );
++		delete object;
++
++		for ( int version = 6; version <= tech [type - 1].techlevel; ++version ) {
++
++
++			// Everything against the lower levels is out. For the highest one it can still be missing
++
++			bool bypasser = version < tech [type - 1].techlevel || tech [type - 1].bypasser;
++			bool disabler = version < tech [type - 1].techlevel || tech [type - 1].disabler;
++
++			if ( bypasser || disabler ) AddUpgrade ( type, version, bypasser, bypasser && disabler );
++
++		}
++
++	}
++
++}
++
++Player *World::GetPlayer () const
++{
++
++	Person *player = people.find ( "PLAYER" );
+@@ 381 1 1 World::GetPlayer
++	return (Player *) player;
+@@ 385 1 1 World::Load
++void World::Load ( DataFormat *data )
+@@ 387 2 0 World::Load
+@@ 390 4 1 World::Load
++	mailperson = new Person ( false );
+@@ 395 4 3 World::Load
++	saveid = data->getID ();
++	date.SetDate ( data->getData ( "date" ) );
++	if ( date.GetYear () < 2010 ) date.SetDate ( 0, 0, 0, 24, 3, 2010 );		// Was damaged
+@@ 400 3 3 World::Load
++	g_console->Write ( "Loading vlocations...\r" );
++	LoadBTree ( (BTree <UplinkObject *> *) &locations, this, OID_VLOCATION );
++	g_console->WriteLine ( "Loading vlocations... done" );
+@@ 404 1 3 World::Load
++	g_console->Write ( "Loading companies...\r" );
++	LoadBTree ( (BTree <UplinkObject *> *) &companies, this, OID_COMPANY );
++	g_console->WriteLine ( "Loading companies... done" );
+@@ 406 1 3 World::Load
++	g_console->Write ( "Loading computers...\r" );
++	LoadBTree ( (BTree <UplinkObject *> *) &computers, this, OID_COMPUTER );
++	g_console->WriteLine ( "Loading computers... done" );
+@@ 408 1 3 World::Load
++	g_console->Write ( "Loading people...\r" );
++	LoadBTree ( (BTree <UplinkObject *> *) &people, this, OID_PERSON );
++	g_console->WriteLine ( "Loading people... done" );
+@@ 410 1 1 World::Load
++	scheduler.Load ();
+@@ 412 1 36 World::Load
++	DataFormat *object = app->sync.loadObject ( app->savegameid, "plotgenerator", 1 );
++	UplinkAssert ( object );
++	plotgenerator.Load ( object );
++	delete object;
++
++	LoadTech ();
++	MissionGenerator::InitialiseTiering ();
++	UpdateAllComputerIndices ();
++	numMachines = data->getInt ( "numMachines" );
++
++	Company *company = GetCompany ( "Uplink" );
++	UplinkAssert ( company );
++	company->logo = "logos/uplinkism.png";
++
++	company = GetCompany ( "Ferrous Moon" );
++	UplinkAssert ( company );
++	company->logo = "logos/ferrousmoon.png";
++
++	// The one who reads the mail nobody else does
++
++	Person *person = people.find ( "Clair Patterson" );
++	if ( person ) {
++		UpdateMailAddresses ( person );
++		delete mailperson;
++		mailperson = person;
++	}
++	else {
++		mailperson = CreatePerson ( "Clair Patterson", NULL );
++		mailperson->SetIsTargetable ( false );
++		Computer *internic = game->GetWorld ()->GetComputer ( "InterNIC" );
++		mailperson->SetLocalHost ( internic->ip );
++		mailperson->SetRemoteHost ( internic->ip );
++		UpdateMailAddresses ( mailperson );
++	}
++
++	WorldGenerator::LoadEmailAddresses ();
+@@ 416 1 1 World::Save
++DataFormat *World::Save ( bool &children, bool &removed )
+@@ 419 1 1 World::Save
++	Clean ();								// First, what changes from now on is saved again
+@@ 421 4 1 World::Save
++	DataFormat *data = new DataFormat ( "world", saveid );
+@@ 426 6 1 World::Save
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 433 1 2 -
++	data->insert ( "date", date.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "numMachines", numMachines );
+@@ 435 23 1 World::Print
++	return data;
+@@ 472 1 1 World::Update
++
+@@ 476 22 0 World::Update
+@@ 499 1 0 World::Update
+@@ 505 0 2 -
++	Dirty ();
++
+@@ 507 0 101 -
++int World::GetOBJECTID () const
++{
++
++	return OID_WORLD;
++
++}
++
++Person *World::GetMailTarget ( char const *address ) const
++{
++
++	return mailtargets.find ( address );
++
++}
++
++void World::LoadMailAddress ( char const *address, Person *person )
++{
++
++	mailtargets.insert ( address, person ? person : mailperson );
++
++}
++
++void World::LoadMailAddress ( Person *person )
++{
++
++	DArray <Company *> *list = companies.ConvertToDArray ();
++
++	for ( size_t i = list->size (); i-- > 0; ) {
++		if ( list->valid (i) && list->get (i) ) {
++
++			Company *company = list->get (i);
++
++			if ( strcmp ( company->boss, person->name ) == 0 || strcmp ( company->administrator, person->name ) == 0 )
++				LoadMailAddress ( NameGenerator::GenerateEmailAddress ( company->name, person->name ), person );
++
++		}
++	}
++
++	delete list;
++
++}
++
++void World::LoadMailAddress ( Company *company )
++{
++
++	char address [128];
++	UplinkSnprintf ( address, sizeof ( address ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( company->name ) );
++	LoadMailAddress ( address, mailperson );
++
++}
++
++void World::EraseMailAddress ( char const *address )
++{
++
++	mailtargets.erase ( address );
++
++}
++
++void World::EraseMailAddress ( Person *person )
++{
++
++	DArray <Company *> *list = companies.ConvertToDArray ();
++
++	for ( size_t i = list->size (); i-- > 0; ) {
++		if ( list->valid (i) && list->get (i) ) {
++
++			Company *company = list->get (i);
++
++			if ( strcmp ( company->boss, person->name ) == 0 || strcmp ( company->administrator, person->name ) == 0 )
++				mailtargets.erase ( NameGenerator::GenerateEmailAddress ( company->name, person->name ) );
++
++		}
++	}
++
++	delete list;
++
++}
++
++void World::EraseMailAddress ( Company *company )
++{
++
++	char address [128];
++	UplinkSnprintf ( address, sizeof ( address ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( company->name ) );
++	mailtargets.erase ( address );
++
++}
++
++void World::UpdateMailAddresses ( Person *person )
++{
++
++	DArray <char const *> *addresses = mailtargets.ConvertIndexToDArray ();
++	DArray <Person *> *list = mailtargets.ConvertToDArray ();
++
++	for ( size_t i = addresses->size (); i-- > 0; )
++		if ( addresses->valid (i) && list->get (i) == mailperson )
++			mailtargets.replace ( addresses->get (i), person );
++
++	delete list;
++	delete addresses;
++
++}
++

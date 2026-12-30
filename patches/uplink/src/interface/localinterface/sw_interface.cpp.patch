@@ -1,0 +1,171 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/sw_interface.cpp
+base-sha256 0dc4a5996228390e1c95cc558822721d87d46674a673f2897db635007bbed758
+result-sha256 392f9c77d2fce462194e1122c0ec1a0baac2a18eb5ab354d9e6ef8f397452cf5
+@@ 39 0 1 -
++// Submenus, by type of the software in them
+@@ 40 1 40 SWInterface::SoftwareClick
++static char const *menuTitle [] = {
++	"--NONE--",
++	"File Utilities",
++	"Hardware Drivers",
++	"Security",
++	"Crackers",
++	"Bypassers",
++	"Disablers",
++	"Spoofers",
++	"Terminal",
++	"LAN Tools",
++	"PC Tools",
++	"--HUD UPGRADE--",
++	"--NONE--",
++	"--NONE--",
++	"--NONE--",
++	"Other"
++};
++
++static char const *menuDesc [] = {
++	"--ERROR--",
++	"Programs that manipulate files",
++	"Programs that control gateway hardware",
++	"Defensive programs",
++	"Programs that protect either your identity or your Gateway",
++	"Programs that bypass security systems",
++	"Programs that force open security systems",
++	"Programs for faking bio-secure systems",
++	"Programs for hacking Generic systems",
++	"Programs for hacking LAN systems",
++	"Programs for hacking PC systems",
++	"--ERROR--",
++	"--ERROR--",
++	"--ERROR--",
++	"--ERROR--",
++	"Programs that do not fit in other categories"
++};
++
++
++void SWInterface::SoftwareClick ( EclButton *button ) 
+@@ 47 1 1 SWInterface::SoftwareClick
++	sscanf ( button->caption, "%127s v%f", softwarename, &version );
+@@ 52 1 1 SWInterface::SoftwareClick
++	DataBank *db = &(game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank);
+@@ 70 1 1 SWInterface::SoftwareClick
++        SgPlaySound ( "sounds/runsoftware.wav", false );
+@@ 79 1 1 SWInterface::SoftwareDraw
++void SWInterface::SoftwareDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 86 1 0 SWInterface::SoftwareDraw
+@@ 90 1 1 SWInterface::SoftwareDraw
++	sscanf ( button->name, "%*s %d", &areyoutheone );
+@@ 126 2 1 SWInterface::SoftwareDraw
++	sscanf ( button->caption, "%127s v%*f", softwarename );
+@@ 145 1 1 SWInterface::HasSoftwareType
++	DataBank *db = &(game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank);
+@@ 170 1 1 SWInterface::ToggleSubMenu
++		DataBank *db = &(game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank);
+@@ 172 1 1 SWInterface::ToggleSubMenu
++		for ( size_t di = 0; di < db->GetDataSize (); ++di ) {
+@@ 184 3 3 SWInterface::ToggleSubMenu
++				for ( size_t si = 0; si < software.size (); ++si ) {
++					if ( strcmp ( software.get (si), db->GetDataFile (di)->title ) == 0 ) {
++						existingindex = (int) si;
+@@ 195 2 2 SWInterface::ToggleSubMenu
++					software.insert_back ( db->GetDataFile (di)->title );
++					versions.insert_back ( db->GetDataFile (di)->version );
+@@ 200 1 1 SWInterface::ToggleSubMenu
++					 db->GetDataFile (di)->version > versions.get (existingindex) ) {
+@@ 202 2 2 SWInterface::ToggleSubMenu
++					software.remove ( existingindex );
++					versions.remove ( existingindex );
+@@ 205 2 2 SWInterface::ToggleSubMenu
++					software.insert_at ( db->GetDataFile (di)->title, existingindex );
++					versions.insert_at ( db->GetDataFile (di)->version, existingindex );
+@@ 214 3 3 SWInterface::ToggleSubMenu
++		size_t timesplit = 500;
++		if ( software.size () > 0 )
++			timesplit /= software.size ();				// Ensures total time = 500ms
+@@ 218 1 1 SWInterface::ToggleSubMenu
++		for ( size_t si = 0; si < software.size (); ++si ) {
+@@ 221 1 1 SWInterface::ToggleSubMenu
++			UplinkSnprintf ( caption, sizeof ( caption ), "%s v%1.1f", software.get (si), versions.get (si) );
+@@ 223 1 1 SWInterface::ToggleSubMenu
++			UplinkSnprintf ( name, sizeof ( name ), "hud_software %lu", si );
+@@ 226 1 1 SWInterface::ToggleSubMenu
++			EclRegisterMovement ( name, x, (int) ( y - si * 17 ), (int) ( si * timesplit ) );
+@@ 232 1 1 SWInterface::ToggleSubMenu
++        SgPlaySound ( "sounds/softwaremenu.wav", false );
+@@ 264 1 1 SWInterface::SoftwareHighlight
++void SWInterface::SoftwareHighlight ( EclButton *button )
+@@ 272 1 1 SWInterface::SoftwareHighlight
++	sscanf ( button->name, "%*s %d", &index );
+@@ 304 1 1 SWInterface::StartMenuItemDraw
++void SWInterface::StartMenuItemDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 308 1 1 SWInterface::StartMenuItemDraw
++	sscanf ( button->name, "%*s %d", &softwareTYPE );
+@@ 318 1 1 SWInterface::StartMenuItemDrawUnavailable
++void SWInterface::StartMenuItemDrawUnavailable ( EclButton *button, bool highlighted, bool clicked )
+@@ 327 1 1 SWInterface::StartMenuItemHighlight
++void SWInterface::StartMenuItemHighlight ( EclButton *button )
+@@ 331 1 1 SWInterface::StartMenuItemHighlight
++	sscanf ( button->name, "%*s %d", &softwareTYPE );
+@@ 359 1 1 SWInterface::StartMenuItemHighlightUnavailable
++void SWInterface::StartMenuItemHighlightUnavailable ( EclButton *button )
+@@ 384 7 1 SWInterface::ToggleSoftwareMenu
++		int row = 0;
+@@ 392 2 1 SWInterface::ToggleSoftwareMenu
++		for ( int i = SOFTWARETYPE_OTHER; i > 0; --i ) {
+@@ 395 2 1 SWInterface::ToggleSoftwareMenu
++			// Upgrades are not started from here
+@@ 398 2 1 SWInterface::ToggleSoftwareMenu
++			if ( i == SOFTWARETYPE_HUDUPGRADE || i == SOFTWARETYPE_SYSUPGRADE ) continue;
+@@ 401 2 1 SWInterface::ToggleSoftwareMenu
++			if ( HasSoftwareType (i) ) {
+@@ 404 2 6 SWInterface::ToggleSoftwareMenu
++		char name [32];
++				sprintf ( name, "hud_swmenu %d", i );
++				EclRegisterButton ( 3, yPos, 100, 15, menuTitle [i], menuDesc [i], name );
++				EclRegisterButtonCallbacks ( name, StartMenuItemDraw, NULL, NULL, StartMenuItemHighlight );
++				EclRegisterMovement ( name, 3, yPos - row * 17, row * 83 );
++				++row;
+@@ 407 2 1 SWInterface::ToggleSoftwareMenu
++			}
+@@ 410 2 1 SWInterface::ToggleSoftwareMenu
++		}
+@@ 413 12 1 SWInterface::ToggleSoftwareMenu
++        SgPlaySound ( "sounds/softwaremenu.wav", false );
+@@ 437 7 5 SWInterface::ToggleSoftwareMenu
++		for ( int i = SOFTWARETYPE_OTHER; i > 0; --i ) {
++		char name [32];
++			sprintf ( name, "hud_swmenu %d", i );
++			EclRemoveButton ( name );
++		}
+@@ 456 1 1 SWInterface::HasVersionMenu
++	DataBank *db = &(game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank);
+@@ 458 1 1 SWInterface::HasVersionMenu
++	for ( size_t di = 0; di < db->GetDataSize (); ++di ) {
+@@ 486 1 1 SWInterface::ToggleVersionMenu
++		DataBank *db = &(game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank);
+@@ 488 1 1 SWInterface::ToggleVersionMenu
++		for ( size_t di = 0; di < db->GetDataSize (); ++di ) {
+@@ 494 2 2 SWInterface::ToggleVersionMenu
++				software.insert_back ( db->GetDataFile (di)->title );
++				versions.insert_back ( db->GetDataFile (di)->version );
+@@ 503 3 3 SWInterface::ToggleVersionMenu
++		size_t timesplit = 500;
++		if ( software.size () > 0 )
++			timesplit /= software.size ();
+@@ 507 1 1 SWInterface::ToggleVersionMenu
++		for ( size_t si = 0; si < software.size (); ++si ) {
+@@ 510 1 1 SWInterface::ToggleVersionMenu
++			UplinkSnprintf ( caption, sizeof ( caption ), "%s v%1.1f", software.get (si), versions.get (si) );
+@@ 512 1 1 SWInterface::ToggleVersionMenu
++			UplinkSnprintf ( name, sizeof ( name ), "hud_version %lu", si );
+@@ 515 1 1 SWInterface::ToggleVersionMenu
++			EclRegisterMovement ( name, x, (int) ( y - si * 17 ), (int) ( si * timesplit ) );
+@@ 519 1 1 SWInterface::ToggleVersionMenu
++        SgPlaySound ( "sounds/softwaremenu.wav", false );
+@@ 600 1 1 SWInterface::Update
++		EclButton *currentbutton = getcurrentbutton ();
+@@ 608 2 1 SWInterface::Update
++			sscanf ( currentbutton->caption, "%63s v%*f", swname );
+@@ 637 1 1 SWInterface::IsVisible
++bool SWInterface::IsVisible () const

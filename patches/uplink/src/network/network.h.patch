@@ -1,0 +1,16 @@
+uplink-patch 1
+file uplink/src/network/network.h
+base-sha256 568dd1e69c6373554f0e497233bef43dab3d7d8e141e04f04b803ff93423a2d2
+result-sha256 f750247210375a4e4a5144a5f475282d2da6efb9d65d87c12993a0d4a8cba08a
+@@ 53 2 2 -
++	NetworkServer *GetServer () const;					// MUST be in correct STATUS
++	NetworkClient *GetClient () const;					// before accessing
+@@ 56 2 2 -
++	char *GetLocalHost () const;
++	char *GetLocalIP () const;
+@@ 62 1 1 -
++	void StartClient ( char const *ip );
+@@ 65 1 1 -
++	bool IsActive () const;
+@@ 69 3 0 -
+@@ 73 1 0 -

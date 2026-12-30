@@ -1,0 +1,15 @@
+uplink-patch 1
+file uplink/src/network/interfaces/clientcommsinterface.h
+base-sha256 cb381e1a98ad5eafc1e1caaf509813b4af50fe09570cbf199c50f24f4d47b667
+result-sha256 9a990536080c0c8cc50bb3761535afc6f001522f4e8bbeac33d19442df8de3b7
+@@ 28 2 2 -
++    static void MainMenuClick ( EclButton *button );
++    static void LargeMapDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 33 1 1 -
++    static CrissCross::Data::RedBlackTree <char *, VLocation *> locations;
+@@ 35 1 1 -
++    static size_t traceprogress;
+@@ 53 1 1 -
++    bool IsVisible () const;
+@@ 55 1 1 -
++    int  ScreenID () const;			

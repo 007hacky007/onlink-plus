@@ -1,0 +1,38 @@
+uplink-patch 1
+file uplink/src/interface/interfacescreen.h
+base-sha256 193355412e5efbe3862bb086e902fc339752382ba45420a269f2af3876dfe581
+result-sha256 27e2551d75dbe5673bf67b6e2ae8aab6f76aef6b5e1655d8a3b7f533a0cacae6
+@@ 16 0 2 -
++#include "eclipse.h"
++
+@@ 24 1 6 -
++
++	LList<char *> interface_buttons;			// Removed again with the screen
++
++
++	// TYPE: 0 = as it is, 1 = garbled on an encrypted server, 2 = only its tooltip
++
+@@ 26 1 1 -
++								  char const *caption, char const *name, int TYPE = 0 );
+@@ 28 1 9 -
++								  char const *caption, char const *tooltip, char const *name, int TYPE = 0 );
++	void RemoveButton ( char const *name );
++
++	void CreateBackground ( int x, int y, int width, int height );
++	void CreateBackground ( int x, int y, int width, int height, char const *name );
++
++	static int NumItemsOnScreen ();
++	static int NumItemsOnScreen ( int itemheight, int gap );
++	static int NumItemsOnScreen ( int height, int itemheight, int gap );
+@@ 31 0 7 -
++
++	static void BackgroundDraw ( EclButton *button, bool highlighted, bool clicked );
++
++	static int screenw, screenh;				// Size of the window
++	static int fontHeight;
++
++	static void InitVariables ();				// Call after the window changed
+@@ 38 1 1 -
++	virtual bool IsVisible () const;
+@@ 40 1 1 -
++	virtual int  ScreenID () const;			

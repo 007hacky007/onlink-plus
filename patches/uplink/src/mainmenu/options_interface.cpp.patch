@@ -1,0 +1,39 @@
+uplink-patch 1
+file uplink/src/mainmenu/options_interface.cpp
+base-sha256 b4b68a2ab1eee6ab5ca4426f5f777148d664053850ccc20abaf600c15785de5b
+result-sha256 1c493869d4b1fac3f22cf1b1a510644c40484482c9ae0fc8728bb84308f30038
+@@ 30 1 1 OptionsInterface::GameOptionsClick
++void OptionsInterface::GameOptionsClick ( EclButton *button )
+@@ 34 1 1 OptionsInterface::GameOptionsClick
++	UplinkAssert (app->GetMainMenu()->GetMenuScreen()->ScreenID() == MAINMENU_GENERICOPTIONS);
+@@ 39 1 1 OptionsInterface::GraphicsOptionsClick
++void OptionsInterface::GraphicsOptionsClick	( EclButton *button )
+@@ 43 1 1 OptionsInterface::GraphicsOptionsClick
++//	UplinkAssert (app->GetMainMenu()->GetMenuScreen()->ScreenID() == MAINMENU_GENERICOPTIONS);
+@@ 50 1 1 OptionsInterface::SoundOptionsClick
++void OptionsInterface::SoundOptionsClick ( EclButton *button )
+@@ 53 3 1 OptionsInterface::SoundOptionsClick
++	app->GetMainMenu ()->RunScreen ( MAINMENU_AUDIOOPTIONS );
+@@ 59 1 1 OptionsInterface::ThemeOptionsClick
++void OptionsInterface::ThemeOptionsClick ( EclButton *button )
+@@ 66 1 1 OptionsInterface::NetworkOptionsClick
++void OptionsInterface::NetworkOptionsClick ( EclButton *button )
+@@ 73 1 1 OptionsInterface::ReturnToMainMenuClick
++void OptionsInterface::ReturnToMainMenuClick ( EclButton *button )
+@@ 76 0 1 OptionsInterface::ReturnToMainMenuClick
++	app->SaveOptions ();
+@@ 92 1 1 OptionsInterface::Create
++		EclRegisterButton ( -512, screenh - 50, 32, 32, "", "Edit AUDIO options", "soundoptions" );
+@@ 103 3 3 OptionsInterface::Create
++		button_assignbitmaps ( "gameoptions",		"mainmenu/gameoptions.png",		"mainmenu/gameoptions_h.png",		"mainmenu/gameoptions_c.png" );
++		button_assignbitmaps ( "graphicsoptions",	"mainmenu/graphicsoptions.png", "mainmenu/graphicsoptions_h.png",	"mainmenu/graphicsoptions_c.png" );
++		button_assignbitmaps ( "soundoptions",		"mainmenu/soundoptions.png",	"mainmenu/soundoptions_h.png",		"mainmenu/soundoptions_c.png" );
+@@ 107 1 1 OptionsInterface::Create
++		button_assignbitmaps ( "networkoptions",	"mainmenu/networkoptions.png",	"mainmenu/networkoptions_h.png",	"mainmenu/networkoptions_c.png" );
+@@ 109 2 2 OptionsInterface::Create
++        button_assignbitmaps ( "themeoptions",      "mainmenu/theme.png",           "mainmenu/theme_h.png",             "mainmenu/theme_c.png" );
++		button_assignbitmaps ( "mainmenu",			"mainmenu/exitgame.png",		"mainmenu/exitgame_h.png",			"mainmenu/exitgame_c.png" );
+@@ 170 1 1 OptionsInterface::IsVisible
++bool OptionsInterface::IsVisible () const
+@@ 177 1 1 OptionsInterface::ScreenID
++int OptionsInterface::ScreenID () const

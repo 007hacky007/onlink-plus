@@ -1,0 +1,20 @@
+uplink-patch 1
+file uplink/src/mainmenu/closing_interface.cpp
+base-sha256 7dbb365909c4c5facc701036eb4be3c6de76e7e141ff4a1f22efa0867ff0a50c
+result-sha256 6e40e71aed682e0271f20eac538a92debdc68d5dd4b1e86ff1a2a00df8477f39
+@@ 42 1 1 ClosingInterface::LargeTextDraw
++void ClosingInterface::LargeTextDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 82 1 1 ClosingInterface::Update
++        EclButton *button = EclGetButton ( "closing_text" );
+@@ 103 1 1 ClosingInterface::Update
++                SgPlaySound ( filename, true );
+@@ 115 1 1 ClosingInterface::Update
++                SgPlaySound ( filename, true );       
+@@ 139 1 1 ClosingInterface::Update
++                SgPlaySound ( "sounds/ringout.wav", true );
+@@ 147 1 1 ClosingInterface::Update
++                SgPlaySound ( "sounds/ringout.wav", true );
+@@ 164 1 1 ClosingInterface::IsVisible
++bool ClosingInterface::IsVisible () const
+@@ 171 1 1 ClosingInterface::ScreenID
++int  ClosingInterface::ScreenID () const

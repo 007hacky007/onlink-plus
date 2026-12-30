@@ -1,0 +1,106 @@
+uplink-patch 1
+file uplink/src/world/generator/plotgenerator.h
+base-sha256 de662b151b629af25fc6c43ea0e408c7297bc5484f5f776a9d1c7301f9e321c4
+result-sha256 a7133f16573d023992e75a85423f14823864dfb69147f6be09c2bfe48bf8f98e
+@@ 27 0 5 -
++#include "world/generator/backdoors.h"
++#include "world/generator/nagistory.h"
++#include "world/generator/sidestory.h"
++#include "world/generator/sources.h"
++#include "world/generator/surprises.h"
+@@ 28 0 1 -
++class Computer;
+@@ 29 0 1 -
++class Darwinia;
+@@ 45 1 2 -
++#define SPECIALMISSION_DESTROYDARWINIA      12
++#define SPECIALMISSION_INFECTDARWINIA       13
+@@ 53 0 6 -
++
++public:
++
++	static bool LoadComputerScreens ( Computer *comp );				// False if it is none of the plot
++
++	bool miahalerted;												// Miah had the player reported
+@@ 83 0 17 -
++	// Progress of the first side story
++
++	bool asideonestarted;
++	bool asideonepreamble;
++	bool asideoneaccepted;
++	bool asideonemiahfinished;
++	bool asideonemariefinished;
++	bool asideonestevenwarning;
++	bool asideonestevenfinished;
++	bool asideonelanfinished;
++	bool asideonecorereceived;
++	bool asideonedatareceived;
++	bool asideonespecreceived;
++	bool asideonewarning;
++	bool asideonewarningexpire;
++	bool asideonefailed;
++
+@@ 85 0 8 -
++	Darwinia *darwinia;
++	SideStory sidestory;
++	NagiStory nagi;
++	Backdoors backdoors;
++	Sources sources;
++	Surprises surprises;
++	bool spamwarned;												// Uplink has told the player about viruses
++
+@@ 98 0 23 -
++	void Initialise_FERROUSMOON ();
++	void Initialise_Others ();
++
++	void UpdateComputerAct1Scene2 ();								// Bring computers up to date with the plot
++	void UpdateComputerAct1Scene5 ();								// after a game was loaded
++	void UpdateComputerAct1Scene7 ();
++	void UpdateComputerAct2Scene1 ();
++	void UpdateUplinkISMAct3Scene2 ();
++
++	static void GenerateUplinkLaboratoriesSales ();
++	Computer *GenerateUplinkLabsSaleServer ();
++
++	static void GenerateARCScreens ( Computer *comp );
++	static void GenerateAndromedaScreens ( Computer *comp );
++	static void GenerateARUNMORScreens ( Computer *comp );
++	static void GenerateDARWINScreens ( Computer *comp );
++	static void GenerateFerrousMoonScreens ( Computer *comp );
++	static void GenerateMiahComputerScreens ( Computer *comp );
++	static void GenerateStevenComputerScreens ( Computer *comp );
++	static void GenerateUplinkLaboratoriesScreens ( Computer *comp );
++	static void GenerateMarieComputerScreens ( Computer *comp );
++	static void GenerateVasilisComputerScreens ( Computer *comp );
++	static void GenerateUplinkLabsSaleServerScreens ( Computer *comp );
+@@ 182 0 14 -
++	void Run_Aside1Act1Scene1 ();
++	void Run_Aside1Act1Scene2 ();
++	void Run_Aside1Act1Scene3 ();
++	void Run_Aside1Act1Scene4 ();
++	void Run_Aside1Act1Scene5 ();
++	void Run_Aside1Act1Scene6 ();
++	void Run_Aside1Act1Scene7 ();
++	void Run_Aside1Act1Scene8 ();
++	void Run_Aside1Act1Scene9 ();
++	void Run_Aside1Act1Scene10 ();
++	void Run_Aside1Act1Scene11 ();
++	void Run_Aside1Act1Scene12 ();
++	void Run_Aside1Act1Scene13 ();
++	void RunAsideScene ( int plot, int act, int scene );			// Same for the side stories
+@@ 186 0 1 -
++	void AlertMiah ();												// The player is caught in the first side story
+@@ 188 0 1 -
++	bool PlayerContactsUPLINK	( Message *msg );
+@@ 197 2 2 -
++	float GetVersion_Faith () const;
++	float GetVersion_Revelation () const;
+@@ 202 0 1 -
++	void CheckArunmorVictory ();								// ARC is raided and nothing is infected
+@@ 203 2 2 -
++    bool PlayerCompletedSpecialMission	( int missionID ) const;
++	int GetSpecialMissionsCompleted () const;
+@@ 214 3 2 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
+@@ 218 2 0 -

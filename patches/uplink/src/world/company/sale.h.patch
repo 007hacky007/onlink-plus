@@ -1,0 +1,26 @@
+uplink-patch 1
+file uplink/src/world/company/sale.h
+base-sha256 15986c0a7b281b94a7824497a325fd2a75fde13b135b8d714a8b6baf49ec575a
+result-sha256 25e834e88e5ae770d5fc6a2001525aadeff10f9aa50855df6c942c1266067b37
+@@ 43 0 1 -
++	Sale ( Sale *copyfrom );
+@@ 45 1 1 -
++	void SetTitle ( char const *newtitle );
+@@ 49 2 2 -
++	void AddVersion ( char const *details, int cost, int size, int data );
++	SaleVersion *GetVersion ( int index ) const;								// Can return NULL
+@@ 54 3 0 -
+@@ 58 3 1 -
++	int   GetOBJECTID () const;
+@@ 68 4 0 -
+@@ 75 1 1 -
++	size_t size;
+@@ 77 0 2 -
++
++	char *details;
+@@ 83 2 2 -
++	void Set ( char const *newdetails, int newcost, int newsize, int newdata );
++	char *GetDetails () const;
+@@ 88 3 0 -
+@@ 92 3 1 -
++	int   GetOBJECTID () const;

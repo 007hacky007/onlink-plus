@@ -1,0 +1,129 @@
+uplink-patch 1
+file uplink/src/world/computer/lanmonitor.cpp
+base-sha256 ae30119caeab982ab41ca3b9e51243f6d92730099007d3a53d11adbc3c8781e9
+result-sha256 e39b7d79f74407e901cd81ecc0100556224a9406a06b3622400b6cf4bfeddba9
+@@ 10 0 2 -
++
++#include "world/company/mission.h"
+@@ 41 0 3 -
++bool LanMonitor::spiked = false;
++bool LanMonitor::reported = false;
++
+@@ 64 0 3 LanMonitor::BeginAttack
++	spiked = false;
++	reported = false;
++
+@@ 72 0 2 LanMonitor::BeginAttack
++        if ( lanComputer->generate ) lanComputer->GenerateLan ();
++
+@@ 84 3 3 LanMonitor::BeginAttack
++            for ( size_t k = 0; k < lanComputer->systems.size (); k++ ) {
++                if ( lanComputer->systems.valid ( k ) ) {
++                    LanComputerSystem *system = lanComputer->systems.get ( k );
+@@ 97 1 1 LanMonitor::BeginAttack
++        UplinkAssert ( lanComputer->systems.valid(ourFirstLink) );
+@@ 99 1 1 LanMonitor::BeginAttack
++  		connection.insert_front ( ourFirstLink );
+@@ 103 1 1 LanMonitor::BeginAttack
++        lanComputer->systems.get ( ourFirstLink )->IncreaseVisibility( LANSYSTEMVISIBLE_TYPE );
+@@ 125 1 1 LanMonitor::ResetAll
++	connection.empty ();
+@@ 132 0 2 LanMonitor::ResetAll
++	spiked = false;
++	reported = false;
+@@ 168 2 2 LanMonitor::ExtendConnection
++	int linkHeadIndex = connection.size () - 1;
++	if ( !connection.valid (linkHeadIndex) )
+@@ 172 1 1 LanMonitor::ExtendConnection
++	int linkHead = connection.get (linkHeadIndex);
+@@ 174 2 2 LanMonitor::ExtendConnection
++	for ( size_t i = 0; i < lanComputer->links.size (); ++i ) {
++		if ( lanComputer->links.valid (i) ) {
+@@ 177 1 1 LanMonitor::ExtendConnection
++			LanComputerLink *link = lanComputer->links.get (i);
+@@ 184 3 3 LanMonitor::ExtendConnection
++				if ( lanComputer->systems.valid ( newNode ) ) {
++					connection.insert_back ( newNode );
++					lanComputer->systems.get ( newNode )->IncreaseVisibility( LANSYSTEMVISIBLE_TYPE );
+@@ 214 0 7 LanMonitor::RetractConnection
++void LanMonitor::SetCurrentSpike ( bool newCurrentSpike )
++{
++
++	spiked = newCurrentSpike;
++
++}
++
+@@ 217 1 1 LanMonitor::RetractConnection
++    int removeIndex = connection.size () - 1;
+@@ 219 2 2 LanMonitor::RetractConnection
++        connection.remove ( removeIndex );
++        currentSelected = connection.get ( connection.size () - 1 );
+@@ 235 9 3 LanMonitor::GetNodeIndex
++	for ( size_t i = 0; i < connection.size (); i++ )
++		if ( connection.get ( i ) == node )
++			return i;
+@@ 260 1 1 LanMonitor::IsAccessable
++	if ( !lanComputer->systems.valid (newNode) ) 
+@@ 263 1 1 LanMonitor::IsAccessable
++	LanComputerSystem *newSystem = lanComputer->systems.get (newNode);
+@@ 280 3 3 LanMonitor::IsAccessable
++        for ( size_t i = 0; i < lanComputer->links.size (); ++i ) {
++            if ( lanComputer->links.valid (i) ) {
++                LanComputerLink *link = lanComputer->links.get (i);
+@@ 316 3 3 LanMonitor::IsAccessable
++        if ( newSystem->data1 != -1 && lanComputer->systems.valid ( newSystem->data1 ) && lanComputer->systems.get (newSystem->data1)->data1 == 1 ) return false;
++        if ( newSystem->data2 != -1 && lanComputer->systems.valid ( newSystem->data2 ) && lanComputer->systems.get (newSystem->data2)->data1 == 1 ) return false;
++        if ( newSystem->data3 != -1 && lanComputer->systems.valid ( newSystem->data3 ) && lanComputer->systems.get (newSystem->data3)->data1 == 1 ) return false;
+@@ 326 1 1 LanMonitor::IsAccessable
++    if ( newSystem->validSubnets.size () > 0 ) {
+@@ 331 3 3 LanMonitor::IsAccessable
++        for ( size_t i = 0; i < newSystem->validSubnets.size (); ++i ) {
++			if ( newSystem->validSubnets.valid ( i ) ) {
++				int thisSubnet = newSystem->validSubnets.get (i);
+@@ 375 2 2 LanMonitor::Update
++        EclSuperHighlight ( "hud_lanview", 0 );
++        SgPlaySound ( "sounds/siren.wav", true );
+@@ 392 4 4 LanMonitor::Update
++            if ( lanComputer && lanComputer->systems.valid ( currentSystem ) &&
++                ( lanComputer->systems.get ( currentSystem )->TYPE == LANSYSTEM_MAINSERVER ||
++                  lanComputer->systems.get ( currentSystem )->TYPE == LANSYSTEM_FILESERVER ||
++                  lanComputer->systems.get ( currentSystem )->TYPE == LANSYSTEM_LOGSERVER ) ) {
+@@ 408 2 2 LanMonitor::Update
++                if ( connection.valid ( 0) ) 
++                    sysAdminCurrentSystem = connection.get ( 0);
+@@ 431 2 2 LanMonitor::Update
++                        if ( connection.valid ( nodeIndex+1) )
++                            sysAdminCurrentSystem = connection.get ( nodeIndex+1);
+@@ 448 0 2 LanMonitor::Update
++            if ( reported ) break;
++
+@@ 454 3 2 LanMonitor::Update
++            Player *player = game->GetWorld ()->GetPlayer ();
++            Mission *mission = MissionGenerator::Generate_TraceHacker( lanComputer, player, &game->GetWorld ()->date, 6 );
+@@ 461 6 4 LanMonitor::Update
++            for ( size_t i = 0; i < cu->missions.size (); ++i ) {
++                if ( cu->missions.get (i) == mission ) {
++                    cu->RemoveMission (i);
++                    break;
+@@ 469 0 4 LanMonitor::Update
++
++            // It is the next one of the agent
++
++            InsertItem ( (LList <UplinkObject *> *) &agent->missions, 0, mission, agent );
+@@ 482 3 1 LanMonitor::Update
++            reported = true;
+@@ 486 2 1 LanMonitor::Update
++            // A spiked LAN does not throw the player out
+@@ 489 5 12 LanMonitor::Update
++            if ( !spiked ) {
++
++                sysAdminState = SYSADMIN_ASLEEP;
++                sysAdminCurrentSystem = -1;
++                sysAdminTimer = 0;
++
++                game->GetWorld ()->GetPlayer ()->GetConnection ()->Disconnect ();
++                game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++                game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 2 );
++
++            }
++

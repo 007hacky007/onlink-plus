@@ -1,0 +1,223 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/localinterface.cpp
+base-sha256 2344c8bbb294b3541c13349812faa3131453987aa2b1ed47646c86e630574631
+result-sha256 00c8ee9363ad73ac3b3eab4b03bbce95dc66e7d72b99e830f83fe19ddd5ae132
+@@ 16 0 4 -
++#include "world/world.h"
++#include "world/scheduler/uplinkevent.h"
++
++#include "interface/interface.h"
+@@ 17 0 2 -
++#include "interface/localinterface/gateway_interface.h"
++#include "interface/localinterface/todo_interface.h"
+@@ 18 1 0 -
+@@ 20 0 1 -
++#include "world/computer/gateway.h"
+@@ 30 1 1 -
++#include "interface/localinterface/connection_interface.h"
+@@ 38 1 0 -
+@@ 42 0 6 -
++#include "interface/localinterface/admin_interface.h"
++#include "interface/localinterface/inbox_interface.h"
++#include "interface/localinterface/keymapper_interface.h"
++#include "interface/localinterface/linkoptions_interface.h"
++#include "interface/localinterface/notepad_interface.h"
++#include "interface/localinterface/pcforce_interface.h"
+@@ 56 0 5 LocalInterface::LocalInterface
++	TodoInterface::sortindex = 0;
++	TodoInterface::lastindex = -1;
++
++	LocalInterfaceScreen::InitPanelVariables ();
++
+@@ 63 2 6 LocalInterface::~LocalInterface
++	if ( screen ) {
++		screen->Remove ();
++		delete screen;
++	}
++
++	delete hud;
+@@ 71 0 5 LocalInterface::Reset
++	CrissCross::System::MutexHolder lock ( &interfacemut );
++
++	TodoInterface::sortindex = 0;
++	TodoInterface::lastindex = -1;
++
+@@ 73 0 2 LocalInterface::Reset
++
++	Dirty ();
+@@ 96 1 1 LocalInterface::IsVisible
++bool LocalInterface::IsVisible () const
+@@ 108 0 1 LocalInterface::RunScreen
++		if ( currentscreencode == SCREENCODE && screenindex == index ) return;
+@@ 115 1 1 LocalInterface::RunScreen
++	if ( SCREENCODE == SCREEN_CONNECTION || SCREENCODE == SCREEN_IRC || SCREENCODE == SCREEN_LAN ) {
+@@ 122 2 6 LocalInterface::RunScreen
++	{
++		CrissCross::System::MutexHolder lock ( &interfacemut );
++		currentscreencode = SCREENCODE;
++		screenindex = index;
++		Dirty ();
++	}
+@@ 131 1 1 LocalInterface::RunScreen
++	        SgPlaySound ( "sounds/close.wav", false );
+@@ 136 0 17 LocalInterface::RunScreen
++			break;
++
++		case SCREEN_LINKOPTIONS:
++			screen = new LinkOptionsInterface ();
++			break;
++
++		case SCREEN_CONNECTION:
++			app->UnRegisterPhoneDialler ();
++			screen = new ConnectionInterface ();
++			break;
++
++		case SCREEN_NOTEPAD:
++			if ( game->GetWorld ()->GetPlayer ()->notes.valid ( screenindex ) || screenindex == -1 ) {
++				screen = new NotepadInterface ();
++				((NotepadInterface *) screen)->SetNote ( screenindex );
++			}
++			else currentscreencode = SCREEN_NONE;
+@@ 154 3 3 LocalInterface::RunScreen
++		case SCREEN_IRC:
++			screen = new IRCInterface ();
++			break;
+@@ 158 3 11 LocalInterface::RunScreen
++		case SCREEN_LAN:
++			screen = new LanInterface ();
++			break;
++
++		case SCREEN_PCFORCE:
++			screen = new PcForceInterface ();
++			break;
++
++		case SCREEN_ADMIN:
++			screen = new AdminInterface ();
++			break;
+@@ 163 5 5 LocalInterface::RunScreen
++			if ( game->GetWorld ()->GetPlayer ()->messages.valid ( screenindex ) ) {
++				screen = new EmailInterface ();
++				((EmailInterface *) screen)->SetMessage ( screenindex );
++			}
++			else currentscreencode = SCREEN_NONE;
+@@ 171 5 5 LocalInterface::RunScreen
++			if ( game->GetWorld ()->GetPlayer ()->missions.valid ( screenindex ) ) {
++				screen = new MissionInterface ();
++				((MissionInterface *) screen)->SetMission ( screenindex );
++			}
++			else currentscreencode = SCREEN_NONE;
+@@ 182 0 8 LocalInterface::RunScreen
++		case SCREEN_INBOX:
++			screen = new InboxInterface ();
++			break;
++
++		case SCREEN_TODO:
++			screen = new TodoInterface ();
++			break;
++
+@@ 186 2 2 LocalInterface::RunScreen
++		case SCREEN_KEYMAPPER:
++			screen = new KeyMapperInterface ();
+@@ 202 1 1 LocalInterface::VerifyScreen
++void LocalInterface::RunShortcut ( char const *name )
+@@ 205 1 1 LocalInterface::VerifyScreen
++	int SCREENCODE;
+@@ 207 17 53 LocalInterface::VerifyScreen
++	if ( strcmp ( name, "hud_notepad" ) == 0 ) {
++		SCREENCODE = SCREEN_NOTEPAD;
++	}
++	else if ( strcmp ( name, "hud_hardware" ) == 0 ) {
++		SCREENCODE = SCREEN_HW;
++	}
++	else if ( strcmp ( name, "hud_memory" ) == 0 ) {
++		SCREENCODE = SCREEN_MEMORY;
++	}
++	else if ( strcmp ( name, "hud_status" ) == 0 ) {
++		SCREENCODE = SCREEN_STATUS;
++	}
++	else if ( strcmp ( name, "hud_finance" ) == 0 ) {
++		SCREENCODE = SCREEN_FINANCE;
++	}
++	else if ( strcmp ( name, "hud_sendmail" ) == 0 ) {
++		SCREENCODE = SCREEN_SENDMAIL;
++	}
++	else if ( strcmp ( name, "hud_admin" ) == 0 ) {
++		SCREENCODE = SCREEN_ADMIN;
++	}
++	else if ( strcmp ( name, "hud_keypad" ) == 0 ) {
++		SCREENCODE = SCREEN_CONNECTION;
++	}
++	else if ( strcmp ( name, "hud_todo" ) == 0 ) {
++		EclSuperUnHighlight ( "hud_todo" );
++		SCREENCODE = SCREEN_TODO;
++	}
++	else if ( strcmp ( name, "hud_inbox" ) == 0 ) {
++		EclSuperUnHighlight ( "hud_inbox" );
++		SCREENCODE = SCREEN_INBOX;
++	}
++	else if ( strcmp ( name, "hud_analyser" ) == 0 ) {
++		if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_CONNECTIONANALYSIS ) ) return;
++		SCREENCODE = SCREEN_ANALYSER;
++	}
++	else if ( strcmp ( name, "hud_ircclient" ) == 0 ) {
++		if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_IRCCLIENT ) ) return;
++		SCREENCODE = SCREEN_IRC;
++	}
++	else if ( strcmp ( name, "hud_lanview" ) == 0 ) {
++		if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_LANVIEW ) ) return;
++		SCREENCODE = SCREEN_LAN;
++	}
++	else if ( strcmp ( name, "hud_pcforce" ) == 0 ) {
++		if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_PCFORCE ) ) return;
++		SCREENCODE = SCREEN_PCFORCE;
++	}
++	else if ( strcmp ( name, "hud_programmer" ) == 0 ) {
++		if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_CPPCLIENT ) ) return;
++		SCREENCODE = SCREEN_COMPILER;
++	}
++	else return;
+@@ 225 1 1 LocalInterface::VerifyScreen
++	// The same key also closes it
+@@ 227 1 2 LocalInterface::VerifyScreen
++	if ( currentscreencode == SCREENCODE ) RunScreen ( SCREEN_NONE );
++	else RunScreen ( SCREENCODE );
+@@ 231 1 1 LocalInterface::InScreen
++int LocalInterface::InScreen () const
+@@ 242 1 1 LocalInterface::GetInterfaceScreen
++LocalInterfaceScreen *LocalInterface::GetInterfaceScreen () const
+@@ 250 1 1 LocalInterface::GetHUD
++HUDInterface *LocalInterface::GetHUD () const
+@@ 258 1 1 LocalInterface::Load
++void LocalInterface::Load ( DataFormat *data )
+@@ 261 1 1 LocalInterface::Load
++	saveid = 1;
+@@ 263 2 4 LocalInterface::Load
++	currentscreencode = data->getInt ( "currentscreencode" );
++	screenindex = data->getInt ( "screenindex" );
++	TodoInterface::sortindex = data->getInt ( "todosorting" );
++	TodoInterface::lastindex = data->getInt ( "lastmissionindex" );
+@@ 266 10 1 LocalInterface::Load
++	Create ();
+@@ 279 1 1 LocalInterface::Save
++DataFormat *LocalInterface::Save ( bool &children, bool &removed )
+@@ 282 1 1 LocalInterface::Save
++	Clean ();								// First, what changes from now on is saved again
+@@ 284 2 1 LocalInterface::Save
++	DataFormat *data = new DataFormat ( "local", saveid );
+@@ 287 6 1 LocalInterface::Save
++	CrissCross::System::MutexHolder lock ( &interfacemut );
+@@ 294 1 2 LocalInterface::Save
++	// If we're looking at the LAN, IRC or a phone dialler, don't save that fact
++	// otherwise the window will be recreated on re-load, covering the screen
+@@ 296 3 1 LocalInterface::Save
++	bool hidden = currentscreencode == SCREEN_LAN || currentscreencode == SCREEN_IRC || currentscreencode == SCREEN_CONNECTION;
+@@ 300 1 4 -
++	data->insert ( "currentscreencode", hidden ? SCREEN_NONE : currentscreencode );
++	data->insert ( "screenindex", screenindex );
++	data->insert ( "todosorting", TodoInterface::sortindex );
++	data->insert ( "lastmissionindex", TodoInterface::lastindex );
+@@ 302 4 1 LocalInterface::Print
++	return data;
+@@ 314 0 1 LocalInterface::Update
++	if ( currentGatewayInterface ) currentGatewayInterface->Update ();
+@@ 317 6 0 LocalInterface::GetID

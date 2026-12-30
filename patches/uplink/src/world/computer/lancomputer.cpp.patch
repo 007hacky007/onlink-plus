@@ -1,0 +1,275 @@
+uplink-patch 1
+file uplink/src/world/computer/lancomputer.cpp
+base-sha256 b23702483a1caf9d831c539ef837a1d2480f227f06e620a4cfd6e88520404234
+result-sha256 1372c17fb20e3fbde1d1d27aea9d3245b93295890adc4207f3a2fd0e43d52a82
+@@ 2 0 2 -
++#include "app/app.h"
++#include "app/globals.h"
+@@ 5 0 1 -
++#include "game/game.h"
+@@ 9 0 3 -
++#include "world/generator/langenerator.h"
++#include "world/world.h"
++#include "world/vlocation.h"
+@@ 12 0 3 -
++char const *SAVE_NAME_SUBNETS = "subnets";
++
++static CrissCross::System::Mutex m;
+@@ 14 1 2 LanComputer::LanComputer
++
++LanComputer::LanComputer ( bool dirtychildren ) : Computer ( dirtychildren )
+@@ 16 0 3 -
++
++	generate = true;
++
+@@ 21 3 3 LanComputer::~LanComputer
++	DeleteDArrayData ( (DArray <UplinkObject *> *) &systems, false );
++	DeleteDArrayData ( (DArray <UplinkObject *> *) &links, false );
++
+@@ 29 1 1 LanComputer::AddLanSystem
++	return InsertItem ( (DArray <UplinkObject *> *) &systems, -1, system, this );
+@@ 36 5 5 LanComputer::AddLanSystem
++	LanComputerSystem *system = new LanComputerSystem ();
++	system->TYPE = TYPE;
++	system->x = x;
++	system->y = y;
++	system->subnet = NumberGenerator::RandomNumber ( 1024 );
+@@ 43 3 7 LanComputer::AddLanSystem
++	system->dataScreenIndex = dataScreenIndex;
++
++	// The way in is always known
++
++	if ( TYPE == LANSYSTEM_ROUTER ) system->visible = LANSYSTEMVISIBLE_TYPE;
++
++	return InsertItem ( (DArray <UplinkObject *> *) &systems, -1, system, this );
+@@ 49 2 2 LanComputer::AddLanLink
++int LanComputer::AddLanLink ( int from, float fromX, float fromY,
++							  int to, float toX, float toY, int security )
+@@ 53 8 8 LanComputer::AddLanLink
++	LanComputerLink *link = new LanComputerLink ();
++	link->from = from;
++	link->to = to;
++	link->fromX = fromX;
++	link->fromY = fromY;
++	link->toX = toX;
++	link->toY = toY;
++	link->port = NumberGenerator::RandomNumber ( 1024 );
+@@ 62 1 3 LanComputer::AddLanLink
++	link->Dirty ();
++
++	return InsertItem ( (DArray <UplinkObject *> *) &links, -1, link, this );
+@@ 66 1 1 LanComputer::Load
++void LanComputer::GenerateLan ()
+@@ 69 1 3 LanComputer::Load
++	CrissCross::System::MutexHolder lock ( &m );
++	generate = false;
++	Dirty ();
+@@ 71 8 2 LanComputer::Load
++	Company *company = game->GetWorld ()->GetCompany ( companyname );
++	LanGenerator::GenerateLANCluster ( this, company->size > 72 ? 4 : company->size / 18 );
+@@ 82 1 1 LanComputer::Save
++void LanComputer::Load ( DataFormat *data )
+@@ 85 1 1 LanComputer::Save
++	saveid = data->getID ();
+@@ 87 1 2 LanComputer::Save
++	LoadDArray ( (DArray <UplinkObject *> *) &systems, this, OID_LANCOMPUTERSYSTEM );
++	LoadDArray ( (DArray <UplinkObject *> *) &links, this, OID_LANCOMPUTERLINK );
+@@ 89 2 1 LanComputer::Save
++	generate = ( data->getInt ( "generate" ) != 0 );
+@@ 92 1 48 LanComputer::Save
++	// The phone numbers of the modems are the addresses that lead to them
++
++	size_t numsystems = systems.size ();
++
++	for ( size_t i = 0; i < numsystems; ++i ) {
++
++		if ( systems.valid (i) ) {
++
++			LanComputerSystem *system = systems.get (i);
++
++			if ( system && system->TYPE == LANSYSTEM_MODEM && !system->stringdata ) {
++
++				char const *compname = data->getData ( "name" );
++				DArray <VLocation *> *locations = game->GetWorld ()->locations.ConvertToDArray ();
++
++				for ( size_t il = 0; il < locations->size (); ++il ) {
++
++					if ( locations->valid (il) && locations->get (il) &&
++						 locations->get (il)->GetOBJECTID () == OID_VLOCATIONSPECIAL ) {
++
++						VLocationSpecial *vls = (VLocationSpecial *) locations->get (il);
++
++						if ( compname && strcmp ( vls->computer, compname ) == 0 && vls->securitySystemIndex == i ) {
++							system->stringdata = strdup ( vls->ip );
++							system->Dirty ();
++							break;
++						}
++
++					}
++
++				}
++
++				// Its address is gone, nobody can dial it any more
++
++				if ( !system->stringdata ) {
++					system->stringdata = strdup ( "" );
++					system->Dirty ();
++				}
++
++				delete locations;
++
++			}
++
++		}
++
++	}
++
++	Computer::Load ( data );
+@@ 96 1 1 LanComputer::Print
++DataFormat *LanComputer::Save ( bool &children, bool &removed )
+@@ 99 1 1 LanComputer::Print
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 101 2 1 LanComputer::Print
++	DataFormat *data = Computer::Save ( children, removed );
+@@ 104 1 3 LanComputer::Print
++	data->insert ( "generate", generate );
++
++	return data;
+@@ 115 6 1 LanComputer::GetID
++int LanComputer::GetOBJECTID () const
+@@ 130 3 5 LanComputerSystem::LanComputerSystem
++
++	TYPE = LANSYSTEM_NONE;
++	x = 0;
++	y = 0;
++	visible = LANSYSTEMVISIBLE_NONE;
+@@ 136 2 6 LanComputerSystem::LanComputerSystem
++	dataScreenIndex = -1;
++	data1 = -1;
++	data2 = -1;
++	data3 = -1;
++	stringdata = NULL;
++
+@@ 142 1 0 -
+@@ 144 2 1 LanComputerSystem::IncreaseVisibility
++	DeleteDArrayData ( &validSubnets, NULL, NULL );
+@@ 147 2 1 LanComputerSystem::IncreaseVisibility
++	delete [] stringdata;
+@@ 152 1 1 LanComputerSystem::Load
++void LanComputerSystem::IncreaseVisibility ( int newValue )
+@@ 155 1 1 LanComputerSystem::Load
++	if ( visible < newValue ) {
+@@ 157 12 3 LanComputerSystem::Load
++		CrissCross::System::MutexHolder lock ( &m );
++		visible = newValue;
++		Dirty ();
+@@ 170 5 1 LanComputerSystem::Load
++	}
+@@ 178 1 1 LanComputerSystem::Save
++void LanComputerSystem::addSubnet ( int subnet, int index )
+@@ 181 18 1 LanComputerSystem::Save
++	InsertItem ( &validSubnets, index, subnet, this, SAVE_NAME_SUBNETS );
+@@ 202 1 1 LanComputerSystem::Print
++void LanComputerSystem::Load ( DataFormat *data )
+@@ 205 10 18 LanComputerSystem::Print
++	UplinkObject::Load ( data );
++
++	TYPE = data->getInt ( "type" );
++	if ( TYPE < LANSYSTEM_NONE || TYPE > LANSYSTEM_LOGSERVER ) TYPE = LANSYSTEM_NONE;
++	x = data->getInt ( "x" );
++	y = data->getInt ( "y" );
++	visible = data->getInt ( "visible" );
++	subnet = data->getInt ( "subnet" );
++	security = data->getInt ( "security" );
++	screenIndex = data->getInt ( "screen-id" );
++	dataScreenIndex = data->getInt ( "data-screen-id" );
++	data1 = data->getInt ( "data1" );
++	data2 = data->getInt ( "data2" );
++	data3 = data->getInt ( "data3" );
++
++	stringdata = cc_newstr ( data->getData ( "stringdata" ) );
++
++	LoadDArray ( &validSubnets, this, SAVE_NAME_SUBNETS );
+@@ 218 1 1 LanComputerSystem::GetID
++DataFormat *LanComputerSystem::Save ( bool &children, bool &removed )
+@@ 220 1 20 LanComputerSystem::GetID
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	DataFormat *data = UplinkObject::Save ( children, removed );
++
++	data->insert ( "type", TYPE );
++	data->insert ( "x", x );
++	data->insert ( "y", y );
++	data->insert ( "visible", visible );
++	data->insert ( "subnet", subnet );
++	data->insert ( "security", security );
++	data->insert ( "screen-id", screenIndex );
++	data->insert ( "data-screen-id", dataScreenIndex );
++	data->insert ( "data1", data1 );
++	data->insert ( "data2", data2 );
++	data->insert ( "data3", data3 );
++	data->insert ( "stringdata", stringdata, DataFormat::TYPE_STRING );
++
++	return data;
++
+@@ 223 1 1 LanComputerSystem::GetOBJECTID
++int LanComputerSystem::GetOBJECTID () const
+@@ 235 3 1 LanComputerLink::LanComputerLink
++	visible = LANLINKVISIBLE_NONE;
+@@ 240 1 6 LanComputerLink::LanComputerLink
++	from = -1;
++	to = -1;
++	fromX = 0;
++	fromY = 0;
++	toX = 0;
++	toY = 0;
+@@ 248 1 1 LanComputerLink::IncreaseVisibility
++void LanComputerLink::IncreaseVisibility ( int newValue )
+@@ 251 2 7 LanComputerLink::IncreaseVisibility
++	if ( visible < newValue ) {
++
++		CrissCross::System::MutexHolder lock ( &m );
++		visible = newValue;
++		Dirty ();
++
++	}
+@@ 256 1 1 LanComputerLink::Load
++void LanComputerLink::Load ( DataFormat *data )
+@@ 258 1 0 LanComputerLink::Load
+@@ 260 1 1 LanComputerLink::Load
++	UplinkObject::Load ( data );
+@@ 262 4 5 LanComputerLink::Load
++	visible = data->getInt ( "visible" );
++	from = data->getInt ( "from" );
++	to = data->getInt ( "to" );
++	port = data->getInt ( "port" );
++	security = data->getInt ( "security" );
+@@ 267 8 4 LanComputerLink::Load
++	fromX = (float) data->getReal ( "fromX" );
++	fromY = (float) data->getReal ( "fromY" );
++	toX = (float) data->getReal ( "toX" );
++	toY = (float) data->getReal ( "toY" );
+@@ 278 1 1 LanComputerLink::Save
++DataFormat *LanComputerLink::Save ( bool &children, bool &removed )
+@@ 280 1 0 LanComputerLink::Save
+@@ 282 1 1 LanComputerLink::Save
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 284 4 1 LanComputerLink::Save
++	DataFormat *data = UplinkObject::Save ( children, removed );
+@@ 289 4 9 LanComputerLink::Save
++	data->insert ( "visible", visible );
++	data->insert ( "from", from );
++	data->insert ( "to", to );
++	data->insert ( "port", port );
++	data->insert ( "security", security );
++	data->insert ( "fromX", fromX );
++	data->insert ( "fromY", fromY );
++	data->insert ( "toX", toX );
++	data->insert ( "toY", toY );
+@@ 294 1 1 LanComputerLink::Save
++	return data;
+@@ 298 2 1 LanComputerLink::Print
++	
+@@ 301 17 1 LanComputerLink::Print
++int LanComputerLink::GetOBJECTID () const

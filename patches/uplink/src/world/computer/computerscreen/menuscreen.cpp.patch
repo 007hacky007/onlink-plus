@@ -1,0 +1,40 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/menuscreen.cpp
+base-sha256 b0d9ec9311384bc6b5c8a1fa3c5bcf25fe00b857b9f9bca80f62a7aa1e9446a1
+result-sha256 4c6c32923377658c93417c31058566932481766172f8d8f916d7bfdb7f68fb5c
+@@ 32 1 1 MenuScreen::AddOption
++void MenuScreen::AddOption ( char const *caption, char const *tooltip, int nextpage, int security, int index )
+@@ 41 3 2 MenuScreen::AddOption
++	if ( index != -1 )
++		options.insert_at ( mso, index );
+@@ 45 1 1 MenuScreen::AddOption
++		options.insert_back ( mso );
+@@ 49 1 1 MenuScreen::NumOptions
++int MenuScreen::NumOptions  () const
+@@ 56 1 1 MenuScreen::GetCaption
++char *MenuScreen::GetCaption ( int index ) const
+@@ 59 1 1 MenuScreen::GetCaption
++	UplinkAssert ( options.valid(index) );
+@@ 65 1 1 MenuScreen::GetTooltip
++char *MenuScreen::GetTooltip ( int index ) const
+@@ 68 1 1 MenuScreen::GetTooltip
++	UplinkAssert ( options.valid(index) );
+@@ 74 1 1 MenuScreen::GetNextPage
++int MenuScreen::GetNextPage ( int index ) const
+@@ 77 1 1 MenuScreen::GetNextPage
++	UplinkAssert ( options.valid(index) );
+@@ 83 1 1 MenuScreen::GetSecurity
++int MenuScreen::GetSecurity ( int index ) const
+@@ 86 1 1 MenuScreen::GetSecurity
++	UplinkAssert ( options.valid(index) );
+@@ 92 2 0 MenuScreen::Load
+@@ 95 44 1 MenuScreen::Load
++int MenuScreen::GetOBJECTID () const
+@@ 165 1 1 MenuScreenOption::SetCaption
++void MenuScreenOption::SetCaption ( char const *newcaption )
+@@ 173 1 1 MenuScreenOption::SetTooltip
++void MenuScreenOption::SetTooltip ( char const *newtooltip )
+@@ 195 40 0 MenuScreenOption::Load
+@@ 240 2 0 MenuScreenOption::GetID
+@@ 243 5 1 MenuScreenOption::GetID
++int MenuScreenOption::GetOBJECTID () const

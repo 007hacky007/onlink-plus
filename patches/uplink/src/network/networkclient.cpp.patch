@@ -1,0 +1,49 @@
+uplink-patch 1
+file uplink/src/network/networkclient.cpp
+base-sha256 9fdbb05d9d321cce2f1e2fa94eaeb84c85554d9d48d1837a7122cbb3a7322b33
+result-sha256 e409d20dba0ee84fc640cfdaf1ed5693779e7cccf268fac3e68556597c339eeb
+@@ 5 1 1 -
++#include <sstream>
+@@ 50 1 1 NetworkClient::StartClient
++bool NetworkClient::StartClient ( char const *ip )
+@@ 97 1 1 NetworkClient::SetClientType
++	app->Output ( "NetworkClient::SetClientType, failed to convince server to co-operate\n" );
+@@ 101 1 1 NetworkClient::InScreen
++int NetworkClient::InScreen () const
+@@ 136 1 1 NetworkClient::GetNetworkScreen
++NetworkScreen *NetworkClient::GetNetworkScreen () const
+@@ 144 18 0 NetworkClient::Load
+@@ 166 1 1 NetworkClient::Handle_ClientCommsData
++    std::istringstream msgstream ( buffer );
+@@ 175 2 2 NetworkClient::Handle_ClientCommsData
++    UplinkAssert (screen);
++	UplinkAssert (screen->ScreenID() == CLIENT_COMMS);
+@@ 178 1 1 NetworkClient::Handle_ClientCommsData
++	((ClientCommsInterface *) screen)->connection.empty ();
+@@ 190 1 1 NetworkClient::Handle_ClientCommsData
++	    if ( ! ((ClientCommsInterface *) screen)->locations.find (ip) ) {
+@@ 202 1 1 NetworkClient::Handle_ClientCommsData
++	    UplinkAssert (((ClientCommsInterface *)screen)->locations.find(ip));
+@@ 204 1 1 NetworkClient::Handle_ClientCommsData
++	    ((ClientCommsInterface *) screen)->connection.insert ( ip );
+@@ 216 1 1 NetworkClient::Handle_ClientCommsData
++	app->Output ( "Traceprogress is now %d\n", traceprogress );
+@@ 237 8 1 NetworkClient::Handle_ClientCommsData
++	VLocation *vl = ((ClientCommsInterface *) screen)->locations.find (ip);
+@@ 246 2 3 NetworkClient::Handle_ClientCommsData
++	if ( !vl ) {
++
++	    vl = new VLocation ();
+@@ 249 3 1 NetworkClient::Handle_ClientCommsData
++	    ((ClientCommsInterface *) screen)->locations.insert ( ip, vl );
+@@ 254 0 4 NetworkClient::Handle_ClientCommsData
++
++		vl->SetPLocation ( x, y );
++	    vl->SetComputer ( compname );
++	    ((ClientCommsInterface *) screen)->LayoutLabels();
+@@ 267 1 1 NetworkClient::Handle_ClientStatusData
++    std::istringstream msgstream ( buffer );
+@@ 355 1 1 NetworkClient::Update
++	    else if ( clienttype == CLIENT_NONE )			app->Output ( "Client type not set" );
+@@ 369 2 0 NetworkClient::GetID
+@@ 372 3 0 NetworkClient::GetID

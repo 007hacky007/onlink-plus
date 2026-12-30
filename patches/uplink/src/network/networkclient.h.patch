@@ -1,0 +1,12 @@
+uplink-patch 1
+file uplink/src/network/networkclient.h
+base-sha256 f572546504ac50f9dfa91b0276fb786bcf3df1676d27728ed7356e066cbd8936
+result-sha256 a5aeacb1d97cc7db3d4aa9029f9a55a9482f0652e4241fe1a049138c6e5efd28
+@@ 53 1 1 -
++	bool StartClient ( char const *ip );
+@@ 58 1 1 -
++	int InScreen () const;									// Returns id code of current screen
+@@ 60 1 1 -
++	NetworkScreen *GetNetworkScreen () const;				// Asserts screen
+@@ 64 3 0 -
+@@ 68 1 0 -

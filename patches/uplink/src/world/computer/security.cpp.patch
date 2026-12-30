@@ -1,0 +1,179 @@
+uplink-patch 1
+file uplink/src/world/computer/security.cpp
+base-sha256 b33a42e210af132758094c7441128372ad25b05c767821f026681c60cc47011f
+result-sha256 dcb77c0007f63191a05a75e84794299976f30d4f952dc61c77c9c2d4bc9cc1a0
+@@ 19 1 1 Security::~Security
++	DeleteDArrayData ( (DArray <UplinkObject *> *) &systems, false );
+@@ 27 5 2 Security::AddSystem
++	systems.setSize ( systems.used () + 1 );
++	InsertItem ( (DArray <UplinkObject *> *) &systems, index, newsystem, this );
+@@ 35 1 1 Security::AddSystem
++void Security::AddSystem ( int TYPE, float level, int index )
+@@ 47 0 13 Security::RemoveAllSystems
++SecuritySystem *Security::GetSystemType ( int TYPE ) const
++{
++
++	for ( size_t i = 0; i < systems.size (); ++i )
++		if ( systems.valid (i) )
++			if ( systems.get (i) )
++				if ( systems.get (i)->TYPE == TYPE )
++					return systems.get (i);
++
++	return NULL;
++
++}
++
+@@ 50 1 1 Security::RemoveAllSystems
++	DeleteDArrayData ( (DArray <UplinkObject *> *) &systems, deleteme );
+@@ 54 1 1 Security::GetSystem
++SecuritySystem *Security::GetSystem (int index) const
+@@ 65 1 1 Security::NumSystems
++int Security::NumSystems () const
+@@ 68 1 1 Security::NumSystems
++	return systems.used ();
+@@ 72 1 1 Security::NumRunningSystems
++int Security::NumRunningSystems () const
+@@ 77 4 4 Security::NumRunningSystems
++	for ( size_t i = 0; i < systems.size (); ++i )
++		if ( systems.valid (i) )
++			if ( systems.get (i)->enabled &&
++				!systems.get (i)->bypassed )
+@@ 87 1 1 Security::IsRunning
++bool Security::IsRunning ( int TYPE ) const
+@@ 90 7 18 Security::IsRunning
++	for ( size_t i = 0; i < systems.size (); ++i )
++		if ( systems.valid (i) )
++			if ( systems.get (i) )
++				if ( systems.get (i)->TYPE == TYPE )
++					return systems.get (i)->enabled && !systems.get (i)->bypassed;
++
++	return false;
++
++}
++
++bool Security::IsInstalled ( int TYPE ) const
++{
++
++	for ( size_t i = 0; i < systems.size (); ++i )
++		if ( systems.valid (i) )
++			if ( systems.get (i) )
++				if ( systems.get (i)->TYPE == TYPE )
++					return true;
+@@ 102 1 1 Security::IsRunning_Proxy
++bool Security::IsRunning_Proxy () const
+@@ 109 1 1 Security::IsRunning_Firewall
++bool Security::IsRunning_Firewall () const
+@@ 116 1 1 Security::IsRunning_Encryption
++bool Security::IsRunning_Encryption () const
+@@ 123 1 1 Security::IsRunning_Monitor
++bool Security::IsRunning_Monitor () const
+@@ 130 1 1 Security::IsAnythingEnabled
++bool Security::IsAnythingEnabled () const
+@@ 133 4 4 Security::IsAnythingEnabled
++	for ( size_t i = 0; i < systems.size (); ++i )
++		if ( systems.valid (i) )
++			if ( systems.get (i) )
++				if ( systems.get (i)->enabled )
+@@ 143 1 1 Security::IsAnythingDisabled
++bool Security::IsAnythingDisabled () const
+@@ 146 4 4 Security::IsAnythingDisabled
++	for ( size_t i = 0; i < systems.size (); ++i )
++		if ( systems.valid (i) )
++			if ( systems.get (i) )
++				if ( systems.get (i)->enabled == false )
+@@ 156 1 1 Security::Load
++bool Security::IsRunning_BandwidthMonitor () const
+@@ 159 7 1 Security::Load
++	return IsRunning ( SECURITY_TYPE_BANDWIDTHMONITOR );
+@@ 169 1 1 Security::Save
++bool Security::IsRunning_Sentry () const
+@@ 172 5 1 Security::Save
++	return IsRunning ( SECURITY_TYPE_SENTRY );
+@@ 180 1 1 Security::Print
++bool Security::IsRunning_EBS () const
+@@ 183 2 84 Security::Print
++	return IsRunning ( SECURITY_TYPE_EBS );
++
++}
++
++bool Security::IsRunning_Gateway () const
++{
++
++	return IsRunning ( SECURITY_TYPE_GATEWAY );
++
++}
++
++bool Security::IsRunning_SessionKey () const
++{
++
++	return IsRunning ( SECURITY_TYPE_SESSIONKEY );
++
++}
++
++bool Security::IsRunning_Stonewall () const
++{
++
++	return IsRunning ( SECURITY_TYPE_STONEWALL );
++
++}
++
++bool Security::IsRunning_Lifter () const
++{
++
++	return IsRunning ( SECURITY_TYPE_LIFTER ) || IsRunning ( SECURITY_TYPE_LIFTER2 );
++
++}
++
++bool Security::IsRunning_SAN () const
++{
++
++	return IsRunning ( SECURITY_TYPE_SAN );
++
++}
++
++bool Security::IsRunning_AccessControl () const
++{
++
++	return IsRunning ( SECURITY_TYPE_ACCESSCONTROL );
++
++}
++
++bool Security::IsRunning_Audit () const
++{
++
++	return IsRunning ( SECURITY_TYPE_AUDIT );
++
++}
++
++void Security::Deleteme ( bool children )
++{
++
++	DeleteDArrayData ( (DArray <UplinkObject *> *) &systems, true );
++
++	UplinkObject::Deleteme ( children );
++
++}
++
++void Security::Load ( DataFormat *data )
++{
++
++	UplinkObject::Load ( data );
++
++	LoadDArray ( (DArray <UplinkObject *> *) &systems, this, OID_SECURITYSYSTEM );
++
++}
++
++DataFormat *Security::Save ( bool &children, bool &removed )
++{
++
++	DataFormat *data = UplinkObject::Save ( children, removed );
++
++	return data;
++
++}
++
++int Security::GetOBJECTID () const
++{
++
++	return OID_SECURITY;
+@@ 193 7 0 Security::GetID

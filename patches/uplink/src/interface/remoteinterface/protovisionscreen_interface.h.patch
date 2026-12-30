@@ -1,0 +1,13 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/protovisionscreen_interface.h
+base-sha256 4d986fcda147b4bb6f2d9fd4575eb97fcf721b0becf2092b14bd32a6f1fbc002
+result-sha256 5312b73bfee0bba1e20c8c719fca5cd9b7354fd54ce9de3168135d10ab5585b0
+@@ 22 1 1 -
++	static void Close ( EclButton *button );
+@@ 24 2 2 -
++    static void NuclearWarDraw ( EclButton *button, bool highlighted, bool clicked );
++    static void NuclearWar ( EclButton *button );
+@@ 35 1 1 -
++    bool IsVisible () const;
+@@ 37 1 1 -
++	int ScreenID () const;

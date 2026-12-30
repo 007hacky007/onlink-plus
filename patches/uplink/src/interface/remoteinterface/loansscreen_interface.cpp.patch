@@ -1,0 +1,124 @@
+uplink-patch 2
+file uplink/src/interface/remoteinterface/loansscreen_interface.cpp
+base-sha256 f586655fd3797d969c440c40ce39b7a6a844d6ec94ec78b4bbb4b98421491723
+result-sha256 948ba2394120a4f7a3b5b3b2d641103ff2caa5bfdcdb0af5c6241886d3c8b7b8
+@@ 1 0 2 -
++
++#include <algorithm>
+@@ 46 1 1 LoansScreenInterface::IncreaseLoanClick
++void LoansScreenInterface::RepayLoanClick ( EclButton *button )
+@@ 52 4 1 LoansScreenInterface::IncreaseLoanClick
++	if ( thisint->account && thisint->IsVisible () ) {
+@@ 57 1 3 LoansScreenInterface::IncreaseLoanClick
++		Person *accountowner = thisint->account->GetPerson ();
++		if ( !accountowner ) accountowner = game->GetWorld ()->GetPlayer ();
++		UplinkAssert (accountowner);
+@@ 59 1 1 LoansScreenInterface::IncreaseLoanClick
++		int amount = abs ( atoi ( EclGetButton ( "loansscreen_loanset" )->caption ) );
+@@ 61 3 1 LoansScreenInterface::IncreaseLoanClick
++		// Not more than there is on the account, and not more than is owed
+@@ 65 2 3 LoansScreenInterface::IncreaseLoanClick
++		int const most = std::min ( thisint->account->balance, thisint->account->loan ) + thisint->loanchange;
++		if ( amount > most ) amount = most;
++		if ( amount <= 0 ) return;
+@@ 68 40 1 LoansScreenInterface::IncreaseLoanClick
++		thisint->loanchange -= amount;
+@@ 117 1 1 LoansScreenInterface::DecreaseLoanClick
++
+@@ 134 1 1 LoansScreenInterface::DecreaseLoanClick
++
+@@ 139 1 31 LoansScreenInterface::CloseClick
++void LoansScreenInterface::TakeLoanClick ( EclButton *button )
++{
++
++	LoansScreenInterface *thisint = (LoansScreenInterface *) GetInterfaceScreen ( SCREEN_LOANSSCREEN );
++	UplinkAssert (thisint);
++
++	if ( thisint->account && thisint->IsVisible () ) {
++
++		Person *accountowner = thisint->account->GetPerson ();
++		if ( !accountowner ) accountowner = game->GetWorld ()->GetPlayer ();
++		UplinkAssert (accountowner);
++
++		int amount = abs ( atoi ( EclGetButton ( "loansscreen_loanset" )->caption ) );
++
++		// Make sure we don't take out too much
++
++		thisint->loanchange += amount;
++		int maxcredit = accountowner->rating.creditrating * 100;
++		if ( thisint->account->loan + thisint->loanchange > thisint->account->loan + maxcredit )
++			thisint->loanchange = maxcredit;
+=108 9
++
+=118 16
++
++	}
++
++}
++
++
++
++void LoansScreenInterface::CloseClick ( EclButton *button )
+@@ 147 10 2 LoansScreenInterface::CloseClick
++	if ( thisint->account && thisint->loanchange != 0 )
++		thisint->account->ChangeLoan ( thisint->loanchange );
+@@ 160 3 1 LoansScreenInterface::CloseClick
++	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( thisint->GetComputerScreen ()->nextpage, NULL );
+@@ 170 1 1 LoansScreenInterface::Create
++	else app->Output ( "LoansScreenInterface::Create, tried to create when GenericScreen==NULL\n" );
+@@ 181 1 1 LoansScreenInterface::Create
++	UplinkAssert (comp->GetOBJECTID() == 27);
+@@ 184 15 2 LoansScreenInterface::Create
++	// Look up the account, its number is the log in name
++	account = bank->accounts.find ( game->GetInterface ()->GetRemoteInterface ()->security_name );
+@@ 237 0 25 LoansScreenInterface::Create
++		// What to pay back or to borrow
++
++		CreateBackground ( 89, 258, 243, 39, "loanscreen_bg" );
++
++		EclRegisterButton ( 90, 260, 60, 15, "Amount:", "", "loansscreen_loansetinfo" );
++		EclRegisterButtonCallbacks ( "loansscreen_loansetinfo", textbutton_noclear_draw, NULL, NULL, NULL );
++		EclRegisterButton ( 150, 260, 80, 15, "0", "Enter the loan amount", "loansscreen_loanset" );
++		EclRegisterButtonCallbacks ( "loansscreen_loanset", textbutton_noclear_fullborder_draw, NULL, button_click, button_highlight );
++		EclMakeButtonEditable ( "loansscreen_loanset", (EclButton::EditableType) 1 );
++		EclSetButtonClearCaption ( "loansscreen_loanset", true );
++
++		EclRegisterButton ( 230, 260, 100, 15, "Max loan: 0c", "", "loansscreen_maxloan" );
++		EclRegisterButtonCallbacks ( "loansscreen_maxloan", textbutton_noclear_draw, NULL, NULL, NULL );
++
++		EclRegisterButton ( 129, 280, 60, 15, "Pay", "Click to repay the loan with the amount specified", "loansscreen_repay" );
++		EclRegisterButtonCallback ( "loansscreen_repay", RepayLoanClick );
++
++		EclRegisterButton ( 230, 280, 60, 15, "Borrow", "Click to borrow some money", "loansscreen_borrow" );
++		EclRegisterButtonCallback ( "loansscreen_borrow", TakeLoanClick );
++
++		// OK button
++
++		EclRegisterButton ( 150, 340, 100, 15, "OK", "Return to the account management screen", "loansscreen_close" );
++		EclRegisterButtonCallback ( "loansscreen_close", CloseClick ); 
++
+@@ 274 0 10 LoansScreenInterface::Create
++			// Update the largest loan
++
++			Person *accountowner = account->GetPerson ();
++			if ( !accountowner ) accountowner = game->GetWorld ()->GetPlayer ();
++			UplinkAssert (accountowner);
++
++		char maxloan [32];
++			UplinkSnprintf ( maxloan, sizeof ( maxloan ), "Max loan: %dc", account->loan + accountowner->rating.creditrating * 100 );
++			EclGetButton ( "loansscreen_maxloan" )->SetCaption ( maxloan );
++
+@@ 281 29 0 LoansScreenInterface::Create
+@@ 320 0 2 LoansScreenInterface::Remove
++
++		InterfaceScreen::Remove ();
+@@ 337 2 5 LoansScreenInterface::Remove
++		EclRemoveButton ( "loansscreen_loanset" );
++		EclRemoveButton ( "loansscreen_loansetinfo" );
++
++		EclRemoveButton ( "loansscreen_repay" );
++		EclRemoveButton ( "loansscreen_borrow" );
+@@ 351 1 1 LoansScreenInterface::IsVisible
++bool LoansScreenInterface::IsVisible () const
+@@ 358 1 1 LoansScreenInterface::ScreenID
++int LoansScreenInterface::ScreenID () const

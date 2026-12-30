@@ -1,0 +1,101 @@
+uplink-patch 2
+file uplink/src/interface/remoteinterface/bbsscreen_interface.cpp
+base-sha256 6a92f914fc65f0e06e5be5540311c3099c576886a33c2f95466e724cf9ba46a0
+result-sha256 8f2f2c0c5bc226877c2d83df267ed542432b500347de6329576964cd0d009bb3
+@@ 51 1 1 BBSScreenInterface::ClickBBSButton
++void BBSScreenInterface::ClickBBSButton ( EclButton *button )
+@@ 55 1 1 BBSScreenInterface::ClickBBSButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 81 1 1 BBSScreenInterface::DrawBBSButton
++void BBSScreenInterface::DrawBBSButton ( EclButton *button, bool highlighted, bool clicked )
+@@ 85 1 1 BBSScreenInterface::DrawBBSButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 102 1 1 BBSScreenInterface::DrawBBSButton
++
+@@ 121 1 1 BBSScreenInterface::DrawBBSButton
++		char date [64], subject [256], payment [32];
+@@ 131 0 1 BBSScreenInterface::DrawBBSButton
++			UplinkSnprintf ( payment, sizeof ( payment ), "%dc", mission->payment );
+@@ 132 3 0 BBSScreenInterface::DrawBBSButton
+@@ 136 1 0 BBSScreenInterface::DrawBBSButton
+@@ 143 0 1 BBSScreenInterface::DrawBBSButton
++			UplinkStrncpy ( payment, "Unknown", sizeof ( payment ) );
+@@ 148 1 2 BBSScreenInterface::DrawBBSButton
++		GciDrawText ( button->x + 190, button->y + 10, subject );
++		GciDrawText ( button->x + 110, button->y + 10, payment );
+@@ 157 1 1 BBSScreenInterface::DrawDetails
++void BBSScreenInterface::DrawDetails ( EclButton *button, bool highlighted, bool clicked )
+@@ 174 1 1 BBSScreenInterface::MousedownBBSButton
++void BBSScreenInterface::MousedownBBSButton ( EclButton *button )
+@@ 178 1 1 BBSScreenInterface::MousedownBBSButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 189 1 1 BBSScreenInterface::HighlightBBSButton
++void BBSScreenInterface::HighlightBBSButton ( EclButton *button )
+@@ 193 1 1 BBSScreenInterface::HighlightBBSButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 203 1 1 BBSScreenInterface::ExitClick
++void BBSScreenInterface::ExitClick ( EclButton *button )
+@@ 213 1 1 BBSScreenInterface::AcceptClick
++void BBSScreenInterface::AcceptClick ( EclButton *button )
+@@ 227 1 1 BBSScreenInterface::AcceptClick
++			EclRegisterCaptionChange ( "bbs_details", "This mission cannot be auto-accepted. You must contact the employers"
+@@ 238 2 2 BBSScreenInterface::AcceptClick
++		if ( mission->TYPE == MISSION_TRACEUSER && mission->completionC &&
++			 strcmp ( mission->completionC, "PLAYER" ) == 0 ) {
+@@ 250 0 1 BBSScreenInterface::AcceptClick
++			cu->RemoveMission ( currentselect );
+@@ 251 5 19 BBSScreenInterface::AcceptClick
++
++			// Show the mission that takes its place
++
++			if ( cu->missions.size () == 0 ) {
++
++				EclRegisterCaptionChange ( "bbs_details", "No Mission available.", 2000 );
++				currentselect = 0;
++			return;
++
++			}
++
++			while ( (size_t) currentselect >= cu->missions.size () ) --currentselect;
++
++			if ( cu->GetMission ( currentselect ) ) {
++
++				if ( game->GetWorld ()->GetPlayer ()->rating.uplinkrating >= cu->GetMission (currentselect)->minuplinkrating )
++					EclRegisterCaptionChange ( "bbs_details", cu->GetMission (currentselect)->GetDetails (), 2000 );
+=74 3
++			}
+@@ 269 1 1 BBSScreenInterface::ContactClick
++void BBSScreenInterface::ContactClick ( EclButton *button )
+@@ 290 2 2 BBSScreenInterface::ContactClick
++		if ( mission->TYPE == MISSION_TRACEUSER && mission->completionC &&
++			 strcmp ( mission->completionC, "PLAYER" ) == 0 ) {
+@@ 307 1 1 BBSScreenInterface::ContactClick
++			UplinkAssert ( cs->ScreenID() == 14 );
+@@ 323 1 1 BBSScreenInterface::ScrollChange
++void BBSScreenInterface::ScrollChange ( char const *scrollname, int newValue )
+@@ 346 6 1 BBSScreenInterface::NumItemsOnScreen
++
+@@ 362 1 3 BBSScreenInterface::Create
++		EclRegisterButton ( 125, 30, 75, 15, "Payment", "This column shows the amount promised by the client", "bbs_money" );
++		EclRegisterButton ( 205, 30, 17 + SX(388) - 205, 15, "Subject", "This column shows the subject of the message", "bbs_subject" );
++		EclRegisterButton ( 22 + SX(388), 30, 15, 15, "", "", "bbs_corner" );
+@@ 368 1 1 BBSScreenInterface::Create
++			EclRegisterButton ( 20, i * 20 + 50, SX(388), 17, "", "Read this Bulletin Board message", name );
+@@ 373 1 1 BBSScreenInterface::Create
++        int baseX = 23 + SX(388) - 55;
+@@ 376 1 1 BBSScreenInterface::Create
++        EclRegisterButton ( 20, baseY, SX(388) - 55, 110, "", "", "bbs_details" );
+@@ 390 1 1 BBSScreenInterface::Create
++        ScrollBox::CreateScrollBox ( "bbs_scroll", 22 + SX(388), 47, 15, NumItemsOnScreen() * 20, cu->missions.size (), NumItemsOnScreen(), 0, ScrollChange );
+@@ 417 0 1 BBSScreenInterface::Remove
++		EclRemoveButton ( "bbs_money" );
+@@ 418 4 1 BBSScreenInterface::Remove
++		EclRemoveButton ( "bbs_corner" );
+@@ 434 1 1 BBSScreenInterface::IsVisible
++bool BBSScreenInterface::IsVisible () const
+@@ 447 1 1 BBSScreenInterface::Update
++	int newnummessages = cu->missions.size ();
+@@ 449 1 1 BBSScreenInterface::Update
++        ScrollBox::GetScrollBox( "bbs_scroll" )->SetNumItems( cu->missions.size () );
+@@ 469 1 1 BBSScreenInterface::ScreenID
++int BBSScreenInterface::ScreenID () const

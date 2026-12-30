@@ -1,0 +1,6 @@
+uplink-patch 1
+file lib/soundgarden/soundgarden_win32.cpp
+base-sha256 4a790efcccfc728d125506dbdc225a0bc801caacdcf67316e81f21835685635d
+result-sha256 3a2f26a0dd3699296146a33ee1d2f41c9f0af2f8ad1033d4436f4dbc836936bd
+@@ 191 1 1 SgPlayMod
++void SgPlayMod ( char const *filename )

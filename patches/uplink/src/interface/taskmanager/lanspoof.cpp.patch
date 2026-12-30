@@ -1,0 +1,31 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/lanspoof.cpp
+base-sha256 ccc886435822b386ebcae72f2435fd8f02da272479e2629ea80b7a827dcc515b
+result-sha256 82f85c514a051633cb58c2ee024301d320b4c5f7341bc21a9b8c10076b7da2c3
+@@ 32 92 0 -
+@@ 128 3 0 LanSpoof::LanSpoof
+@@ 140 1 1 LanSpoof::SetTarget
++void LanSpoof::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+@@ 158 1 1 LanSpoof::SetTarget
++			if ( !comp->systems.valid ( uoi ) ) return;
+@@ 160 1 1 LanSpoof::SetTarget
++			LanComputerSystem *system = comp->systems.get ( uoi );
+@@ 163 1 1 LanSpoof::SetTarget
++			EclButton *button = EclGetButton ( uos );
+@@ 205 4 0 LanSpoof::Initialise
+@@ 231 1 1 LanSpoof::Tick
++			if ( !comp || !comp->systems.valid(systemIndex) ) {
+@@ 242 2 2 LanSpoof::Tick
++			UplinkAssert (comp->systems.valid(systemIndex));
++			LanComputerSystem *system = comp->systems.get ( systemIndex );
+@@ 246 2 2 LanSpoof::Tick
++			progress = std::min ( progress + n, numticksrequired );
++			UplinkAssert ( EclGetButton(sprogress) );
+@@ 274 1 1 LanSpoof::Tick
++			if ( !comp || !comp->systems.valid(systemIndex) ) {
+@@ 289 1 1 LanSpoof::Tick
++			if ( !comp || !comp->systems.valid(systemIndex) ) {
+@@ 326 1 1 LanSpoof::CreateInterface
++		button_assignbitmap ( stitle, "software/lan.png" );
+@@ 335 1 1 LanSpoof::CreateInterface
++		button_assignbitmaps ( sclose, "close.png", "close_h.png", "close_c.png" );

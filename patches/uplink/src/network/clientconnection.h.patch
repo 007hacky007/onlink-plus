@@ -1,0 +1,13 @@
+uplink-patch 1
+file uplink/src/network/clientconnection.h
+base-sha256 9c859c80ead7897947a9da9bb6baab848a4c15eca86bceab3696c2cd0b4d4e8a
+result-sha256 8f006196d30de8b748fee3cd09b9865a9f34257fc51e7fb534c5c7d689c0cc55
+@@ 29 1 1 -
++    size_t numlinks; // Specific to CLIENT_COMMS
+@@ 35 1 1 -
++	size_t numaccounts;					// Specific to CLIENT_STATUS
+@@ 38 2 2 -
++	long cpumodemmemory;					// Specific to CLIENT_STATUS
++	size_t numhwitems;						// Specific to CLIENT_STATUS
+@@ 72 3 0 -
+@@ 76 1 0 -

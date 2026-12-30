@@ -1,0 +1,82 @@
+uplink-patch 1
+file lib/eclipse/eclipse.h
+base-sha256 e6b2d9f9ce625ed333b16b4fe65d6cac78cea0d44e038e6c9d66453765efa6b7
+result-sha256 9a8a728867aba7cac9a5fd3f60b3dc6853d7a2433ced483e305cf1decfd9aaf7
+@@ 45 1 1 EclRegisterButton
++						 char const *caption, char const *name );
+@@ 48 1 1 EclRegisterButton
++						 char const *caption, char const *tooltip, char const *name );
+@@ 51 1 1 EclRegisterImageButton
++							  char const *caption, char const *tooltip, char const *name );
+@@ 53 1 1 EclRegisterImageButton
++void EclRemoveButton ( char const *name );
+@@ 55 2 2 EclRegisterImageButton
++void EclButtonBringToFront ( char const *name );
++void EclButtonSendToBack   ( char const *name );
+@@ 58 4 4 EclRegisterDefaultButtonCallbacks
++void EclRegisterDefaultButtonCallbacks ( void (*draw) (EclButton *, bool, bool),
++										 void (*mouseup) (EclButton *),
++										 void (*mousedown) (EclButton *),
++										 void (*mousemove) (EclButton *) );
+@@ 63 5 5 EclRegisterButtonCallbacks
++void EclRegisterButtonCallbacks ( char const *name, 
++								  void (*draw) (EclButton *, bool, bool), 
++								  void (*mouseup) (EclButton *),
++								  void (*mousedown) (EclButton *),
++								  void (*mousemove) (EclButton *) );
+@@ 69 2 2 EclRegisterButtonCallback
++void EclRegisterButtonCallback ( char const *name, 
++								 void (*mouseup) (EclButton *) );
+@@ 73 3 11 EclRegisterButtonCallback
++void EclMakeButtonEditable ( char const *name, EclButton::EditableType type = EclButton::EDITABLE_TEXT, size_t maxlength = 0 );	// 0 = no limit
++void EclMakeButtonUnEditable ( char const *name );
++bool EclIsButtonEditable ( char const *name );
++void EclSetButtonClearCaption ( char const *name, bool clear );	// Clear the text when the player starts to type
++
++void EclSelectButton ( char const *name );						// Only if it is editable
++void EclUnSelectButton ();
++bool EclIsSelected ( char const *name );
++char *EclGetSelectedButton ();									// The one that gets the keys, or NULL
++bool EclIsButtonReturnTrigger ( char const *name );
++
+@@ 77 0 1 EclRegisterButtonCallback
++void EclHighlightPreviousEditableButton ();
+@@ 80 1 1 EclDirtyButton
++void EclDirtyButton		  ( char const *name );					// Tells eclipse that this needs re-drawing
+@@ 91 2 2 EclIsOccupied
++void EclHighlightButton   ( char const *name );
++bool EclIsHighlighted     ( char const *name );
+@@ 95 2 2 EclIsOccupied
++void EclClickButton       ( char const *name );
++bool EclIsClicked         ( char const *name );
+@@ 99 3 3 EclIsOccupied
++void EclSuperHighlight        ( char const *name, int userinfo );
++bool EclIsSuperHighlighted    ( char const *name );
++void EclSuperUnHighlight      ( char const *name );
+@@ 103 1 1 EclIsOccupied
++void EclUpdateSuperHighlights ( char const *name );
+@@ 106 1 1 EclIsOccupied
++void EclRegisterSuperHighlightFunction ( int borderwidth, void (*draw) (EclButton *, bool, bool) );
+@@ 112 1 1 EclLookupIndex
++int  EclLookupIndex ( char const *name );				// Can change
+@@ 115 1 1 EclLookupIndex
++EclButton *EclGetButton ( char const *name );
+@@ 134 1 1 EclRegisterMovement
++int  EclRegisterMovement  ( char const *bname, int targetX, int targetY, int time_ms,
+@@ 136 1 1 EclRegisterMovement
++int  EclRegisterMovement  ( char const *bname, int targetX, int targetY, int time_ms, int MOVETYPE,
+@@ 138 1 1 EclRegisterResize
++int  EclRegisterResize    ( char const *bname, int targetW, int targetH, int time_ms,
+@@ 140 1 1 EclRegisterAnimation
++int  EclRegisterAnimation ( char const *bname, int targetX, int targetY, 
+@@ 144 1 1 EclRegisterCaptionChange
++int  EclRegisterCaptionChange ( char const *bname, char const *targetC, int time_ms,
+@@ 146 1 1 EclRegisterCaptionChange
++int  EclRegisterCaptionChange ( char const *bname, char const *targetC,				// Determines time_ms from 							   
+@@ 149 2 2 EclRegisterAnimation
++int  EclRegisterAnimation ( char const *bname, int targetX, int targetY, int MOVETYPE, 
++							int targetW, int targetH, char const *targetC, int time_ms,
+@@ 153 3 3 EclIsAnimationActive
++int EclIsAnimationActive ( char const *bname );					// Returns ID number of anim, or -1
++int EclActiveCaptionChange ( char const *bname );
++int EclIsNoCaptionChangeActive ( char const *bname );

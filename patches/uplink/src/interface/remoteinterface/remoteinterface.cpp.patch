@@ -1,0 +1,208 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/remoteinterface.cpp
+base-sha256 629896857bb58a01b3a4cc55f2bf3eae0be44a36d1a7aef43c479217f952e1cf
+result-sha256 36b170afc0ab97386ad0f5b52d85af22494318dae582e9a579f74c3a9ad3ad7f
+@@ 25 0 1 -
++#include "world/computer/securitysystem.h"
+@@ 70 2 0 -
+@@ 76 0 7 -
++#include "interface/remoteinterface/gatewayselectscreen_interface.h"
++#include "interface/remoteinterface/nameserverscreen_interface.h"
++#include "interface/remoteinterface/medicalscreen_interface.h"
++#include "interface/remoteinterface/mailscreen_interface.h"
++#include "interface/remoteinterface/phonescreen_interface.h"
++#include "interface/remoteinterface/vdpinscreen_interface.h"
++#include "interface/remoteinterface/vsecscreen_interface.h"
+@@ 88 0 4 RemoteInterface::RemoteInterface
++	RemoteInterfaceScreen::InitRemoteVariables ();
++
++	screen = NULL;
++	previousscreenindex = 0;
+@@ 89 2 0 RemoteInterface::RemoteInterface
+@@ 113 4 2 RemoteInterface::RunNewLocation
++	{
++		CrissCross::System::MutexHolder lock ( &interfacemut );
+@@ 118 1 6 RemoteInterface::RunNewLocation
++		previousscreenindex = 0;
++		currentscreenindex = 0;
++		UplinkStrncpy ( security_name, "Guest", sizeof ( security_name ) );
++		security_level = 10;
++		Dirty ();
++	}
+@@ 120 2 4 RemoteInterface::RunNewLocation
++	VLocation *vl = game->GetWorld ()->GetPlayer ()->GetRemoteHost ();
++	UplinkAssert (vl);
++	Computer *remotecomp = vl->GetComputer ();
++	UplinkAssert (remotecomp);
+@@ 123 1 1 RemoteInterface::RunNewLocation
++	// Some places lead to another screen than the first
+@@ 125 3 1 RemoteInterface::RunNewLocation
++	if ( vl->GetOBJECTID () == OID_VLOCATIONSPECIAL ) {
+@@ 129 1 3 RemoteInterface::RunNewLocation
++		CrissCross::System::MutexHolder lock ( &interfacemut );
++		currentscreenindex = (int) ( (VLocationSpecial *) vl )->screenIndex;
++		Dirty ();
+@@ 131 4 2 RemoteInterface::RunNewLocation
++	}
++	else if ( remotecomp->GetOBJECTID () == OID_LANCOMPUTER ) {
+@@ 136 1 1 RemoteInterface::RunNewLocation
++		LanComputer *lan = (LanComputer *) remotecomp;
+@@ 138 1 1 RemoteInterface::RunNewLocation
++		if ( lan->systems.valid ( LanMonitor::currentSelected ) ) {
+@@ 140 3 1 RemoteInterface::RunNewLocation
++			LanComputerSystem *system = lan->systems.get ( LanMonitor::currentSelected );
+@@ 144 1 1 RemoteInterface::RunNewLocation
++			if ( system->screenIndex != -1 ) {
+@@ 146 1 3 RemoteInterface::RunNewLocation
++				CrissCross::System::MutexHolder lock ( &interfacemut );
++				currentscreenindex = system->screenIndex;
++				Dirty ();
+@@ 148 1 1 RemoteInterface::RunNewLocation
++			}
+@@ 150 1 22 RemoteInterface::RunNewLocation
++		}
++
++	}
++
++	if ( remotecomp->iTSR & 4 ) {
++
++		if ( !( remotecomp->TYPE & COMPUTER_TYPE_GATEWAY ) ) {
++
++			game->GetWorld ()->GetPlayer ()->connection.Disconnect ();
++			RunNewLocation ();
++			RunScreen ( 20 );
++			return;
++
++		}
++
++		CrissCross::System::MutexHolder lock ( &interfacemut );
++		currentscreenindex = 17;
++		Dirty ();
++
++	}
++
++	if ( strcmp ( remotecomp->companyname, "PLAYER" ) == 0 ) SetSecurity ( "Admin", 1 );
+@@ 154 5 1 RemoteInterface::RunNewLocation
++	if ( !remotecomp->isrunning ) {
+@@ 161 4 3 RemoteInterface::RunNewLocation
++		RunNewLocation ();
++		RunScreen ( 8 );
++		return;
+@@ 168 1 1 RemoteInterface::RunNewLocation
++	if ( remotecomp->TYPE == COMPUTER_TYPE_VOICEPHONESYSTEM ) {
+@@ 170 1 2 RemoteInterface::RunNewLocation
++		Person *person = game->GetWorld ()->GetPerson ( remotecomp->companyname );
++		UplinkAssert (person);
+@@ 172 2 17 RemoteInterface::RunNewLocation
++		if ( person->GetStatus () > 0 ) {
++
++			game->GetWorld ()->GetPlayer ()->connection.Disconnect ();
++			RunNewLocation ();
++			RunScreen ( 11 );
++			return;
++
++		}
++
++	}
++
++	if ( !remotecomp->isexternallyopen ) {
++
++		// Only from another computer of the same company
++
++		char *ghost = game->GetWorld ()->GetPlayer ()->GetConnection ()->GetGhost ();
++		VLocation *vlfrom = game->GetWorld ()->GetVLocation ( ghost );
+@@ 178 1 1 RemoteInterface::RunNewLocation
++		if ( strcmp ( compfrom->companyname, remotecomp->companyname ) != 0 ) {
+@@ 181 4 28 RemoteInterface::RunNewLocation
++			RunNewLocation ();
++			RunScreen ( 9 );
++			return;
++
++		}
++
++	}
++
++	if ( remotecomp->security.IsRunning_SessionKey () ) {
++
++		char *ghost = game->GetWorld ()->GetPlayer ()->GetConnection ()->GetGhost ();
++		VLocation *vlfrom = game->GetWorld ()->GetVLocation ( ghost );
++		UplinkAssert (vlfrom);
++		Computer *compfrom = vlfrom->GetComputer ();
++		UplinkAssert (compfrom);
++		SecuritySystem *ss = remotecomp->security.GetSystemType ( SECURITY_TYPE_SESSIONKEY );
++		UplinkAssert (ss);
++
++		// The key has to come from the same place and to be the right one
++
++		if ( strcmp ( compfrom->companyname, remotecomp->companyname ) != 0 ||
++			 strcmp ( game->GetWorld ()->GetPlayer ()->agentid, ghost ) != 0 ||
++			 game->GetWorld ()->GetPlayer ()->sessionkey != ss->level ) {
++
++			game->GetWorld ()->GetPlayer ()->connection.Disconnect ();
++			RunNewLocation ();
++			RunScreen ( 19 );
++			return;
+@@ 192 1 1 li_draw
++local void li_draw ( EclButton *button, bool highlighted, bool clicked ) 
+@@ 227 1 1 RemoteInterface::SetSecurity
++void RemoteInterface::SetSecurity ( char const *newname, int newvalue )
+@@ 229 2 4 RemoteInterface::SetSecurity
++
++	UplinkAssert ( strlen(newname) < SIZE_PERSON_NAME );
++
++	CrissCross::System::MutexHolder lock ( &interfacemut );
+@@ 234 0 1 RemoteInterface::SetSecurity
++	Dirty ();
+@@ 239 1 4 RemoteInterface::RunScreen
++
++	if ( screenindex == -1 )
++		UplinkAbort ( "Attempt to falsely enter the Inner Sanctum detected. Don't cheat, cheater." );
++
+@@ 248 1 1 RemoteInterface::RunScreen
++		App::Output ( "RemoteInterface warning : Trying to run a screen on a different computer ('%s', %s)"
+@@ 263 1 1 RemoteInterface::RunScreen
++	if ( wmi && wmi->UseRemoteSpace () ) {
+@@ 267 0 2 RemoteInterface::RunScreen
++	CrissCross::System::MutexHolder lock ( &interfacemut );
++
+@@ 269 0 1 RemoteInterface::RunScreen
++	Dirty ();
+@@ 290 0 2 RemoteInterface::RunScreen
++			case OID_VDPINSCREEN		:			screen = new VdpinScreenInterface ();		break;
++			case OID_VSECSCREEN			:			screen = new VsecScreenInterface ();		break;
+@@ 315 2 1 RemoteInterface::RunScreen
++					case SCREEN_CHANGEGATEWAY	:   screen = new GatewaySelectScreenInterface ( true );	break;
+@@ 320 0 5 RemoteInterface::RunScreen
++					case SCREEN_NAMESERVERSCREEN:	screen = new NameServerScreenInterface ();		break;
++					case SCREEN_MEDICALSCREEN	:	screen = new MedicalScreenInterface ();			break;
++					case SCREEN_PHONESCREEN		:	screen = new PhoneScreenInterface ();			break;
++					case SCREEN_GATEWAYSELECT	:	screen = new GatewaySelectScreenInterface ( false );	break;
++					case SCREEN_MAILSCREEN		:	screen = new MailScreenInterface ();			break;
+@@ 328 1 1 RemoteInterface::RunScreen
++				App::Output ( "RemoteInterface warning : Unknown ComputerScreen \n" );
+@@ 352 98 1 RemoteInterface::VerifyScreen
++bool RemoteInterface::IsVisible () const
+@@ 456 1 1 RemoteInterface::GetInterfaceScreen
++RemoteInterfaceScreen *RemoteInterface::GetInterfaceScreen () const
+@@ 464 1 1 RemoteInterface::GetComputerScreen
++ComputerScreen *RemoteInterface::GetComputerScreen () const
+@@ 472 1 1 RemoteInterface::Load
++void RemoteInterface::Load ( DataFormat *data )
+@@ 475 24 1 RemoteInterface::Load
++	saveid = 1;
+@@ 502 1 1 RemoteInterface::Save
++DataFormat *RemoteInterface::Save ( bool &children, bool &removed )
+@@ 505 1 1 RemoteInterface::Save
++	Clean ();								// First, what changes from now on is saved again
+@@ 507 4 1 RemoteInterface::Save
++	DataFormat *data = new DataFormat ( "remote", saveid );
+@@ 512 1 1 RemoteInterface::Save
++	CrissCross::System::MutexHolder lock ( &interfacemut );
+@@ 514 1 4 -
++	data->insert ( "previousscreenindex", previousscreenindex );
++	data->insert ( "currentscreenindex", currentscreenindex );
++	data->insert ( "security_name", security_name, DataFormat::TYPE_STRING );
++	data->insert ( "security_level", security_level );
+@@ 516 6 1 RemoteInterface::Print
++	return data;
+@@ 532 8 0 RemoteInterface::GetID

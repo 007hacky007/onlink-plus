@@ -1,0 +1,15 @@
+uplink-patch 1
+file lib/soundgarden/soundgarden.h
+base-sha256 7f33ae68810a30797e9a4a7bc5e65428a511ecfc681a0c6477cc416ba61bb530
+result-sha256 a6b6a1008ddff28e1f31142eb23e6cd1755764ac3a36e2a3050e333320795c31
+@@ 30 3 1 SgPlaySound
++void SgPlaySound ( char const *filename, bool synchronised );		// A file of the game, also from its archives
+@@ 34 2 3 SgPlaySound
++void SgStfu ( bool silent );									// No sounds and music at all
++void SgPlayMod   ( char const *filename );
++void SgSetModVolume ( int newvolume, bool store );			// 0 = silent, 100 = full
+@@ 49 3 4 SgSetModVolume
++void SgPlaylist_Create ( char const *playlist );
++void SgPlaylist_AddSong ( char const *playlist, char const *songname, bool first );
++void SgPlaylist_RemSong ( char const *playlist, char const *songname );
++void SgPlaylist_Play ( char const *playlist );

@@ -1,0 +1,15 @@
+uplink-patch 1
+file uplink/src/mainmenu/theme_interface.h
+base-sha256 b631c8e1b84c0f2afe9ccb589111c7ceb2e9ef578b17033dd4ae7b9f098dd53c
+result-sha256 2e05b6a2ac6c7f49442416b6f7bcecf8b6dc295f5af7d5f3ae7ca1358f7a4fe7
+@@ 27 3 3 -
++	static void ApplyClick ( EclButton *button );
++	static void DefaultClick ( EclButton *button );
++    static void ReturnToMainMenuClick ( EclButton *button );
+@@ 31 2 2 -
++    static void ThemeNameDraw ( EclButton *button, bool highlighted, bool clicked );
++    static void ThemeNameClick ( EclButton *button );
+@@ 47 1 1 -
++	bool IsVisible () const;
+@@ 49 1 1 -
++	int  ScreenID () const;		

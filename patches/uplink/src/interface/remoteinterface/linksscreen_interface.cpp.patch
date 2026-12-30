@@ -1,0 +1,611 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/linksscreen_interface.cpp
+base-sha256 0fe348ab1101af25cabfdbb7d6a894eb45e22b5647f973a21f2da0ea946d639c
+result-sha256 5afa01d079fe026a94563f1b6dd87e673f286018645ac2f730d6741c0daeb68c
+@@ 17 0 1 -
++#include "interface/asecrypt.h"
+@@ 29 1 2 -
++#include "interface/localinterface/connection_interface.h"
++#include "interface/localinterface/keymapper_interface.h"
+@@ 43 7 1 -
++static bool removewarn = true;							// The next click on the button only warns
+@@ 53 0 1 LinksScreenInterface::LinksScreenInterface
++	: filterlength ( 0 )
+@@ 54 9 0 LinksScreenInterface::LinksScreenInterface
+@@ 69 1 1 LinksScreenInterface::~LinksScreenInterface
++	fulllist.empty ();
+@@ 71 27 0 LinksScreenInterface::~LinksScreenInterface
+@@ 101 1 1 LinksScreenInterface::LinkClick
++void LinksScreenInterface::LinkClick ( EclButton *button )
+@@ 107 0 7 LinksScreenInterface::LinkClick
++	// The list of an encrypted computer is only noise
++
++	if ( game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetComputer ()->security.IsRunning_Encryption () ) {
++		create_msgbox ( "Error", "Unable to process link" );
++		return;
++	}
++
+@@ 110 1 1 LinksScreenInterface::LinkClick
++	sscanf ( button->name, "%*s %d", &fileindex );
+@@ 115 1 1 LinksScreenInterface::LinkClick
++	if ( !filteredlist->valid (fileindex) ) return;
+@@ 117 1 8 LinksScreenInterface::LinkClick
++	char *ip = filteredlist->get (fileindex);
++
++	// The key mapper waits for something to put on a key
++
++	if ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->IsFrozen () )
++		((KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ())->SetMapping ( ip );
++
++	else {
+@@ 120 1 1 LinksScreenInterface::LinkClick
++		ConnectionInterface::DialNumber ( 100, 100, ip, 97 );
+@@ 122 3 0 LinksScreenInterface::LinkClick
+@@ 129 16 1 LinksScreenInterface::AfterPhoneDialler
++void LinksScreenInterface::LinkDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 149 2 0 LinksScreenInterface::LinkDraw
+@@ 152 1 1 LinksScreenInterface::LinkDraw
++	sscanf ( button->name, "%*s %d", &linkindex );
+@@ 156 1 1 LinksScreenInterface::LinkDraw
++    char *link = filteredlist->valid (linkindex) ? filteredlist->get (linkindex) : NULL;
+@@ 197 1 1 LinksScreenInterface::LinkDraw
++		AseGciDrawText ( button->x + 10, button->y + 10, link );
+@@ 207 1 1 LinksScreenInterface::LinkDraw
++		AseGciDrawText ( button->x + 120, button->y + 10, caption );
+@@ 221 1 1 LinksScreenInterface::LinkMouseDown
++void LinksScreenInterface::LinkMouseDown ( EclButton *button )
+@@ 227 1 1 LinksScreenInterface::LinkMouseDown
++	sscanf ( button->name, "%*s %d", &linkindex );
+@@ 232 1 1 LinksScreenInterface::LinkMouseDown
++	if ( filteredlist->valid (linkindex) ) {
+@@ 240 1 1 LinksScreenInterface::LinkMouseMove
++void LinksScreenInterface::LinkMouseMove ( EclButton *button )
+@@ 246 1 1 LinksScreenInterface::LinkMouseMove
++	sscanf ( button->name, "%*s %d", &linkindex );
+@@ 251 1 1 LinksScreenInterface::LinkMouseMove
++	if ( filteredlist->valid (linkindex) ) {
+@@ 259 1 1 LinksScreenInterface::DeleteLinkDraw
++void LinksScreenInterface::DeleteLinkDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 265 1 1 LinksScreenInterface::DeleteLinkDraw
++	sscanf ( button->name, "%*s %d", &linkindex );
+@@ 269 1 1 LinksScreenInterface::DeleteLinkDraw
++    char *link = filteredlist->valid (linkindex) ? filteredlist->get (linkindex) : NULL;
+@@ 279 1 1 LinksScreenInterface::DeleteLinkClick
++void LinksScreenInterface::DeleteLinkClick ( EclButton *button )
+@@ 295 1 1 LinksScreenInterface::DeleteLinkClick
++	sscanf ( button->name, "%*s %d", &linkindex );
+@@ 299 1 1 LinksScreenInterface::DeleteLinkClick
++	char *link = filteredlist->valid (linkindex) ? filteredlist->get (linkindex) : NULL;
+@@ 314 1 1 LinksScreenInterface::DeleteLinkClick
++		EclButton *filterbutton = EclGetButton ( "linksscreen_filtertext" );
+@@ 328 1 49 LinksScreenInterface::AddLinkDraw
++void LinksScreenInterface::RemoveClick ( EclButton *button )
++{
++	// Ignore clicks if large world map is shown
++	if ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi.IsVisibleWorldMapInterface () == WORLDMAP_LARGE )
++		return;
++
++	if ( removewarn ) {
++		button->SetCaption ( "!REMOVE ALL!" );
++		removewarn = false;
++		return;
++	}
++
++	LList <char *> *filteredlist = &((LinksScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;
++
++	for ( size_t i = 0; i < filteredlist->size (); ++i ) {
++
++		char *link = filteredlist->get (i);
++
++	if ( link && game->GetWorld ()->GetPlayer ()->HasLink (link) &&
++	         strcmp( link, IP_INTERNIC) != 0 )
++		game->GetWorld ()->GetPlayer ()->RemoveLink (link);
++
++	}
++
++	LinksScreenInterface *thisinterface = ((LinksScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ());
++	UplinkAssert (thisinterface);
++
++		int currentbaseoffset = baseoffset;
++		thisinterface->SetFullList ( &(game->GetWorld ()->GetPlayer ()->links) );
++
++		// Re-apply the filter
++	
++	EclButton *filterbutton = EclGetButton ( "linksscreen_filtertext" );
++	if ( filterbutton ) {
++		char *filter = filterbutton->caption;
++			if ( filter [0] == '\x0' )  thisinterface->ApplyFilter ( NULL );
++			else						thisinterface->ApplyFilter ( filter );
++			baseoffset = currentbaseoffset;
++	}
++	else
++			thisinterface->ApplyFilter ( NULL );
++
++
++	button->SetCaption ( "Remove All" );
++	removewarn = true;
++
++}
++
++void LinksScreenInterface::AddLinkDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 334 1 1 LinksScreenInterface::AddLinkDraw
++	sscanf ( button->name, "%*s %d", &linkindex );
+@@ 338 1 1 LinksScreenInterface::AddLinkDraw
++    char *link = filteredlist->valid (linkindex) ? filteredlist->get (linkindex) : NULL;
+@@ 348 1 68 LinksScreenInterface::AddLinkClick
++void LinksScreenInterface::AddLinkClick ( EclButton *button )
++{
++	// Ignore clicks if large world map is shown
++	if ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi.IsVisibleWorldMapInterface () == WORLDMAP_LARGE )
++		return;
++
++	// The list of an encrypted computer is only noise
++
++	if ( game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetComputer ()->security.IsRunning_Encryption () ) {
++		create_msgbox ( "Error", "Unable to process link" );
++		return;
++	}
++
++	UplinkAssert ( button );
++	
++	int linkindex;
++	sscanf ( button->name, "%*s %d", &linkindex );
++	linkindex += baseoffset;
++
++	LList <char *> *filteredlist = &((LinksScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;
++    char *link = filteredlist->valid (linkindex) ? filteredlist->get (linkindex) : NULL;
++
++	if ( link && !game->GetWorld ()->GetPlayer ()->HasLink (link) )
++		game->GetWorld ()->GetPlayer ()->GiveLink ( link );
++
++}
++
++void LinksScreenInterface::ShowLinkDraw ( EclButton *button, bool highlighted, bool clicked )
++{
++
++	UplinkAssert ( button );
++	
++	int linkindex;
++	sscanf ( button->name, "%*s %d", &linkindex );
++	linkindex += baseoffset;
++
++	LList <char *> *filteredlist = &((LinksScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;
++    char *link = filteredlist->valid (linkindex) ? filteredlist->get (linkindex) : NULL;
++
++	if ( link && game->GetWorld ()->GetVLocation (link)->displayed )
++		imagebutton_draw ( button, highlighted, clicked );
++
++	else
++		clear_draw ( button->x, button->y, button->width, button->height );
++
++}
++
++void LinksScreenInterface::ShowHighlightDraw ( EclButton *button, bool highlighted, bool clicked )
++{
++
++	UplinkAssert ( button );
++	
++	int linkindex;
++	sscanf ( button->name, "%*s %d", &linkindex );
++	linkindex += baseoffset;
++
++	LList <char *> *filteredlist = &((LinksScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;
++    char *link = filteredlist->valid (linkindex) ? filteredlist->get (linkindex) : NULL;
++
++	if ( link && game->GetWorld ()->GetVLocation (link)->colored )
++		imagebutton_draw ( button, highlighted, clicked );
++
++	else
++		clear_draw ( button->x, button->y, button->width, button->height );
++
++}
++
++void LinksScreenInterface::ShowLinkClick ( EclButton *button )
+@@ 357 1 1 LinksScreenInterface::AddLinkClick
++	sscanf ( button->name, "%*s %d", &linkindex );
+@@ 361 18 1 LinksScreenInterface::AddLinkClick
++    char *link = filteredlist->get (linkindex);
+@@ 384 8 2 LinksScreenInterface::ShowLinkDraw
++		if ( vl->displayed )	vl->SetDisplayed ( false );
++		else					vl->SetDisplayed ( true );
+@@ 394 2 0 LinksScreenInterface::ShowLinkDraw
+@@ 399 15 1 UpdateTooltip
++void LinksScreenInterface::ShowHighlightClick ( EclButton *button )
+@@ 422 1 1 LinksScreenInterface::ShowLinkClick
++	sscanf ( button->name, "%*s %d", &linkindex );
+@@ 426 2 1 LinksScreenInterface::ShowLinkClick
++    char *link = filteredlist->get (linkindex);
+@@ 433 2 1 LinksScreenInterface::ShowLinkClick
++		if ( vl->colored )
+@@ 436 0 4 LinksScreenInterface::ShowLinkClick
++
++		else {
++			vl->SetColorDisplayed ( true );
++			vl->SetColour ();
+@@ 437 9 0 LinksScreenInterface::ShowLinkClick
+@@ 451 1 1 LinksScreenInterface::ShowLinkMouseMove
++void LinksScreenInterface::ShowLinkMouseMove ( EclButton *button )
+@@ 457 1 1 LinksScreenInterface::ShowLinkMouseMove
++	sscanf ( button->name, "%*s %d", &linkindex );
+@@ 459 12 0 LinksScreenInterface::ShowLinkMouseMove
+@@ 476 1 14 LinksScreenInterface::FilterDraw
++void LinksScreenInterface::ShowHighlightMouseMove ( EclButton *button )
++{
++
++	UplinkAssert ( button );
++	
++	int linkindex;
++	sscanf ( button->name, "%*s %d", &linkindex );
++	linkindex += baseoffset;
++
++	button_highlight ( button );
++
++}
++
++void LinksScreenInterface::FilterDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 483 1 1 LinksScreenInterface::FilterDraw
++	SetColour ( "TextBorder" );
+@@ 488 1 1 LinksScreenInterface::FilterClick
++void LinksScreenInterface::FilterClick ( EclButton *button )
+@@ 503 1 1 LinksScreenInterface::ScrollChange
++void LinksScreenInterface::ScrollChange ( char const *scrollname, int newValue )
+@@ 508 1 1 LinksScreenInterface::ScrollChange
++	for ( size_t i = 0; i < NumLinksOnScreen(); ++i ) {
+@@ 511 1 1 LinksScreenInterface::ScrollChange
++		UplinkSnprintf ( name, sizeof ( name ), "linksscreen_link %lu", i );
+@@ 514 4 1 LinksScreenInterface::ScrollChange
++		UplinkSnprintf ( name, sizeof ( name ), "linksscreen_deletelink %lu", i );
+@@ 520 2 8 LinksScreenInterface::ScrollChange
++		UplinkSnprintf ( name, sizeof ( name ), "linksscreen_addlink %lu", i );
++		EclDirtyButton ( name );
++
++		UplinkSnprintf ( name, sizeof ( name ), "linksscreen_showlink %lu", i );
++		EclDirtyButton ( name );
++
++		UplinkSnprintf ( name, sizeof ( name ), "linksscreen_highlightlink %lu", i );
++		EclDirtyButton ( name );
+@@ 527 1 1 LinksScreenInterface::CloseClick
++void LinksScreenInterface::CloseClick ( EclButton *button )
+@@ 540 0 89 LinksScreenInterface::SetFullList
++void LinksScreenInterface::AddListClick ( EclButton *button )
++{
++	// Ignore clicks if large world map is shown
++	if ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi.IsVisibleWorldMapInterface () == WORLDMAP_LARGE )
++		return;
++
++	// The list of an encrypted computer is only noise
++
++	if ( game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetComputer ()->security.IsRunning_Encryption () ) {
++		create_msgbox ( "Error", "Unable to process link" );
++		return;
++	}
++
++	UplinkAssert ( button );
++
++	LList <char *> *filteredlist = &((LinksScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;
++	size_t numlinks = filteredlist->size ();
++
++	for ( size_t i = 0; i < numlinks; ++i ) {
++
++	    char *link = filteredlist->valid (i) ? filteredlist->get (i) : NULL;
++
++	if ( link && !game->GetWorld ()->GetPlayer ()->HasLink (link) ) 
++		game->GetWorld ()->GetPlayer ()->GiveLink ( link );
++
++	}
++
++}
++
++void LinksScreenInterface::OptionsClick ( EclButton *button )
++{
++
++	game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_LINKOPTIONS );
++
++}
++
++void LinksScreenInterface::ShowClick ( EclButton *button )
++{
++
++	// The first one decides for all
++
++	LList <char *> *filteredlist = &((LinksScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;
++	bool show = true;
++
++	for ( size_t i = 0; i < filteredlist->size (); ++i ) {
++
++		char *link = filteredlist->get (i);
++
++	if ( link ) {
++
++	    VLocation *vl = game->GetWorld ()->GetVLocation (link);
++
++			if ( ( vl->displayed && i == 0 ) || !show ) {
++				show = false;
++				vl->SetDisplayed ( false );
++			}
++	else
++				vl->SetDisplayed ( true );
++
++		}
++
++	}
++
++}
++
++void LinksScreenInterface::HighlightClick ( EclButton *button )
++{
++
++	LList <char *> *filteredlist = &((LinksScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;
++	bool show = true;
++
++	for ( size_t i = 0; i < filteredlist->size (); ++i ) {
++
++		char *link = filteredlist->get (i);
++
++	if ( link ) {
++
++	    VLocation *vl = game->GetWorld ()->GetVLocation (link);
++
++			if ( vl->colored && i == 0 ) show = false;
++			if ( show ) vl->SetColour ();
++			vl->SetColorDisplayed ( show );
++
++		}
++
++	}
++
++}
++
+@@ 547 3 0 LinksScreenInterface::SetFullList
+@@ 551 1 1 LinksScreenInterface::SetFullList
++    for ( size_t i = 0; i < newfulllist->size (); ++i ) {
+@@ 555 2 2 LinksScreenInterface::SetFullList
++        UplinkStrncpy ( copydata, newfulllist->get (i), copydatasize );
++        fulllist.insert_back ( copydata );
+@@ 568 1 0 LinksScreenInterface::SetFullList
+@@ 570 1 1 LinksScreenInterface::SetFullList
++    for ( size_t i = 0; i < filteredlist.size (); ++i ) {
+@@ 574 2 2 LinksScreenInterface::SetFullList
++        UplinkStrncpy ( copydata, filteredlist.get (i), copydatasize );
++		fulllist.insert_back ( copydata );
+@@ 591 1 0 LinksScreenInterface::ApplyFilter
+@@ 597 1 1 LinksScreenInterface::ApplyFilter
++		for ( size_t i = fulllist.size () - 1; i != (size_t) -1; --i ) {
+@@ 599 1 1 LinksScreenInterface::ApplyFilter
++			VLocation *vl = game->GetWorld ()->GetVLocation ( fulllist.get (i) );
+@@ 602 1 1 LinksScreenInterface::ApplyFilter
++				UplinkAbortArgs ( "Cannot find location for ip %s", fulllist.get (i) );
+@@ 608 1 2 LinksScreenInterface::ApplyFilter
++            if ( strstr ( lowercasename, lowercasefilter ) != NULL ||
++				 strstr ( fulllist.get (i), lowercasefilter ) != NULL ) {
+@@ 612 2 2 LinksScreenInterface::ApplyFilter
++                UplinkStrncpy ( datacopy, fulllist.get (i), datacopysize );
++				filteredlist.insert_back ( datacopy );
+@@ 626 1 1 LinksScreenInterface::ApplyFilter
++        for ( size_t i = fulllist.size () - 1; i != (size_t) -1; --i ) {
+@@ 630 2 2 LinksScreenInterface::ApplyFilter
++            UplinkStrncpy ( datacopy, fulllist.get (i), datacopysize );		     
++            filteredlist.insert_back ( datacopy );
+@@ 643 2 2 LinksScreenInterface::ApplyFilter
++	size_t numLinks = NumLinksOnScreen();
++	for ( size_t ib = 0; ib < numLinks; ++ib ) {
+@@ 647 1 1 LinksScreenInterface::ApplyFilter
++		UplinkSnprintf ( name, sizeof ( name ), "linksscreen_link %lu", ib );
+@@ 652 1 1 LinksScreenInterface::ApplyFilter
++    		UplinkSnprintf ( name, sizeof ( name ), "linksscreen_deletelink %lu", ib );
+@@ 656 1 1 LinksScreenInterface::ApplyFilter
++            UplinkSnprintf ( displaylink, sizeof ( displaylink ), "linksscreen_showlink %lu", ib );
+@@ 658 0 4 LinksScreenInterface::ApplyFilter
++
++            char highlightlink [128];
++            UplinkSnprintf ( highlightlink, sizeof ( highlightlink ), "linksscreen_highlightlink %lu", ib );
++            EclDirtyButton ( highlightlink );
+@@ 662 1 1 LinksScreenInterface::ApplyFilter
++		    UplinkSnprintf ( name, sizeof ( name ), "linksscreen_addlink %lu", ib );
+@@ 673 0 2 LinksScreenInterface::ApplyFilter
++	CreateScrollBarAndFilter ();
++
+@@ 674 1 5 LinksScreenInterface::ApplyFilter
++    if ( sb ) sb->SetNumItems( (int) filteredlist.size() );
++
++	EclButton *removebutton = EclGetButton ( "links_remove" );
++	if ( removebutton ) removebutton->SetCaption ( "Remove All" );
++	removewarn = true;
+@@ 678 1 1 LinksScreenInterface::NumLinksOnScreen
++size_t LinksScreenInterface::NumLinksOnScreen ()
+@@ 687 0 64 LinksScreenInterface::Create
++void LinksScreenInterface::CreateScrollBarAndFilter ()
++{
++
++	if ( ScrollBox::GetScrollBox ( "linksscreen_scroll" ) ) return;
++
++	// The titles of the list
++
++	int xpos, titlewidth;
++
++	if ( GetComputerScreen ()->SCREENTYPE != LINKSSCREENTYPE_PLAYERLINKS ) {
++
++		EclRegisterButton ( 15, 126, 13, 15, "", "Click here to add all listed links to your list", "linksscreen_addlist" );
++		button_assignbitmaps ( "linksscreen_addlist", "add.png", "add_h.png", "add_c.png" );
++		EclRegisterButtonCallback ( "linksscreen_addlist", AddListClick );
++		xpos = 31;
++		titlewidth = 121;
++
++	}
++	else {
++
++		xpos = 15;
++		titlewidth = 135;
++
++	}
++
++	EclRegisterButton ( xpos, 125, titlewidth, 15, "IP Address", "", "linksscreen_iptitle" );
++	EclRegisterButton ( 155, 125, (48 + SY(375)) - 155, 15, "Computer Name", "", "linksscreen_comptitle" );
++
++	// What the player can do with all of them
++
++		if ( GetComputerScreen ()->SCREENTYPE == LINKSSCREENTYPE_PLAYERLINKS ) {
++
++		EclRegisterButton ( SY(375) - 245, 105, 100, 15, "Options", "", "links_option" );
++		EclRegisterButtonCallback ( "links_option", OptionsClick );
++		EclRegisterButton ( SY(375) - 140, 105, 100, 15, "Show/Hide All", "", "links_show" );
++		EclRegisterButtonCallback ( "links_show", ShowClick );
++		EclRegisterButton ( SY(375) - 35, 105, 100, 15, "Un/Highlight All", "", "links_highlight" );
++		EclRegisterButtonCallback ( "links_highlight", HighlightClick );
++		EclRegisterButton ( xpos, 105, 75, 15, "Remove All", "", "links_remove" );
++		EclRegisterButtonCallback ( "links_remove", RemoveClick );
++
++	}
++
++	// Create the scrollbar
++   
++	ScrollBox::CreateScrollBox( "linksscreen_scroll", 50 + SY(375), 145, 15, 
++	                                (int) NumLinksOnScreen() * 15, (int) fulllist.size(), (int) NumLinksOnScreen(), 0,  ScrollChange );
++
++	EclRegisterButton ( 50 + SY(375), 125, 15, 15, "", "", "linksscreen_topright" );
++
++	// Create the filter buttons
++
++	EclRegisterButton ( 15, 150 + (int) NumLinksOnScreen() * 15, 135, 15, "Filter", "Click here to apply the filter", "linksscreen_filter" );
++	EclRegisterButtonCallback ( "linksscreen_filter", FilterClick );
++	
++	int width = (65 + SY(375)) - 155;
++	if ( GetComputerScreen ()->nextpage != -1 ) width -= 50;
++
++	EclRegisterButton ( 155, 150 + (int) NumLinksOnScreen() * 15, width, 15, "", "Enter filter pattern here", "linksscreen_filtertext" );
++	EclRegisterButtonCallbacks ( "linksscreen_filtertext", FilterDraw, NULL, button_click, button_highlight );
++	EclMakeButtonEditable ( "linksscreen_filtertext" );
++
++}
++
+@@ 691 1 1 LinksScreenInterface::Create
++	else App::Output ( "LinksScreenInterface::Create, tried to create when GenericScreen==NULL\n" );
+@@ 712 5 1 LinksScreenInterface::Create
++        int numLinks = (int) NumLinksOnScreen();
+@@ 720 4 1 LinksScreenInterface::Create
++			if ( GetComputerScreen ()->SCREENTYPE == LINKSSCREENTYPE_PLAYERLINKS ) {
+@@ 725 1 4 LinksScreenInterface::Create
++		char name [128];
++				UplinkSnprintf ( name, sizeof ( name ), "linksscreen_link %d", li );
++				EclRegisterButton ( 30, 145 + li * 15, SY(375) - 15, 14, "", "Connect to this computer", name );
++				EclRegisterButtonCallbacks ( name, LinkDraw, LinkClick, LinkMouseDown, LinkMouseMove );
+@@ 731 1 1 LinksScreenInterface::Create
++				button_assignbitmaps ( name, "close.png", "close_h.png", "close_c.png" );
+@@ 739 0 1 LinksScreenInterface::Create
++				button_assignbitmaps ( displaylink, "link.png", "link_h.png", "link_c.png" );
+@@ 740 0 8 LinksScreenInterface::Create
++
++				// The same in a colour of its own
++
++                char highlightlink [128];
++                UplinkSnprintf ( highlightlink, sizeof ( highlightlink ), "linksscreen_highlightlink %d", li );
++                EclRegisterButton ( 19 + SY(375), 145 + li * 15, 13, 13, "", "", highlightlink );
++				button_assignbitmaps ( highlightlink, "add.png", "add_h.png", "add_c.png" );
++                EclRegisterButtonCallbacks ( highlightlink, ShowHighlightDraw, ShowHighlightClick, button_click, ShowHighlightMouseMove );
+@@ 743 0 5 LinksScreenInterface::Create
++
++		char name [128];
++				UplinkSnprintf ( name, sizeof ( name ), "linksscreen_link %d", li );
++				EclRegisterButton ( 30, 145 + li * 15, SY(375), 14, "", "Connect to this computer", name );
++				EclRegisterButtonCallbacks ( name, LinkDraw, LinkClick, LinkMouseDown, LinkMouseMove );
+@@ 748 1 1 LinksScreenInterface::Create
++				button_assignbitmaps ( name, "add.png", "add_h.png", "add_c.png" );
+@@ 755 7 0 LinksScreenInterface::Create
+@@ 776 4 4 LinksScreenInterface::Create
++			for ( size_t i = 0; i < locs->size (); ++i )
++				if ( locs->valid (i) )
++					if ( strchr ( locs->get (i)->ip, '.' ) && game->GetWorld ()->GetVLocation ( locs->get (i)->ip )->listed )
++						alllinks.insert_back ( locs->get (i)->ip );
+@@ 793 4 5 LinksScreenInterface::Create
++			for ( size_t i = 0; i < locs->size (); ++i )
++				if ( locs->valid (i) )
++                    if ( locs->get (i)->GetOBJECTID () != OID_VLOCATIONSPECIAL &&
++						 strcmp ( companyname, locs->get (i)->GetComputer ()->companyname ) == 0 )
++						alllinks.insert_back ( locs->get (i)->ip );
+@@ 801 3 16 LinksScreenInterface::Create
++
++		}
++		else if ( GetComputerScreen ()->SCREENTYPE == LINKSSCREENTYPE_PHONELINKS ) {
++
++			LList <char *> alllinks;
++			DArray <VLocation *> *locs = game->GetWorld ()->locations.ConvertToDArray ();
++
++			for ( size_t i = 0; i < locs->size (); ++i )
++				if ( locs->valid (i) )
++					if ( strchr ( locs->get (i)->ip, '-' ) && game->GetWorld ()->GetVLocation ( locs->get (i)->ip )->listed )
++						alllinks.insert_back ( locs->get (i)->ip );
++
++			delete locs;
++
++			SetFullList ( &alllinks );
++
+@@ 806 22 1 LinksScreenInterface::Create
++		CreateScrollBarAndFilter ();
+@@ 834 1 1 LinksScreenInterface::Create
++            EclRegisterButton ( 160 + width, 150 + (int) NumLinksOnScreen() * 15, 45, 15, "Close", "Close this screen", "linksscreen_close" );
+@@ 840 1 1 LinksScreenInterface::Create
++		// or if more links than fit are on display
+@@ 842 2 3 LinksScreenInterface::Create
++		if ( ( GetComputerScreen ()->SCREENTYPE != LINKSSCREENTYPE_PLAYERLINKS &&
++			   GetComputerScreen ()->SCREENTYPE != LINKSSCREENTYPE_PHONELINKS ) ||
++			 fulllist.size () >= NumLinksOnScreen() ) {
+@@ 845 4 8 LinksScreenInterface::Create
++			if ( GetComputerScreen ()->SCREENTYPE == LINKSSCREENTYPE_PHONELINKS ) {
++				EclRegisterButton ( 15, 125, 135, 15, "Phone Number", "", "linksscreen_iptitle" );
++				EclRegisterButton ( 155, 125, (48 + SY(375)) - 155, 15, "Owner and Type", "", "linksscreen_comptitle" );
++			}
++			else {
++				EclRegisterButton ( 15, 125, 135, 15, "IP Address", "", "linksscreen_iptitle" );
++				EclRegisterButton ( 155, 125, (48 + SY(375)) - 155, 15, "Name of Computer", "", "linksscreen_comptitle" );
++			}
+@@ 851 4 2 LinksScreenInterface::Create
++		else if ( GetComputerScreen ()->SCREENTYPE == LINKSSCREENTYPE_PLAYERLINKS )
++			NumLinksOnScreen ();
+@@ 871 1 6 LinksScreenInterface::Remove
++		EclRemoveButton ( "links_highlight" );
++		EclRemoveButton ( "links_option" );
++		EclRemoveButton ( "links_show" );
++		EclRemoveButton ( "links_remove" );
++
++		for ( size_t i = 0; i < NumLinksOnScreen(); ++i ) {
+@@ 874 1 1 LinksScreenInterface::Remove
++			UplinkSnprintf ( name, sizeof ( name ), "linksscreen_link %lu", i );
+@@ 879 1 1 LinksScreenInterface::Remove
++			    UplinkSnprintf ( name, sizeof ( name ), "linksscreen_deletelink %lu", i );
+@@ 883 1 1 LinksScreenInterface::Remove
++                UplinkSnprintf ( displaylink, sizeof ( displaylink ), "linksscreen_showlink %lu", i );
+@@ 885 0 4 LinksScreenInterface::Remove
++
++                char highlightlink [128];
++                UplinkSnprintf ( highlightlink, sizeof ( highlightlink ), "linksscreen_highlightlink %lu", i );
++                EclRemoveButton ( highlightlink );
+@@ 889 1 1 LinksScreenInterface::Remove
++			    UplinkSnprintf ( name, sizeof ( name ), "linksscreen_addlink %lu", i );
+@@ 902 0 1 LinksScreenInterface::Remove
++			EclRemoveButton ( "linksscreen_addlist" );
+@@ 912 1 1 LinksScreenInterface::IsVisible
++bool LinksScreenInterface::IsVisible () const
+@@ 922 1 1 LinksScreenInterface::ReturnKeyPressed
++	EclButton *filterbutton = EclGetButton ( "linksscreen_filtertext" );
+@@ 926 2 2 LinksScreenInterface::ReturnKeyPressed
++		ApplyFilter ( filter [0] == '\x0' ? NULL : filter );
++		filterlength = (int) strlen ( filter );
+@@ 936 0 16 LinksScreenInterface::Update
++
++	// Filter while the player types
++
++	EclButton *filterbutton = EclGetButton ( "linksscreen_filtertext" );
++
++	if ( filterbutton ) {
++
++		char *filter = filterbutton->caption;
++		int newlength = (int) strlen ( filter );
++
++		if ( filterlength != newlength ) {
++			ApplyFilter ( filter [0] == '\x0' ? NULL : filter );
++			filterlength = newlength;
++		}
++
++	}
+@@ 947 1 1 LinksScreenInterface::ScreenID
++int LinksScreenInterface::ScreenID () const

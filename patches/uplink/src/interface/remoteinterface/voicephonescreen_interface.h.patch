@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/voicephonescreen_interface.h
+base-sha256 99f530db8c29524e59d66cf8b01684ebdd20a127abd99964896b089fbdd9d480
+result-sha256 18296809a1fa61cae4e69bb99ba96f3674d8b430761c08d0bc10e32bae3337af
+@@ 36 1 1 -
++	void AddToText ( char const *newtext );
+@@ 60 1 1 -
++	bool IsVisible () const;
+@@ 62 1 1 -
++	int ScreenID () const;

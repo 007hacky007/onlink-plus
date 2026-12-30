@@ -1,0 +1,6 @@
+uplink-patch 1
+file contrib/irclib/CrossThreadsMessagingDevice.h
+base-sha256 e519eb57738835e81cbbaa2d4e81f3d5cad23304d40e1fdbc071d355ed002029
+result-sha256 b60473132c65163cd96a2d1f43abff8b3d5df9fc98117b3068b798e53bacb3e7
+@@ 7 0 1 -
++#include <iostream>

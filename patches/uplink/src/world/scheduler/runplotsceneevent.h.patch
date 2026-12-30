@@ -1,0 +1,13 @@
+uplink-patch 1
+file uplink/src/world/scheduler/runplotsceneevent.h
+base-sha256 a4e00dcfbc3c419ea217a7cdf329281f5a5a082ed3aad1bbeaf832e5df9854f9
+result-sha256 6cd92a549c60bad5d3b649a66559fda282ae1b182ef64ad449da198417bfff55
+@@ 24 0 1 -
++	int plot;												// 0 = the main plot, otherwise the plot beside it
+@@ 33 0 1 -
++	void SetPlotActAndScene ( int newplot, int newact, int newscene );
+@@ 35 3 0 -
+@@ 42 6 3 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int   GetOBJECTID () const;

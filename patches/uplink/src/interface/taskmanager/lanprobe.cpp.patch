@@ -1,0 +1,50 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/lanprobe.cpp
+base-sha256 52b6bc81feffb7105921fb409c6c2ba3c4fdb20d35b385147885cb098ab96a89
+result-sha256 2ec8cb50d9b9b48a0069dd473679fce058ace45691ce2b8a978ccb2964bd9fa7
+@@ 34 1 0 -
+@@ 39 3 0 LanProbe::LanProbe
+@@ 51 91 1 LanProbe::BorderDraw
++void LanProbe::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+@@ 157 1 1 LanProbe::SetTarget
++			if ( !comp->systems.valid ( uoi ) ) return;
+@@ 159 1 1 LanProbe::SetTarget
++			LanComputerSystem *system = comp->systems.get ( uoi );
+@@ 162 1 1 LanProbe::SetTarget
++			EclButton *button = EclGetButton ( uos );
+@@ 204 4 0 LanProbe::Initialise
+@@ 230 1 1 LanProbe::Tick
++			if ( !comp || !comp->systems.valid(systemIndex) ) {
+@@ 241 2 2 LanProbe::Tick
++			UplinkAssert (comp->systems.valid(systemIndex));
++			LanComputerSystem *system = comp->systems.get ( systemIndex );
+@@ 245 2 2 LanProbe::Tick
++			progress = std::min ( progress + n, numticksrequired );
++			UplinkAssert ( EclGetButton(sprogress) );
+@@ 266 1 1 LanProbe::Tick
++			if ( !comp || !comp->systems.valid(systemIndex) ) {
+@@ 277 2 2 LanProbe::Tick
++			UplinkAssert (comp->systems.valid(systemIndex));
++			LanComputerSystem *system = comp->systems.get ( systemIndex );
+@@ 281 2 2 LanProbe::Tick
++			progress = std::min ( progress + n, numticksrequired );
++			UplinkAssert ( EclGetButton(sprogress) );
+@@ 291 2 2 LanProbe::Tick
++			    for ( size_t i = 0; i < comp->links.size (); ++i ) {
++				    if ( comp->links.valid (i) ) {
+@@ 294 1 1 LanProbe::Tick
++					    LanComputerLink *link = comp->links.get (i);
+@@ 302 1 1 LanProbe::Tick
++    					    	SgPlaySound ( "sounds/done.wav", true );
+@@ 307 2 2 LanProbe::Tick
++							        if ( comp->systems.valid ( link->to ) ) {
++								        LanComputerSystem *target = comp->systems.get ( link->to );
+@@ 321 1 1 LanProbe::Tick
++    					    	SgPlaySound ( "sounds/done.wav", true );
+@@ 326 2 2 LanProbe::Tick
++							        if ( comp->systems.valid ( link->from ) ) {
++								        LanComputerSystem *target = comp->systems.get ( link->from );
+@@ 385 1 1 LanProbe::CreateInterface
++		button_assignbitmap ( stitle, "software/lan.png" );
+@@ 394 1 1 LanProbe::CreateInterface
++		button_assignbitmaps ( sclose, "close.png", "close_h.png", "close_c.png" );

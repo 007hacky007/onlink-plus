@@ -1,0 +1,32 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/lan_interface.h
+base-sha256 ee4139ad6df0a9a7c0593e4cb38afda4554201dde6070e1cf780808e56944d32
+result-sha256 2eefd1bd3565217e2de47e5a9b96671a8e69044b165bd164ec08383cd644228f
+@@ 61 2 2 -
++    static void TitleDraw           ( EclButton *button, bool highlighted, bool clicked );
++    static void PanelBackgroundDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 64 3 3 -
++    static void LanSystemDraw		( EclButton *button, bool highlighted, bool clicked );
++    static void LanSystemClick		( EclButton *button );
++    static void LanSystemMouseMove	( EclButton *button );
+@@ 68 3 3 -
++    static void TitleClick          ( EclButton *button );
++    static void LanBackgroundDraw	( EclButton *button, bool highlighted, bool clicked );
++    static void LanBackgroundMouseMove ( EclButton *button );
+@@ 72 3 3 -
++	static void ConnectDraw			( EclButton *button, bool highlighted, bool clicked );
++	static void ConnectClick		( EclButton *button );
++	static void ConnectMouseMove	( EclButton *button );
+@@ 76 1 1 -
++	static void CancelClick			( EclButton *button );
+@@ 78 3 3 -
++    static void BackDraw            ( EclButton *button, bool highlighted, bool clicked );
++    static void BackMouseMove       ( EclButton *button );
++    static void BackClick           ( EclButton *button );
+@@ 82 2 0 -
+@@ 88 1 1 -
++    static void ScrollClick ( EclButton *button );
+@@ 114 1 1 -
++	virtual bool IsVisible () const;
+@@ 116 1 1 -
++	virtual int  ScreenID () const;			

@@ -1,0 +1,23 @@
+uplink-patch 1
+file uplink/src/mainmenu/mainmenu.cpp
+base-sha256 6ad612d7192d5c02d646e881a708edb8b8aae3c6b3034ab132aa781318a756da
+result-sha256 de24523850c941666d20b1ddfaf2d8c0fc85eb2ec94f14f8b4ebb66d1f8c1bb9
+@@ 27 1 1 -
++#include "mainmenu/arrested_interface.h"
+@@ 30 1 0 -
+@@ 33 0 1 -
++#include "mainmenu/audiooptions_interface.h"
+@@ 75 1 1 MainMenu::IsVisible
++bool MainMenu::IsVisible () const
+@@ 105 1 0 MainMenu::RunScreen
+@@ 108 1 1 MainMenu::RunScreen
++        case MAINMENU_ARRESTED:         screen = new ArrestedInterface ();              break;
+@@ 114 0 1 MainMenu::RunScreen
++		case MAINMENU_AUDIOOPTIONS:		screen = new AudioOptionsInterface ();			break;
+@@ 127 1 1 MainMenu::InScreen
++int MainMenu::InScreen () const
+@@ 138 1 1 MainMenu::GetMenuScreen
++MainMenuScreen *MainMenu::GetMenuScreen () const
+@@ 146 12 0 MainMenu::Load
+@@ 166 2 0 MainMenu::GetID
+@@ 169 4 0 MainMenu::GetID

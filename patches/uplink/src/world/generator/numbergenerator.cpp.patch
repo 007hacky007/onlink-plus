@@ -1,0 +1,14 @@
+uplink-patch 1
+file uplink/src/world/generator/numbergenerator.cpp
+base-sha256 968f7a2d81a52f08f614bca1c41d7ad0c3ba38e7c10c8b9fb4dafc1577f33bfd
+result-sha256 edcebc3bc3764e4c701b1167d7d72a75a4dee31999fd7e96d42921fff8100220
+@@ 2 0 1 -
++#include <iostream>
+@@ 20 0 1 NumberGenerator::RandomNumber
++	if ( result >= range ) result = range - 1;
+@@ 21 1 0 NumberGenerator::RandomNumber
+@@ 32 1 1 NumberGenerator::RandomNormalNumber
++float NumberGenerator::RandomNormalNumber ( float mean, float range, float tolerance )
+@@ 44 2 2 NumberGenerator::RandomNormalNumber
++	if ( s < mean - range - tolerance ) s = mean - range - tolerance;
++	if ( s > mean + range + tolerance ) s = mean + range + tolerance;

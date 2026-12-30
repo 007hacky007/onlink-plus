@@ -1,0 +1,77 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/radiotransmitterscreen_interface.cpp
+base-sha256 05584ca5198b699d8a7a6559dcac54e6198a74d99d64baeb8b100083f74d1d23
+result-sha256 167232fcecfd60540a68e82baf5e331bd0238dc750702bd09d18fe728fd60bce
+@@ 33 2 2 -
++int RadioTransmitterScreenInterface::frequencyGHz = 160;
++int RadioTransmitterScreenInterface::frequencyMHz = 0;
+@@ 37 1 1 RadioTransmitterScreenInterface::BackgroundDraw
++void RadioTransmitterScreenInterface::BackgroundDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 54 1 1 RadioTransmitterScreenInterface::FrequencyDraw
++void RadioTransmitterScreenInterface::FrequencyDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 62 1 1 RadioTransmitterScreenInterface::FrequencyDraw
++    UplinkSnprintf ( frequency, sizeof ( frequency ), "%d.%d GHz", frequencyGHz, frequencyMHz );
+@@ 68 1 1 RadioTransmitterScreenInterface::DownClick
++void RadioTransmitterScreenInterface::DownClick ( EclButton *button )
+@@ 71 1 1 RadioTransmitterScreenInterface::DownClick
++    frequencyMHz -= 1;
+@@ 73 3 3 RadioTransmitterScreenInterface::DownClick
++    if ( frequencyMHz < 0 ) {
++        frequencyMHz = 9;
++        frequencyGHz -= 1;
+@@ 78 3 3 RadioTransmitterScreenInterface::DownClick
++    if ( frequencyGHz < RADIOTRANSMITTER_MINRANGE ) {
++        frequencyGHz = RADIOTRANSMITTER_MINRANGE;
++        frequencyMHz = 0;
+@@ 87 1 1 RadioTransmitterScreenInterface::BigDownClick
++void RadioTransmitterScreenInterface::BigDownClick ( EclButton *button )
+@@ 90 1 1 RadioTransmitterScreenInterface::BigDownClick
++    frequencyGHz -= 1;
+@@ 92 3 3 RadioTransmitterScreenInterface::BigDownClick
++    if ( frequencyGHz < RADIOTRANSMITTER_MINRANGE ) {
++        frequencyGHz = RADIOTRANSMITTER_MINRANGE;
++        frequencyMHz = 0;
+@@ 101 1 1 RadioTransmitterScreenInterface::UpClick
++void RadioTransmitterScreenInterface::UpClick ( EclButton *button )
+@@ 104 1 1 RadioTransmitterScreenInterface::UpClick
++    frequencyMHz += 1;
+@@ 106 3 3 RadioTransmitterScreenInterface::UpClick
++    if ( frequencyMHz > 9 ) {
++        frequencyMHz = 0;
++        frequencyGHz += 1;
+@@ 111 3 3 RadioTransmitterScreenInterface::UpClick
++    if ( frequencyGHz > RADIOTRANSMITTER_MAXRANGE ) {
++        frequencyGHz = RADIOTRANSMITTER_MAXRANGE;
++        frequencyMHz = 9;
+@@ 120 1 1 RadioTransmitterScreenInterface::BigUpClick
++void RadioTransmitterScreenInterface::BigUpClick ( EclButton *button )
+@@ 123 1 1 RadioTransmitterScreenInterface::BigUpClick
++    frequencyGHz += 1;
+@@ 125 3 3 RadioTransmitterScreenInterface::BigUpClick
++    if ( frequencyGHz > RADIOTRANSMITTER_MAXRANGE ) {
++        frequencyGHz = RADIOTRANSMITTER_MAXRANGE;
++        frequencyMHz = 9;
+@@ 134 1 1 RadioTransmitterScreenInterface::ConnectClick
++void RadioTransmitterScreenInterface::ConnectClick ( EclButton *button )
+@@ 151 1 1 RadioTransmitterScreenInterface::Create
++	else app->Output ( "RadioTransmitterScreenInterface::Create, tried to create when GenericScreen==NULL\n" );
+@@ 180 1 1 RadioTransmitterScreenInterface::Create
++        EclRegisterButton ( 220, 260, 100, 20, "", "Enter desired frequency here", "radioscreen_frequency" );
+@@ 182 1 1 RadioTransmitterScreenInterface::Create
++        EclMakeButtonEditable ( "radioscreen_frequency", (EclButton::EditableType) 5 );
+@@ 233 1 1 RadioTransmitterScreenInterface::IsVisible
++bool RadioTransmitterScreenInterface::IsVisible () const
+@@ 238 1 1 RadioTransmitterScreenInterface::ScreenID
++int RadioTransmitterScreenInterface::ScreenID () const
+@@ 266 2 2 RadioTransmitterScreenInterface::Connect
++        for ( size_t i = 0; i < lc->systems.size (); ++i ) {
++            if ( lc->systems.valid (i) ) {
+@@ 269 1 1 RadioTransmitterScreenInterface::Connect
++                LanComputerSystem *lcs = lc->systems.get (i);
+@@ 273 2 2 RadioTransmitterScreenInterface::Connect
++                     lcs->data1 == frequencyGHz &&
++                     lcs->data2 == frequencyMHz ) {
+@@ 284 1 1 RadioTransmitterScreenInterface::Connect
++			        if ( lc->systems.valid (i) ) {
+@@ 286 1 1 RadioTransmitterScreenInterface::Connect
++				        LanComputerSystem *system = lc->systems.get (i);

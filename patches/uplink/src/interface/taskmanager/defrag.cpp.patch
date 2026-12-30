@@ -1,0 +1,81 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/defrag.cpp
+base-sha256 7efcd5fee3149dc3e2a7eef4542b8d89bae2637c45abf16947e0442d8e23218f
+result-sha256 5e91c4fa9100e9184d7302f44501194041cb56664671fa1deea44b74e5cff46f
+@@ 34 70 1 -
++void Defrag::GoClick ( EclButton *button )
+@@ 107 2 1 Defrag::GoClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 117 2 5 Defrag::GoClick
++	thistask->db = &game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_FILES )->databank;
++	UplinkAssert (thistask->db);
++
++	int totalmemory = thistask->db->GetSize ();
++	thistask->numticksrequired = (float) totalmemory * TICKSREQUIRED_DEFRAG;
+@@ 122 1 1 Defrag::GoClick
++	thistask->nbDataDatabank = thistask->db->NumDataFiles ();
+@@ 124 19 0 -
+@@ 152 4 1 Defrag::StopDefrag
++	for ( size_t i = 0; i < transitData.size (); ++i ) {
+@@ 157 1 1 Defrag::StopDefrag
++		Data *data = transitData.get (i);
+@@ 160 1 1 Defrag::StopDefrag
++		db->insert ( data );
+@@ 164 1 2 Defrag::StopDefrag
++	transitData.empty ();
++	db = NULL;
+@@ 188 1 0 Defrag::Defrag
+@@ 190 0 1 Defrag::Defrag
++	db = NULL;
+@@ 197 4 0 Defrag::Initialise
+@@ 204 3 1 Defrag::HandleNewMemorySlot
++	Data *file = db->get ( index );
+@@ 209 2 2 Defrag::HandleNewMemorySlot
++	// Pick up each file when it is first met.
++	// It leaves the memory but is not deleted
+@@ 214 3 4 Defrag::HandleNewMemorySlot
++		transitData.insert_back ( file );
++		db->RemoveDataFile ( db->GetDataIndex ( index ), false );
++
++		if ( firstFreeMemorySlot == (size_t) -1 ) firstFreeMemorySlot = index;
+@@ 221 2 1 Defrag::HandleNewMemorySlot
++	// This slot is empty now, so free space can start here
+@@ 224 8 1 Defrag::HandleNewMemorySlot
++	if ( firstFreeMemorySlot == (size_t) -1 ) firstFreeMemorySlot = index;
+@@ 234 2 1 Defrag::HandleNewMemorySlot
++	// Put the first file down as soon as there is enough room
+@@ 237 2 2 Defrag::HandleNewMemorySlot
++	size_t freeSpace = 1 + ( index - firstFreeMemorySlot );
++	if ( transitData.size () > 0 ) {
+@@ 240 1 1 Defrag::HandleNewMemorySlot
++		Data *theTransitData = transitData.get (0);
+@@ 244 2 2 Defrag::HandleNewMemorySlot
++			db->insert ( theTransitData, firstFreeMemorySlot );
++			transitData.remove ( 0 );
+@@ 247 1 1 Defrag::HandleNewMemorySlot
++			if ( !db->get ( firstFreeMemorySlot + theTransitData->size ) )
+@@ 288 1 1 Defrag::Tick
++			if ( nbDataDatabank == db->NumDataFiles () ) {
+@@ 292 1 1 Defrag::Tick
++				float currentProgress = (float) ticksdone / (float) numticksrequired;
+@@ 296 1 1 Defrag::Tick
++				size_t totalmemory = db->GetSize ();
+@@ 300 1 1 Defrag::Tick
++					for ( size_t i = currentMemorySlot + 1; i <= (size_t) newMemorySlot; ++i )
+@@ 305 1 1 Defrag::Tick
++				nbDataDatabank = db->NumDataFiles ();
+@@ 307 1 1 Defrag::Tick
++				if ( ticksdone >= numticksrequired ) {
+@@ 363 1 1 Defrag::CreateInterface
++		button_assignbitmap ( stitle, "software/go.png" );
+@@ 373 1 1 Defrag::CreateInterface
++		button_assignbitmaps ( sclose, "close.png", "close_h.png", "close_c.png" );
+@@ 440 0 8 -
++
++void Defrag::NullTick ( bool wait )
++{
++
++	if ( wait )
++		StopDefrag ();
++
++}

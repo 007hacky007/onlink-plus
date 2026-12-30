@@ -1,0 +1,19 @@
+uplink-patch 1
+file uplink/src/game/scriptlibrary.h
+base-sha256 452d114bc295b5e9970aaf77fe325955efe4b5254bdbe9fa45bbd8e800e74c2e
+result-sha256 33a67efe03fa20119d5079a1252261fc65f1f574cbd9deca147cb635f68be547
+@@ 27 1 1 -
++	static void DrawConnection ( EclButton *button, bool highlighted, bool clicked );
+@@ 40 0 1 -
++	static void Script14 ();						// Search a name server
+@@ 43 0 2 -
++	static void Script18 ();						// Search for a medical record
++	static void Script19 ();						// Look up the name of an address
+@@ 82 0 1 -
++    static void Script84 ();                        // Make a session key of a LAN
+@@ 92 0 5 -
++    static void Script95 ();                        // Give the player the tutorial mission
++    static void Script96 ();                        // The phone dialler has finished: connect
++    static void Script97 ();                        // reconnect
++    static void Script98 ();                        // or connect to an account
++

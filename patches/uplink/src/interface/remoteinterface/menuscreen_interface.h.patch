@@ -1,0 +1,12 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/menuscreen_interface.h
+base-sha256 0bfe89c7454fc766e6bdfa0fe32bddf3f9bca37ed755a5ff326933bcfc530230
+result-sha256 cac384e5bf1434579da33054751a154fc74dc0a16b1c14ac5f87344e01ab7ec2
+@@ 23 3 3 -
++	static void DrawMenuOption			( EclButton *button, bool highlighted, bool clicked );
++	static void DrawMenuOptionDimmed	( EclButton *button, bool highlighted, bool clicked );
++	static void ClickMenuScreenOption	( EclButton *button );
+@@ 31 1 1 -
++	bool IsVisible () const;
+@@ 33 1 1 -
++	int ScreenID () const;

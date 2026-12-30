@@ -1,0 +1,3090 @@
+uplink-patch 2
+file uplink/src/world/generator/missiongenerator.cpp
+base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
+result-sha256 c43a0f64a89ac7aff588482737f736f0f63a10de047c82574d7b32e16f7be2b4
+@@ 11 0 1 -
++#include <sstream>
+@@ 16 0 1 -
++#include "options/options.h"
+@@ 38 0 4 -
++#include "interface/interface.h"
++#include "interface/localinterface/localinterface.h"
++#include "interface/localinterface/hud_interface.h"
++
+@@ 39 0 1 -
++#include "world/generator/computergenerator.h"
+@@ 40 0 1 -
++#include "world/generator/contracts.h"
+@@ 55 1 3 -
++BTree <Mission *> MissionGenerator::rejectedips;
++DArray <int> MissionGenerator::missionpertier;
++bool MissionGenerator::newgenerator;
+@@ 61 13 1 MissionGenerator::Initialise
++	newgenerator = app->GetOptions ()->GetOptionValue ( "game_newmissiongeneration" ) == 1;
+@@ 75 2 1 MissionGenerator::Initialise
++	if ( !newgenerator ) {
+@@ 93 0 1 MissionGenerator::Initialise
++	    prob_missiontype [i]->InputProbability (		MISSION_CLOSEACCOUNT,		PROB_MISSION_CLOSEACCOUNT [i]	);
+@@ 94 1 1 MissionGenerator::Initialise
++	    UplinkAssert ( prob_missiontype [i]->Validate() );
+@@ 97 0 6 MissionGenerator::Initialise
++
++	}
++
++	missionpertier.setSize ( 10 );
++	for ( int i = 0; i < 10; ++i )
++		missionpertier.insert ( 0, i );
+@@ 102 0 2 MissionGenerator::Shutdown
++
++	if ( newgenerator ) return;
+@@ 112 0 190 MissionGenerator::GenerateMission
++void MissionGenerator::InitialiseTiering ()
++{
++
++	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
++	UplinkAssert (cu);
++
++	for ( int i = cu->missions.size () - 1; i >= 0; i-- ) {
++
++		int tier = cu->missions.get (i)->tier;
++
++		if ( tier > 1 )
++			missionpertier.insert ( missionpertier [tier - 1] + 1, tier - 1 );
++
++	}
++
++}
++
++void MissionGenerator::RemoveFromTierList ( Mission *mis )
++{
++
++	UplinkAssert (mis);
++
++	if ( mis->tier > 0 )
++		missionpertier.insert ( missionpertier [mis->tier - 1] - 1, mis->tier - 1 );
++
++}
++
++DArray <int> *MissionGenerator::GetMissionTypeCount ( int tier, int &total )
++{
++
++	// How many missions of every type does this tier have?
++
++	DArray <int> *counts = new DArray <int> ();
++
++	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
++	UplinkAssert ( cu );
++
++	total = 0;
++
++	for ( int i = 22; i >= 0; i-- )
++		counts->insert ( 0, i );
++
++	if ( cu->missions.size () > 0 )
++	for ( int i = cu->missions.size () - 1; i >= 0; i-- ) {
++
++		Mission *mission = cu->missions.get ( i );
++
++		if ( mission->tier == tier ) {
++			counts->insert ( counts->get ( mission->TYPE ) + 1, mission->TYPE );
++			total++;
++		}
++
++	}
++
++	return counts;
++
++}
++
++int MissionGenerator::GenerateTierMissionType ( int tier, int *types, int *chances, int num )
++{
++
++	// Prefers the types that are further away from their share
++
++	int total;
++	DArray <int> *counts = GetMissionTypeCount ( tier, total );
++
++	int type;
++
++	if ( total == 0 ) {
++
++		int chance = chances [0];
++		type = types [0];
++
++		for ( int i = 1; i < num; i++ ) {
++			if ( NumberGenerator::RandomNumber ( 100 ) < 55 ) return type;
++			if ( chances [i] > chance ) type = types [i];
++		}
++
++	}
++	else {
++
++		type = types [0];
++
++		double wanted = chances [0] / 100.0;
++		double current = 0.0;
++		if ( counts->valid ( type ) ) current = counts->get ( type );
++		current /= total;
++
++		double under;
++		double over;
++
++		if ( current >= wanted ) {
++			over = current - wanted;
++			under = over;
++		}
++		else {
++			under = wanted - current;
++			over = 100.0;
++		}
++
++		for ( int i = 1; i < num; i++ ) {
++
++			int newtype = types [i];
++
++			if ( NumberGenerator::RandomNumber ( 100 ) < 25 ) return newtype;
++
++			wanted = chances [i] / 100.0;
++			current = 0.0;
++			if ( counts->valid ( newtype ) ) current = counts->get ( newtype );
++			current /= total;
++
++			if ( current < wanted ) {
++				double difference = wanted - current;
++				if ( difference > under ) {
++					type = newtype;
++					under = difference;
++				}
++			}
++			else if ( NumberGenerator::RandomNumber ( 100 ) < 45 ) {
++				double difference = current - wanted;
++				if ( difference < over ) {
++					type = newtype;
++					over = difference;
++				}
++			}
++
++		}
++
++	}
++
++	delete counts;
++
++	return type;
++
++}
++
++void MissionGenerator::UpdateMissions ()
++{
++
++	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
++	UplinkAssert ( cu );
++
++	if ( cu->missions.size () > 0 )
++	for ( int i = cu->missions.size () - 1; i >= 0; i-- )
++		cu->missions.get ( i )->Update ();
++
++}
++
++void MissionGenerator::Adjust ()
++{
++
++	// Every tier has to offer something
++
++	for ( int i = 0; i < 10; i++ )
++		while ( missionpertier.get ( i ) < 5 )
++			GenerateTierMission ( i + 1 );
++
++}
++
++void MissionGenerator::GenerateSimpleStartingMission ()
++{
++
++	// An easy mission for the player at the start
++
++	Company *employer = WorldGenerator::GetRandomCompany ();
++	UplinkAssert ( employer );
++
++	Mission *mission;
++
++	if ( !newgenerator ) {
++
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, employer->name, 19 );
++		UplinkAssert ( target );
++
++		if ( NumberGenerator::RandomNumber ( 2 ) != 0 )
++			mission = Generate_StealSingleFile ( employer, target, MINDIFFICULTY_MISSION_STEALFILE );
++		else
++			mission = Generate_DestroySingleFile ( employer, target, MINDIFFICULTY_MISSION_DESTROYFILE );
++
++	}
++	else
++		mission = GenerateTier1Mission ( employer );
++
++	if ( mission ) {
++		mission->SetTier ( 1 );
++		missionpertier.insert ( missionpertier [0] + 1, 0 );
++	}
++
++}
++
+@@ 115 3 2 MissionGenerator::GenerateMission
++	int playerRating = game->GetWorld ()->GetPlayer ()->rating.uplinkrating;
++	UplinkAssert ( playerRating >= 0 && playerRating < NUM_UPLINKRATINGS );
+@@ 119 1 1 MissionGenerator::GenerateMission
++	if ( !newgenerator ) return GenerateMission ( prob_missiontype [playerRating]->GetValue () );
+@@ 121 1 1 -
++	// A tier near the rating of the player
+@@ 123 2 2 MissionGenerator::GenerateMission
++	float average = (float) max ( 1, min ( playerRating, 10 ) );
++	int tier = (int) NumberGenerator::RandomNormalNumber ( average, 9.0f );
+@@ 126 1 2 MissionGenerator::GenerateMission
++	if ( tier > 10 ) tier = 20 - tier;
++	else if ( tier < 1 ) tier = 2 - tier;
+@@ 128 1 19 MissionGenerator::GenerateMission
++	// The nearest one that has less than ten missions
++
++	int i = 0;
++	int newtier = tier;
++
++	do {
++		if ( tier + i <= 10 ) {
++			newtier = tier + i;
++			if ( missionpertier [newtier - 1] < 10 ) break;
++		}
++		else if ( tier - i >= 1 ) {
++			newtier = tier - i;
++			if ( missionpertier [newtier - 1] < 10 ) break;
++		}
++		else { newtier = tier; break; }
++		i++;
++	} while ( true );
++
++	return GenerateTierMission ( newtier );
+@@ 135 2 1 MissionGenerator::GenerateMission
++	if ( !employer ) employer = WorldGenerator::GetRandomCompany ();
+@@ 140 1 7 MissionGenerator::GenerateMission
++		case MISSION_STEALFILE		:		return Generate_StealFile ( employer );
++		case MISSION_DESTROYFILE	:		return Generate_DestroyFile ( employer );
++		case MISSION_FINDDATA		:		return Generate_FindData ( employer );
++		case MISSION_CHANGEDATA		:		return Generate_ChangeData ( employer );
++		case MISSION_FRAMEUSER		:		return Generate_FrameUser ( employer, 9, NULL, NULL );
++		case MISSION_REMOVEUSER		:		return Generate_RemoveUser ( employer );
++		case MISSION_CLOSEACCOUNT	:		return Generate_RemoveRecord_CloseAccount ( employer );
+@@ 142 2 6 MissionGenerator::GenerateMission
++		case MISSION_CHANGEACCOUNT	:
++		{
++			Computer *source = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER, "Uplink" );
++			Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER, "Uplink" );
++			return Generate_TransferMoney ( employer, source, target );
++		}
+@@ 145 46 5 MissionGenerator::GenerateMission
++		case MISSION_REMOVECOMPUTER	:
++		{
++			Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_CENTRALMAINFRAME, employer->name );
++			return Generate_RemoveComputer ( employer, target, MINDIFFICULTY_MISSION_REMOVECOMPUTER );
++		}
+@@ 195 0 27 MissionGenerator::GenerateMission
++
++	}
++
++}
++
++Mission *MissionGenerator::GenerateTierMission ( int tier, Company *employer )
++{
++
++	if ( !employer ) employer = WorldGenerator::GetRandomCompany ();
++
++	Mission *mission = NULL;
++
++	switch ( tier ) {
++
++		case 1  :		mission = GenerateTier1Mission ( employer );		break;
++		case 2  :		mission = GenerateTier2Mission ( employer );		break;
++		case 3  :		mission = GenerateTier3Mission ( employer );		break;
++		case 4  :		mission = GenerateTier4Mission ( employer );		break;
++		case 5  :		mission = GenerateTier5Mission ( employer );		break;
++		case 6  :		mission = GenerateTier6Mission ( employer );		break;
++		case 7  :		mission = GenerateTier7Mission ( employer );		break;
++		case 8  :		mission = GenerateTier8Mission ( employer );		break;
++		case 9  :		mission = GenerateTier9Mission ( employer );		break;
++		case 10 :		mission = GenerateTier10Mission ( employer );		break;
++
++		default :
++			App::Output ( "Unrecognized tier" );
+@@ 197 1 295 MissionGenerator::GenerateMission
++	}
++
++	if ( mission ) {
++		mission->SetTier ( tier );
++		missionpertier.insert ( missionpertier [tier - 1] + 1, tier - 1 );
++	}
++
++	return mission;
++
++}
++
++Mission *MissionGenerator::GenerateTier1Mission ( Company *employer )
++{
++
++	int types [2] = { MISSION_STEALFILE, MISSION_DESTROYFILE };
++	int chances [2] = { 65, 45 };
++
++	int type = GenerateTierMissionType ( 1, types, chances, 2 );
++
++	if ( type == MISSION_STEALFILE )
++	{
++		int filter [2] = { MISSION_REMOVECOMPUTER, MISSION_FRAMEUSER };
++		SetFilteredMissions ( filter, 2 );
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, employer->name, 19, -1 );
++		rejectedips.empty ();
++		return target ? Generate_StealSingleFile ( employer, target, 2 ) : NULL;
++	}
++
++	Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, employer->name, 19, -1 );
++	return target ? Generate_DestroySingleFile ( employer, target, 2 ) : NULL;
++
++}
++
++Mission *MissionGenerator::GenerateTier2Mission ( Company *employer )
++{
++
++	int types [3] = { MISSION_CHANGEDNS, MISSION_CHANGEDATA, MISSION_FINDDATA };
++	int chances [3] = { 20, 60, 20 };
++
++	int type = GenerateTierMissionType ( 2, types, chances, 3 );
++
++	if ( type == MISSION_CHANGEDNS )
++	{
++		return Generate_ChangeData_DNSRecord ( employer );
++	}
++
++	if ( type == MISSION_CHANGEDATA )
++	{
++		return Generate_ChangeData_AcademicRecord ( employer );
++	}
++
++	return Generate_FindData_PersonalComputer ( employer );
++
++}
++
++Mission *MissionGenerator::GenerateTier3Mission ( Company *employer )
++{
++
++	int types [4] = { MISSION_CHANGEDATA, MISSION_STEALFILE, MISSION_DESTROYFILE, MISSION_PLANTFILE };
++	int chances [4] = { 45, 20, 15, 20 };
++
++	int type = GenerateTierMissionType ( 3, types, chances, 4 );
++
++	if ( type == MISSION_PLANTFILE )
++	{
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, employer->name, 59, -1 );
++		return target ? Generate_PlantFile ( employer, target, MINDIFFICULTY_MISSION_PLANTFILE ) : NULL;
++	}
++
++	if ( type == MISSION_CHANGEDATA )
++	{
++		if ( NumberGenerator::RandomNumber ( 2 ) == 0 ) {
++			Mission *mission = Generate_ChangeData_MedicalRecord ( employer );
++			if ( mission ) return mission;
++		}
++		return Generate_ChangeData_SocialSecurity ( employer );
++	}
++
++	if ( type == MISSION_STEALFILE )
++	{
++		int filter [2] = { MISSION_REMOVECOMPUTER, MISSION_FRAMEUSER };
++		SetFilteredMissions ( filter, 2 );
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, employer->name, 59, -1 );
++		rejectedips.empty ();
++		return target ? Generate_StealSingleFile ( employer, target, 4 ) : NULL;
++	}
++
++	Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, employer->name, 59, 45 );
++	return target ? Generate_DestroySingleFile ( employer, target, 4 ) : NULL;
++
++}
++
++Mission *MissionGenerator::GenerateTier4Mission ( Company *employer )
++{
++
++	int types [3] = { MISSION_CHANGEDATA, MISSION_REMOVEUSER, MISSION_FINDDATA };
++	int chances [3] = { 40, 20, 40 };
++
++	int type = GenerateTierMissionType ( 4, types, chances, 3 );
++
++	if ( type == MISSION_CHANGEDATA )
++	{
++		return Generate_ChangeData_CriminalRecord ( employer );
++	}
++
++	if ( type == MISSION_REMOVEUSER )
++	{
++		return Generate_RemoveUser ( employer );
++	}
++
++	Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER, "Uplink", -1, -1 );
++	return target ? Generate_FindData_FinancialRecord ( employer, target ) : NULL;
++
++}
++
++Mission *MissionGenerator::GenerateTier5Mission ( Company *employer )
++{
++
++	int types [4] = { MISSION_REMOVECOMPUTER, MISSION_STEALFILE, MISSION_DESTROYFILE, MISSION_PLANTFILE };
++	int chances [4] = { 35, 20, 25, 20 };
++
++	int type = GenerateTierMissionType ( 5, types, chances, 4 );
++
++	if ( type == MISSION_PLANTFILE )
++	{
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME, employer->name, 54, -1 );
++		return target ? Generate_PlantFile ( employer, target, 6 ) : NULL;
++	}
++
++	if ( type == MISSION_REMOVECOMPUTER )
++	{
++		int filter [1] = { MISSION_STEALFILE };
++		SetFilteredMissions ( filter, 1 );
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME, employer->name, 54, -1 );
++		rejectedips.empty ();
++		return target ? Generate_RemoveComputer ( employer, target, 6 ) : NULL;
++	}
++
++	if ( type == MISSION_STEALFILE )
++	{
++		int filter [2] = { MISSION_REMOVECOMPUTER, MISSION_FRAMEUSER };
++		SetFilteredMissions ( filter, 2 );
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME, employer->name, 54, -1 );
++		rejectedips.empty ();
++		return target ? Generate_StealAllFiles ( employer, target, 6 ) : NULL;
++	}
++
++	Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME, employer->name, 54, -1 );
++	return target ? Generate_DestroyAllFiles ( employer, target, 6 ) : NULL;
++
++}
++
++Mission *MissionGenerator::GenerateTier6Mission ( Company *employer )
++{
++
++	int types [3] = { MISSION_REMOVECOMPUTER, MISSION_STEALFILE, MISSION_DESTROYFILE };
++	int chances [3] = { 39, 32, 29 };
++
++	int type = GenerateTierMissionType ( 6, types, chances, 3 );
++
++	if ( type == MISSION_REMOVECOMPUTER )
++	{
++		int filter [1] = { MISSION_STEALFILE };
++		SetFilteredMissions ( filter, 1 );
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_LAN, employer->name, 64, -1 );
++		rejectedips.empty ();
++		return target ? Generate_RemoveComputer ( employer, target, 7 ) : NULL;
++	}
++
++	if ( type == MISSION_STEALFILE )
++	{
++		int filter [2] = { MISSION_REMOVECOMPUTER, MISSION_FRAMEUSER };
++		SetFilteredMissions ( filter, 2 );
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_LAN, employer->name, 64, -1 );
++		rejectedips.empty ();
++		return target ? Generate_StealAllFiles ( employer, target, 7 ) : NULL;
++	}
++
++	Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_LAN, employer->name, 64, -1 );
++	return target ? Generate_DestroyAllFiles ( employer, target, 7 ) : NULL;
++
++}
++
++Mission *MissionGenerator::GenerateTier7Mission ( Company *employer )
++{
++
++	int types [3] = { MISSION_CHANGEACCOUNT, MISSION_CLOSEACCOUNT, MISSION_FRAMEUSER };
++	int chances [3] = { 20, 35, 45 };
++
++	int type = GenerateTierMissionType ( 7, types, chances, 3 );
++
++	if ( type == MISSION_CHANGEACCOUNT )
++	{
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER, employer->name, 64, -1 );
++		if ( !target ) return NULL;
++		Computer *source = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER, employer->name, 64, -1 );
++		if ( !source || target == source ) return NULL;
++		return Generate_TransferMoney ( employer, source, target );
++	}
++
++	if ( type == MISSION_CLOSEACCOUNT )
++	{
++		return Generate_RemoveRecord_CloseAccount ( employer );
++	}
++
++	Computer *target = NULL;
++	if ( NumberGenerator::RandomNumber ( 2 ) != 0 )
++		target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME, employer->name, 64, -1 );
++	return Generate_FrameUser ( employer, 8, target, NULL );
++
++}
++
++Mission *MissionGenerator::GenerateTier8Mission ( Company *employer )
++{
++
++	int types [3] = { MISSION_REMOVECOMPUTER, MISSION_STEALFILE, MISSION_DESTROYFILE };
++	int chances [3] = { 40, 25, 35 };
++
++	int type = GenerateTierMissionType ( 8, types, chances, 3 );
++
++	if ( type == MISSION_REMOVECOMPUTER )
++	{
++		int filter [1] = { MISSION_STEALFILE };
++		SetFilteredMissions ( filter, 1 );
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME | COMPUTER_TYPE_LAN, employer->name, 71, 65 );
++		rejectedips.empty ();
++		return target ? Generate_RemoveComputer ( employer, target, 9 ) : NULL;
++	}
++
++	if ( type == MISSION_STEALFILE )
++	{
++		int filter [2] = { MISSION_REMOVECOMPUTER, MISSION_FRAMEUSER };
++		SetFilteredMissions ( filter, 2 );
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME | COMPUTER_TYPE_LAN, employer->name, 71, 65 );
++		rejectedips.empty ();
++		return target ? Generate_StealAllFiles ( employer, target, 9 ) : NULL;
++	}
++
++	Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME | COMPUTER_TYPE_LAN, employer->name, 71, 65 );
++	return target ? Generate_DestroyAllFiles ( employer, target, 9 ) : NULL;
++
++}
++
++Mission *MissionGenerator::GenerateTier9Mission ( Company *employer )
++{
++
++	int types [2] = { MISSION_FRAMEUSER, MISSION_FINDDATA };
++	int chances [2] = { 35, 65 };
++
++	int type = GenerateTierMissionType ( 9, types, chances, 2 );
++
++	if ( type == MISSION_FRAMEUSER )
++	{
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME | COMPUTER_TYPE_LAN, employer->name, 71, 60 );
++		return target ? Generate_FrameUser ( employer, 10, target, NULL ) : NULL;
++	}
++
++	return Generate_FindData_BankAccount ( employer );
++
++}
++
++Mission *MissionGenerator::GenerateTier10Mission ( Company *employer )
++{
++
++	int types [4] = { MISSION_FRAMEUSER, MISSION_REMOVECOMPUTER, MISSION_STEALFILE, MISSION_DESTROYFILE };
++	int chances [4] = { 30, 40, 15, 15 };
++
++	int type = GenerateTierMissionType ( 10, types, chances, 4 );
++
++	if ( type == MISSION_FRAMEUSER )
++	{
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME, employer->name, -1, 72 );
++		return target ? Generate_FrameUser ( employer, 10, target, NULL ) : NULL;
++	}
++
++	if ( type == MISSION_REMOVECOMPUTER )
++	{
++		int filter [1] = { MISSION_STEALFILE };
++		SetFilteredMissions ( filter, 1 );
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME | COMPUTER_TYPE_LAN, employer->name, -1, 72 );
++		rejectedips.empty ();
++		return target ? Generate_RemoveComputer ( employer, target, 11 ) : NULL;
++	}
++
++	if ( type == MISSION_STEALFILE )
++	{
++		int filter [2] = { MISSION_REMOVECOMPUTER, MISSION_FRAMEUSER };
++		SetFilteredMissions ( filter, 2 );
++		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME | COMPUTER_TYPE_LAN, employer->name, -1, 72 );
++		rejectedips.empty ();
++		return target ? Generate_StealAllFiles ( employer, target, 11 ) : NULL;
++	}
++
++	Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME | COMPUTER_TYPE_LAN, employer->name, -1, 72 );
++	return target ? Generate_DestroyAllFiles ( employer, target, 11 ) : NULL;
+@@ 204 1 1 MissionGenerator::Generate_StealFile
++	UplinkAssert ( employer );
+@@ 206 0 1 MissionGenerator::Generate_StealFile
++	Mission *mission = NULL;
+@@ 208 1 2 MissionGenerator::Generate_StealFile
++	int filter [2] = { MISSION_REMOVECOMPUTER, MISSION_FRAMEUSER };
++	SetFilteredMissions ( filter, 2 );
+@@ 214 4 3 MissionGenerator::Generate_StealFile
++			Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, employer->name, 19 );
++			UplinkAssert ( target );
++			mission = Generate_StealSingleFile ( employer, target, MINDIFFICULTY_MISSION_STEALFILE );
+@@ 223 6 3 MissionGenerator::Generate_StealFile
++			Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME | COMPUTER_TYPE_LAN, employer->name );
++			UplinkAssert ( target );
++			mission = Generate_StealAllFiles ( employer, target, MINDIFFICULTY_MISSION_STEALALLFILES );
+@@ 232 1 1 MissionGenerator::Generate_StealFile
++	}
+@@ 234 1 3 MissionGenerator::Generate_StealFile
++	rejectedips.empty ();
++
++	return mission;
+@@ 238 1 1 MissionGenerator::Generate_StealSingleFile
++Mission *MissionGenerator::Generate_StealSingleFile ( Company *employer, Computer *target, int mindifficulty )
+@@ 244 1 0 MissionGenerator::Generate_StealSingleFile
+@@ 247 2 2 MissionGenerator::Generate_StealSingleFile
++	int difficulty = (int) NumberGenerator::RandomNormalNumber ( mindifficulty, DIFFICULTY_MISSION_VARIANCE );
++	difficulty = difficulty >= mindifficulty ? difficulty : mindifficulty;
+@@ 253 2 1 MissionGenerator::Generate_StealSingleFile
++																	  (float) ( difficulty * PAYMENT_MISSION_STEALFILE * PAYMENT_MISSION_VARIANCE ) );
+@@ 256 1 0 MissionGenerator::Generate_StealSingleFile
+@@ 260 2 2 MissionGenerator::Generate_StealSingleFile
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
+@@ 263 1 1 MissionGenerator::Generate_StealSingleFile
++	payment = ( payment / 100 ) * 100;					// Rounds payment to the nearest 100
+@@ 265 0 23 MissionGenerator::Generate_StealSingleFile
++	// Infer the internal services contact address
++
++	char personname [SIZE_PERSON_NAME];
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
++
++	// The computer can belong to somebody with a gateway, which gets a copy of the file
++
++	Computer *gateway = NULL;
++
++	if ( target->gatewayip [0] != 0 ) {
++		VLocation *vl = game->GetWorld ()->GetVLocation ( target->gatewayip );
++		UplinkAssert ( vl );
++		gateway = vl->GetComputer ();
++		UplinkAssert ( gateway );
++	}
++
++	size_t index = target->databank.FindValidPlacement ( datasize );
++
++	if ( index == (size_t) -1 ) {
++		target->databank.setSize ( target->databank.GetSize () + datasize + 2 );
++		index = target->databank.FindValidPlacement ( datasize );
++		if ( gateway ) gateway->databank.setSize ( gateway->databank.GetSize () + datasize + 2 );
++	}
+@@ 271 1 1 MissionGenerator::Generate_StealSingleFile
++	if ( encrypted > 7 ) encrypted = 7;
+@@ 273 1 1 MissionGenerator::Generate_StealSingleFile
++	int compressed = NumberGenerator::RandomNumber ( datasize / 2 );
+@@ 279 2 4 MissionGenerator::Generate_StealSingleFile
++	if ( !target->databank.insert ( data, index ) ) {
++		data->Deleteme ( true );
++		return NULL;
++	}
+@@ 282 2 4 MissionGenerator::Generate_StealSingleFile
++	if ( gateway ) {
++		Data *copy = new Data ( data );
++		if ( !gateway->databank.insert ( copy ) ) copy->Deleteme ( true );
++	}
+@@ 288 6 0 MissionGenerator::Generate_StealSingleFile
+@@ 297 2 2 MissionGenerator::Generate_StealSingleFile
++	std::ostringstream details;
++	std::ostringstream fulldetails;
+@@ 308 5 4 MissionGenerator::Generate_StealSingleFile
++	details << "Payment for this job is " << payment << " credits." << std::endl
++			<< "You will require " << datasize << " GigaQuads of storage space." << std::endl
++			<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl << std::endl;
+@@ 315 8 8 MissionGenerator::Generate_StealSingleFile
++	fulldetails << "Thank you for working for " << employer->name << "." << std::endl
++				<< std::endl
++				<< "TARGET COMPUTER DATA :" << std::endl
++				<< "   LOCATION: " << target->name << std::endl
++				<< "   IP      : " << target->ip << std::endl
++				<< "   FILENAME: " << datatitle << std::endl
++				<< "   FILESIZE: " << datasize << " GigaQuads" << std::endl
++				<< std::endl;
+@@ 324 2 2 MissionGenerator::Generate_StealSingleFile
++	if ( encrypted > 0 && encrypted < 5 )	fulldetails << std::endl << "The file will be encrypted." << std::endl;
++	else if ( encrypted >= 5 )				fulldetails << std::endl << "The file will be heavily encrypted." << std::endl;
+@@ 327 2 2 MissionGenerator::Generate_StealSingleFile
++	if ( compressed > 0 && compressed < 5 )	fulldetails << std::endl << "The file will be compressed." << std::endl;
++	else if ( compressed >= 5 )				fulldetails << std::endl << "The file will be heavily compressed." << std::endl;
+@@ 331 5 4 MissionGenerator::Generate_StealSingleFile
++	fulldetails	<< std::endl << "Return the file via email to" << std::endl
++				<< personname << std::endl
++				<< std::endl
++				<< "END";
+@@ 353 2 2 MissionGenerator::Generate_StealSingleFile
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str () );
+@@ 358 5 0 MissionGenerator::Generate_StealSingleFile
+@@ 372 1 1 MissionGenerator::Generate_StealAllFiles
++Mission *MissionGenerator::Generate_StealAllFiles ( Company *employer, Computer *target, int mindifficulty )
+@@ 375 2 2 MissionGenerator::Generate_StealAllFiles
++	UplinkAssert ( employer );
++	UplinkAssert ( target );
+@@ 378 2 2 MissionGenerator::Generate_StealAllFiles
++	int difficulty = (int) NumberGenerator::RandomNormalNumber ( mindifficulty, DIFFICULTY_MISSION_VARIANCE );
++	difficulty = difficulty >= mindifficulty ? difficulty : mindifficulty;
+@@ 381 2 5 MissionGenerator::Generate_StealAllFiles
++	if ( !newgenerator ) {
++		if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 72 ) difficulty += 8;
++		else if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 60 && target->TYPE & COMPUTER_TYPE_LAN ) difficulty += 4;
++		else if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 55 && target->TYPE & COMPUTER_TYPE_CENTRALMAINFRAME ) difficulty += 2;
++	}
+@@ 387 3 1 MissionGenerator::Generate_StealAllFiles
++																	  (float) ( difficulty * PAYMENT_MISSION_STEALALLFILES * PAYMENT_MISSION_VARIANCE ) );
+@@ 391 1 0 MissionGenerator::Generate_StealAllFiles
+@@ 394 2 2 MissionGenerator::Generate_StealAllFiles
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
+@@ 399 0 2 MissionGenerator::Generate_StealAllFiles
++	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
+@@ 400 1 1 MissionGenerator::Generate_StealAllFiles
++	// Generate a new computer to dump the files to
+@@ 402 2 2 MissionGenerator::Generate_StealAllFiles
++	Computer *ourcomp = generateEmptyFileServer ( employer->name );
++	UplinkAssert ( ourcomp );
+@@ 405 8 0 MissionGenerator::Generate_StealAllFiles
+@@ 414 1 0 MissionGenerator::Generate_StealAllFiles
+@@ 423 4 4 MissionGenerator::Generate_StealAllFiles
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( username );
++	record->setPassword ( password );
++	record->setSecurity ( 3 );
+@@ 430 1 1 MissionGenerator::Generate_StealAllFiles
++	Computer::GenerateAccessCode ( username, password, code, sizeof ( code ) );
+@@ 432 1 1 MissionGenerator::Generate_StealAllFiles
++	/*	0 = scientific research, 1 = corporate data, 2 = customer records, 3 = software in development	*/
+@@ 434 6 2 MissionGenerator::Generate_StealAllFiles
++	int missiontype = NumberGenerator::RandomNumber ( 4 );
++	char const *missiontypestring [4] = { "rsrch", "corp", "custmr", "softw" };
+@@ 441 1 1 MissionGenerator::Generate_StealAllFiles
++	// The computer can belong to somebody with a gateway, which gets a copy of the files
+@@ 443 1 1 MissionGenerator::Generate_StealAllFiles
++	Computer *gateway = NULL;
+@@ 445 4 6 MissionGenerator::Generate_StealAllFiles
++	if ( target->gatewayip [0] != 0 ) {
++		VLocation *vl = game->GetWorld ()->GetVLocation ( target->gatewayip );
++		UplinkAssert ( vl );
++		gateway = vl->GetComputer ();
++		UplinkAssert ( gateway );
++	}
+@@ 450 4 1 MissionGenerator::Generate_StealAllFiles
++	// Generate around 10 files to be stolen, all fairly large
+@@ 455 1 6 MissionGenerator::Generate_StealAllFiles
++	size_t numfiles = (size_t) NumberGenerator::RandomNormalNumber ( 10, 5 );
++	size_t encrypted = (int) NumberGenerator::RandomNormalNumber ( (float) difficulty, (float) difficulty );
++	if ( encrypted > 7 ) encrypted = 7;
++	size_t totalsize = 0;
++
++	for ( size_t i = 0; i < numfiles; ++i ) {
+@@ 458 3 3 MissionGenerator::Generate_StealAllFiles
++		UplinkSnprintf ( datatitle, sizeof ( datatitle ), "%c%c%c%c-%s %lu.dat", target->companyname [0], target->companyname [1],
++																				 target->companyname [2], target->companyname [3],
++																				 missiontypestring [missiontype], i );
+@@ 462 1 1 MissionGenerator::Generate_StealAllFiles
++		size_t size = (int) NumberGenerator::RandomNormalNumber ( 10, 5 );
+@@ 469 2 1 MissionGenerator::Generate_StealAllFiles
++		size_t index = target->databank.FindValidPlacement ( size );
+@@ 472 1 15 MissionGenerator::Generate_StealAllFiles
++		if ( index == (size_t) -1 ) {
++			target->databank.setSize ( target->databank.GetSize () + size + 2 );
++			index = target->databank.FindValidPlacement ( size );
++			if ( gateway ) gateway->databank.setSize ( gateway->databank.GetSize () + size + 2 );
++		}
++
++		if ( !target->databank.insert ( file, index ) ) {
++			file->Deleteme ( true );
++			return NULL;
++		}
++
++		if ( gateway ) {
++			Data *copy = new Data ( file );
++			if ( !gateway->databank.insert ( copy ) ) copy->Deleteme ( true );
++		}
+@@ 476 1 1 MissionGenerator::Generate_StealAllFiles
++	if ( strcmp ( game->GetWorld ()->GetPlayer ()->remotehost, target->ip ) != 0 )
+@@ 479 3 1 MissionGenerator::Generate_StealAllFiles
++	// Make sure there is enough space on the new computer to store the mission files
+@@ 483 3 2 MissionGenerator::Generate_StealAllFiles
++	if ( ourcomp->databank.GetSize () < totalsize )
++		ourcomp->databank.setSize ( ourcomp->databank.GetSize () + totalsize );
+@@ 487 1 0 MissionGenerator::Generate_StealAllFiles
+@@ 491 2 2 MissionGenerator::Generate_StealAllFiles
++	std::ostringstream details;
++	std::ostringstream fulldetails;
+@@ 494 0 4 MissionGenerator::Generate_StealAllFiles
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< "You will need around " << 10 * int ( totalsize / 10 ) << " gigaquads of space.";
+@@ 495 5 2 MissionGenerator::Generate_StealAllFiles
++	if ( target->TYPE == COMPUTER_TYPE_LAN )
++		details << "\nThe data is stored on a LAN." << std::endl;
+@@ 501 5 2 MissionGenerator::Generate_StealAllFiles
++	char whoisthetarget [128];
++	UplinkSnprintf ( whoisthetarget, sizeof ( whoisthetarget ), "The data is owned by %s", target->companyname );
+@@ 510 5 2 MissionGenerator::Generate_StealAllFiles
++	char completionD [16];												// Numfiles TotalSize
++	char completionE [8];												// TYPE of data
+@@ 519 1 2 MissionGenerator::Generate_StealAllFiles
++	UplinkSnprintf ( completionD, sizeof ( completionD ), "%lu %lu", numfiles, totalsize );
++	UplinkSnprintf ( completionE, sizeof ( completionE ), "%d", missiontype );
+@@ 521 1 1 MissionGenerator::Generate_StealAllFiles
++	if ( missiontype == 0 ) {
+@@ 525 1 7 MissionGenerator::Generate_StealAllFiles
++		fulldetails << "Due to a lack of enthusiasm on the part of our recruitment department, one of our "
++			   "market competitors has pulled several months ahead with their research program. "
++			   "Given our current situation, we have concluded that the best way to close this gap "
++			   "is for us to steal the research data they have gathered. This will be your "
++			   "mission.\n\nTheir research files are stored on the system below, and will be "
++			   "heavily protected. You will need to copy the files, break the security on them in "
++			   "any way you see fit, then copy the files onto our own file server.\n\n";
+@@ 527 8 11 MissionGenerator::Generate_StealAllFiles
++	}
++	else if ( missiontype == 1 ) {
++
++		UplinkStrncpy ( description, "Copy large and secure corporate database", sizeof ( description ) );
++
++		fulldetails << "Our establishment is very anxious to find out more about the inner workings of one "
++			   "of our rivals, and we have determined after several weeks of investigation that "
++			   "their primary corporate database is stored at the location shown below. We want you "
++			   "to enter this system and steal all of the data files.\n\nThese files will be well "
++			   "protected and encrypted - you will need to break this security, before copying the "
++			   "stolen database to our own file server, location below.\n\n";
+@@ 539 1 1 MissionGenerator::Generate_StealAllFiles
++		UplinkStrncpy ( description, "Break into High Security System and steal customer records", sizeof ( description ) );
+@@ 541 8 5 MissionGenerator::Generate_StealAllFiles
++		fulldetails << "It has come to our attention that one of our competitors has amassed an extensive "
++			   "customer database which would prove to be of great help to our market research "
++			   "team. We want you to compromise the security of the system below, copy all of the "
++			   "customer data and decrypt it. Then copy the files onto our own temporary file "
++			   "server.\n\n";
+@@ 553 14 0 MissionGenerator::Generate_StealAllFiles
+@@ 569 7 8 MissionGenerator::Generate_StealAllFiles
++		fulldetails << "As you may be aware we are currently in direct competition with another rival "
++			   "corporation to develop a software product which will no doubt dominate the market "
++			   "once released. Unfortunately, due to circumstances beyond our control, they have "
++			   "managed to pull several months ahead. We believe the best course of action is for "
++			   "us to copy their program source code and use it to help our product provide "
++			   "adequate competition.\nBreak into the computer system below, copy anything that "
++			   "looks like source code and break any security systems in place on the data files. "
++			   "Then copy those files onto our own file server.\n\n";
+@@ 579 10 11 MissionGenerator::Generate_StealAllFiles
++	fulldetails << "Target computer : " << target->name << std::endl
++		<< "IP : " << target->ip << std::endl
++		<< std::endl
++		<< "Once complete, dump the files you have to this computer:" << std::endl
++		<< ourcomp->name << std::endl
++		<< "IP : " << ourcomp->ip << std::endl
++		<< std::endl
++		<< "USERNAME : " << username << std::endl
++		<< "PASSWORD : " << password << std::endl
++		<< std::endl
++		<< "END";
+@@ 596 0 1 MissionGenerator::Generate_StealAllFiles
++
+@@ 606 2 2 MissionGenerator::Generate_StealAllFiles
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str () );
+@@ 609 1 1 MissionGenerator::Generate_StealAllFiles
++	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
+@@ 614 5 0 MissionGenerator::Generate_StealAllFiles
+@@ 631 1 1 MissionGenerator::Generate_DestroyFile
++	UplinkAssert ( employer );
+@@ 633 0 1 MissionGenerator::Generate_DestroyFile
++	Mission *mission = NULL;
+@@ 634 2 0 MissionGenerator::Generate_DestroyFile
+@@ 641 4 3 MissionGenerator::Generate_DestroyFile
++			Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, employer->name, 19 );
++			UplinkAssert ( target );
++			mission = Generate_DestroySingleFile ( employer, target, MINDIFFICULTY_MISSION_DESTROYFILE );
+@@ 650 6 3 MissionGenerator::Generate_DestroyFile
++			Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME | COMPUTER_TYPE_LAN, employer->name );
++			UplinkAssert ( target );
++			mission = Generate_DestroyAllFiles ( employer, target, MINDIFFICULTY_MISSION_DESTROYALLFILES );
+@@ 659 1 1 MissionGenerator::Generate_DestroyFile
++	}
+@@ 661 1 1 MissionGenerator::Generate_DestroyFile
++	return mission;
+@@ 665 1 1 MissionGenerator::Generate_DestroySingleFile
++Mission *MissionGenerator::Generate_DestroySingleFile ( Company *employer, Computer *target, int mindifficulty )
+@@ 668 2 2 MissionGenerator::Generate_DestroySingleFile
++	UplinkAssert ( employer );
++	UplinkAssert ( target );
+@@ 671 2 2 MissionGenerator::Generate_DestroySingleFile
++	int difficulty = (int) NumberGenerator::RandomNormalNumber ( mindifficulty, DIFFICULTY_MISSION_VARIANCE );
++	difficulty = difficulty >= mindifficulty ? difficulty : mindifficulty;
+@@ 674 2 2 MissionGenerator::Generate_DestroySingleFile
++	if ( !newgenerator )
++		if ( target->TYPE & COMPUTER_TYPE_CENTRALMAINFRAME ) difficulty += 1;
+@@ 680 3 1 MissionGenerator::Generate_DestroySingleFile
++																	  (float) ( difficulty * PAYMENT_MISSION_DESTROYFILE * PAYMENT_MISSION_VARIANCE ) );
+@@ 685 1 0 MissionGenerator::Generate_DestroySingleFile
+@@ 687 2 2 MissionGenerator::Generate_DestroySingleFile
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
+@@ 692 0 2 MissionGenerator::Generate_DestroySingleFile
++	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
+@@ 693 1 22 MissionGenerator::Generate_DestroySingleFile
++	int datasize		= (int) NumberGenerator::RandomNormalNumber ( (float) difficulty, difficulty / 3.0f ) + 1;
++
++	// The computer can belong to somebody with a gateway, which gets a copy of the files
++
++	Computer *gateway = NULL;
++
++	if ( target->gatewayip [0] != 0 ) {
++		VLocation *vl = game->GetWorld ()->GetVLocation ( target->gatewayip );
++		UplinkAssert ( vl );
++		gateway = vl->GetComputer ();
++		UplinkAssert ( gateway );
++	}
++
++	size_t index = target->databank.FindValidPlacement ( datasize );
++
++	if ( index == (size_t) -1 ) {
++		target->databank.setSize ( target->databank.GetSize () + datasize + 2 );
++		index = target->databank.FindValidPlacement ( datasize );
++		if ( gateway ) gateway->databank.setSize ( gateway->databank.GetSize () + datasize + 2 );
++	}
++
++	// Create the data to be destroyed and add it to the target computer's memory
+@@ 697 0 3 MissionGenerator::Generate_DestroySingleFile
++	int encrypted = NumberGenerator::RandomNumber ( 8 );
++	int compressed = NumberGenerator::RandomNumber ( datasize / 2 );
++
+@@ 699 1 1 MissionGenerator::Generate_DestroySingleFile
++	data->SetDetails ( DATATYPE_DATA, datasize, encrypted, compressed );
+@@ 701 2 4 MissionGenerator::Generate_DestroySingleFile
++	if ( !target->databank.insert ( data, index ) ) {
++		data->Deleteme ( true );
++		return NULL;
++	}
+@@ 704 2 4 MissionGenerator::Generate_DestroySingleFile
++	if ( gateway ) {
++		Data *copy = new Data ( data );
++		if ( !gateway->databank.insert ( copy ) ) copy->Deleteme ( true );
++	}
+@@ 707 1 1 MissionGenerator::Generate_DestroySingleFile
++	if ( strcmp ( game->GetWorld ()->GetPlayer ()->remotehost, target->ip ) != 0 )
+@@ 709 6 0 MissionGenerator::Generate_DestroySingleFile
+@@ 719 3 2 MissionGenerator::Generate_DestroySingleFile
++	std::ostringstream details;
++	std::ostringstream fulldetails;
+@@ 731 4 4 MissionGenerator::Generate_DestroySingleFile
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
+@@ 736 20 12 MissionGenerator::Generate_DestroySingleFile
++	fulldetails << "Thank you for working for " << employer->name << "." << std::endl
++		<< std::endl
++		<< "TARGET COMPUTER DATA :\n" << "   LOCATION: " << target->name << std::endl
++		<< "   IP      : " << target->ip << std::endl
++		<< "   FILENAME: " << datatitle << std::endl
++		<< "   FILESIZE: " << datasize << " GigaQuads" << std::endl
++		<< std::endl
++		<< "Destroy this data and all backups." << std::endl
++		<< "Send a notice of completion to" << std::endl
++		<< personname << std::endl
++		<< std::endl
++		<< "END";
+@@ 763 0 1 MissionGenerator::Generate_DestroySingleFile
++
+@@ 765 1 1 MissionGenerator::Generate_DestroySingleFile
++	mission->SetCompletion   ( target->ip, datatitle, NULL, NULL, NULL );
+@@ 773 2 2 MissionGenerator::Generate_DestroySingleFile
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str () );
+@@ 776 1 1 MissionGenerator::Generate_DestroySingleFile
++	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
+@@ 778 5 0 MissionGenerator::Generate_DestroySingleFile
+@@ 792 1 1 MissionGenerator::Generate_DestroyAllFiles
++Mission *MissionGenerator::Generate_DestroyAllFiles ( Company *employer, Computer *target, int mindifficulty )
+@@ 795 2 2 MissionGenerator::Generate_DestroyAllFiles
++	UplinkAssert ( employer );
++	UplinkAssert ( target );
+@@ 798 2 2 MissionGenerator::Generate_DestroyAllFiles
++	int difficulty = (int) NumberGenerator::RandomNormalNumber ( mindifficulty, DIFFICULTY_MISSION_VARIANCE );
++	difficulty = difficulty >= mindifficulty ? difficulty : mindifficulty;
+@@ 801 2 7 MissionGenerator::Generate_DestroyAllFiles
++	if ( !newgenerator ) {
++		if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 72 ) difficulty += 8;
++		else if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 65 ) difficulty += 6;
++		else if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 60 && target->TYPE & COMPUTER_TYPE_LAN ) difficulty += 4;
++		else if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 55 && target->TYPE & COMPUTER_TYPE_CENTRALMAINFRAME ) difficulty += 4;
++		else if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 45 && target->TYPE & COMPUTER_TYPE_INTERNALSERVICESMACHINE ) difficulty += 2;
++	}
+@@ 807 3 2 MissionGenerator::Generate_DestroyAllFiles
++																	  (float) ( difficulty * PAYMENT_MISSION_DESTROYALLFILES * PAYMENT_MISSION_VARIANCE ) );
++	payment = int ( payment / 100 ) * 100;				// Rounds payment to the nearest 100
+@@ 811 1 0 MissionGenerator::Generate_DestroyAllFiles
+@@ 814 2 2 MissionGenerator::Generate_DestroyAllFiles
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
+@@ 817 8 2 MissionGenerator::Generate_DestroyAllFiles
++	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
+@@ 829 2 2 MissionGenerator::Generate_DestroyAllFiles
++	std::ostringstream details;
++	std::ostringstream fulldetails;
+@@ 832 0 2 MissionGenerator::Generate_DestroyAllFiles
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n" << "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance.\n\n";
+@@ 833 9 2 MissionGenerator::Generate_DestroyAllFiles
++	if ( target->TYPE == COMPUTER_TYPE_LAN )
++		details << "\nThe data is stored on a LAN.\n";
+@@ 845 1 1 MissionGenerator::Generate_DestroyAllFiles
++	char completionC [8];												// Type of file
+@@ 852 1 1 MissionGenerator::Generate_DestroyAllFiles
++	/*	0 = scientific research, 1 = corporate data, 2 = customer records, 3 = software in development	*/
+@@ 854 0 2 MissionGenerator::Generate_DestroyAllFiles
++	int missiontype = NumberGenerator::RandomNumber ( 4 );
++	UplinkSnprintf ( completionC, sizeof ( completionC ), "%d", missiontype );
+@@ 855 4 1 MissionGenerator::Generate_DestroyAllFiles
++	// The computer can belong to somebody with a gateway, which gets a copy of the files
+@@ 860 1 12 MissionGenerator::Generate_DestroyAllFiles
++	Computer *gateway = NULL;
++
++	if ( target->gatewayip [0] != 0 ) {
++		VLocation *vl = game->GetWorld ()->GetVLocation ( target->gatewayip );
++		UplinkAssert ( vl );
++		gateway = vl->GetComputer ();
++		UplinkAssert ( gateway );
++	}
++
++	// Generate around 10 files to be destroyed, all fairly large
++
++	char const *missiontypestring [4] = { "rsrch", "corp", "custmr", "softw" };
+@@ 863 1 0 MissionGenerator::Generate_DestroyAllFiles
+@@ 869 2 2 MissionGenerator::Generate_DestroyAllFiles
++																				target->companyname [2], target->companyname [3],
++																				missiontypestring [missiontype], i );
+@@ 873 1 0 MissionGenerator::Generate_DestroyAllFiles
+@@ 879 2 1 MissionGenerator::Generate_DestroyAllFiles
++		size_t index = target->databank.FindValidPlacement ( file );
+@@ 882 1 15 MissionGenerator::Generate_DestroyAllFiles
++		if ( index == (size_t) -1 ) {
++			target->databank.setSize ( target->databank.GetSize () + file->size + 2 );
++			if ( gateway ) gateway->databank.setSize ( gateway->databank.GetSize () + file->size + 2 );
++			index = target->databank.FindValidPlacement ( file );
++		}
++
++		if ( !target->databank.insert ( file, index ) ) {
++			file->Deleteme ( true );
++			return NULL;
++		}
++
++		if ( gateway ) {
++			Data *copy = new Data ( file );
++			if ( !target->databank.insert ( copy ) ) copy->Deleteme ( true );		// Not the gateway
++		}
+@@ 889 9 1 MissionGenerator::Generate_DestroyAllFiles
++	if ( missiontype == 0 ) {
+@@ 901 8 4 MissionGenerator::Generate_DestroyAllFiles
++		fulldetails << "One of our competitors has unfortunately gained a lead and has nearly completed "
++			   "some scientific research which will be damaging to our corporate agenda." << std::endl
++			<< "Break into the computer system below and destroy ALL files you find on their file "
++			   "server. You must also ensure all backups are totally wiped out." << std::endl;
+@@ 911 1 1 MissionGenerator::Generate_DestroyAllFiles
++	else if ( missiontype == 1 ) {
+@@ 915 6 3 MissionGenerator::Generate_DestroyAllFiles
++		fulldetails << "We are becoming tired of the competition provided by a rival firm and we have "
++			   "decided to put an end to their activities." << std::endl
++			<< "Break into their main computer system (ip below) and destroy ALL files on their system." << std::endl;
+@@ 923 1 1 MissionGenerator::Generate_DestroyAllFiles
++	else if ( missiontype == 2 ) {
+@@ 927 5 3 MissionGenerator::Generate_DestroyAllFiles
++		fulldetails << "We are in direct competition with another rival sales system and wish to bring our "
++			   "conflict to a quick end. Break into their primary sales system shown below and "
++			   "delete all files on their computer." << std::endl;
+@@ 934 1 1 MissionGenerator::Generate_DestroyAllFiles
++	else if ( missiontype == 3 ) {
+@@ 938 7 4 MissionGenerator::Generate_DestroyAllFiles
++		fulldetails << "As you may be aware we are trying to promote our new software system but another "
++			   "corporation has developed a rival tool which we feel may harm our sales. Gain "
++			   "access to their main development server (below) and destroy ALL files you find. You "
++			   "must also ensure all backups are totally destroyed." << std::endl;
+@@ 948 13 11 MissionGenerator::Generate_DestroyAllFiles
++	fulldetails << "It would be in your interests to remove any traces of your actions, as the company "
++		   "will not be pleased when they discover what you have done." << std::endl
++		<< std::endl
++		<< "TARGET COMPUTER : " << std::endl
++		<< "LOCATION: " << target->name << std::endl
++		<< "IP      : " << target->ip << std::endl
++		<< std::endl
++		<< "Send a notice of completion to" << std::endl
++		<< personname << std::endl
++		<< std::endl
++		<< "END";
+@@ 968 0 1 MissionGenerator::Generate_DestroyAllFiles
++
+@@ 978 2 2 MissionGenerator::Generate_DestroyAllFiles
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str () );
+@@ 981 1 1 MissionGenerator::Generate_DestroyAllFiles
++	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
+@@ 984 5 0 MissionGenerator::Generate_DestroyAllFiles
+@@ 1001 1 1 MissionGenerator::Generate_FindData
++	switch ( NumberGenerator::RandomNumber ( 3 ) ) {
+@@ 1003 8 4 MissionGenerator::Generate_FindData
++		case 0 :		return Generate_FindData_FinancialRecord ( employer, WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER, "Uplink" ) );
++		case 1 :		return Generate_FindData_BankAccount ( employer );
++		case 2 :		return Generate_FindData_PersonalComputer ( employer );
++		default:		return NULL;
+@@ 1013 0 134 MissionGenerator::Generate_FindData
++
++}
++
++Mission *MissionGenerator::Generate_FindData_PersonalComputer ( Company *employer )
++{
++
++	UplinkAssert ( employer );
++
++	Person *target = WorldGenerator::GetRandomPerson ();
++	UplinkAssert ( target );
++
++	int difficulty = (int) NumberGenerator::RandomNormalNumber ( MINDIFFICULTY_MISSION_FINDDATA_PERSONALCOMPUTER, DIFFICULTY_MISSION_VARIANCE );
++	if ( difficulty < MINDIFFICULTY_MISSION_FINDDATA_PERSONALCOMPUTER ) difficulty = MINDIFFICULTY_MISSION_FINDDATA_PERSONALCOMPUTER;
++
++	// Set up the basic variables of the mission
++
++	int payment			= (int) NumberGenerator::RandomNormalNumber ( (float) ( difficulty * PAYMENT_MISSION_FINDDATA_PERSONALCOMPUTER ),
++																	  (float) ( difficulty * PAYMENT_MISSION_FINDDATA_PERSONALCOMPUTER * PAYMENT_MISSION_VARIANCE ) );
++	int minrating		= difficulty;
++	int acceptrating	= minrating + NumberGenerator::RandomNumber ( 3 );
++
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
++
++	payment = int ( payment / 100 ) * 100;				// Rounds payment to the nearest 100
++
++	Company *isp = WorldGenerator::GetISP ( target );
++	if ( !isp ) return NULL;
++
++	Computer *comp = game->GetWorld ()->GetComputer ( NameGenerator::GeneratePersonalComputerName ( target->name ) );
++	if ( !comp ) return NULL;
++
++	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
++
++	char description [SIZE_MISSION_DESCRIPTION];
++	std::ostringstream details;
++	std::ostringstream fulldetails;
++
++	UplinkStrncpy ( description, "Find the Personal Computer of our rival", sizeof ( description ) );
++
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
++
++	fulldetails << "This {man woman} has been eluding us for some time. We wish you to provide us with "
++		   "the current IP of " << target->name << std::endl
++		<< std::endl
++		<< "We already determined that {his her} current Internet contract is with " << isp->name << ". This should be enough information to find our target." << std::endl
++		<< std::endl
++		<< "TARGET : " << target->name << std::endl
++		<< "ISP : " << isp->name << std::endl
++		<< std::endl
++		<< "Once you have completed the task, send a mail to " << personname << " with the data we requestedand we will determine if you have been successful." << std::endl
++		<< "END";
+=336 7
++
++	Mission *mission = new Mission ();
++	mission->SetTYPE		 ( MISSION_FINDDATA );
++	mission->SetCompletion   ( comp->ip, NULL, NULL, NULL, NULL );
+=346 7
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str (), target->female );
++	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
++	mission->SetWhySoMuchMoney ( "We need to make sure the job is done" );
++	mission->SetHowSecure ( "There will be some protections in place." );
++	mission->SetWhoIsTheTarget ( "No one you know." );
+=363 9
++Mission *MissionGenerator::Generate_FindData_BankAccount ( Company *employer )
++{
++
++	UplinkAssert ( employer );
++
++	Person *target = WorldGenerator::GetRandomPerson ();
++	UplinkAssert ( target );
++
++	char bankip [SIZE_VLOCATION_IP];
++	char accno [12];
++	sscanf ( target->accounts.get ( target->currentaccount ), "%23s %11s", bankip, accno );
++
++	int difficulty = (int) NumberGenerator::RandomNormalNumber ( MINDIFFICULTY_MISSION_FINDDATA_BANKACCOUNT, DIFFICULTY_MISSION_VARIANCE );
++	if ( difficulty < MINDIFFICULTY_MISSION_FINDDATA_BANKACCOUNT ) difficulty = MINDIFFICULTY_MISSION_FINDDATA_BANKACCOUNT;
++
++	// Set up the basic variables of the mission
++
++	int payment			= (int) NumberGenerator::RandomNormalNumber ( (float) ( difficulty * PAYMENT_MISSION_FINDDATA_BANKACCOUNT ),
++																	  (float) ( difficulty * PAYMENT_MISSION_FINDDATA_BANKACCOUNT * PAYMENT_MISSION_VARIANCE ) );
++	int minrating		= difficulty;
++	int acceptrating	= minrating + NumberGenerator::RandomNumber ( 3 );
++
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
++
++	payment = int ( payment / 100 ) * 100;				// Rounds payment to the nearest 100
++
++	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
++
++	char description [SIZE_MISSION_DESCRIPTION];
++	std::ostringstream details;
++	std::ostringstream fulldetails;
++
++	UplinkStrncpy ( description, "Find the bank account of an individual", sizeof ( description ) );
++
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
++
++	fulldetails << "This {man woman} managed to hide some information from us until now. In order to "
++		   "increase our power over that person, we need you to find {his her} bank account and "
++		   "its location." << std::endl
++		<< std::endl
++		<< "TARGET : " << target->name << std::endl
++		<< std::endl
++		<< "Once you have completed the task, send a mail to " << personname << " with the data we requested and we will determine if you have been successful." << std::endl
++		<< "END";
+=336 7
++
++	Mission *mission = new Mission ();
++	mission->SetTYPE		 ( MISSION_FINDDATA );
++	mission->SetCompletion   ( bankip, accno, NULL, NULL, NULL );
+=346 7
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str (), target->female );
++	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
++	mission->SetWhySoMuchMoney ( "The information will be well hidden" );
++	mission->SetHowSecure ( "You'll need to get access to a personal computer." );
++	mission->SetWhoIsTheTarget ( "No one you know." );
++
++	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
++	UplinkAssert ( cu );
++	cu->CreateMission ( mission );
+@@ 1023 1 1 MissionGenerator::Generate_FindData_FinancialRecord
++	UplinkAssert ( target->GetOBJECTID() == OID_BANKCOMPUTER );
+@@ 1036 0 1 MissionGenerator::Generate_FindData_FinancialRecord
++	payment = int ( payment / 100 ) * 100;				// Rounds payment to the nearest 100
+@@ 1039 4 2 MissionGenerator::Generate_FindData_FinancialRecord
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
+@@ 1046 1 1 MissionGenerator::Generate_FindData_FinancialRecord
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
+@@ 1055 3 1 MissionGenerator::Generate_FindData_FinancialRecord
++	if ( taccount->log.generate ) generateRandomBankLogs ( target, taccount );
+@@ 1063 3 4 MissionGenerator::Generate_FindData_FinancialRecord
++	char completionA [128];							// IP of the bank
++	char completionB [32];							// Account number
++	char completionC [32];							// Field required
++	char completionD [128];							// Name of person responsible (only type3)
+@@ 1067 2 4 MissionGenerator::Generate_FindData_FinancialRecord
++
++    UplinkSnprintf ( completionA, sizeof ( completionA ), "%s", target->ip );
++	UplinkSnprintf ( completionB, sizeof ( completionB ), "%d", taccount->accountnumber );
++	UplinkStrncpy ( completionD, "Unused", sizeof ( completionC ) );
+@@ 1071 2 2 MissionGenerator::Generate_FindData_FinancialRecord
++	std::ostringstream details;
++	std::ostringstream fulldetails;
+@@ 1074 4 4 MissionGenerator::Generate_FindData_FinancialRecord
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
+@@ 1079 5 6 MissionGenerator::Generate_FindData_FinancialRecord
++	fulldetails << "Break into the following well known financial institute:" << std::endl
++		<< "TARGET COMPUTER DATA :" << std::endl
++		<< "   LOCATION: " << target->name << std::endl
++		<< "   IP      : " << target->ip << std::endl
++		<< std::endl
++		<< std::endl;
+@@ 1097 4 4 MissionGenerator::Generate_FindData_FinancialRecord
++		fulldetails << "We are interested in this {man woman}\'s bank balance." << std::endl
++			<< "Open {his her} account and send {his her} balance to us." << std::endl
++			<< "NAME : " << taccount->name << std::endl
++			<< "ACCNO: " << taccount->accountnumber << std::endl;
+@@ 1103 1 1 MissionGenerator::Generate_FindData_FinancialRecord
++//		balance = rec->getFieldValue ( "Balance" );
+@@ 1106 1 1 MissionGenerator::Generate_FindData_FinancialRecord
++		UplinkStrncpy ( completionC, "Balance", sizeof ( completionC ) );
+@@ 1113 4 5 MissionGenerator::Generate_FindData_FinancialRecord
++		fulldetails << "We are interested in this {man woman}\'s financial situation." << std::endl
++			<< "Open {his her} account and determine the size of {his her} loan. Send this "
++			   "information to us." << std::endl
++			<< "NAME : " << taccount->name << std::endl
++			<< "ACCNO: " << taccount->accountnumber << std::endl;
+@@ 1119 1 1 MissionGenerator::Generate_FindData_FinancialRecord
++//		loan = rec->getFieldValue ( "Loan" );
+@@ 1122 1 1 MissionGenerator::Generate_FindData_FinancialRecord
++		UplinkStrncpy ( completionC, "Loan", sizeof ( completionC ) );
+@@ 1140 2 2 MissionGenerator::Generate_FindData_FinancialRecord
++		if ( game->GetWorld ()->GetPlayer ()->IsPersonAccount (receiver->ip, raccountno) ) return NULL;
++		if ( game->GetWorld ()->GetPlayer ()->IsPersonAccount (target->ip, taccountno) ) return NULL;
+@@ 1143 3 15 MissionGenerator::Generate_FindData_FinancialRecord
++		if ( raccount->log.generate ) generateRandomBankLogs ( receiver, raccount );
++
++		int amount;
++		Option *option = app->GetOptions ()->GetOption ( "game_lessmoneytransfered" );
++
++		if ( option && option->value != 0 ) {
++			amount = (int) NumberGenerator::RandomNormalNumber ( 100000, 70000 );
++			amount = 10000 * ( amount / 10000 );
++		}
++		else {
++			amount = (int) NumberGenerator::RandomNormalNumber ( 1000000, 70000 );
++			amount = 100000 * ( amount / 100000 );
++		}
++
++		taccount->balance += amount;
+@@ 1150 1 2 MissionGenerator::Generate_FindData_FinancialRecord
++		transferer->ChangeBalance ( amount, "Anonymous Donation" );
++		BankAccount::TransferMoney ( target->ip, taccountno, receiver->ip, raccountno, amount, transferer );
+@@ 1154 5 4 MissionGenerator::Generate_FindData_FinancialRecord
++		fulldetails << "This individual is the subject of an internal investigation into corruption:\nNAME : " << taccount->name << std::endl
++			<< "ACCNO: " << taccount->accountnumber << std::endl
++			<< "{He She} recently transfered a sizable amount of money to another account.Trace "
++			   "this account and find the name of the receiver of this money.";
+@@ 1160 2 2 MissionGenerator::Generate_FindData_FinancialRecord
++        UplinkStrncpy ( completionC, "TraceTransfer", sizeof ( completionC ) );
++		UplinkStrncpy ( completionD, raccount->name, sizeof ( completionD ) );
+@@ 1174 5 5 MissionGenerator::Generate_FindData_FinancialRecord
++	fulldetails << std::endl
++		<< "Send a notice of completion to" << std::endl
++		<< personname << std::endl
++		<< std::endl
++		<< "END";
+@@ 1180 2 0 MissionGenerator::Generate_FindData_FinancialRecord
+@@ 1194 1 1 MissionGenerator::Generate_FindData_FinancialRecord
++	mission->SetCompletion   ( completionA, completionB, completionC, completionD, NULL );
+@@ 1202 2 4 MissionGenerator::Generate_FindData_FinancialRecord
++	mission->SetDetails		 ( details.str ().c_str () );
++
++	Person *person = game->GetWorld ()->GetPerson ( taccount->name );
++	mission->SetFullDetails  ( fulldetails.str ().c_str (), person->female );
+@@ 1206 1 1 MissionGenerator::Generate_FindData_FinancialRecord
++	mission->SetWhoIsTheTarget ( "Nobody you would know." );
+@@ 1208 5 0 MissionGenerator::Generate_FindData_FinancialRecord
+@@ 1225 1 1 MissionGenerator::Generate_ChangeData
++	switch ( NumberGenerator::RandomNumber ( 4 ) ) {
+@@ 1227 1 5 MissionGenerator::Generate_ChangeData
++		case 0 :		return Generate_ChangeData_AcademicRecord ( employer );
++		case 1 :		return Generate_ChangeData_SocialSecurity ( employer );
++		case 2 :		return Generate_ChangeData_CriminalRecord ( employer );
++		case 3 :		return Generate_ChangeData_DNSRecord ( employer );
++		default:		return NULL;
+@@ 1229 6 0 MissionGenerator::Generate_ChangeData
+@@ 1236 2 0 MissionGenerator::Generate_ChangeData
+@@ 1263 2 2 MissionGenerator::Generate_ChangeData_AcademicRecord
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
+@@ 1270 1 1 MissionGenerator::Generate_ChangeData_AcademicRecord
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
+@@ 1273 2 2 MissionGenerator::Generate_ChangeData_AcademicRecord
++	std::ostringstream details;
++	std::ostringstream fulldetails;
+@@ 1276 4 4 MissionGenerator::Generate_ChangeData_AcademicRecord
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
+@@ 1281 5 6 MissionGenerator::Generate_ChangeData_AcademicRecord
++	fulldetails << "Gain access to the International Academic Database:" << std::endl
++		<< "TARGET COMPUTER DATA :" << std::endl
++		<< "   LOCATION: " << target->name << std::endl
++		<< "   IP      : " << target->ip << std::endl
++		<< std::endl
++		<< std::endl;
+@@ 1313 1 1 MissionGenerator::Generate_ChangeData_AcademicRecord
++		char const *personname = record->getName ();
+@@ 1316 1 1 MissionGenerator::Generate_ChangeData_AcademicRecord
++		if ( strcmp ( personname, game->GetWorld ()->GetPlayer ()->GetRealName () ) == 0 ) return NULL;
+@@ 1346 4 2 MissionGenerator::Generate_ChangeData_AcademicRecord
++		fulldetails << "Provide this person with the following University Degree:\n" << "UNIVERSITY DEGREE :\n" << "   SUBJECT : " << degreesubject << std::endl
++			<< "   CLASS   : " << degreelevel << std::endl;
+@@ 1364 1 1 MissionGenerator::Generate_ChangeData_AcademicRecord
++		char const *personname = record->getName ();
+@@ 1367 1 1 MissionGenerator::Generate_ChangeData_AcademicRecord
++		if ( strcmp ( personname, game->GetWorld ()->GetPlayer ()->GetRealName () ) == 0 ) return NULL;
+@@ 1388 1 1 MissionGenerator::Generate_ChangeData_AcademicRecord
++		char const *personname = record->getName ();
+@@ 1391 1 1 MissionGenerator::Generate_ChangeData_AcademicRecord
++		if ( strcmp ( personname, game->GetWorld ()->GetPlayer ()->GetRealName () ) == 0 ) return NULL;
+@@ 1397 2 1 MissionGenerator::Generate_ChangeData_AcademicRecord
++		fulldetails << "We feel this person scored slightly too highly at {his her} degree." << "Give {him her} a 3rd class replacement.\n";
+@@ 1403 1 1 MissionGenerator::Generate_ChangeData_AcademicRecord
++        UplinkStrncpy ( whysomuchmoney, "We really don't like the target", sizeof ( whysomuchmoney ) );
+@@ 1430 1 1 MissionGenerator::Generate_ChangeData_AcademicRecord
++		char const *personname = record->getName ();
+@@ 1433 1 1 MissionGenerator::Generate_ChangeData_AcademicRecord
++		if ( strcmp ( personname, game->GetWorld ()->GetPlayer ()->GetRealName () ) == 0 ) return NULL;
+@@ 1439 2 1 MissionGenerator::Generate_ChangeData_AcademicRecord
++		fulldetails << "This individual urgently requires a \n" << "\'" << qualification << "\' Qualification adding to {his her} record.";
+@@ 1462 8 9 MissionGenerator::Generate_ChangeData_AcademicRecord
++	fulldetails << std::endl
++		<< "TARGET INDIVIDUAL :" << std::endl
++		<< "   NAME    : " << person->name << std::endl
++		<< std::endl
++		<< std::endl
++		<< "Send a notice of completion to" << std::endl
++		<< personname << std::endl
++		<< std::endl
++		<< "END";
+@@ 1472 1 1 MissionGenerator::Generate_ChangeData_AcademicRecord
++	UplinkStrncpy ( whoisthetarget, "{He She}'s just a friend of ours.", sizeof ( whoisthetarget ) );
+@@ 1493 2 2 MissionGenerator::Generate_ChangeData_AcademicRecord
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str (), person ? person->female : false );
+@@ 1497 1 1 MissionGenerator::Generate_ChangeData_AcademicRecord
++	mission->SetWhoIsTheTarget ( whoisthetarget, person->female );
+@@ 1499 5 0 MissionGenerator::Generate_ChangeData_AcademicRecord
+@@ 1535 2 2 MissionGenerator::Generate_ChangeData_SocialSecurity
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
+@@ 1542 1 1 MissionGenerator::Generate_ChangeData_SocialSecurity
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
+@@ 1545 2 2 MissionGenerator::Generate_ChangeData_SocialSecurity
++	std::ostringstream details;
++	std::ostringstream fulldetails;
+@@ 1548 4 4 MissionGenerator::Generate_ChangeData_SocialSecurity
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
+@@ 1553 5 6 MissionGenerator::Generate_ChangeData_SocialSecurity
++	fulldetails << "Break into the International Social Security Database:" << std::endl
++		<< "TARGET COMPUTER DATA :" << std::endl
++		<< "   LOCATION: " << target->name << std::endl
++		<< "   IP      : " << target->ip << std::endl
++		<< std::endl
++		<< std::endl;
+@@ 1582 1 1 MissionGenerator::Generate_ChangeData_SocialSecurity
++		char const *personname = record->getName ();
+@@ 1585 1 1 MissionGenerator::Generate_ChangeData_SocialSecurity
++		if ( strcmp ( personname, game->GetWorld ()->GetPlayer ()->GetRealName () ) == 0 ) return NULL;
+@@ 1591 1 2 MissionGenerator::Generate_ChangeData_SocialSecurity
++		fulldetails << "The {man woman} below is living too easily. Change {his her} Personal Status to "
++			   "read \'Deceased\'.\n";
+@@ 1604 1 1 MissionGenerator::Generate_ChangeData_SocialSecurity
++		char const *personname = record->getName ();
+@@ 1607 1 1 MissionGenerator::Generate_ChangeData_SocialSecurity
++		if ( strcmp ( personname, game->GetWorld ()->GetPlayer ()->GetRealName () ) == 0 ) return NULL;
+@@ 1613 2 2 MissionGenerator::Generate_ChangeData_SocialSecurity
++		fulldetails << "The {man woman} below recently passed away and we wish to use {his her} identity "
++			   "ourselves. Change {his her} Personal Status to \'Employed\'.\n";
+@@ 1628 8 9 MissionGenerator::Generate_ChangeData_SocialSecurity
++	fulldetails << std::endl
++		<< "TARGET INDIVIDUAL :" << std::endl
++		<< "   NAME    : " << person->name << std::endl
++		<< std::endl
++		<< std::endl
++		<< "Send a notice of completion to" << std::endl
++		<< personname << std::endl
++		<< std::endl
++		<< "END";
+@@ 1659 2 2 MissionGenerator::Generate_ChangeData_SocialSecurity
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str (), person->female );
+@@ 1666 5 0 MissionGenerator::Generate_ChangeData_SocialSecurity
+@@ 1702 2 2 MissionGenerator::Generate_ChangeData_CriminalRecord
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
+@@ 1708 1 0 MissionGenerator::Generate_ChangeData_CriminalRecord
+@@ 1710 1 1 MissionGenerator::Generate_ChangeData_CriminalRecord
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
+@@ 1713 2 2 MissionGenerator::Generate_ChangeData_CriminalRecord
++	std::ostringstream details;
++	std::ostringstream fulldetails;
+@@ 1716 4 4 MissionGenerator::Generate_ChangeData_CriminalRecord
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
+@@ 1721 5 6 MissionGenerator::Generate_ChangeData_CriminalRecord
++	fulldetails << "Break into the Global Criminal Database:" << std::endl
++		<< "TARGET COMPUTER DATA :" << std::endl
++		<< "   LOCATION: " << target->name << std::endl
++		<< "   IP      : " << target->ip << std::endl
++		<< std::endl
++		<< std::endl;
+@@ 1752 1 1 MissionGenerator::Generate_ChangeData_CriminalRecord
++		char const *personname = record->getName ();
+@@ 1755 1 1 MissionGenerator::Generate_ChangeData_CriminalRecord
++		if ( strcmp ( personname, game->GetWorld ()->GetPlayer ()->GetRealName () ) == 0 ) return NULL;
+@@ 1760 4 3 MissionGenerator::Generate_ChangeData_CriminalRecord
++		fulldetails << "We need " << personname << " discredited so that any future checks on {his her} background will come up "
++			   "positive.\nOpen {his her} Criminal Record and give {him her} a conviction for "
++			   "Robbery.";
+@@ 1769 1 1 MissionGenerator::Generate_ChangeData_CriminalRecord
++		UplinkStrncpy ( whoisthetarget, "We wouldn't want to give the name out just yet.", sizeof ( whoisthetarget ) );
+@@ 1779 1 1 MissionGenerator::Generate_ChangeData_CriminalRecord
++		char const *personname = record->getName ();
+@@ 1782 1 1 MissionGenerator::Generate_ChangeData_CriminalRecord
++		if ( strcmp ( personname, game->GetWorld ()->GetPlayer ()->GetRealName () ) == 0 ) return NULL;
+@@ 1787 7 5 MissionGenerator::Generate_ChangeData_CriminalRecord
++		fulldetails << "We have suspected that " << personname << " was guilty of hacking one of our systems for some time now, but have been unable "
++			   "to acquire sufficient proof.\nWe wish to discredit {him her} by giving {him her} a "
++			   "computer related criminal record, preventing {him her} from ever working in the "
++			   "industry again.\nOpen {his her} Criminal Record and give {him her} a new conviction "
++			   "for High tech fraud.";
+@@ 1809 1 1 MissionGenerator::Generate_ChangeData_CriminalRecord
++		char const *personname = record->getName ();
+@@ 1812 1 1 MissionGenerator::Generate_ChangeData_CriminalRecord
++		if ( strcmp ( personname, game->GetWorld ()->GetPlayer ()->GetRealName () ) == 0 ) return NULL;
+@@ 1817 5 3 MissionGenerator::Generate_ChangeData_CriminalRecord
++		fulldetails << "One of our friends in the industry is having some trouble " << "finding employment, due to {his her} criminal record. We would be " << "grateful if you could remove all record of {his her} criminal past " << std::endl
++			<< std::endl
++			<< "Target individual : " << personname;
+@@ 1838 5 5 MissionGenerator::Generate_ChangeData_CriminalRecord
++	fulldetails << std::endl
++		<< "Send a notice of completion to" << std::endl
++		<< personname << std::endl
++		<< std::endl
++		<< "END";
+@@ 1863 2 2 MissionGenerator::Generate_ChangeData_CriminalRecord
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str (), person->female );
+@@ 1867 1 1 MissionGenerator::Generate_ChangeData_CriminalRecord
++	mission->SetHowSecure ( "The GCD uses multiple security systems, including VDPIN." );
+@@ 1871 5 0 MissionGenerator::Generate_ChangeData_CriminalRecord
+@@ 1885 1 1 MissionGenerator::Generate_FrameUser
++Mission *MissionGenerator::Generate_ChangeData_DNSRecord ( Company *employer )
+@@ 1888 1 1 MissionGenerator::Generate_FrameUser
++	UplinkAssert ( employer );
+@@ 1890 3 2 MissionGenerator::Generate_FrameUser
++	int difficulty = (int) NumberGenerator::RandomNormalNumber ( MINDIFFICULTY_MISSION_CHANGEDATA_DNS, DIFFICULTY_MISSION_VARIANCE );
++	if ( difficulty < MINDIFFICULTY_MISSION_CHANGEDATA_DNS ) difficulty = MINDIFFICULTY_MISSION_CHANGEDATA_DNS;
+@@ 1894 1 2 MissionGenerator::Generate_FrameUser
++	Computer *nic = game->GetWorld ()->GetComputer ( "InterNIC" );
++	UplinkAssert ( nic );
+@@ 1896 1 2 MissionGenerator::Generate_FrameUser
++	Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_NAMESERVER );
++	UplinkAssert ( target );
+@@ 1898 1 2 -
++	Computer *nameserver = game->GetWorld ()->GetComputer ( NameGenerator::GenerateNameServerName ( employer->name ) );
++	if ( !nameserver || target == nameserver ) return NULL;
+@@ 1900 2 1 MissionGenerator::Generate_TraceUser
++	// Set up the basic variables of the mission
+@@ 1903 33 2 MissionGenerator::Generate_TraceUser
++	int payment			= (int) NumberGenerator::RandomNormalNumber ( (float) ( difficulty * PAYMENT_MISSION_CHANGEDATA_DNS ),
++																	  (float) ( difficulty * PAYMENT_MISSION_CHANGEDATA_DNS * PAYMENT_MISSION_VARIANCE ) );
+@@ 1937 1 1 MissionGenerator::Generate_TraceUser_MoneyTransfer
++	int acceptrating	= minrating + NumberGenerator::RandomNumber ( 2 );
+@@ 1944 0 2 MissionGenerator::Generate_TraceUser_MoneyTransfer
++	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
+@@ 1945 9 2 MissionGenerator::Generate_TraceUser_MoneyTransfer
++	std::ostringstream details;
++	std::ostringstream fulldetails;
+@@ 1956 3 3 MissionGenerator::Generate_TraceUser_MoneyTransfer
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << ".\n"
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance.\n\n"
++		<< '\x0';
+@@ 1960 15 149 MissionGenerator::Generate_TraceUser_MoneyTransfer
++	fulldetails << "Gain access to " << target->name << ":\n"
++		<< "TARGET COMPUTER DATA :\n"
++		<< "   LOCATION: " << target->name << "\n"
++		<< "   IP      : Unknown\n"
++		<< "\n\n";
++
++	char completionA [SIZE_VLOCATION_IP];			// IP of the name server
++	char completionB [128];							// IP of the record
++	char completionC [64];							// Field to be changed
++	char completionD [64];							// New value
++	char completionE [64];							// New value
++
++	int missiontype = NumberGenerator::RandomNumber ( 5 ) + 1;
++
++	Mission *mission = new Mission ();
++
++	if ( missiontype == 1 ) {
++
++		char query [128];
++		UplinkSnprintf ( query, sizeof ( query ), "Admin ! %s", employer->boss );
++
++		DNSRecord *record = (DNSRecord *) target->recordbank.GetRandomRecord ( query );
++		if ( !record ) return NULL;
++
++		char const *personname = record->getIP ();
++		UplinkAssert ( personname );
++
++		VLocation *vl = game->GetWorld ()->GetVLocation ( personname );
++		UplinkAssert ( vl );
++
++		fulldetails << "Access the DNS record for the following IP and change the "
++					<< "administrative contact.\n"
++					<< "   IP : " << personname << "\n"
++					<< "   New Contact : " << employer->boss << "\n";
++
++		UplinkStrncpy ( completionB, personname, sizeof ( completionB ) );
++		UplinkStrncpy ( completionC, "Admin", sizeof ( completionC ) );
++		UplinkStrncpy ( completionD, employer->boss, sizeof ( completionD ) );
++		UplinkStrncpy ( completionE, employer->boss, sizeof ( completionE ) );
++
++	}
++	else if ( missiontype == 2 ) {
++
++		char query [128];
++		UplinkSnprintf ( query, sizeof ( query ), "Tech ! %s", employer->administrator );
++
++		DNSRecord *record = (DNSRecord *) target->recordbank.GetRandomRecord ( query );
++		if ( !record ) return NULL;
++
++		char const *personname = record->getIP ();
++		UplinkAssert ( personname );
++
++		VLocation *vl = game->GetWorld ()->GetVLocation ( personname );
++		UplinkAssert ( vl );
++
++		fulldetails << "Access the DNS record for the following IP and change the "
++					<< "technical contact.\n"
++					<< "   IP : " << personname << "\n"
++					<< "   New Contact : " << employer->administrator << "\n";
++
++		UplinkStrncpy ( completionB, personname, sizeof ( completionB ) );
++		UplinkStrncpy ( completionC, "Tech", sizeof ( completionC ) );
++		UplinkStrncpy ( completionD, employer->administrator, sizeof ( completionD ) );
++		UplinkStrncpy ( completionE, employer->administrator, sizeof ( completionE ) );
++
++	}
++	else if ( missiontype == 3 ) {
++
++		char query [128];
++		UplinkSnprintf ( query, sizeof ( query ), "Owner ! %s", employer->name );
++
++		DNSRecord *record = (DNSRecord *) target->recordbank.GetRandomRecord ( query );
++		if ( !record ) return NULL;
++
++		char const *personname = record->getIP ();
++		UplinkAssert ( personname );
++
++		VLocation *vl = game->GetWorld ()->GetVLocation ( personname );
++		UplinkAssert ( vl );
++
++		fulldetails << "Access the DNS record for the following IP and change the "
++					<< "registered owner.\n"
++					<< "   IP : " << personname << "\n"
++					<< "   New Owner : " << employer->name << "\n";
++
++		UplinkStrncpy ( completionB, personname, sizeof ( completionB ) );
++		UplinkStrncpy ( completionC, "Owner", sizeof ( completionC ) );
++		UplinkStrncpy ( completionD, employer->name, sizeof ( completionD ) );
++		UplinkStrncpy ( completionE, employer->name, sizeof ( completionE ) );
++
++	}
++	else if ( missiontype == 4 ) {
++
++		char query [128];
++		UplinkSnprintf ( query, sizeof ( query ), "NS1 ! %s", nameserver->ip );
++
++		DNSRecord *record = (DNSRecord *) target->recordbank.GetRandomRecord ( query );
++		if ( !record ) return NULL;
++
++		char const *personname = record->getIP ();
++		UplinkAssert ( personname );
++
++		VLocation *vl = game->GetWorld ()->GetVLocation ( personname );
++		UplinkAssert ( vl );
++
++		fulldetails << "Access the DNS record for the following IP and change the "
++					<< "primary nameserver.\n"
++					<< "   IP : " << personname << "\n"
++					<< "   New Nameserver : " << nameserver->ip << "\n";
++
++		UplinkStrncpy ( completionB, personname, sizeof ( completionB ) );
++		UplinkStrncpy ( completionC, "NS1", sizeof ( completionC ) );
++		UplinkStrncpy ( completionD, nameserver->ip, sizeof ( completionD ) );
++		UplinkStrncpy ( completionE, nameserver->ip, sizeof ( completionE ) );
++
++	}
++	else if ( missiontype == 5 ) {
++
++		char query [128];
++		UplinkSnprintf ( query, sizeof ( query ), "NS2 ! %s", nameserver->ip );
++
++		DNSRecord *record = (DNSRecord *) target->recordbank.GetRandomRecord ( query );
++		if ( !record ) return NULL;
++
++		char const *personname = record->getIP ();
++		UplinkAssert ( personname );
++
++		VLocation *vl = game->GetWorld ()->GetVLocation ( personname );
++		UplinkAssert ( vl );
++
++		fulldetails << "Access the DNS record for the following IP and change the "
++					<< "secondary nameserver.\n"
++					<< "   IP : " << personname << "\n"
++					<< "   New Nameserver : " << nameserver->ip << "\n";
++
++		UplinkStrncpy ( completionB, personname, sizeof ( completionB ) );
++		UplinkStrncpy ( completionC, "NS2", sizeof ( completionC ) );
++		UplinkStrncpy ( completionD, nameserver->ip, sizeof ( completionD ) );
++		UplinkStrncpy ( completionE, nameserver->ip, sizeof ( completionE ) );
++
++	}
++	else {
++		UplinkAbort ( "Unrecognised mission type" );
++	}
++
++	UplinkStrncpy ( completionA, target->ip, sizeof ( completionA ) );
++
++	fulldetails << "\n\nSend a notice of completion to\n"
++				<< personname << "\n"
+@@ 1979 0 153 MissionGenerator::Generate_TraceUser_MoneyTransfer
+=337 6
++
++	mission->SetTYPE		 ( MISSION_CHANGEDNS );
+=598 7
++	mission->SetDescription  ( "Change the DNS record for a server" );
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str () );
++	mission->SetWhoIsTheTarget ( target->name );
++	mission->SetWhySoMuchMoney ( "It is important for our future plans." );
++	mission->SetHowSecure ( "You are likely to encounter proxies and elliptic curve cyphers." );
++	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
++	mission->GiveLink ( nic->ip );
+=363 9
++Mission *MissionGenerator::Generate_RemoveRecord ( Company *employer )
++{
++
++	switch ( NumberGenerator::RandomNumber ( 1 ) ) {
++
++		case 0:			return Generate_RemoveRecord_CloseAccount ( employer );
++
++	}
++
++	return NULL;
++
++}
++
++Mission *MissionGenerator::Generate_RemoveRecord_CloseAccount ( Company *employer )
++{
++
++	UplinkAssert ( employer );
++
++	Person *target = WorldGenerator::GetRandomPerson ();
++	UplinkAssert ( target );
++
++	char bankip [SIZE_VLOCATION_IP];
++	char accno [12];
++	sscanf ( target->accounts.get ( target->currentaccount ), "%23s %11s", bankip, accno );
++
++	int difficulty = (int) NumberGenerator::RandomNormalNumber ( MINDIFFICULTY_MISSION_CLOSEACCOUNT, DIFFICULTY_MISSION_VARIANCE );
++	if ( difficulty < MINDIFFICULTY_MISSION_CLOSEACCOUNT ) difficulty = MINDIFFICULTY_MISSION_CLOSEACCOUNT;
++
++	// Set up the basic variables of the mission
++
++	int payment			= (int) NumberGenerator::RandomNormalNumber ( (float) ( difficulty * PAYMENT_MISSION_CLOSEACCOUNT ),
++																	  (float) ( difficulty * PAYMENT_MISSION_CLOSEACCOUNT * PAYMENT_MISSION_VARIANCE ) );
++	int minrating		= difficulty;
++	int acceptrating	= minrating + NumberGenerator::RandomNumber ( 3 );
++
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
++
++	payment = int ( payment / 100 ) * 100;				// Rounds payment to the nearest 100
++
++	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
++
++	char description [SIZE_MISSION_DESCRIPTION];
++	std::ostringstream details;
++	std::ostringstream fulldetails;
++
++	UplinkStrncpy ( description, "Help to bankrupt a rival", sizeof ( description ) );
++
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
++
++	fulldetails << "This {man woman} has recently donated a fair amount of money to one of our "
++		   "competitors. We would like you to bankrupt {him her} and ruin {his her} credit "
++		   "rating. To do this, you will need to find {his her} bank account details, break "
++		   "into it, and close {his her} account." << std::endl
++		<< std::endl
++		<< "TARGET : " << target->name << std::endl
++		<< std::endl
++		<< "Once you have completed the task, send a mail to " << personname << " and we will determine if you have been successful." << std::endl
++		<< "END";
+=1981 7
++	UplinkStrncpy ( whoisthetarget, "No one you know.", sizeof ( whoisthetarget ) );
++
++	// Insert the mission
++
++	Mission *mission = new Mission ();
++	mission->SetTYPE		 ( MISSION_CLOSEACCOUNT );
++	mission->SetCompletion   ( bankip, accno, NULL, NULL, NULL );
+=346 7
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str (), target->female );
++	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
++	mission->SetWhySoMuchMoney ( "Bank records are notoriously hard to crack" );
++	mission->SetHowSecure ( "Banks are always well defended." );
++	mission->SetWhoIsTheTarget ( whoisthetarget );
+=363 9
++Mission *MissionGenerator::Generate_TraceUser_MoneyTransfer ( Company const *employer, BankComputer const *source, BankComputer const *target,
++															 BankAccount const *sacc, BankAccount const *tacc, int amount, Person const *hacker )
++{
++
++	UplinkAssert ( employer );
++	UplinkAssert ( source );
++	UplinkAssert ( target );
++	UplinkAssert ( sacc );
++	UplinkAssert ( tacc );
++	UplinkAssert ( hacker );
++
++	int difficulty = (int) NumberGenerator::RandomNormalNumber ( MINDIFFICULTY_MISSION_TRACEUSER_BANKFRAUD, DIFFICULTY_MISSION_VARIANCE );
++	if ( difficulty < MINDIFFICULTY_MISSION_TRACEUSER_BANKFRAUD ) difficulty = MINDIFFICULTY_MISSION_TRACEUSER_BANKFRAUD;
++
++	// Set up the basic variables of the mission
++
++	int payment			= (int) NumberGenerator::RandomNormalNumber ( (float) ( difficulty * PAYMENT_MISSION_TRACEUSER ),
++																	  (float) ( difficulty * PAYMENT_MISSION_TRACEUSER * PAYMENT_MISSION_VARIANCE ) );
++	int minrating		= difficulty;
++	int acceptrating	= minrating + NumberGenerator::RandomNumber ( 3 );
++
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
++
++	payment = int ( payment / 100 ) * 100;				// Rounds payment to the nearest 100
++
++	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
++
++	char description [SIZE_MISSION_DESCRIPTION];
++	std::ostringstream details;
++	std::ostringstream fulldetails;
++
++	UplinkStrncpy ( description, "Trace an unauthorised money transfer", sizeof ( description ) );
++
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
++
++	Date hackdate;
++	hackdate.SetDate ( &game->GetWorld ()->date );
++
++	fulldetails << "One of our bank accounts was recently hacked, and funds were transfered to an "
++		   "unknown account." << "Use any methods necessary to trace this hacker." << std::endl
++		<< "Our compromised account is at:" << std::endl
++		<< source->name << std::endl
++		<< " IP    : " << source->ip << std::endl
++		<< " ACCNO : " << sacc->accountnumber << std::endl
++		<< "The access code to the hacked account is " << sacc->password << std::endl
++		<< "(The username is the account number)" << std::endl
++		<< "The amount transfered was " << amount << " credits." << std::endl
++		<< "This occurred around " << hackdate.GetShortString () << std::endl
++		<< std::endl
++		<< "You are authorised to access the compromised account." << std::endl
++		<< std::endl
++		<< "Once you have traced the hacker, send his name to us at" << std::endl
++		<< personname << " and we will take matters further if necessary." << std::endl
++		<< std::endl
++		<< "END";
++
+@@ 1980 1 1 MissionGenerator::Generate_TraceUser_MoneyTransfer
++	Computer::GenerateAccessCode ( sacc->accountnumber, sacc->password, accesscode, sizeof ( accesscode ) );
+@@ 1990 1 0 MissionGenerator::Generate_TraceUser_MoneyTransfer
+@@ 1992 1 0 MissionGenerator::Generate_TraceUser_MoneyTransfer
+@@ 1996 1 1 MissionGenerator::Generate_TraceUser_MoneyTransfer
++	mission->SetCompletion   ( source->ip, tacc->name, hacker->name, NULL, NULL );
+@@ 2004 3 4 MissionGenerator::Generate_TraceUser_MoneyTransfer
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str () );
++	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
++	mission->SetCreateDate ( &hackdate );
+@@ 2010 1 1 MissionGenerator::Generate_TraceUser_MoneyTransfer
++	mission->SetHowSecure ( "Banks are always well defended." );
+@@ 2012 1 0 MissionGenerator::Generate_TraceUser_MoneyTransfer
+@@ 2014 5 0 MissionGenerator::Generate_TraceUser_MoneyTransfer
+@@ 2028 1 1 MissionGenerator::Generate_PayFine
++Mission *MissionGenerator::Generate_PayFine ( Person const *person, Company const *company, int amount, Date const *duedate, char const *reason )
+@@ 2031 3 3 MissionGenerator::Generate_PayFine
++	UplinkAssert ( person );
++	UplinkAssert ( company );
++	UplinkAssert ( duedate );
+@@ 2035 1 0 MissionGenerator::Generate_PayFine
+@@ 2037 1 0 MissionGenerator::Generate_PayFine
+@@ 2040 1 2 MissionGenerator::Generate_PayFine
++	UplinkAssert ( bank );
++
+@@ 2042 5 1 MissionGenerator::Generate_PayFine
++	UplinkAssert ( account );
+@@ 2049 1 1 MissionGenerator::Generate_PayFine
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( company->name ) );
+@@ 2051 1 0 MissionGenerator::Generate_PayFine
+@@ 2053 1 0 MissionGenerator::Generate_PayFine
+@@ 2055 3 4 MissionGenerator::Generate_PayFine
++	char completionA [SIZE_VLOCATION_IP];			// IP of the bank
++	char completionB [16];							// Account number
++	char completionC [64];							// Person name who pays the fine
++	char completionD [16];							// Amount to transfer
+@@ 2059 2 4 MissionGenerator::Generate_PayFine
++	if ( strcmp ( person->name, "PLAYER" ) == 0 )
++		UplinkStrncpy ( completionC, game->GetWorld ()->GetPlayer ()->GetRealName (), sizeof ( completionC ) );
++	else
++		UplinkStrncpy ( completionC, person->name, sizeof ( completionC ) );
+@@ 2062 6 3 MissionGenerator::Generate_PayFine
++	UplinkSnprintf ( completionA, sizeof ( completionA ), "%s", bank->ip );
++	UplinkSnprintf ( completionB, sizeof ( completionB ), "%d", account->accountnumber );
++	UplinkSnprintf ( completionD, sizeof ( completionD ), "%d", amount );
+@@ 2072 18 21 MissionGenerator::Generate_PayFine
++	std::ostringstream fulldetails;
++
++	fulldetails << reason << std::endl
++		<< std::endl
++		<< "As a result of this action you are legally required to pay a fine to the following "
++		   "account. " << "Failure to pay this fine before the due date could result in imprisonment." << std::endl
++		<< std::endl
++		<< "BANK : " << bank->name << std::endl
++		<< "IP : " << bank->ip << std::endl
++		<< "ACCNO : " << account->accountnumber << std::endl
++		<< "FINE : " << amount << " credits" << std::endl
++		<< "BEFORE : " << duedate->GetLongString () << std::endl
++		<< std::endl
++		<< std::endl
++		<< "To pay this fine, access your financial screen and click on the account you wish to "
++		   "transfer from." << std::endl
++		<< "This will connect you to that account." << std::endl
++		<< "Then select \'transfer\' from the menu and fill in the details as above." << std::endl
++		<< std::endl
++		<< "Once you have paid this fine, send a mail to " << personname << " to confirm receipt." << std::endl
++		<< "END.";
+@@ 2096 1 0 MissionGenerator::Generate_PayFine
+@@ 2098 2 0 MissionGenerator::Generate_PayFine
+@@ 2103 2 2 MissionGenerator::Generate_PayFine
++	mission->SetCompletion   ( completionA, completionB, completionC, completionD, NULL );
++	mission->SetDueDate      ( duedate );
+@@ 2113 5 2 MissionGenerator::Generate_PayFine
++	mission->SetFullDetails  ( fulldetails.str ().c_str () );
++	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
+@@ 2123 1 1 MissionGenerator::Generate_FrameUser
++Mission *MissionGenerator::Generate_FrameUser ( Company const *employer, int mindifficulty, Computer const *target, Person const *person )
+@@ 2126 2 1 MissionGenerator::Generate_FrameUser
++	UplinkAssert ( employer );
+@@ 2129 5 1 MissionGenerator::Generate_FrameUser
++	// Choose a random person to frame
+@@ 2135 0 4 MissionGenerator::Generate_FrameUser
++	if ( !person ) {
++		person = WorldGenerator::GetRandomPerson ();
++		if ( !person ) return NULL;
++	}
+@@ 2136 1 44 MissionGenerator::Generate_FrameUser
++	int difficulty = (int) NumberGenerator::RandomNormalNumber ( mindifficulty, DIFFICULTY_MISSION_VARIANCE );
++	difficulty = difficulty >= mindifficulty ? difficulty : mindifficulty;
++
++	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
++
++	char description [SIZE_MISSION_DESCRIPTION];
++	std::ostringstream details;
++	std::ostringstream fulldetails;
++
++	char completionA [SIZE_MISSION_COMPLETION];									// Target name
++	char completionB [8];														// Type of crime
++	char completionC [SIZE_MISSION_COMPLETION];									// IP of target (if applicable)
++
++	UplinkStrncpy ( completionA, person->name, sizeof ( completionA ) );
++
++	/*	1 = hacking, 2 = financial fraud, 3 = destruction of data	*/
++
++	int missiontype = NumberGenerator::RandomNumber ( 3 ) + 1;
++
++	if ( newgenerator ) {
++		if ( target ) missiontype = 3;
++		else missiontype = NumberGenerator::RandomNumber ( 2 ) + 1;
++	}
++
++	UplinkSnprintf ( completionB, sizeof ( completionB ), "%d", missiontype );
++
++	if ( missiontype == 3 ) {
++
++		if ( !target ) {
++			target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE );
++			UplinkAssert ( target );
++		}
++
++		if ( !newgenerator ) {
++			if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 72 ) difficulty += 8;
++			else if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 65 ) difficulty += 6;
++			else if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 45 ) difficulty += 2;
++		}
++
++	}
++
++	if ( difficulty > 15 ) difficulty = 15;
++
+@@ 2138 1 0 MissionGenerator::Generate_FrameUser
+@@ 2141 3 1 MissionGenerator::Generate_FrameUser
++																	  (float) ( difficulty * PAYMENT_MISSION_FRAMEUSER * PAYMENT_MISSION_VARIANCE ) );
+@@ 2147 2 1 MissionGenerator::Generate_FrameUser
++	if ( acceptrating > 16 ) acceptrating = 16;
+@@ 2152 31 1 MissionGenerator::Generate_FrameUser
++	if ( missiontype == 1 ) {
+@@ 2186 7 4 MissionGenerator::Generate_FrameUser
++		fulldetails << "A member of the public has been interfering with our plans recently and we believe "
++			   "{his her} arrest and conviction for computer crimes will put {his her} operation at "
++			   "an end.\nPerform a break in on a high-priority computer system and ensure that this "
++			   "{man woman} is charged with the crime. {He She} must be jailed for several years.\n";
+@@ 2197 1 1 MissionGenerator::Generate_FrameUser
++		UplinkStrncpy ( description, "Frame a user for bank fraud", sizeof ( description ) );
+@@ 2199 2 2 MissionGenerator::Generate_FrameUser
++		Computer *bank = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER );
++		UplinkAssert ( bank );
+@@ 2202 9 6 MissionGenerator::Generate_FrameUser
++		fulldetails << "We need this {man woman} to be arrested and charged for breaking into a bank and "
++			   "attempting some kind of financial fraud.\nWe would like you to use the bank server "
++			   "specified below.\n\nPerform some form of illegal operation (such as disabling some "
++			   "of their security systems and making sure they notice you) then modify the records "
++			   "so that {he she} is incriminated.\n\n\nTARGET BANK:\n" << bank->name << std::endl
++			<< "IP: " << bank->ip << std::endl;
+@@ 2212 1 0 MissionGenerator::Generate_FrameUser
+@@ 2214 1 0 MissionGenerator::Generate_FrameUser
+@@ 2222 2 6 MissionGenerator::Generate_FrameUser
++		fulldetails << "Our corporation has recently found a way to kill two birds with one proverbial "
++			   "stone. We wish to destroy some valuable research data, whilst at the same time "
++			   "incriminating one of our long standing enemies for the crime.\n\nBreak into the "
++			   "computer below and destroy all data files. Then modify the logs so that this {man "
++			   "woman} is charged with the crime and sent to jail.\n\n\nTARGET COMPUTER:\n" << target->name << std::endl
++			<< "IP: " << target->ip << std::endl;
+@@ 2225 10 0 MissionGenerator::Generate_FrameUser
+@@ 2236 1 0 MissionGenerator::Generate_FrameUser
+@@ 2241 3 4 MissionGenerator::Generate_FrameUser
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
+@@ 2245 11 9 MissionGenerator::Generate_FrameUser
++	fulldetails << std::endl
++		<< "Target individual :" << std::endl
++		<< person->name << std::endl
++		<< "{His Her} local system :" << std::endl
++		<< person->localhost << std::endl
++		<< std::endl
++		<< "Once you have completed your mission and {his her} arrest is in the news, send a mail " << "to " << personname << " and we will transfer the payment." << std::endl
++		<< "You will only receive payment if {he she} is charged for the crime we have outlined." << std::endl
++		<< "Good luck." << std::endl;
+@@ 2262 3 1 MissionGenerator::Generate_FrameUser
++	// Insert the mission
+@@ 2266 25 12 MissionGenerator::Generate_FrameUser
++	Mission *mission = new Mission ();
++	mission->SetTYPE		 ( MISSION_FRAMEUSER );
++	mission->SetCompletion   ( completionA, completionB, missiontype == 1 ? NULL : completionC, NULL, NULL );
+=346 7
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str (), person->female );
++	mission->SetWhySoMuchMoney ( "The employer and friends may come after you." );
++	mission->SetWhoIsTheTarget ( "Someone we don't like very much" );
++	if ( missiontype == 1 ) mission->SetHowSecure ( "That depends on what you frame our friend for." );
++	else if ( missiontype == 2 ) mission->SetHowSecure ( "Banks always have very high security." );
++	mission->GiveLink ( person->localhost );
++	if ( missiontype == 2 || missiontype == 3 ) mission->GiveLink ( completionC );
+@@ 2294 1 1 MissionGenerator::Generate_FrameUser
++	cu->CreateMission ( mission );
+@@ 2296 1 1 MissionGenerator::Generate_FrameUser
++	return mission;
+@@ 2300 1 1 MissionGenerator::Generate_TraceHacker
++Mission *MissionGenerator::Generate_TraceHacker ( Computer *hacked, Person const *hacker, Date const *date, int mindifficulty )
+@@ 2303 1 1 MissionGenerator::Generate_TraceHacker
++	UplinkAssert ( hacked );
+@@ 2306 3 2 MissionGenerator::Generate_TraceHacker
++	int difficulty = (int) NumberGenerator::RandomNormalNumber ( mindifficulty, DIFFICULTY_MISSION_VARIANCE );
++	difficulty = difficulty >= mindifficulty ? difficulty : mindifficulty;
+@@ 2310 25 1 MissionGenerator::Generate_TraceHacker
++	// Set up the basic variables of the mission
+@@ 2337 4 2 MissionGenerator::Generate_TraceHacker
++																	  (float) ( difficulty * PAYMENT_MISSION_TRACEUSER * PAYMENT_MISSION_VARIANCE ) );
++	int minrating		= difficulty;
+@@ 2343 2 2 MissionGenerator::Generate_TraceHacker
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
+@@ 2348 2 1 MissionGenerator::Generate_TraceHacker
++	bool provideaccount = ( hacked->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE );
+@@ 2355 1 0 MissionGenerator::Generate_TraceHacker
+@@ 2357 1 0 MissionGenerator::Generate_TraceHacker
+@@ 2359 1 1 MissionGenerator::Generate_TraceHacker
++		password = NameGenerator::GeneratePassword ();
+@@ 2365 4 4 MissionGenerator::Generate_TraceHacker
++		LogInRecord *record = new LogInRecord ();
++		record->setName ( username );
++		record->setPassword ( password );
++		record->setSecurity ( 3 );
+@@ 2373 12 2 MissionGenerator::Generate_TraceHacker
++	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( hacked->companyname ) );
+@@ 2387 2 2 MissionGenerator::Generate_TraceHacker
++	std::ostringstream details;
++	std::ostringstream fulldetails;
+@@ 2392 5 4 MissionGenerator::Generate_TraceHacker
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
+@@ 2398 7 28 MissionGenerator::Generate_TraceHacker
++	fulldetails << "Our computer systems were recently compromised by a computer hacker." << std::endl << "Find this hacker and send the name to us. We will deal with this person in our own way." << std::endl
++		<< std::endl << "The compromised system is :" << std::endl
++		<< hacked->name << std::endl
++		<< "IP : " << hacked->ip << std::endl
++		<< std::endl
++		<< "The hack occurred around " << date->GetShortString () << "." << std::endl;
++
++	if ( provideaccount )
++		fulldetails << "We have provided you with level 3 clearance to our system.\nYour username is " << username << std::endl
++			<< "And your password is " << password << std::endl
++			<< std::endl;
++
++	fulldetails << "Once completed, send the name of the hacker to " << personname << " and payment will be delivered." << std::endl << "END";
++
++	// Insert the mission
++
++	Mission *mission = new Mission ();
++	mission->SetTYPE		 ( MISSION_TRACEUSER );
++	mission->SetCompletion   ( hacked->ip, date->GetStoString (), hacker->name, NULL, NULL );
++	mission->SetEmployer     ( hacked->companyname );
+=347 6
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str () );
++	mission->GiveLink ( hacked->ip );
++	mission->SetCreateDate ( &game->GetWorld ()->date );
++	mission->SetWhySoMuchMoney ( "The hacker will certainly have covered their tracks" );
++	mission->SetHowSecure ( "You may have to hack several targets." );
++	mission->SetWhoIsTheTarget ( "That is for you to determine." );
+@@ 2407 0 4 MissionGenerator::Generate_TraceHacker
++		char code [128];
++		Computer::GenerateAccessCode ( username, password, code, sizeof ( code ) );
++		mission->GiveCode ( hacked->ip, code );
++	}
+@@ 2408 41 1 MissionGenerator::Generate_TraceHacker
++	if ( hacker == game->GetWorld ()->GetPlayer () ) mission->SetNpcPriority ( true );
+@@ 2452 1 1 MissionGenerator::Generate_TraceHacker
++	cu->CreateMission ( mission );
+@@ 2454 1 1 MissionGenerator::Generate_TraceHacker
++	return mission;
+@@ 2458 1 1 MissionGenerator::Generate_ChangeAccount
++Mission *MissionGenerator::Generate_TransferMoney ( Company *employer, Computer *source, Computer *target )
+@@ 2464 5 0 MissionGenerator::Generate_ChangeAccount
+@@ 2472 2 0 MissionGenerator::Generate_ChangeAccount
+@@ 2475 1 3 MissionGenerator::Generate_ChangeAccount
++	UplinkAssert ( source->GetOBJECTID() == OID_BANKCOMPUTER );
++	UplinkAssert ( target->GetOBJECTID() == OID_BANKCOMPUTER );
++
+@@ 2477 1 0 MissionGenerator::Generate_ChangeAccount
+@@ 2480 3 1 MissionGenerator::Generate_ChangeAccount
++																	  (float) ( difficulty * PAYMENT_MISSION_CHANGEACCOUNT * PAYMENT_MISSION_VARIANCE ) );
+@@ 2486 2 2 MissionGenerator::Generate_ChangeAccount
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
+@@ 2491 0 2 MissionGenerator::Generate_ChangeAccount
++	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
+@@ 2492 7 1 MissionGenerator::Generate_ChangeAccount
++	// Choose random bank accounts on the source and target machines
+@@ 2503 2 1 MissionGenerator::Generate_ChangeAccount
++	if ( !sourceaccount || !targetaccount ) return NULL;
+@@ 2506 1 3 MissionGenerator::Generate_ChangeAccount
++	if ( sourceaccount->log.generate ) generateRandomBankLogs ( source, sourceaccount );
++	if ( targetaccount->log.generate ) generateRandomBankLogs ( target, targetaccount );
++
+@@ 2508 1 0 MissionGenerator::Generate_ChangeAccount
+@@ 2510 2 2 MissionGenerator::Generate_ChangeAccount
++	Person *sourceperson = game->GetWorld ()->GetPerson ( sourceaccount->name );
++	if ( !sourceperson || sourceperson == game->GetWorld ()->GetPlayer () ) return NULL;
+@@ 2513 0 2 MissionGenerator::Generate_ChangeAccount
++	Person *targetperson = game->GetWorld ()->GetPerson ( targetaccount->name );
++	if ( !targetperson || targetperson == game->GetWorld ()->GetPlayer () ) return NULL;
+@@ 2517 2 2 MissionGenerator::Generate_ChangeAccount
++	if ( amount_to_transfer <= 0 ) return NULL;
++	if ( amount_to_transfer > sourceaccount->balance ) amount_to_transfer = (int) ( sourceaccount->balance * 0.9 );
+@@ 2520 1 0 MissionGenerator::Generate_ChangeAccount
+@@ 2522 1 0 MissionGenerator::Generate_ChangeAccount
+@@ 2535 1 1 MissionGenerator::Generate_ChangeAccount
++
+@@ 2537 2 2 MissionGenerator::Generate_ChangeAccount
++	std::ostringstream details;
++	std::ostringstream fulldetails;
+@@ 2542 4 4 MissionGenerator::Generate_ChangeAccount
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
+@@ 2547 17 18 MissionGenerator::Generate_ChangeAccount
++	fulldetails << "Break into the following well known financial institute:" << std::endl
++		<< "TARGET COMPUTER DATA :" << std::endl
++		<< "   LOCATION: " << source->name << std::endl
++		<< "   IP      : " << source->ip << std::endl
++		<< std::endl
++		<< std::endl
++		<< "Gain access to account number " << sourceaccount->accountnumber << "," << std::endl
++		<< "which is in the name of " << sourceaccount->name << "." << std::endl
++		<< "Transfer " << amount_to_transfer << " credits to the following account:" << std::endl
++		<< "   LOCATION: " << target->name << std::endl
++		<< "   IP      : " << target->ip << std::endl
++		<< "   ACCNO   : " << targetaccount->accountnumber << std::endl
++		<< std::endl
++		<< std::endl
++		<< "Send a notice of completion to" << std::endl
++		<< personname << std::endl
++		<< std::endl
++		<< "END";
+@@ 2573 1 0 MissionGenerator::Generate_ChangeAccount
+@@ 2575 1 0 MissionGenerator::Generate_ChangeAccount
+@@ 2587 2 2 MissionGenerator::Generate_ChangeAccount
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str () );
+@@ 2591 1 1 MissionGenerator::Generate_ChangeAccount
++	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
+@@ 2594 5 0 MissionGenerator::Generate_ChangeAccount
+@@ 2608 1 1 MissionGenerator::Generate_RemoveComputer
++Mission *MissionGenerator::Generate_RemoveComputer ( Company *employer, Computer *target, int mindifficulty )
+@@ 2610 3 0 MissionGenerator::Generate_RemoveComputer
+@@ 2617 1 11 MissionGenerator::Generate_RemoveComputer
++	int difficulty = (int) NumberGenerator::RandomNormalNumber ( mindifficulty, DIFFICULTY_MISSION_VARIANCE );
++	difficulty = difficulty >= mindifficulty ? difficulty : mindifficulty;
++
++	if ( !newgenerator ) {
++		if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 72 ) difficulty += 8;
++		else if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 65 ) difficulty += 6;
++		else if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 60 && target->TYPE & COMPUTER_TYPE_LAN ) difficulty += 6;
++		else if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 55 && target->TYPE & COMPUTER_TYPE_CENTRALMAINFRAME ) difficulty += 4;
++		else if ( game->GetWorld ()->GetCompany ( target->companyname )->size >= 45 && target->TYPE & COMPUTER_TYPE_INTERNALSERVICESMACHINE ) difficulty += 2;
++	}
++
+@@ 2619 1 0 MissionGenerator::Generate_RemoveComputer
+@@ 2622 3 1 MissionGenerator::Generate_RemoveComputer
++																	  (float) ( difficulty * PAYMENT_MISSION_REMOVECOMPUTER * PAYMENT_MISSION_VARIANCE ) );
+@@ 2628 2 2 MissionGenerator::Generate_RemoveComputer
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
+@@ 2633 1 0 MissionGenerator::Generate_RemoveComputer
+@@ 2635 5 1 MissionGenerator::Generate_RemoveComputer
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
+@@ 2642 2 2 MissionGenerator::Generate_RemoveComputer
++	std::ostringstream details;
++	std::ostringstream fulldetails;
+@@ 2647 4 4 MissionGenerator::Generate_RemoveComputer
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
+@@ 2652 12 2 MissionGenerator::Generate_RemoveComputer
++	if ( target->TYPE == COMPUTER_TYPE_LAN )
++		details << "The data is stored on a LAN." << std::endl;
+@@ 2665 0 3 MissionGenerator::Generate_RemoveComputer
++	fulldetails << "One of our competitors has made the critical mistake of becoming over dependent on "
++		   "one of their primary computer systems, and we intend to take advantage of this "
++		   "oversight.";
+@@ 2666 2 8 MissionGenerator::Generate_RemoveComputer
++	fulldetails << std::endl
++		<< "We want you to put the computer system below out of action, permanently." << std::endl
++		<< "Use any means necessary, including virus attacks or system resets, but all data "
++		   "must be destroyed and the system itself must be shut down." << std::endl
++		<< std::endl
++		<< "Target : " << target->name << std::endl
++		<< "IP : " << target->ip << std::endl
++		<< "Once you have completed the task, send a mail to " << personname << " and we will determine if you have been successful." << std::endl << "END";
+@@ 2677 1 0 MissionGenerator::Generate_RemoveComputer
+@@ 2679 1 0 MissionGenerator::Generate_RemoveComputer
+@@ 2683 1 1 MissionGenerator::Generate_RemoveComputer
++	mission->SetCompletion   ( target->ip, NULL, NULL, NULL, NULL );
+@@ 2691 2 2 MissionGenerator::Generate_RemoveComputer
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str () );
+@@ 2696 6 1 MissionGenerator::Generate_RemoveComputer
++	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
+@@ 2709 6 0 MissionGenerator::Generate_RemoveComputer
+@@ 2723 1 0 MissionGenerator::Generate_RemoveUser
+@@ 2726 1 0 MissionGenerator::Generate_RemoveUser
+@@ 2728 1 0 MissionGenerator::Generate_RemoveUser
+@@ 2731 3 1 MissionGenerator::Generate_RemoveUser
++																	  (float) ( difficulty * PAYMENT_MISSION_REMOVEUSER * PAYMENT_MISSION_VARIANCE ) );
+@@ 2737 2 2 MissionGenerator::Generate_RemoveUser
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
+@@ 2742 0 2 MissionGenerator::Generate_RemoveUser
++	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
+@@ 2743 7 1 MissionGenerator::Generate_RemoveUser
++	// Find the target person (never the player)
+@@ 2754 4 0 MissionGenerator::Generate_RemoveUser
+@@ 2759 3 2 MissionGenerator::Generate_RemoveUser
++	std::ostringstream details;
++	std::ostringstream fulldetails;
+@@ 2765 4 4 MissionGenerator::Generate_RemoveUser
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
+@@ 2770 14 8 MissionGenerator::Generate_RemoveUser
++	fulldetails << "Recently this {man woman} has become quite an annoyance and we would like {him her} "
++		   "removed. We do not care how you do it, as long as {his her} life is destroyed by "
++		   "the time you have finished." << std::endl
++		<< std::endl
++		<< "TARGET : " << target->name << std::endl
++		<< std::endl
++		<< "Once you have completed the task, send a mail to " << personname << " and we will determine if you have been successful." << std::endl
++		<< "END";
+@@ 2790 1 0 MissionGenerator::Generate_RemoveUser
+@@ 2792 1 0 MissionGenerator::Generate_RemoveUser
+@@ 2796 1 1 MissionGenerator::Generate_RemoveUser
++	mission->SetCompletion   ( target->name, NULL, NULL, NULL, NULL );
+@@ 2804 2 2 MissionGenerator::Generate_RemoveUser
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str (), target->female );
+@@ 2808 6 1 MissionGenerator::Generate_RemoveUser
++	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
+@@ 2818 0 87 MissionGenerator::Generate_RemoveUser
++
++	return mission;
++
++}
++
++Mission *MissionGenerator::Generate_RemoveCompany ( Company *employer, int mindifficulty )
++{
++	return NULL;
++}
++
++Mission *MissionGenerator::Generate_FreeAgent ( Person *person )
++{
++
++	int difficulty = (int) NumberGenerator::RandomNormalNumber ( MINDIFFICULTY_MISSION_FREEAGENT, DIFFICULTY_MISSION_VARIANCE );
++	if ( difficulty < MINDIFFICULTY_MISSION_FREEAGENT ) difficulty = MINDIFFICULTY_MISSION_FREEAGENT;
++
++	Company *employer = game->GetWorld ()->GetCompany ( "Uplink" );
++	UplinkAssert ( employer );
++
++	// Set up the basic variables of the mission
++
++	int payment			= (int) NumberGenerator::RandomNormalNumber ( (float) ( difficulty * PAYMENT_MISSION_FREEAGENT ),
++																	  (float) ( difficulty * PAYMENT_MISSION_FREEAGENT * PAYMENT_MISSION_VARIANCE ) );
++	int minrating		= difficulty;
++	int acceptrating	= minrating + NumberGenerator::RandomNumber ( 3 );
++
++	if ( minrating > 15 ) minrating = 15;
++	if ( acceptrating > 16 ) acceptrating = 16;
++
++	payment = int ( payment / 100 ) * 100;				// Rounds payment to the nearest 100
++
++	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
++	sprintf ( personname, "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
++
++	if ( person == game->GetWorld ()->GetPlayer () ) return NULL;
++
++	char description [SIZE_MISSION_DESCRIPTION];
++	std::ostringstream details;
++	std::ostringstream fulldetails;
++
++	sprintf ( description, "Skilled Agent required to free fellow agent" );
++
++	details << "Payment for this job is " << payment << " credits." << std::endl
++		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
++		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
++		<< std::endl;
++
++	fulldetails << "One of our Agents has had the misfortune to get {him her}self arrested. Since {he "
++		   "she} has knowledge of our operations, we would like {him her} released as soon as "
++		   "possible. Break into the global criminal database and authorise {his her} release." << std::endl
++		<< std::endl
++		<< "TARGET : " << person->name << std::endl
++		<< std::endl
++		<< "Once you have completed the task, send a mail to " << personname << " and we will determine if you have been successful." << std::endl
++		<< "END";
+=336 7
++
++	Mission *mission = new Mission ();
++	mission->SetTYPE		 ( MISSION_FREEAGENT );
++	mission->SetCompletion   ( person->name, NULL, NULL, NULL, NULL );
+=346 7
++	mission->SetDetails		 ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str (), person->female );
++	mission->SetWhySoMuchMoney ( "This agent has important information." );
++	mission->SetHowSecure ( "The GCD has a proxy and uses an elliptic curve cypher." );
++	mission->SetWhoIsTheTarget ( "A high ranking Uplink agent." );
++	mission->GiveLink ( IP_GLOBALCRIMINALDATABASE );
++	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
+=363 9
++Mission *MissionGenerator::Generate_Tutorial_Mission ()
++{
++
++	Mission *mission = new Mission ();
++	mission->paymentmethod = MISSIONPAYMENT_ALLATSTART;
++	mission->SetTYPE		 ( MISSION_STEALFILE );
++	mission->SetCompletion   ( IP_UPLINKTESTMACHINE, "Uplink test data", NULL, NULL, NULL );
++	mission->SetEmployer     ( "Uplink" );
++	mission->SetContact      ( "internal@uplink.net" );
++	mission->SetPayment      ( 0 );
++	mission->SetDifficulty   ( 0 );
++	mission->SetDescription  ( "Uplink Test Mission - Steal data from a file server" );
++	mission->SetFullDetails  ( "Gain access to the Uplink Test Machine by breaking the outer security layer.\n"
++							   "Access the fileserver and download the target file 'Uplink Test Data'.\n"
++							   "Remove any traces of your hack.\n"
++							   "Return the data to us at address internal@uplink.net" );
++	mission->GiveLink		 ( IP_UPLINKTESTMACHINE );
++	mission->SetCreateDate	 ( &game->GetWorld ()->date );
+@@ 2832 1 1 MissionGenerator::IsMissionComplete
++		case MISSION_FINDDATA:				return IsMissionComplete_FindData		 ( mission, person, message );		break;
+@@ 2839 0 1 MissionGenerator::IsMissionComplete
++		case MISSION_CLOSEACCOUNT:			return IsMissionComplete_CloseAccount	( mission, person, message );		break;
+@@ 2840 0 3 MissionGenerator::IsMissionComplete
++		case MISSION_CHANGEDNS:				return IsMissionComplete_ChangeDNS		( mission, person, message );		break;
++		case MISSION_FREEAGENT:				return IsMissionComplete_FreeAgent		( mission, person, message );		break;
++		case MISSION_PLANTFILE:				return IsMissionComplete_PlantFile		( mission, person, message );		break;
+@@ 2857 1 0 MissionGenerator::IsMissionComplete_StealFile
+@@ 2863 0 1 MissionGenerator::IsMissionComplete_StealFile
++	Data *msgdata = message->get ();
+@@ 2864 1 3 MissionGenerator::IsMissionComplete_StealFile
++	if ( !msgdata ) {
+=2922 2
++	}
+@@ 2866 1 4 MissionGenerator::IsMissionComplete_StealFile
++	if ( strcmp ( msgdata->title, datatitle ) != 0 ) {
++		MissionNotCompleted ( mission, person, message, "This is not the file we are looking for." );
++		return false;
++	}
+@@ 2868 3 1 MissionGenerator::IsMissionComplete_StealFile
++	if ( msgdata->encrypted > 0 ) {
+@@ 2872 2 8 MissionGenerator::IsMissionComplete_StealFile
++		std::ostringstream reason;
++		reason << "Your mission is not yet complete." << std::endl
++			<< "The data you sent us is encrypted with a level " << msgdata->encrypted << " encryption, which we are unable to break." << std::endl
++			<< std::endl
++			<< "Please break the encryption on the file and send it to us again.";
++		if ( mission->paymentmethod != MISSIONPAYMENT_ALLATSTART )
++			reason << std::endl
++				<< "You will not be paid until this has been accomplished.";
+@@ 2875 19 1 MissionGenerator::IsMissionComplete_StealFile
++		MissionNotCompleted ( mission, person, message, reason.str ().c_str () );
+@@ 2897 4 0 MissionGenerator::IsMissionComplete_StealFile
+@@ 2902 1 1 MissionGenerator::IsMissionComplete_StealFile
++	if ( msgdata->corrupt > 0 ) {
+@@ 2904 7 8 MissionGenerator::IsMissionComplete_StealFile
++		std::ostringstream reason;
++		reason << "Your mission is not yet complete." << std::endl
++			<< "The data you sent us is corrupt and we are unable " << "to read any data." << std::endl
++			<< std::endl
++			<< "Please try to redownload the file and send it to us again.";
++		if ( mission->paymentmethod != MISSIONPAYMENT_ALLATSTART )
++			reason << std::endl
++				<< "You will not be paid until this has been accomplished.";
+@@ 2912 4 1 MissionGenerator::IsMissionComplete_StealFile
++		MissionNotCompleted ( mission, person, message, reason.str ().c_str () );
+@@ 2919 2 0 MissionGenerator::IsMissionComplete_StealFile
+@@ 2922 4 2 MissionGenerator::IsMissionComplete_StealFile
++	MissionCompleted ( mission, person, message );
++	return true;
+@@ 2937 1 0 MissionGenerator::IsMissionComplete_StealAllFiles
+@@ 2939 3 9 MissionGenerator::IsMissionComplete_StealAllFiles
++	int numfiles = 0;
++	if ( mission->completionD ) sscanf ( mission->completionD, "%d %*u", &numfiles );
++	int missiontype = 0;
++	if ( mission->completionE ) sscanf ( mission->completionE, "%d", &missiontype );
++
++	if ( numfiles < 1 || numfiles > 10000 || missiontype < 0 || missiontype > 3 ) {
++		MissionNotCompleted ( mission, person, message, "Our records of this mission are damaged." );
++		return false;
++	}
+@@ 2956 9 1 MissionGenerator::IsMissionComplete_StealAllFiles
++	char const *missiontypestring [4] = { "rsrch", "corp", "custmr", "softw" };
+@@ 2969 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
++																  missiontypestring [missiontype] );
+@@ 2986 1 2 MissionGenerator::IsMissionComplete_StealAllFiles
++	size_t found = 0;
++	size_t foundcorrupt = 0;
+@@ 2990 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
++	for ( size_t fi = 0; fi < numfiles; ++fi )
+@@ 2993 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
++	for ( size_t i = 0; i < ourcomp->databank.GetDataSize (); ++i ) {
+@@ 3001 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
++				if ( thisfile->encrypted == 0 && thisfile->corrupt == 0 ) {
+@@ 3003 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
++					size_t thisfileindex = numfiles;
+@@ 3008 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
++						sscanf ( lastspace, " %lu.dat", &thisfileindex );
+@@ 3010 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
++						if ( thisfileindex < numfiles &&
+@@ 3013 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
++							found++;
+@@ 3021 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
++				else if ( thisfile->encrypted > 0 )
+@@ 3025 1 3 MissionGenerator::IsMissionComplete_StealAllFiles
++				else if ( thisfile->corrupt > 0 )
++
++					foundcorrupt = 1;
+@@ 3031 0 2 MissionGenerator::IsMissionComplete_StealAllFiles
++
++	delete [] filefound;
+@@ 3038 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
++	if ( found == 0 ) {
+@@ 3042 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
++															"appear to be encrypted. You need to decrypt them "
+@@ 3045 0 4 MissionGenerator::IsMissionComplete_StealAllFiles
++		else if ( foundcorrupt )
++			MissionNotCompleted ( mission, person, message, "We can see some files on the fileserver but they "
++															"appear to be corrupted. You'll need to fix or redownload them "
++															"before we make payment." );
+@@ 3051 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
++	else if ( found < numfiles / 2 ) {
+@@ 3057 0 4 MissionGenerator::IsMissionComplete_StealAllFiles
++		else if ( foundcorrupt )
++			MissionNotCompleted ( mission, person, message, "We can see some files on the fileserver but they "
++															"appear to be corrupted. You'll need to fix or redownload them "
++															"before we make payment." );
+@@ 3064 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
++	else if ( found == numfiles ) {
+@@ 3076 1 1 MissionGenerator::IsMissionComplete_StealAllFiles
++		float fractionfound = (float) found / (float) numfiles;
+@@ 3087 2 2 MissionGenerator::IsMissionComplete_StealAllFiles
++		m->SetTo ( message->from );
++		m->SetFrom ( message->to );
+@@ 3120 1 1 MissionGenerator::IsMissionComplete_DestroyFile
++		for ( size_t in = 0; in < uplink->news.size (); ++in ) {
+@@ 3122 1 1 MissionGenerator::IsMissionComplete_DestroyFile
++			News *news = uplink->news.get (in);
+@@ 3125 4 1 MissionGenerator::IsMissionComplete_DestroyFile
++			if ( news->NEWSTYPE == NEWS_TYPE_DELETED && strcmp ( news->data1, ip ) == 0 ) {
+@@ 3131 1 0 MissionGenerator::IsMissionComplete_DestroyFile
+@@ 3134 4 1 MissionGenerator::IsMissionComplete_DestroyFile
++			if ( news->NEWSTYPE == NEWS_TYPE_COMPUTERDESTROYED && strcmp ( news->data1, ip ) == 0 ) {
+@@ 3140 0 1 MissionGenerator::IsMissionComplete_DestroyFile
++			}
+@@ 3141 0 3 MissionGenerator::IsMissionComplete_DestroyFile
++			if ( ( news->NEWSTYPE == NEWS_TYPE_DELETEDBACKUP || news->NEWSTYPE == NEWS_TYPE_COMPUTERDESTROYEDBACKUP ) && strcmp ( news->data1, ip ) == 0 ) {
++				MissionFailed ( mission, person, "A rather spectacular failure, agent. Not only did you fail to delete all of the backups, but you managed to prompt the company into storing all their current data off-site.\n\nAs such, we will not be making payment of any kind." );
++				return false;
+@@ 3151 1 2 MissionGenerator::IsMissionComplete_DestroyFile
++		Data *data = vl->GetComputer ()->databank.get ( filename );
++		Data *backup = NULL;
+@@ 3153 1 4 MissionGenerator::IsMissionComplete_DestroyFile
++		if ( vl->GetComputer ()->gatewayip [0] != 0 ) {
++			vl = game->GetWorld ()->GetVLocation ( vl->GetComputer ()->gatewayip );
++			backup = vl->GetComputer ()->databank.get ( filename );
++		}
+@@ 3155 0 1 MissionGenerator::IsMissionComplete_DestroyFile
++		if ( !data && !backup ) {
+@@ 3157 7 0 MissionGenerator::IsMissionComplete_DestroyFile
+@@ 3166 0 7 MissionGenerator::IsMissionComplete_DestroyFile
++		if ( data )
++			MissionNotCompleted ( mission, person, message, "According to our sources, the file has not yet been deleted." );
++		else
++			MissionNotCompleted ( mission, person, message, "According to our sources, the file has not yet been deleted. Have you checked all the system's backups?" );
++
++		return false;
++
+@@ 3167 0 29 MissionGenerator::IsMissionComplete_DestroyFile
++
++}
++
++bool MissionGenerator::IsMissionComplete_FindPersonalComputer ( Mission *mission, Person *person, Message *message )
++{
++
++	if ( strstr ( message->GetBody (), mission->completionA ) ) {
++		MissionCompleted ( mission, person, message );
++		return true;
++	}
++
++	MissionNotCompleted ( mission, person, message, "The information you have provided appears to be invalid." );
++	return false;
++
++}
++
++bool MissionGenerator::IsMissionComplete_FindBankAccount ( Mission *mission, Person *person, Message *message )
++{
++
++	bool foundip = strstr ( message->GetBody (), mission->completionA ) != NULL;
++	bool foundaccount = strstr ( message->GetBody (), mission->completionB ) != NULL;
++
++	if ( foundip && foundaccount ) {
++		MissionCompleted ( mission, person, message );
++		return true;
++	}
++
++	MissionNotCompleted ( mission, person, message, "The information you have provided appears to be invalid." );
++	return false;
+@@ 3175 37 4 MissionGenerator::IsMissionComplete_FindData
++	if ( mission->completionC [0] != 0 )
++		return IsMissionComplete_FindFinancial ( mission, person, message );
++	else
++		return IsMissionComplete_FindBankAccount ( mission, person, message );
+@@ 3225 5 1 MissionGenerator::IsMissionComplete_FindFinancial
++	char *field = mission->completionC;
+@@ 3231 1 1 MissionGenerator::IsMissionComplete_FindFinancial
++	BankAccount *source_account = BankAccount::GetAccount ( mission->completionA, mission->completionB );
+@@ 3233 2 4 MissionGenerator::IsMissionComplete_FindFinancial
++	if ( strcmp ( field, "TraceTransfer" ) != 0 && !source_account ) {
++		MissionFailed ( mission, person, "Now that the account has been closed,It will take us time to find the new account of that person and the information we want.\nThat person will also be more careful which will complicate the task.\nWe are sure you had your reasons but we urge you to refrain that behavior." );
++		return false;
++	}
+@@ 3249 1 1 MissionGenerator::IsMissionComplete_FindFinancial
++            MissionNotCompleted ( mission, person, message, "Could you please verify your results. We have reason to believe they are not accurate." );
+@@ 3268 1 1 MissionGenerator::IsMissionComplete_FindFinancial
++            MissionNotCompleted ( mission, person, message, "Could you please verify your results. We have reason to believe they are not accurate." );
+@@ 3276 1 1 MissionGenerator::IsMissionComplete_FindFinancial
++        char *personresponsible = LowerCaseString (mission->completionD);
+@@ 3294 1 1 MissionGenerator::IsMissionComplete_FindFinancial
++            MissionNotCompleted ( mission, person, message, "Could you please verify your results. We have reason to believe that person is not responsible." );
+@@ 3329 1 1 MissionGenerator::IsMissionComplete_ChangeData
++		char const *fieldvalue = rec->getFieldValue ( fieldname );
+@@ 3363 1 1 MissionGenerator::IsMissionComplete_ChangeData
++	// Oh dear. The record hasn't been found, but it should be there
+@@ 3378 1 1 MissionGenerator::IsMissionComplete_FrameUser
++	char *crime		 = mission->completionB;
+@@ 3391 1 2 MissionGenerator::IsMissionComplete_FrameUser
++	int framedfor = 1;
++	sscanf ( crime, "%d", &framedfor );
+@@ 3393 1 3 MissionGenerator::IsMissionComplete_FrameUser
++	for ( size_t i = 0; i < uplink->news.size (); ++i ) {
++
++		News *news = uplink->news.get (i);
+@@ 3396 1 1 MissionGenerator::IsMissionComplete_FrameUser
++		if ( news->NEWSTYPE == NEWS_TYPE_ARREST && strcmp ( news->data1, personname ) == 0 ) {
+@@ 3398 1 1 MissionGenerator::IsMissionComplete_FrameUser
++			if ( framedfor > 1 ) {
+@@ 3401 1 1 MissionGenerator::IsMissionComplete_FrameUser
++				arrested = (strcmp ( news->data2, ip ) == 0);
+@@ 3419 1 1 MissionGenerator::IsMissionComplete_FrameUser
++		MissionNotCompleted ( mission, person, message, "That person has not yet been arrested. We will not make payment until then." );
+@@ 3427 1 1 MissionGenerator::IsMissionComplete_FrameUser
++		if ( framedfor == 1 ) {								// Bog standard hack
+@@ 3436 1 1 MissionGenerator::IsMissionComplete_FrameUser
++		else if ( framedfor == 2 ) {						// Financial fraud
+@@ 3438 1 1 MissionGenerator::IsMissionComplete_FrameUser
++			for ( size_t in = 0; in < uplink->news.size (); ++in ) {
+@@ 3440 1 1 MissionGenerator::IsMissionComplete_FrameUser
++				News *news = uplink->news.get (in);
+@@ 3443 1 1 MissionGenerator::IsMissionComplete_FrameUser
++				if ( news->NEWSTYPE == NEWS_TYPE_HACKED && strcmp ( news->data1, ip ) == 0 ) {
+@@ 3456 1 1 MissionGenerator::IsMissionComplete_FrameUser
++		else if ( framedfor == 3 ) {						// Destroying all files
+@@ 3458 1 1 MissionGenerator::IsMissionComplete_FrameUser
++			for ( size_t in = 0; in < uplink->news.size (); ++in ) {
+@@ 3460 1 1 MissionGenerator::IsMissionComplete_FrameUser
++				News *news = uplink->news.get (in);
+@@ 3463 1 1 MissionGenerator::IsMissionComplete_FrameUser
++				if ( news->NEWSTYPE == NEWS_TYPE_DELETED && strcmp ( news->data1, ip ) == 0 ) {
+@@ 3481 1 1 MissionGenerator::IsMissionComplete_FrameUser
++		MissionFailed ( mission, person, "The person was arrested but not for the crimes we specifically asked for. As such we will not be making payment." );
+@@ 3491 3 2 MissionGenerator::IsMissionComplete_TraceUser
++	char *personname    = LowerCaseString ( mission->completionC );
++	char *targetaccount = mission->completionB ? LowerCaseString ( mission->completionB ) :
+@@ 3540 1 1 MissionGenerator::IsMissionComplete_ChangeAccount
++	char source_acc_s [16];
+@@ 3548 2 2 MissionGenerator::IsMissionComplete_ChangeAccount
++	sscanf ( mission->completionA, "%23s %15s", source_ip, source_acc_s );
++	sscanf ( mission->completionB, "%23s %d", target_ip, &target_acc );
+@@ 3554 1 0 MissionGenerator::IsMissionComplete_ChangeAccount
+@@ 3556 1 0 MissionGenerator::IsMissionComplete_ChangeAccount
+@@ 3577 1 1 MissionGenerator::IsMissionComplete_ChangeAccount
++		MissionNotCompleted ( mission, person, message, "A transfer seem to have occurred, verify the amount transfered." );
+@@ 3582 1 1 MissionGenerator::IsMissionComplete_ChangeAccount
++		MissionNotCompleted ( mission, person, message, "The transfer has not occurred." );
+@@ 3611 1 1 MissionGenerator::IsMissionComplete_RemoveComputer
++	for ( size_t in = 0; in < uplink->news.size (); ++in ) {
+@@ 3613 1 1 MissionGenerator::IsMissionComplete_RemoveComputer
++		News *news = uplink->news.get (in);
+@@ 3616 0 2 MissionGenerator::IsMissionComplete_RemoveComputer
++		if ( news->date.Before ( &(mission->createdate) ) ) continue;			// That was somebody else
++
+@@ 3617 1 1 MissionGenerator::IsMissionComplete_RemoveComputer
++			 strcmp ( news->data1, sourceip ) == 0 ) {
+@@ 3629 2 2 MissionGenerator::IsMissionComplete_RemoveComputer
++		else if ( news->NEWSTYPE == NEWS_TYPE_COMPUTERDESTROYEDBACKUP &&
++			  	  strcmp ( news->data1, sourceip ) == 0 ) {
+@@ 3637 1 8 MissionGenerator::IsMissionComplete_RemoveComputer
++			msg->SetFrom ( message->to );
++			msg->SetSubject ( "Problems with mission completion" );
++			msg->SetBody ( "It appears the target system was shut down, but the backup was kept intact.\nThis means the company will be able to recover all of the data.\n\nAs such, we will only be paying you half the remaining money.\n\nIn future, you should delete all files before shutting the system down." );
+=3643 7
++		else if ( news->NEWSTYPE == NEWS_TYPE_COMPUTERSHUTDOWN &&
++			  	  strcmp ( news->data1, sourceip ) == 0 ) {
+=3631 6
++			msg->SetFrom ( message->to );
+@@ 3679 1 1 MissionGenerator::IsMissionComplete_RemoveUser
++	for ( size_t i = 0; i < uplink->news.size (); ++i ) {
+@@ 3681 1 1 MissionGenerator::IsMissionComplete_RemoveUser
++		News *news = uplink->news.get (i);
+@@ 3684 1 1 MissionGenerator::IsMissionComplete_RemoveUser
++		if ( news->NEWSTYPE == NEWS_TYPE_ARREST && strcmp ( news->data1, personname ) == 0 ) {
+@@ 3701 1 1 MissionGenerator::IsMissionComplete_PayFine
++bool MissionGenerator::IsMissionComplete_FreeAgent ( Mission *mission, Person *person, Message *message )
+@@ 3708 1 1 MissionGenerator::IsMissionComplete_PayFine
++	char *personname = mission->completionA;
+@@ 3710 3 27 MissionGenerator::IsMissionComplete_PayFine
++	CompanyUplink *uplink = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
++	UplinkAssert (uplink);
++
++	for ( size_t i = 0; i < uplink->news.size (); ++i ) {
++
++		News *news = uplink->news.get (i);
++		UplinkAssert (news);
++
++		if ( news->NEWSTYPE == NEWS_TYPE_RELEASED && strcmp ( news->data1, personname ) == 0 ) {
++			MissionCompleted ( mission, person, message );
++			return true;
++		}
++
++	}
++
++	MissionNotCompleted ( mission, person, message, "He doesn't appear to have been released yet." );
++	return false;
++
++}
++
++bool MissionGenerator::IsMissionComplete_PayFine ( Mission *mission, Person *person, Message *message )
++{
++
++	UplinkAssert (mission);
++	UplinkAssert (message);
++
++	char *finedperson = mission->completionC;
+@@ 3715 1 1 MissionGenerator::IsMissionComplete_PayFine
++	sscanf ( mission->completionD, "%d", &amount );
+@@ 3721 1 1 MissionGenerator::IsMissionComplete_PayFine
++	BankAccount *target_account = BankAccount::GetAccount ( mission->completionA, mission->completionB );
+@@ 3731 2 2 MissionGenerator::IsMissionComplete_PayFine
++		if ( strcmp ( finedperson, pl->GetRealName () ) == 0 ) {
++			for ( size_t i = 0; i < pl->accounts.size (); ++i ) {
+@@ 3735 1 1 MissionGenerator::IsMissionComplete_PayFine
++				sscanf ( pl->accounts.get (i), "%23s %15s", ip, accno );
+@@ 3746 1 1 MissionGenerator::IsMissionComplete_PayFine
++		std::ostringstream body;
+@@ 3753 2 2 MissionGenerator::IsMissionComplete_PayFine
++		body << "Payment of your fine has been received for the following offence: " << std::endl
++			<< mission->GetDetails () << std::endl;
+@@ 3758 1 1 MissionGenerator::IsMissionComplete_PayFine
++		m->SetFrom ( message->to );
+@@ 3760 1 1 MissionGenerator::IsMissionComplete_PayFine
++		m->SetBody ( body.str ().c_str () );
+@@ 3762 3 0 MissionGenerator::IsMissionComplete_PayFine
+@@ 3770 5 5 MissionGenerator::IsMissionComplete_PayFine
++		std::ostringstream body;
++		body << "We have still not received payment for the following fine: " << std::endl
++			<< mission->GetDetails () << std::endl
++			<< std::endl
++			<< "Please ensure this payment reaches us soon to avoid further action.";
+@@ 3778 1 1 MissionGenerator::IsMissionComplete_PayFine
++		m->SetFrom ( message->to );
+@@ 3780 1 1 MissionGenerator::IsMissionComplete_PayFine
++		m->SetBody ( body.str ().c_str () );
+@@ 3782 3 0 MissionGenerator::IsMissionComplete_PayFine
+@@ 3789 0 78 MissionGenerator::IsMissionComplete_PayFine
++
++}
++
++bool MissionGenerator::IsMissionComplete_ChangeDNS ( Mission *mission, Person *person, Message *message )
++{
++
++	UplinkAssert (mission);
++
++	char *ip			= mission->completionA;
++	char *dnsip			= mission->completionB;
++	char *fieldname		= mission->completionC;
++
++	char *string1 = LowerCaseString ( mission->completionD );
++	char *string2 = LowerCaseString ( mission->completionE );
++
++	VLocation *vl = game->GetWorld ()->GetVLocation ( ip );
++	UplinkAssert (vl);
++	Computer *comp = vl->GetComputer ();
++	UplinkAssert (comp);
++
++	char query [128];
++	UplinkSnprintf ( query, sizeof ( query ), "IP = %s", dnsip );
++
++	Record *rec = comp->recordbank.GetRecord ( query );
++
++	if ( !rec ) UplinkAbort ( "MissionGenerator::IsMissionComplete_ChangeDNS - could not find record" );
++
++	char *fieldvalue = NULL;
++	if ( rec->getFieldValue ( fieldname ) )
++		fieldvalue = LowerCaseString ( rec->getFieldValue ( fieldname ) );
++
++	if ( !fieldvalue || !strstr ( fieldvalue, string1 ) || !strstr ( fieldvalue, string2 ) ) {
++		MissionNotCompleted ( mission, person, message, "You haven't changed the data yet" );
++		return false;
++	}
++
++	MissionCompleted ( mission, person, message );
++	return true;
++
++}
++
++bool MissionGenerator::IsMissionComplete_CloseAccount ( Mission *mission, Person *person, Message *message )
++{
++
++	UplinkAssert (mission);
++
++	char ip [SIZE_VLOCATION_IP];
++	char accno [12];
++	sscanf ( mission->completionA, "%23s", ip );
++	sscanf ( mission->completionB, "%11s", accno );
++
++	if ( !BankAccount::GetAccount ( ip, accno ) ) {
++		MissionCompleted ( mission, person, message );
++		return true;
++	}
++
++	MissionNotCompleted ( mission, person, message, "Our sources indicate that the target's account has not yet been closed." );
++	return false;
++
++}
++
++bool MissionGenerator::IsMissionComplete_FindAccount ( Mission *mission, Person *person, Message *message )
++{
++
++	UplinkAssert (mission);
++
++	char ip [SIZE_VLOCATION_IP];
++	char accno [12];
++	sscanf ( mission->completionA, "%23s", ip );
++	sscanf ( mission->completionB, "%11s", accno );
++
++	if ( strstr ( message->GetBody (), ip ) && strstr ( message->GetBody (), accno ) ) {
++		MissionCompleted ( mission, person, message );
++		return true;
++	}
++
++	MissionNotCompleted ( mission, person, message, "Our sources indicate that this is not the target account." );
++	return false;
+@@ 3805 1 1 MissionGenerator::IsMissionComplete_Special
++	        m->SetFrom ( message->to );
+@@ 3832 1 1 MissionGenerator::IsMissionComplete_Special
++	    size_t foundsize = 0;
+@@ 3834 1 1 MissionGenerator::IsMissionComplete_Special
++        size_t numfiles = 10;
+@@ 3837 1 1 MissionGenerator::IsMissionComplete_Special
++	    for ( size_t fi = 0; fi < numfiles; ++fi )
+@@ 3840 1 1 MissionGenerator::IsMissionComplete_Special
++	    for ( size_t i = 0; i < ourcomp->databank.GetDataSize (); ++i ) {
+@@ 3847 1 2 MissionGenerator::IsMissionComplete_Special
++				     thisfile->encrypted == 0 && thisfile->corrupt == 0 ) {
++				    size_t thisfileindex;
+@@ 3849 2 1 MissionGenerator::IsMissionComplete_Special
++				    sscanf ( thisfile->title, "%*s %lu.dat", &thisfileindex );
+@@ 3852 3 1 MissionGenerator::IsMissionComplete_Special
++				    if ( thisfileindex < numfiles &&
+@@ 3857 1 1 MissionGenerator::IsMissionComplete_Special
++					    foundsize += thisfile->size + thisfile->compressed;
+@@ 3865 1 1 MissionGenerator::IsMissionComplete_Special
++                    thisfile->encrypted == 0 && thisfile->corrupt == 0 ) {
+@@ 3881 1 1 MissionGenerator::IsMissionComplete_Special
++                                                            "the names of any Uplink Agents. Did you upload and "
+@@ 3890 1 1 MissionGenerator::IsMissionComplete_Special
++                                                            "the names of any Uplink Agents. The program is useless "
+@@ 3903 3 3 MissionGenerator::IsMissionComplete_Special
++            std::ostringstream body;
++			body << "We\'ve just checked our fileserver, and we can see lots of data containing the "
++				   "handles of Agents and their real-world names. This data will come in very handy.\n";
+@@ 3907 2 4 MissionGenerator::IsMissionComplete_Special
++			if ( foundpercent == 100 )
++				body << "In the end we were able to achieve almost all of the Uplink Agent names.\n";
++			else
++				body << "In the end we were able to achieve roughly " << 10 * (int) (foundpercent / 10) << " percent of the Uplink Agent names.\n";
+@@ 3910 3 5 MissionGenerator::IsMissionComplete_Special
++			if ( foundprogram )
++				body << "We also noticed you uploaded the List program used by Uplink Corporation.\n";
++			else
++				body << "Unfortunately you didnt upload the List program used to access the data. This will "
++					   "make recovery of the source data more difficult." << std::endl;
+@@ 3914 5 6 MissionGenerator::IsMissionComplete_Special
++			if ( payment == PAYMENT_SPECIALMISSION_MOLE )
++				body << "We will therefore be paying you the full " << payment << " credits." << std::endl
++					<< std::endl;
++			else
++				body << "Based on this, we will only be paying you " << payment << " credits for the mission, out of an available " << PAYMENT_SPECIALMISSION_MOLE << "." << std::endl
++					<< std::endl;
+@@ 3920 9 3 MissionGenerator::IsMissionComplete_Special
++			body << "Once again, congratulations on an incredible hack." << std::endl
++				<< std::endl
++				<< "END";
+@@ 3932 1 1 MissionGenerator::IsMissionComplete_Special
++	        m->SetFrom ( message->to );
+@@ 3934 1 1 MissionGenerator::IsMissionComplete_Special
++	        m->SetBody ( body.str ().c_str () );
+@@ 3936 3 0 MissionGenerator::IsMissionComplete_Special
+@@ 3979 2 2 MissionGenerator::MissionCompleted
++	std::ostringstream body;
++	body << "Congratulations on your success." << std::endl;
+@@ 3983 1 1 MissionGenerator::MissionCompleted
++		body << "Other half of the funds transfered : " << mission->payment / 2 << "c" << std::endl;
+@@ 3985 1 1 MissionGenerator::MissionCompleted
++		body << "Funds transfered : " << mission->payment << "c" << std::endl;
+@@ 3987 4 4 MissionGenerator::MissionCompleted
++	body << std::endl
++		<< "Thank you for working for " << mission->employer << "." << std::endl
++		<< std::endl
++		<< "THIS IS AN AUTOMATED RESPONSE. PLEASE DO NOT REPLY.";
+@@ 3994 1 1 MissionGenerator::MissionCompleted
++	m->SetFrom ( message->to );
+@@ 3996 1 1 MissionGenerator::MissionCompleted
++	m->SetBody ( body.str ().c_str () );
+@@ 3999 2 1 MissionGenerator::MissionCompleted
++	Player *player = game->GetWorld ()->GetPlayer ();
+@@ 4002 2 2 MissionGenerator::MissionCompleted
++	if		( mission->paymentmethod == MISSIONPAYMENT_HALFATSTART )		player->ChangeBalance ( mission->payment / 2, "Anonymous benefactor" );
++	else if ( mission->paymentmethod == MISSIONPAYMENT_AFTERCOMPLETION )	player->ChangeBalance ( mission->payment, "Anonymous benefactor" );
+@@ 4005 2 2 MissionGenerator::MissionCompleted
++	player->rating.ChangeUplinkScore ( mission->difficulty );
++	if ( mission->TYPE < 20 ) player->rating.ChangeNeuromancerScore ( NEUROMANCERCHANGE [mission->TYPE] );
+@@ 4008 1 1 MissionGenerator::MissionCompleted
++	ConsequenceGenerator::MissionCompleted ( mission, player );
+@@ 4010 3 1 MissionGenerator::MissionCompleted
++	// Links that nothing else needs disappear
+@@ 4014 4 2 MissionGenerator::MissionCompleted
++    for ( size_t i = 0; i < mission->links.size (); ++i ) {
++        char *ip = mission->links.get (i);
+@@ 4023 2 20 MissionGenerator::MissionCompleted
++		if ( comp->istargetable ) {
++
++			bool needed = false;
++
++			WorldMapInterface *wmi = &game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi;
++			UplinkAssert (wmi);
++
++			for ( size_t j = 0; j < wmi->savedconnection.size () && !needed; j++ )
++				needed = strcmp ( vl->ip, wmi->savedconnection.get ( j ) ) == 0;
++
++			for ( size_t j = 0; j < player->missions.size () && !needed; j++ ) {
++				Mission *other = player->missions.get ( j );
++				if ( other && other != mission )
++					for ( size_t k = 0; k < other->links.size () && !needed; k++ )
++						needed = strcmp ( vl->ip, other->links.get ( k ) ) == 0;
++			}
++
++			if ( !needed ) vl->SetDisplayed ( false );
++
++		}
+@@ 4027 1 5 MissionGenerator::MissionCompleted
++    SgPlaySound ( "sounds/success.wav", false );
++
++	game->GetWorld ()->plotgenerator.sidestory.MissionCompleted ( mission );
++	ContractGenerator::MissionCompleted ( mission );
++	Surprises::MissionCompleted ( mission );
+@@ 4031 1 1 MissionGenerator::MissionNotCompleted
++void MissionGenerator::MissionNotCompleted ( Mission *mission, Person *person, Message *message, char const *reason )
+@@ 4034 4 4 MissionGenerator::MissionNotCompleted
++    std::ostringstream body;
++	body << reason << std::endl
++		<< std::endl
++		<< "THIS IS AN AUTOMATED RESPONSE. PLEASE DO NOT REPLY.";
+@@ 4041 1 1 MissionGenerator::MissionNotCompleted
++	m->SetFrom ( message->to );
+@@ 4043 1 1 MissionGenerator::MissionNotCompleted
++	m->SetBody ( body.str ().c_str () );
+@@ 4045 3 0 MissionGenerator::MissionNotCompleted
+@@ 4050 1 1 MissionGenerator::MissionFailed
++void MissionGenerator::MissionFailed ( Mission *mission, Person *person, char const *reason )
+@@ 4075 9 8 MissionGenerator::MissionFailed
++	    std::ostringstream body;
++		body << "You have failed the following mission: " << std::endl
++			<< mission->description << std::endl
++			<< reason << std::endl
++			<< std::endl
++			<< "In future we will employ someone more qualified." << std::endl
++			<< std::endl
++			<< "THIS IS AN AUTOMATED RESPONSE. PLEASE DO NOT REPLY.";
+@@ 4090 1 1 MissionGenerator::MissionFailed
++	    m->SetBody ( body.str ().c_str () );
+@@ 4092 3 0 MissionGenerator::MissionFailed
+@@ 4100 0 98 -
++bool MissionGenerator::IsIPTargetOfMissions ( char const *ip )
++{
++
++	if ( rejectedips.size () == 0 ) return false;
++
++	return rejectedips.exists ( ip );
++
++}
++
++void MissionGenerator::SetFilteredMissions ( LList <Mission *> *missions, int const *types, int num )
++{
++
++	UplinkAssert ( missions );
++
++	if ( !types || num <= 0 ) return;
++
++	for ( int i = missions->size () - 1; i >= 0; i-- ) {
++
++		Mission *mission = missions->get ( i );
++
++		for ( int j = num - 1; j >= 0; j-- ) {
++
++			if ( mission->TYPE == types [j] ) {
++
++				char ip1 [SIZE_VLOCATION_IP];
++				char ip2 [SIZE_VLOCATION_IP];
++
++				switch ( mission->TYPE ) {
++
++					case MISSION_STEALFILE		:
++					case MISSION_DESTROYFILE	:
++					case MISSION_CHANGEDATA		:
++					case MISSION_REMOVECOMPUTER	:
++						rejectedips.insert ( mission->completionA, mission );
++						break;
++
++					case MISSION_FINDDATA		:
++						sscanf ( mission->completionA, "%23s %*d", ip2 );
++						rejectedips.insert ( ip2, mission );
++						break;
++
++					case MISSION_FRAMEUSER		:
++						rejectedips.insert ( mission->completionC, mission );
++						break;
++
++					case MISSION_TRACEUSER		:
++						rejectedips.insert ( mission->completionA, mission );
++						break;
++
++					case MISSION_CHANGEACCOUNT	:
++						sscanf ( mission->completionA, "%23s %*d", ip1 );
++						sscanf ( mission->completionB, "%23s %*d", ip2 );
++						rejectedips.insert ( ip1, mission );
++						rejectedips.insert ( ip2, mission );
++						break;
++
++					case MISSION_PAYFINE		:
++						sscanf ( mission->completionB, "%23s %*s", ip2 );
++						rejectedips.insert ( ip2, mission );
++						break;
++
++				}
++
++			}
++
++		}
++
++	}
++
++}
++
++void MissionGenerator::SetFilteredMissions ( int const *types, int num )
++{
++
++	// Computers of these missions are not used again
++
++	rejectedips.empty ();
++
++	if ( !types || num <= 0 ) return;
++
++	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
++	UplinkAssert ( cu );
++
++	SetFilteredMissions ( &cu->missions, types, num );
++
++	DArray <Person *> *people = game->GetWorld ()->people.ConvertToDArray ();
++
++	for ( size_t i = 0; i < people->size (); i++ ) {
++		if ( people->valid ( i ) ) {
++			Person *person = people->get ( i );
++			if ( person->GetOBJECTID () == OID_AGENT || person->GetOBJECTID () == OID_PLAYER )
++				SetFilteredMissions ( &( (Agent *) person )->missions, types, num );
++		}
++	}
++
++	delete people;
++
++}

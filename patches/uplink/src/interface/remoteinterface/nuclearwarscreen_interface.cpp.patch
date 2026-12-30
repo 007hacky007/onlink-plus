@@ -1,0 +1,113 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/nuclearwarscreen_interface.cpp
+base-sha256 edac0a0cc7f4368b16b6c5fa74063dade20b1265da14b1ed78fb2f2a52b3bb1b
+result-sha256 355702aea0e559e25ac9a7e288616322779dac7f5cb7856b6bb6b5b39d58c62e
+@@ 46 1 1 NuclearWarScreenInterface::DrawBlack
++void NuclearWarScreenInterface::DrawBlack ( EclButton *button, bool highlighted, bool clicked )
+@@ 54 1 1 NuclearWarScreenInterface::DrawLocation
++void NuclearWarScreenInterface::DrawLocation ( EclButton *button, bool highlighted, bool clicked )
+@@ 70 1 0 NuclearWarScreenInterface::DrawLocation
+@@ 72 1 1 NuclearWarScreenInterface::DrawLocation
++	sscanf ( button->name, "%*s %d", &index );
+@@ 74 2 9 NuclearWarScreenInterface::DrawLocation
++	Option *option = app->GetOptions ()->GetOption ( "graphics_worldmap" );
++	UplinkAssert (option);
++
++	PhysicalGatewayLocation const *pgl;
++	if ( option->value == 0 ) {
++		UplinkAssert (index < NUM_PHYSICALGATEWAYLOCATIONS);
++		pgl = &(PHYSICALGATEWAYLOCATIONS[index]);
++	}
++	else {
+@@ 79 5 0 NuclearWarScreenInterface::DrawLocation
+@@ 85 2 2 NuclearWarScreenInterface::DrawLocation
++	GciDrawText ( button->x + 10, button->y, pgl->city );
++	GciDrawText ( button->x + 10, button->y + 10, pgl->country );
+@@ 90 1 1 NuclearWarScreenInterface::DrawMainMap
++void NuclearWarScreenInterface::DrawMainMap ( EclButton *button, bool highlighted, bool clicked )
+@@ 103 1 1 NuclearWarScreenInterface::DrawMainMap
++    for ( size_t i = 0; i < nwsi->nukes.size (); ++i ) {
+@@ 105 1 1 NuclearWarScreenInterface::DrawMainMap
++        NuclearWar_Nuke *nuke = nwsi->nukes.get (i);
+@@ 112 1 1 NuclearWarScreenInterface::DrawMainMap
++            nwsi->nukes.remove (i);
+@@ 159 1 1 NuclearWarScreenInterface::DrawMainMap
++                SgPlaySound ( explosion, false );
+@@ 183 1 1 NuclearWarScreenInterface::ClickLocation
++void NuclearWarScreenInterface::ClickLocation ( EclButton *button )
+@@ 188 1 0 NuclearWarScreenInterface::ClickLocation
+@@ 190 1 1 NuclearWarScreenInterface::ClickLocation
++	sscanf ( button->name, "%*s %d", &index );
+@@ 192 2 9 NuclearWarScreenInterface::ClickLocation
++	Option *option = app->GetOptions ()->GetOption ( "graphics_worldmap" );
++	UplinkAssert (option);
++
++	PhysicalGatewayLocation const *pgl;
++	if ( option->value == 0 ) {
++		UplinkAssert (index < NUM_PHYSICALGATEWAYLOCATIONS);
++		pgl = &(PHYSICALGATEWAYLOCATIONS[index]);
++	}
++	else {
+@@ 197 5 0 NuclearWarScreenInterface::ClickLocation
+@@ 206 0 6 NuclearWarScreenInterface::ClickLocation
++	// Same size as in Create
++
++	int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
++	int fullsizeX = screenw - 23 * 2;
++	int fullsizeY = (int) ( 316.0 * ( fullsizeX / 595.0 ) );
++
+@@ 207 1 1 NuclearWarScreenInterface::ClickLocation
++    nuke->sx = NumberGenerator::RandomNumber ( screenw );
+@@ 209 2 2 NuclearWarScreenInterface::ClickLocation
++    nuke->x = (int) NumberGenerator::RandomNormalNumber ( (float) pgl->x / (float) VIRTUAL_WIDTH * fullsizeX, 20.0f );
++    nuke->y = (int) NumberGenerator::RandomNormalNumber ( (float) pgl->y / (float) VIRTUAL_HEIGHT * fullsizeY, 20.0f );
+@@ 213 1 1 NuclearWarScreenInterface::ClickLocation
++    nwsi->nukes.insert ( nuke );
+@@ 215 1 1 NuclearWarScreenInterface::ClickLocation
++    SgPlaySound ( "sounds/zap.wav", false );  
+@@ 226 1 1 NuclearWarScreenInterface::CloseClick
++void NuclearWarScreenInterface::CloseClick ( EclButton *button )
+@@ 236 2 2 NuclearWarScreenInterface::CloseClick
++                           "was very nearly fooled into starting World War III. The system began receiving "
++                           "information that major cities were being attacked by enemy Nuclear Weapons. The "
+@@ 241 1 1 NuclearWarScreenInterface::CloseClick
++                           "on the world. Let me tell you this - that prank nearly wiped out the Western Hemisphere.\n\n"
+@@ 251 1 0 NuclearWarScreenInterface::CloseClick
+@@ 285 1 1 NuclearWarScreenInterface::Create
++		EclRegisterButton ( x1, y1, fullsizeX, fullsizeY, "", "", "nuclearwar_largemap" );
+@@ 287 9 8 NuclearWarScreenInterface::Create
++		char const kinds [][12] = { "", "_defcon", "_defcon_hd" };
++		Option *option = app->GetOptions ()->GetOption ( "graphics_worldmap" );
++		UplinkAssert (option);
++
++		char picture [255];
++		UplinkSnprintf ( picture, sizeof ( picture ), "worldmaplarge%s.png", kinds [option->value] );
++		button_assignbitmap ( "nuclearwar_largemap", picture );
++		int places = option->value == 0 ? NUM_PHYSICALGATEWAYLOCATIONS : NUM_PHYSICALGATEWAYLOCATIONS_DEFCON;
+@@ 297 1 1 NuclearWarScreenInterface::Create
++
+@@ 300 1 1 NuclearWarScreenInterface::Create
++		for ( int i = 0; i < places; ++i ) {
+@@ 302 6 3 NuclearWarScreenInterface::Create
++			PhysicalGatewayLocation const *pgl;
++			if ( option->value == 0 ) pgl = &PHYSICALGATEWAYLOCATIONS [i];
++			else pgl = &PHYSICALGATEWAYLOCATIONS_DEFCON [i];
+@@ 311 0 2 NuclearWarScreenInterface::Create
++			char tooltip [128];
++			UplinkSafeStrcpy ( tooltip, "Simulate attack on this site" );
+@@ 312 4 3 NuclearWarScreenInterface::Create
++			EclRegisterButton ( (int) ( (float) pgl->x / (float) VIRTUAL_WIDTH * fullsizeX ) + x1,
++								(int) ( (float) pgl->y / (float) VIRTUAL_HEIGHT * fullsizeY ) + y1,
++								7, 7, pgl->city, tooltip, bname );
+@@ 329 1 1 NuclearWarScreenInterface::Create
++        EclRegisterButton ( screenw - 123, y1 + fullsizeY + 10, 100, 15, "Close", "How about a nice game of chess?", "nuclearwar_close" );
+@@ 349 5 3 NuclearWarScreenInterface::Remove
++		Option *option = app->GetOptions ()->GetOption ( "graphics_worldmap" );
++		UplinkAssert (option);
++		int places = option->value == 0 ? NUM_PHYSICALGATEWAYLOCATIONS : NUM_PHYSICALGATEWAYLOCATIONS_DEFCON;
+@@ 355 1 1 NuclearWarScreenInterface::Remove
++		for ( int i = 0; i < places; ++i ) {
+@@ 377 1 1 NuclearWarScreenInterface::IsVisible
++bool NuclearWarScreenInterface::IsVisible () const
+@@ 384 1 1 NuclearWarScreenInterface::ScreenID
++int NuclearWarScreenInterface::ScreenID () const

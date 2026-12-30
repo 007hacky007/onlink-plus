@@ -1,0 +1,16 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/tutorial.h
+base-sha256 460931528ef190101399d08e66f6a9d8956ca63ceeebc5ba0b7a017945a38aa9
+result-sha256 ed6e6da61d2ee2b3b18220f7e3e7932b984d23a2c3e113782e68fdd84416b16f
+@@ 26 3 1 -
++	static void SkipClick ( EclButton *button );
+@@ 30 4 4 -
++	static void NextDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void NextMouseMove ( EclButton *button );
++	static void NextMouseDown ( EclButton *button );
++	static void NextClick ( EclButton *button );
+@@ 35 1 1 -
++	static void MainTextDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 37 1 1 -
++	static void MenuButtonClick ( EclButton *button );
+@@ 61 1 0 -

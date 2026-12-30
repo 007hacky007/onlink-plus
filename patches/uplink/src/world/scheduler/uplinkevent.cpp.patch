@@ -1,0 +1,83 @@
+uplink-patch 1
+file uplink/src/world/scheduler/uplinkevent.cpp
+base-sha256 341111d518593739c7edb2c07e99b0fbf2b807eb4d403d77b32a9e003506fa1e
+result-sha256 9aa49c407c31c7c365aaebe2edc6f11eef0f521619931af66745f61075740397
+@@ 14 0 14 -
++
++	truedate = NULL;
++
++}
++
++void UplinkEvent::SetWarningDate ( Date const *newwarndate )
++{
++
++	UplinkAssert (newwarndate);
++
++	if ( !truedate ) truedate = new Date ();
++	truedate->SetDate ( &rundate );
++	rundate.SetDate ( newwarndate );
++
+@@ 20 1 1 UplinkEvent::SetRunDate
++void UplinkEvent::SetRunDate ( Date const *newrundate )
+@@ 24 1 5 UplinkEvent::SetRunDate
++
++	if ( truedate )
++		truedate->SetDate ( newrundate );
++	else
++		rundate.SetDate ( newrundate );
+@@ 28 0 54 UplinkEvent::Run
++
++void UplinkEvent::GatewayRemoved ( int index )
++{
++}
++
++void UplinkEvent::RunWarning ()
++{
++
++	rundate.SetDate ( truedate );
++
++	delete truedate;
++	truedate = NULL;
++
++}
++
++void UplinkEvent::Load ( DataFormat *data )
++{
++
++	UplinkObject::Load ( data );
++
++	rundate.SetDate ( data->getData ( "date" ) );
++
++	char const *text = data->getData ( "truedate" );
++
++	if ( text ) {
++		if ( !truedate ) truedate = new Date ();
++		truedate->SetDate ( text );
++	}
++
++}
++
++DataFormat *UplinkEvent::Save ( bool &children, bool &removed )
++{
++
++	CrissCross::System::MutexHolder lock ( &eventmutex );
++	DataFormat *data = UplinkObject::Save ( children, removed );
++
++	data->insert ( "date", rundate.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "truedate", truedate ? truedate->GetSaveString () : NULL, DataFormat::TYPE_STRING );
++
++	return data;
++
++}
++
++	
++
++int UplinkEvent::GetOBJECTID () const
++{
++
++	UplinkAbort ( "This MUST be overridden" );
++	return -1;
++
++}
++
+@@ 34 72 0 -

@@ -1,0 +1,398 @@
+uplink-patch 1
+file uplink/src/world/generator/newsgenerator.cpp
+base-sha256 358078026fc5e198a8dd67a284ca5a1cdfeaaefe8db80af43d386b29792197cc
+result-sha256 124a697580c78513c863c919bdf69ae048c64322beeafdcce7260e623c31e39e
+@@ 3 1 1 -
++#include <sstream>
+@@ 31 1 5 NewsGenerator::ComputerHacked
++void NewsGenerator::GenerateNews ()
++{
++}
++
++void NewsGenerator::ComputerHacked ( Computer *comp, Date *hackdate )
+@@ 35 1 1 NewsGenerator::ComputerHacked
++	UplinkAssert (hackdate);
+@@ 50 2 2 NewsGenerator::ComputerHacked
++	std::ostringstream headline;
++	std::ostringstream part1, part2, part3, part4, part5, part6;
+@@ 65 1 1 NewsGenerator::ComputerHacked
++											"or alive people being reported as dead. Other personal information could be stolen.";
+@@ 70 2 2 NewsGenerator::ComputerHacked
++								part1	 << "The Government run social security database has once again been hacked by an unknown cyber criminal. ";
++								part2	 << "This is the second time in less than a month that this system has been attacked. "
+@@ 98 1 1 NewsGenerator::ComputerHacked
++												"to cause damage to a person's records. ";
+@@ 160 1 1 NewsGenerator::ComputerHacked
++					case 1 :		headline << "Government embarrassed over repeated security failures";
+@@ 352 1 1 NewsGenerator::ComputerHacked
++	part3 << "This occured on " << hackdate->GetLongString ();
+@@ 354 7 0 NewsGenerator::ComputerHacked
+@@ 362 3 3 NewsGenerator::ComputerHacked
++	std::ostringstream details;
++	details << part1.str () << std::endl << std::endl << part2.str () << std::endl << std::endl << part3.str () << std::endl << std::endl
++			<< part4.str () << std::endl << std::endl << part5.str () << std::endl << std::endl << part6.str ();
+@@ 367 2 2 NewsGenerator::ComputerHacked
++	news->SetHeadline ( headline.str ().c_str () );
++	news->SetDetails ( details.str ().c_str () );
+@@ 371 16 0 NewsGenerator::ComputerHacked
+@@ 394 1 92 NewsGenerator::ComputerDestroyed
++void NewsGenerator::ComputerDDoSed ( Computer *comp )
++{
++
++	UplinkAssert ( comp );
++
++	std::ostringstream headline;
++	std::ostringstream part1;							// What happened to whom
++	std::ostringstream part2;							// How it was done
++	std::ostringstream part3;							// What they do about it
++
++	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
++		case 1 :	headline << "Hackers take down major computer system";				break;
++		case 2 :	headline << "Large corporation stung by malicious hacker attack";	break;
++		case 3 :	headline << "Agressive computer attacker leaves system crippled";	break;
++	}
++
++	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
++
++		case 1 :
++			part1 << comp->companyname << " have taken a major blow to their operations today as a malicious computer "
++										  "hacker performed a distributed denail of service attack one of their key "
++										  "computer systems.";
++			break;
++
++		case 2 :
++			part1 << "A distributed denial of service attack has targetted one of the primary computer systems of "
++				  << comp->companyname << " and shut down the system.";
++			break;
++
++		case 3 :
++			part1 << "Federal agents are now searching for the identity of a computer criminal who used a distributed "
++					 "denial of service attack on the " << comp->name << ".";
++			break;
++
++	}
++
++	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
++
++		case 1 :
++			part2 << "It has been difficult to piece together exactly what happened, but it appears that a trojan "
++					 "program running on external servers was used to initiate the attack. ";
++			break;
++
++		case 2 :
++			part2 << "Industry experts have re-created the final moments of the system crash from the access logs. "
++					 "A few moments before the computer shut down, a large number of connections were made from "
++					 "external servers, flooding the sysem with requests.";
++			break;
++
++		case 3 :
++			part2 << "A single hacker could responsible for this high-tech crime. Moments before the failure a large "
++					 "volume of traffic flooded the machine from many external connections. The exact method has not "
++					 "yet been determined.";
++			break;
++
++	}
++
++	switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
++
++		case 1 :
++			part3 << "Company executives today released a press statement, indicating they were investigating the "
++					 "incident and would be seeking outside assistance from industry professionals.";
++			break;
++
++		case 2 :
++			part3 << "Federal agents have been brought in on the case and will no doubt be searching for the identity "
++					 "of the dangerous computer hacker responsible.";
++			break;
++
++		case 3 :
++			part3 << comp->companyname << " have tightened security on their remaining computer systems, and federal "
++										  "agents from the government cyber-crimes division were seen entering the "
++										  "corporate headquarters today.";
++			break;
++
++	}
++
++	std::ostringstream details;
++	details << part1.str () << std::endl << std::endl << part2.str () << std::endl << std::endl << part3.str ();
++
++	News *news = new News ();
++	news->SetHeadline ( headline.str ().c_str () );
++	news->SetDetails ( details.str ().c_str () );
++	news->SetData ( NEWS_TYPE_COMPUTERSHUTDOWN, comp->ip );
++
++	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
++	UplinkAssert (cu);
++	cu->CreateNews ( news );
++
++}
++
++void NewsGenerator::ComputerDestroyed ( Computer *comp, bool filesdeleted, bool backupsdeleted )
+@@ 411 2 2 NewsGenerator::ComputerDestroyed
++	std::ostringstream headline;
++	std::ostringstream part1, part2, part3, part4;
+@@ 440 1 1 NewsGenerator::ComputerDestroyed
++							"that a system wide failure of the computer system was caused by the hackers actions. "
+@@ 445 1 1 NewsGenerator::ComputerDestroyed
++							"access logs on another machine. A few moments before the computer shut down, a lone "
+@@ 450 2 2 NewsGenerator::ComputerDestroyed
++		case 3 :			part2 << "A single hacker is responsible for this high-tech crime. Moments before the failure "
++							"he hacked into the system and deliberately brought about its destruction. The exact method has "
+@@ 457 1 2 NewsGenerator::ComputerDestroyed
++	if ( filesdeleted && backupsdeleted )
++		part2 << "\n\nThe company stated in their press release that all files had been totally destroyed.";
+@@ 459 1 3 NewsGenerator::ComputerDestroyed
++	else if ( !backupsdeleted )
++		part2 << "\n\nExtensive damage was done to the primary system, however, the company has been able to salvage "
++				 "all of the data via a backup systems and have taken steps to backup their data off-site.";
+@@ 461 2 1 NewsGenerator::ComputerDestroyed
++	// Only without a copy the data is lost for good
+@@ 464 1 1 NewsGenerator::ComputerDestroyed
++	switch ( backupsdeleted ? NumberGenerator::RandomNumber ( 3 ) + 1 : NumberGenerator::RandomNumber ( 2 ) * 2 + 1 ) {
+@@ 466 6 2 NewsGenerator::ComputerDestroyed
++		case 1 :			part3 << "The company witnessed a sharp drop in the share price today as news of this disaster "
++							"reached investors. It seems that nobody is safe after such a high profile system is destroyed. "
+@@ 475 2 2 NewsGenerator::ComputerDestroyed
++		case 2 :			part3 << "This system failure will cost the company dearly. It seems the data on the system is "
++							"lost for good, and the costs of repairing this damage could spiral into millions of dollars. "
+@@ 481 1 1 NewsGenerator::ComputerDestroyed
++							"trying to avoid a public relations disaster as well as a system failure. There can be little "
+@@ 509 5 0 NewsGenerator::ComputerDestroyed
+@@ 515 2 2 NewsGenerator::ComputerDestroyed
++	std::ostringstream details;
++	details << part1.str () << std::endl << std::endl << part2.str () << std::endl << std::endl << part3.str () << std::endl << std::endl << part4.str ();
+@@ 519 2 2 NewsGenerator::ComputerDestroyed
++	news->SetHeadline ( headline.str ().c_str () );
++	news->SetDetails ( details.str ().c_str () );
+@@ 522 2 4 NewsGenerator::ComputerDestroyed
++	if ( filesdeleted && backupsdeleted )	news->SetData ( NEWS_TYPE_COMPUTERDESTROYED, comp->ip );
++	else if ( filesdeleted )				news->SetData ( NEWS_TYPE_DELETEDBACKUP, comp->ip );
++	else if ( backupsdeleted )				news->SetData ( NEWS_TYPE_COMPUTERSHUTDOWN, comp->ip );
++	else									news->SetData ( NEWS_TYPE_COMPUTERDESTROYEDBACKUP, comp->ip );
+@@ 525 12 0 NewsGenerator::ComputerDestroyed
+@@ 545 1 1 NewsGenerator::AllFilesStolen
++void NewsGenerator::AllFilesStolen ( Computer *comp, char const *filetype, int totalfilesize )
+@@ 550 1 1 NewsGenerator::AllFilesStolen
++	// Filetype is 0 scientific, 1 corporate, 2 customer or 3 software
+@@ 562 2 2 NewsGenerator::AllFilesStolen
++	std::ostringstream headline;
++	std::ostringstream part1, part2, part3;
+@@ 575 1 1 NewsGenerator::AllFilesStolen
++									"copied a huge portion of computer data to an unknown location. This incident comes less than "
+@@ 585 1 1 NewsGenerator::AllFilesStolen
++									"that a massive quantity of private data was stolen from their central mainframe. This system has "
+@@ 590 1 1 NewsGenerator::AllFilesStolen
++	if ( strcmp ( filetype, "0" ) == 0 ) {
+@@ 600 1 1 NewsGenerator::AllFilesStolen
++	else if ( strcmp ( filetype, "1" ) == 0 ) {
+@@ 609 1 1 NewsGenerator::AllFilesStolen
++				 "the corporation that paid for it.";
+@@ 612 1 1 NewsGenerator::AllFilesStolen
++	else if ( strcmp ( filetype, "2" ) == 0 ) {
+@@ 616 2 2 NewsGenerator::AllFilesStolen
++		part2 << "The computer system stored hundreds of GigaQuads of personal data on all of the corporation's customers. "
++				 "This data is now in the public domain. Over " << totalfilesize << " Gigaquads of data was stolen.";
+@@ 623 1 1 NewsGenerator::AllFilesStolen
++	else if ( strcmp ( filetype, "3" ) == 0 ) {
+@@ 628 1 1 NewsGenerator::AllFilesStolen
++				"was their primary file server. Most of their proprietary source code has been copied - over "
+@@ 641 4 0 NewsGenerator::AllFilesStolen
+@@ 646 2 2 NewsGenerator::AllFilesStolen
++	std::ostringstream details;
++	details << part1.str () << std::endl << std::endl << part2.str () << std::endl << std::endl << part3.str ();
+@@ 650 2 2 NewsGenerator::AllFilesStolen
++	news->SetHeadline ( headline.str ().c_str () );
++	news->SetDetails ( details.str ().c_str () );
+@@ 654 10 0 NewsGenerator::AllFilesStolen
+@@ 671 1 1 NewsGenerator::AllFilesDeleted
++void NewsGenerator::AllFilesDeleted ( Computer *comp, char const *filetype )
+@@ 688 2 2 NewsGenerator::AllFilesDeleted
++	std::ostringstream headline;
++	std::ostringstream part1, part2, part3;
+@@ 701 1 1 NewsGenerator::AllFilesDeleted
++								  "wiped from their system. In a statement today the company claimed it had evidence "
+@@ 706 1 1 NewsGenerator::AllFilesDeleted
++								  "suffered yet another complete failure. The company has come under attack on several "
+@@ 730 1 1 NewsGenerator::AllFilesDeleted
++				 "has been done. This level of data loss could not occur without serious repurcusions.";
+@@ 737 1 1 NewsGenerator::AllFilesDeleted
++		part2 << "The computer system that was damaged was used to hold customer records and sales data. It is "
+@@ 749 1 1 NewsGenerator::AllFilesDeleted
++			     "still in development had been deleted, along with all source code and back ups. It was claimed "
+@@ 762 4 0 NewsGenerator::AllFilesDeleted
+@@ 767 2 2 NewsGenerator::AllFilesDeleted
++	std::ostringstream details;
++	details << part1.str () << std::endl << std::endl << part2.str () << std::endl << std::endl << part3.str ();
+@@ 771 2 2 NewsGenerator::AllFilesDeleted
++	news->SetHeadline ( headline.str ().c_str () );
++	news->SetDetails ( details.str ().c_str () );
+@@ 775 10 0 NewsGenerator::AllFilesDeleted
+@@ 792 1 1 NewsGenerator::Arrested
++void NewsGenerator::Arrested ( Person *person, Computer *comp, char const *reason )
+@@ 810 2 2 NewsGenerator::Arrested
++	std::ostringstream headline;
++	std::ostringstream part1, part2, part3;
+@@ 813 1 1 NewsGenerator::Arrested
++	part1 << "Earlier today a {man woman} was arrested by Federal Agents for " << reason;
+@@ 822 1 1 NewsGenerator::Arrested
++			case 1 :			headline << "Suspect arrested for Computer Crime";							break;
+@@ 827 2 2 NewsGenerator::Arrested
++		part2 << "The {man woman} arrested, who has been named as " << person->name << ", has protested {his her} innocence "
++				 "from the start, claiming {he she} has no knowledge of Computers at all and could not have "
+@@ 832 1 1 NewsGenerator::Arrested
++			case 1 :			part3 << "This {man woman} will face court in a few months time for these crimes and could serve "
+@@ 835 4 4 NewsGenerator::Arrested
++			case 2 :			part3 << "This case will go to court and {he she} may face some time in jail. "
++										 "Friends and family today began a campaign to prove {his her} innocence, claiming "
++										 "that {he she} does not have the knowledge or equipment necessary to complete "
++										 "the crimes {he she} is accused of.";
+@@ 841 0 10 NewsGenerator::Arrested
++
++	}
++
++	// The game is over for the player
++
++	else if ( strcmp ( person->name, "PLAYER" ) == 0 ) {
++
++		std::ostringstream gameover;
++		gameover << "Arrested by Federal Agents at " << game->GetWorld ()->date.GetLongString ();
++		game->GameOver ( gameover.str ().c_str (), true );
+@@ 856 4 4 NewsGenerator::Arrested
++		part2 << "The {man woman} has been named by Federal Agents as " << person->name << ", and is on record with a "
++				 "history of small time computer crime. Police who arrested {him her} found Computer equipment and "
++				 "hardware for hacking in his house. It is believed this {man woman} was a part-time employee of the "
++				 "underground hacker group Uplink-Corporation, where {he she} went by the hacker alias of "
+@@ 862 1 1 NewsGenerator::Arrested
++		part3 << "{He She} may not get a chance to hack again however, as {he she} could face up to ten years in prison.";
+@@ 878 3 3 NewsGenerator::Arrested
++		part2 << "The {man woman}'s real name is " << person->name << " and {he she} is a well known player in the underground "
++				 "hacker scene. It is believed {he she} is a full-time freelance hacker, working for several organised "
++				 "groups including the well known Uplink-Corporation, where {he she} went by the hacker alias of "
+@@ 883 1 1 NewsGenerator::Arrested
++		part3 << "Police suspect this {man woman} of multiple computer crimes and as such it is believed {he she} will serve "
+@@ 901 5 5 NewsGenerator::Arrested
++		part2 << "The {man woman} in question is " << person->name << " and {he she} is a well established member of the secretive "
++				 "underground hacker movement Uplink-Corporation, where {he she} worked behind the hacker alias of "
++				 << ((Agent *) person)->handle << ". {His Her} rating is incredibly high, suggesting a long "
++				 "history of computer crime. Police have had a file on this {man woman} for several years but have finally "
++				 "caught {him her} red handed.";
+@@ 907 2 2 NewsGenerator::Arrested
++		part3 << "Due to the nature of {his her} history, it is believed the prosecution may push for a life sentence for "
++				 "this {man woman}. The courts are becoming increasingly hostile to hackers and they may decide to deal a "
+@@ 918 4 0 NewsGenerator::Arrested
+@@ 923 2 2 NewsGenerator::Arrested
++	std::ostringstream details;
++	details << part1.str () << std::endl << std::endl << part2.str () << std::endl << std::endl << part3.str ();
+@@ 927 2 2 NewsGenerator::Arrested
++	news->SetHeadline ( headline.str ().c_str (), person->female );
++	news->SetDetails ( details.str ().c_str (), person->female );
+@@ 931 10 0 NewsGenerator::Arrested
+@@ 947 0 108 -
++
++void NewsGenerator::Released ( Person *person, Computer *comp, char const *reason )
++{
++
++	UplinkAssert ( person );
++	UplinkAssert ( reason );
++
++	std::ostringstream headline;
++	std::ostringstream part1;							// What happened
++	std::ostringstream part2;							// Who it is
++	std::ostringstream part3;							// Why the case failed
++
++	part1 << "Earlier today a {man woman} was released from jail by Federal Agents after being falsely accused.";
++
++	if ( person->rating.uplinkrating == 0 ) {
++
++		// Never was an agent
++
++		switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
++			case 1 :	headline << "Computer crime suspect released";		break;
++			case 2 :	headline << "Computer fraud suspect released";		break;
++			case 3 :	headline << "Federal agents release suspect";		break;
++		}
++
++		part2 << "The {man woman} released, who has been named as " << person->name
++			  << ", had protested his innocence from the start, claiming {he she} had no knowledge of Computers at all "
++				 "and could not have committed this crime.";
++
++		switch ( NumberGenerator::RandomNumber ( 2 ) + 1 ) {
++			case 1 :
++				part3 << "The {man woman} could have served several years in jail for this crime.";
++				break;
++			case 2 :
++				part3 << "This case went to court and {he she} could have faced some time in jail. Friends and family "
++						 "today celebrated the success of a campaign to prove his innocence, claiming that {he she} does "
++						 "not have the knowledge or equipment necessary to complete the crimes {he she} had been accused of.";
++				break;
++		}
++
++	}
++	else if ( person->rating.uplinkrating < 3 ) {
++
++		switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
++			case 1 :	headline << "Amateur hacker back at large";			break;
++			case 2 :	headline << "Hacker released by federal agents";	break;
++			case 3 :	headline << "Part-time hacker set free";			break;
++		}
++
++		part2 << "The {man woman} has been named by Federal Agents as " << person->name
++			  << ", and was on record with a history of small time computer crime. Police who arrested him found Computer "
++				 "equipment and hardware for hacking in his house. It was believed this {man woman} was a part-time "
++				 "employee of the underground hacker group Uplink-Corporation, where {he she} went by the hacker alias of "
++			  << ((Agent *) person)->handle << ".";
++
++		part3 << "Unfortunately, the {man woman} in question has been released due to a lack of hard evidence against {him her}.";
++
++	}
++	else if ( person->rating.uplinkrating < 11 ) {
++
++		switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
++			case 1 :	headline << "Experienced computer hacker back at large";		break;
++			case 2 :	headline << "Federal Agents release underground Hacker";		break;
++			case 3 :	headline << "High-ranked Uplink Agent free again";			break;
++		}
++
++		part2 << "The {man woman}'s real name is " << person->name
++			  << " and {he she} was thought to be a well known player in the underground hacker scene. It was believed he "
++				 "was a full-time freelance hacker, working for several organised groups including the well known "
++				 "Uplink-Corporation, where he went by the hacker alias of "
++			  << ((Agent *) person)->handle << ".";
++
++		part3 << "Police suspected this {man woman} of multiple computer crimes and as such it was believed {he she} would "
++				 "have served between ten and fifteen years inprisonment, but the case collapsed earlier today due to the "
++				 "disappearance of key evidence.";
++
++	}
++	else {
++
++		switch ( NumberGenerator::RandomNumber ( 3 ) + 1 ) {
++			case 1 :	headline << "Hacker ring-leader free again";							break;
++			case 2 :	headline << "Police release hacker 'Demi-God'";						break;
++			case 3 :	headline << "Federal Agents annoyed with release of hacker leader";	break;
++		}
++
++		part2 << "The {man woman} in question is " << person->name
++			  << " and {he she} was thought to be a well established member of the secretive underground hacker movement "
++				 "Uplink-Corporation, where {he she} worked behind the hacker alias of "
++			  << ((Agent *) person)->handle
++			  << ". Police have had a file on this {man woman} for several years and finally caught {him her} red handed.";
++
++		part3 << "Unfortunately, key evidence and witnesses failed to appear at court, and the case has collapsed. This "
++				 "{man woman} is now free to hack again.";
++
++	}
++
++	std::ostringstream details;
++	details << part1.str () << std::endl << std::endl << part2.str () << std::endl << std::endl << part3.str ();
++
++	News *news = new News ();
++	news->SetHeadline ( headline.str ().c_str (), person->female );
++	news->SetDetails ( details.str ().c_str (), person->female );
++	news->SetData ( NEWS_TYPE_RELEASED, person->name );
++
++	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
++	UplinkAssert (cu);
++	cu->CreateNews ( news );
++
++}

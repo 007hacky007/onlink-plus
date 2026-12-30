@@ -1,0 +1,17 @@
+uplink-patch 1
+file uplink/src/world/scheduler/notificationevent.h
+base-sha256 2f8be4bd52dfbccf8a07f30c6a9dae6ec404d251deec2c58b875f1081439f3dc
+result-sha256 19bb7bcb5cdd3771398147dd84fbab09d231244a77cb1de4c1399a919f3e2b20
+@@ 30 5 3 -
++#define NOTIFICATIONEVENT_TYPE_BUYAGENTLIST                 10
++#define NOTIFICATIONEVENT_TYPE_AGENTSONLISTDIE              11
++#define NOTIFICATIONEVENT_TYPE_SENDSPAM						12
+@@ 58 5 3 -
++	void BuyAgentList ();
++	void AgentsOnListDie ();
++	void SendSpam ();
+@@ 73 3 0 -
+@@ 80 6 3 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int   GetOBJECTID () const;

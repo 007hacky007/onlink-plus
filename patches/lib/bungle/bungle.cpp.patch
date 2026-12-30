@@ -1,0 +1,41 @@
+uplink-patch 1
+file lib/bungle/bungle.cpp
+base-sha256 54ca21125df8bf5a7391c916d414c6658540b266ed4d3b8ec8306b9c4e58afce
+result-sha256 6f0f7a5deb2f9aa414993b08d320b9bded6fcd23a6650a78bd63785eccdd486a
+@@ 179 26 0 BglCloseZipFile_Recursive
+@@ 208 4 1 BglCloseZipFile
++	// Find the names of the files to be removed
+@@ 215 3 2 BglCloseZipFile
++	DArray <LocalFileHeader *> *headers = files.ConvertToDArray ();
++	DArray <char const *> *names = files.ConvertIndexToDArray ();
+@@ 219 1 12 BglCloseZipFile
++	for ( int i = 0; i < headers->Size (); ++i )
++		if ( headers->ValidIndex (i) && names->ValidIndex (i) ) {
++			LocalFileHeader *lfh = headers->GetData (i);
++			if ( lfh && lfh->id && strcmp ( lfh->id, id ) == 0 ) {
++				char *name = new char [strlen ( names->GetData (i) ) + 1];
++				strcpy ( name, names->GetData (i) );
++				removableids.PutData ( name );
++			}
++		}
++
++	delete headers;
++	delete names;
+@@ 242 0 1 BglCloseZipFile
++		delete [] filename;
+@@ 360 1 1 BglListFiles
++    DArray <char *> *result = (DArray <char *> *) files.ConvertIndexToDArray();
+@@ 386 1 1 BglCloseAllFiles
++void BglCloseAllFiles()
+@@ 388 1 1 BglCloseAllFiles
++	DArray <LocalFileHeader *> *headers = files.ConvertToDArray ();
+@@ 390 2 1 BglCloseAllFiles
++	for ( int i = 0; i < headers->Size (); ++i ) {
+@@ 393 1 1 BglCloseAllFiles
++	LocalFileHeader *lfi = headers->GetData (i);
+@@ 402 1 4 BglCloseAllFiles
++	}
++
++	delete headers;
++	files.Empty ();
+@@ 404 5 0 -

@@ -1,0 +1,25 @@
+uplink-patch 1
+file uplink/src/app/miscutils.h
+base-sha256 13016c03be79ddf95c63764a53706706c2d1ee8003232aec1c35d0087a1a2443
+result-sha256 758f805a4e34d8ee8cf3de38be828e53320044cd0697229ad1b5dc045bbeb13a
+@@ 14 0 2 -
++bool validateIP             ( char const *ip );
++
+@@ 15 0 2 StripCarriageReturns
++char *StripSpaces           ( const char *thestring );
++char *ParseGender           ( char const *text, bool female );					// Chooses words written as {man woman}
+@@ 19 2 0 StripCarriageReturns
+@@ 23 2 0 StripCarriageReturns
+@@ 26 1 1 StripCarriageReturns
++LList <char *> *ListDirectory   ( char const *directory, char const *filter );	// In archives and on disk
+@@ 29 1 1 SetColour
++void SetColour              ( char const *colourName );                    // calls glColour3f
+@@ 31 1 8 SetColour
++void PlaylistAddDefault     ( char const *name, int value );               // Only if the player has not chosen
++
++char *itoa                  ( int value, char *buffer, int base );
++void deleteDoublePointer    ( char **array, int size );                    // And the strings in it
++
++void shortenTextInPlace     ( char *text, size_t width, int STYLE );       // Ends in ... if it does not fit
++char *shortenText           ( char const *text, size_t width, int STYLE );
++

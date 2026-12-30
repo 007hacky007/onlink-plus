@@ -1,0 +1,18 @@
+uplink-patch 1
+file uplink/src/world/scheduler/eventscheduler.h
+base-sha256 53a0882fe7f41c411c5601116e921318a53a699a3982207b30591446a475aeb5
+result-sha256 c70461293c935a310c1812d50e7b5cf8d77248777b03817561c7167186be07d3
+@@ 19 0 2 -
++#include <crisscross/mutex.h>
++
+@@ 24 0 2 -
++
++
+@@ 42 1 3 -
++	void GatewayRemoved ( int index );						// The events of later gateways move down
++
++	Date *GetDateOfNextEvent () const;
+@@ 46 3 1 -
++	void Load ( DataFormat *data = NULL );
+@@ 51 1 1 -
++	int   GetOBJECTID () const;

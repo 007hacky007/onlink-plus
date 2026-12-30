@@ -1,0 +1,9 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/shareslistscreen.cpp
+base-sha256 09adbf77fde0de88952bdacbe9305e15ff8830a6eebe14608af457be89bef546
+result-sha256 4e6701bd28118e43f6794971fd9ea07d5b4dc46c2f534a5a03645c44a6bc926a
+@@ 16 1 0 SharesListScreen::SharesListScreen
+@@ 23 7 0 -
+@@ 46 2 0 SharesListScreen::Load
+@@ 49 46 1 SharesListScreen::Load
++int SharesListScreen::GetOBJECTID () const

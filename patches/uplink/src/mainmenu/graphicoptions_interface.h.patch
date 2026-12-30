@@ -1,0 +1,26 @@
+uplink-patch 1
+file uplink/src/mainmenu/graphicoptions_interface.h
+base-sha256 e095957eb1374c84575cdcff6d2a8eff05742f27bfed25069947392889081d7e
+result-sha256 8481a80eead70a6f7b68913126d0f5fe751c9aab6ec69af178942fe0d84de47e
+@@ 30 2 2 -
++	static void ApplyClick ( EclButton *button );
++	static void ReturnToMainMenuClick ( EclButton *button );
+@@ 33 2 2 -
++	static void ToggleBoxDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void ToggleBoxClick ( EclButton *button );
+@@ 36 2 4 -
++    static void ResolutionSelect  ( char const *caption, int index );
++    static void ColourDepthSelect ( char const *caption, int index );
++    static void MapSelect         ( char const *caption, int index );
++    static void FontSelect        ( char const *caption, int index );
+@@ 39 7 1 -
++    static void ExitGameClick ( EclButton *button );
+@@ 52 2 2 -
++	int  SetOptionTYPE ( char const *newtype );						// eg GAME, SOUND etc.  Returns where there is space below
++	bool ChangeOptionValue ( char const *option, int newvalue );      // Returns true if shutdown required
+@@ 56 1 1 -
++	void Remove ();
+@@ 58 1 1 -
++	bool IsVisible () const;
+@@ 60 1 1 -
++	int  ScreenID () const;		

@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/mainmenu/revelationlost_interface.h
+base-sha256 5f858902ffe9f95fa13bfb316fd33f67cc1b62400189524ece069a8a98949b37
+result-sha256 4cd1049cf72a475227240df747f1feb41cfb7272876b09c2aad4871577ca0db6
+@@ 28 1 1 -
++	static void ReturnToMainMenuClick ( EclButton *button );
+@@ 38 1 1 -
++	bool IsVisible () const;
+@@ 40 1 1 -
++	int  ScreenID () const;			

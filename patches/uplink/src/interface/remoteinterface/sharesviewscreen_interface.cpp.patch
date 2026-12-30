@@ -1,0 +1,28 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/sharesviewscreen_interface.cpp
+base-sha256 3bdafeb1e704786eca0fa39d9e03fec74ed84ae7bb8c8416496f470a153c6949
+result-sha256 06e6e25502e23ddd2abb53524ded1c7728d855e9b1278df4f719b1fef6fe6821
+@@ 49 1 1 SharesViewScreenInterface::EscapeKeyPressed
++    EclButton *button = EclGetButton (closename);
+@@ 57 1 1 SharesViewScreenInterface::DrawPriceGraph
++void SharesViewScreenInterface::DrawPriceGraph ( EclButton *button, bool highlighted, bool clicked )
+@@ 119 1 1 SharesViewScreenInterface::DrawProfit
++void SharesViewScreenInterface::DrawProfit ( EclButton *button, bool highlighted, bool clicked )
+@@ 128 1 1 SharesViewScreenInterface::BuyClick
++void SharesViewScreenInterface::BuyClick ( EclButton *button )
+@@ 144 1 1 SharesViewScreenInterface::SellClick
++void SharesViewScreenInterface::SellClick ( EclButton *button )
+@@ 160 1 1 SharesViewScreenInterface::CloseClick
++void SharesViewScreenInterface::CloseClick ( EclButton *button )
+@@ 186 1 2 SharesViewScreenInterface::UpdateStatus
++        if ( game->GetInterface ()->GetRemoteInterface ()->security_level < 10 &&
++             game->GetInterface ()->GetRemoteInterface ()->security_level != 1 ) {
+@@ 264 1 1 SharesViewScreenInterface::Create
++	else app->Output ( "SharesViewScreenInterface::Create, tried to create when cs==NULL\n" );
+@@ 309 1 2 SharesViewScreenInterface::Create
++        if ( game->GetInterface ()->GetRemoteInterface ()->security_level < 10 &&
++             game->GetInterface ()->GetRemoteInterface ()->security_level != 1 ) {
+@@ 375 1 1 SharesViewScreenInterface::IsVisible
++bool SharesViewScreenInterface::IsVisible () const
+@@ 383 1 1 SharesViewScreenInterface::ScreenID
++int SharesViewScreenInterface::ScreenID () const

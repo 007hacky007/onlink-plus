@@ -1,0 +1,304 @@
+uplink-patch 1
+file uplink/src/world/computer/recordbank.h
+base-sha256 b4261fe97f5011a0efc70a593f7a4d46dc0d8283d33e602f8d8e6f0cea017f75
+result-sha256 d97d66f58c10ac8e1fd7685d1e86be43549a61c3c1c0298383a4f6daf0a062d7
+@@ 41 0 3 -
++class LogInRecord;
++
++
+@@ 56 1 2 -
++	void AddRecordSorted ( Record *newrecord );
++	void RemoveRecord ( char const *name );
+@@ 58 4 4 -
++	Record *GetRecord			  ( int index ) const;							// Returns NULL if not found
++	Record *GetRecord			  ( char const *query ) const;							// Assumes there is only 1 match
++	LList <Record *> *GetRecords  ( char const *query ) const;
++	Record *GetRandomRecord		  ( char const *query ) const;
+@@ 63 3 4 -
++    Record *GetRecordFromName           ( char const *name ) const;
++    LogInRecord *GetScreenRecord        ( char const *name );                 // Of a password screen. Made again when it is lost
++    Record *GetRecordFromNamePassword   ( char const *name, char const *password ) const;
++    Record *GetRecordFromAccountNumber  ( char const *accNo ) const;
+@@ 67 1 1 -
++	int FindNextRecord ( int objectid, int curindex = -1 ) const;			// Index of the next one of that type, or -1
+@@ 72 7 5 -
++	void Deleteme ( bool children );
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	void Update ();
++	int  GetOBJECTID () const;
+@@ 81 1 1 -
++	char *MakeSafeField( char const *fieldval ) const;
+@@ 95 1 1 -
++class Record : public UplinkObject				// Common part, see the types below
+@@ 97 0 4 -
++
++protected:
++
++	char name [128];
+@@ 100 1 28 -
++	Record ();
++	virtual ~Record ();
++
++	char const *getName () const;
++	void setName ( char const *newname );
++
++	virtual LList <char const *> *getFields () = 0;									// Names of its fields, caller deletes the list
++	virtual char const *getFieldValue ( char const *field ) = 0;					// NULL if it has no such field
++	virtual void setFieldValue ( char const *field, char const *value ) = 0;
++
++	virtual bool greater_than ( Record const *rec ) const;							// Order in the record bank
++
++	// Common functions
++
++	virtual void Load ( DataFormat *data ) = 0;
++	virtual DataFormat *Save ( bool &children, bool &removed ) = 0;
++	virtual int  GetOBJECTID () const = 0;
++
++};
++
++
++class LogInRecord : public Record					// Name, password and level for logging in
++{
++
++protected:
++
++	char pass [64];
++	int  security;
+@@ 104 2 1 -
++	LogInRecord ();
+@@ 107 5 2 -
++	char const *getPassword () const;
++	int getSecurity () const;
+@@ 113 2 7 -
++	void setPassword ( char const *newpass );
++	void setSecurity ( int newsecurity );
++
++	LList <char const *> *getFields ();
++	char const *getFieldValue ( char const *field );
++	void setFieldValue ( char const *field, char const *value );
++	bool greater_than ( Record const *rec ) const;
+@@ 118 7 223 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int  GetOBJECTID () const;
++
++};
++
++class AcademicRecord : public Record
++{
++
++protected:
++
++	int  iq;
++	char *college;							// Can be NULL
++	char *university;							// Can be NULL
++	char *other;							// Can be NULL
++
++public:
++
++	AcademicRecord ();
++	~AcademicRecord ();
++
++	int getIQ () const;
++	char const *getCollege () const;
++	char const *getUniversity () const;
++	char const *getOther () const;
++
++	void setIQ ( int newiq );
++	void setCollege ( char const *newcollege );
++	void setUniversity ( char const *newuniversity );
++	void setOther ( char const *newother );
++
++	LList <char const *> *getFields ();
++	char const *getFieldValue ( char const *field );
++	void setFieldValue ( char const *field, char const *value );
++
++	// Common functions
++
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int  GetOBJECTID () const;
++
++};
++
++class CriminalRecord : public Record
++{
++
++protected:
++
++	char *conviction;							// Can be NULL
++
++public:
++
++	CriminalRecord ();
++	~CriminalRecord ();
++
++	char const *getConviction () const;
++
++	void setConviction ( char const *newconviction );
++
++	LList <char const *> *getFields ();
++	char const *getFieldValue ( char const *field );
++	void setFieldValue ( char const *field, char const *value );
++
++	// Common functions
++
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int  GetOBJECTID () const;
++
++};
++
++class MedicalRecord : public Record
++{
++
++protected:
++
++	char *psychology;							// Can be NULL
++	char *medical;							// Can be NULL
++	char *allergies;							// Can be NULL
++	char *medication;							// Can be NULL
++	char policy [16];
++	char dob [11];
++	int  bloodtype;
++
++public:
++
++	MedicalRecord ();
++	~MedicalRecord ();
++
++	char const *getPsychology () const;
++	char const *getMedical () const;
++	char const *getAllergies () const;
++	char const *getMedication () const;
++	char const *getPolicy () const;
++	char const *getDOB () const;
++	int getBloodType () const;
++
++	void setPsychology ( char const *newpsychology );
++	void setMedical ( char const *newmedical );
++	void setAllergies ( char const *newallergies );
++	void setMedication ( char const *newmedication );
++	void setPolicy ( char const *newpolicy );
++	void setDOB ( char const *newdob );
++	void setBloodType ( int newbloodtype );
++
++	LList <char const *> *getFields ();
++	char const *getFieldValue ( char const *field );
++	void setFieldValue ( char const *field, char const *value );
++
++	// Common functions
++
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int  GetOBJECTID () const;
++
++};
++
++class DNSRecord : public Record					// Who owns a computer
++{
++
++protected:
++
++	char ip [24];
++	char owner [128];
++	char admin [128];
++	char tech [128];
++	char ns1 [24];
++	char ns2 [24];
++
++public:
++
++	DNSRecord ();
++
++	char const *getIP () const;
++	char const *getOwner () const;
++	char const *getAdmin () const;
++	char const *getTech () const;
++	char const *getNS1 () const;
++	char const *getNS2 () const;
++
++	void setIP ( char const *newip );
++	void setOwner ( char const *newowner );
++	void setAdmin ( char const *newadmin );
++	void setTech ( char const *newtech );
++	void setNS1 ( char const *newns1 );
++	void setNS2 ( char const *newns2 );
++
++	LList <char const *> *getFields ();
++	char const *getFieldValue ( char const *field );
++	void setFieldValue ( char const *field, char const *value );
++	bool greater_than ( Record const *rec ) const;
++
++	// Common functions
++
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int  GetOBJECTID () const;
++
++};
++
++class SocialRecord : public Record
++{
++
++protected:
++
++	int  ssn;
++	char dob [11];
++	char mstatus [16];
++	char pstatus [16];
++
++public:
++
++	SocialRecord ();
++
++	int getSSN () const;
++	char const *getDOB () const;
++	char const *getMaritalStatus () const;
++	char const *getPersonalStatus () const;
++
++	void setSSN ( int newssn );
++	void setDOB ( char const *newdob );
++	void setMaritalStatus ( char const *newmstatus );
++	void setPersonalStatus ( char const *newpstatus );
++
++	LList <char const *> *getFields ();
++	char const *getFieldValue ( char const *field );
++	void setFieldValue ( char const *field, char const *value );
++	bool greater_than ( Record const *rec ) const;
++
++	// Common functions
++
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int  GetOBJECTID () const;
++
++};
++
++class ShortcutRecord : public Record					// Name shown and what it does
++{
++
++protected:
++
++	char action [128];
++
++public:
++
++	ShortcutRecord ();
++	ShortcutRecord ( char const *newname, char const *newaction );
++
++	char const *getAction () const;
++
++	void setAction ( char const *newaction );
++
++	LList <char const *> *getFields ();
++	char const *getFieldValue ( char const *field );
++	void setFieldValue ( char const *field, char const *value );
++	bool greater_than ( Record const *rec ) const;
++
++	// Common functions
++
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int  GetOBJECTID () const;

@@ -1,0 +1,65 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/hud_interface.h
+base-sha256 25796e73a5e04d2315c8ba0db5fed8f4be3d2d170501b45e6109488ff21f017f
+result-sha256 43cab71651472738bda8ba6f585fbe1478e1f2957c40060b1e12405371764412
+@@ 24 1 1 -
++    unsigned char number;
+@@ 31 1 2 -
++	char *buttonFilename_d;									// Switched off, or the bar is frozen
++    void (*callback) (EclButton *);
+@@ 46 1 1 -
++public:
+@@ 51 1 2 -
++	bool frozen;												// Only the pictures of the buttons change
++    unsigned char visibleUpgrades[8];                                    // Entries corrispond to visual position on screen. 
+@@ 56 10 11 -
++	static void MainMenuClick     ( EclButton *button );
++	static void SoftwareClick	  ( EclButton *button );
++	static void DiallerClick      ( EclButton *button );
++	static void NotepadClick      ( EclButton *button );
++	static void HardwareClick     ( EclButton *button );
++	static void MemoryClick       ( EclButton *button );
++	static void StatusClick       ( EclButton *button );
++	static void FinanceClick	  ( EclButton *button );
++	static void AnalyserClick	  ( EclButton *button );
++    static void IRCClick          ( EclButton *button );
++    static void LANClick          ( EclButton *button );
+@@ 67 5 6 -
++	static void InboxClick        ( EclButton *button );
++	static void TodoClick         ( EclButton *button );
++	static void KeyMapperClick    ( EclButton *button );
++	static void AdminClick        ( EclButton *button );
++	static void PcForceClick      ( EclButton *button );
++	static void CompilerClick     ( EclButton *button );
+@@ 73 2 7 -
++	static void NoteClick         ( EclButton *button );
++	static void NoteHighlight     ( EclButton *button );
++
++	static void ToolbarButtonDraw ( EclButton *button, bool highlighted, bool clicked );
++
++	static void SpeedButtonDraw   ( EclButton *button, bool highlighted, bool clicked );
++	static void SpeedButtonClick  ( EclButton *button );
+@@ 76 2 2 -
++    static void PauseButtonClick  ( EclButton *button );
++    static void UnPauseClick      ( EclButton *button );
+@@ 79 1 1 -
++	static void HighlightToolbarButton   ( char const *bname );
+@@ 89 4 5 -
++    bool IsUpgradeVisible ( unsigned char upgrade );
++    void AddUpgrade       ( unsigned char upgrade );
++    void RemoveUpgrade ( unsigned char upgrade );
++	void UpgradeCheck     ();									// Buttons for what the gateways have by now
++    HUDInterfaceUpgrade *GetUpgrade ( unsigned char upgrade );
+@@ 96 1 1 -
++	bool IsVisible () const;
+@@ 98 1 1 -
++	int ScreenID () const;
+@@ 104 0 6 -
++	static void LockNote   ( int index );						// While it is open in the notepad
++	static void UnlockNote ( int index );
++
++	bool IsFrozen ();
++	void SetFreeze ( bool newfrozen );								// Buttons can not be used while a key is chosen
++
+@@ 106 3 0 -
+@@ 110 1 0 -

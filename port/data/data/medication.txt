@@ -1,0 +1,172 @@
+acetaminophen
+acyclovir
+albuterol
+albuterol aerosol
+albuterol nebulizer solution
+alendronate
+allopurinol
+alprazolam
+amitriptyline
+amlodipine
+amoxicillin
+amphetamine mixed salts
+amphetamine mixture
+analgesic
+atenolol
+atomoxetine
+atorvastatin
+azithromycin
+benazepril
+benzonatate
+betamethasone
+bisoprolol
+budesonide
+bupropion
+bupropion SR
+buspirone
+butalbital
+carisoprodol
+carvedilol
+cefdinir
+celecoxib
+cephalexin
+cetirizine
+chlorpheniramine
+chlorthalidone
+ciprofloxacin
+citalopram
+clavulanate
+clindamycin
+clonazepam
+clonidine
+clopidogrel
+clotrimazole
+codeine
+cyclobenzaprine
+desloratidine
+diazepam
+diclofenac
+digoxin
+diltiazem CD
+diltiazem ER
+divalproex
+donepezil HCI
+doxazosin
+doxycycline
+drospirenone
+duloxetine
+enalapril
+escitalopram
+esomeprazole
+estradiol
+ethinyl estradiol
+etodolac
+ezetimibe
+famotidine
+fenofibrate
+fexofenadine
+fluconazole
+fluoxetine
+fluticasone
+folic acid
+furosemide
+gabapentin
+gemifibrozil
+glimepiride
+glipizide
+glipizide ER
+glyburide
+human insulin lispro
+hydrochlorothiazide
+hydrocodone
+hydroxyzine
+ibuprofen
+insulin glargine
+ipratropium
+irbesartan
+lamotrigine
+lansoprazole
+latanoprost
+levonorgestrel
+levothyroxine
+lisinopril
+lorazepam
+losartan
+lovastatin
+meclizine
+meloxicam
+metaxalone
+metformin
+metformin ER
+methotrexate
+methylphenidate XR
+methylprednisolone
+metoclopramide
+metoprolol
+metoprolol succinate
+metronidazole
+minocycline
+mirtazapine
+mometasone
+montelukast
+naproxen
+niacin
+nifedipine ER
+nitrofurantoin
+nitroglycerine
+norgestimate
+nortriptyline
+olanzapine
+olmesartan medoxomil
+olopatadine
+omeprazole
+oxycodone
+pantoprazole
+paroxetine
+paroxetine CR
+penicillin VK
+phentermine
+phenytoin
+pioglitazone
+potassium chloride
+pravastatin
+prednisone
+promethazine
+propoxyphene-N
+propranolol
+pseudophedrine
+quetiapine
+quinapril
+quinine
+rabeprazole
+raloxifene
+ramipril
+ranitidine
+risedronate
+risperidone
+rosiglitazone
+salmeterol
+sertraline
+sildenafil citrate
+simvastatin
+spironolactone
+sulfamethoxazole
+sumatriptan
+tadalafil
+tamsulosin
+temazepam
+terazosin
+tizanidine
+tolterodine
+topiramate
+tramadol
+trazodone
+triamcinolone
+triamterene
+trimethoprim
+valacyclovir
+valsartan
+venlafaxine
+verapamil SR
+warfarin
+zolpidem

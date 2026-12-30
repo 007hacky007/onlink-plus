@@ -1,0 +1,198 @@
+uplink-patch 3
+file uplink/src/interface/taskmanager/lanspike.cpp
+base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+result-sha256 25f0ffbfd075dba89bfc22f08a1a3aee7c1b9463871ab114f98385b38c8d507c
+@@ 1 0 193 -
+=1 26 uplink/src/interface/taskmanager/lanspoof.cpp
++#include "interface/taskmanager/lanspike.h"
++#include "interface/localinterface/lan_interface.h"
++
++#include "mmgr.h"
++
++
++LanSpike::LanSpike() : UplinkTask()
++{
++
+=131 5 uplink/src/interface/taskmanager/lanspoof.cpp
++LanSpike::~LanSpike()
++{
++}
++
++void LanSpike::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+=141 10 uplink/src/interface/taskmanager/lanspoof.cpp
++	if ( status == LANSPIKE_WAITING || 
++		 status == LANSPIKE_LOADED ||
++		 status == LANSPIKE_FAILED ) {
+=154 4 uplink/src/interface/taskmanager/lanspoof.cpp
++			if ( !comp->systems.valid ( uoi ) ) return;
+=159 1 uplink/src/interface/taskmanager/lanspoof.cpp
++			LanComputerSystem *system = comp->systems.get ( uoi );
+=161 2 uplink/src/interface/taskmanager/lanspoof.cpp
++			EclButton *button = EclGetButton ( uos );
+=164 12 uplink/src/interface/taskmanager/lanspoof.cpp
++void LanSpike::MoveTo ( int x, int y, int time_ms )
+=177 6 uplink/src/interface/taskmanager/lanspoof.cpp
++	char titlename    [128];
++	char bordername   [128];
+=185 1 uplink/src/interface/taskmanager/lanspoof.cpp
++	char closename    [128];
++
++	UplinkSnprintf ( titlename, sizeof titlename, "lanspike_title %d", pid );
++	UplinkSnprintf ( bordername, sizeof bordername, "lanspike_border %d", pid );
++	UplinkSnprintf ( sprogress, sizeof sprogress, "lanspike_progress %d", pid );
++	UplinkSnprintf ( closename, sizeof closename, "lanspike_close %d", pid );	
++
++	EclRegisterMovement ( titlename, x, y, time_ms);
++	EclRegisterMovement ( bordername, x + 20, y, time_ms );
+=195 1 uplink/src/interface/taskmanager/lanspoof.cpp
++	EclRegisterMovement ( closename, x + 140, y + 1, time_ms );
++
++	EclButtonBringToFront ( titlename );
++	EclButtonBringToFront ( bordername );
+=200 1 uplink/src/interface/taskmanager/lanspoof.cpp
++	EclButtonBringToFront ( closename );
++
++}
++
++void LanSpike::Tick ( int n )
+=343 6 uplink/src/interface/taskmanager/lanspoof.cpp
+=215 1 uplink/src/interface/taskmanager/lanspoof.cpp
++		UplinkSnprintf ( sprogress, sizeof sprogress, "lanspike_progress %d", pid );
++
++		if ( status == LANSPIKE_WAITING ) {
+=219 2 uplink/src/interface/taskmanager/lanspoof.cpp
++				EclRegisterCaptionChange ( sprogress, "Embedding Spike...", 0 );
++				status = LANSPIKE_EMBEDDING;
++			}
++
++		}
++		else if ( status == LANSPIKE_EMBEDDING ) {
++
++			// The network can go away at any time
++
++			if ( !comp || !comp->systems.valid(systemIndex) ) {
+=232 4 uplink/src/interface/taskmanager/lanspoof.cpp
+=237 1 uplink/src/interface/taskmanager/lanspoof.cpp
+=232 4 uplink/src/interface/taskmanager/lanspoof.cpp
++			UplinkAssert (comp->systems.valid(systemIndex));
++			LanComputerSystem *system = comp->systems.get (systemIndex);
+=244 2 uplink/src/interface/taskmanager/lanspoof.cpp
++			progress = std::min ( progress + n, numticksrequired );
++			UplinkAssert ( EclGetButton(sprogress) );
++			EclGetButton ( sprogress )->width = (int) ( 120 * ( progress / numticksrequired ) );
+=250 1 uplink/src/interface/taskmanager/lanspoof.cpp
++
+=252 2 uplink/src/interface/taskmanager/lanspoof.cpp
++				// It only works in the main server
++
++				if ( system->TYPE == LANSYSTEM_MAINSERVER ) {
++					LanMonitor::SetCurrentSpike ( true );
++					EclRegisterCaptionChange ( sprogress, "Spike Loaded", 0 );
++					LanMonitor::SysAdminAwaken ();
++					status = LANSPIKE_LOADED;
+=260 2 uplink/src/interface/taskmanager/lanspoof.cpp
+=263 1 uplink/src/interface/taskmanager/lanspoof.cpp
++					LanMonitor::SysAdminAwaken ();
++					status = LANSPIKE_FAILED;
++				}
++
++			}
++
++		}
++		else if ( status == LANSPIKE_FAILED ) {
++
++			if ( !comp || !comp->systems.valid(systemIndex) ) {
+=232 4 uplink/src/interface/taskmanager/lanspoof.cpp
+=237 1 uplink/src/interface/taskmanager/lanspoof.cpp
+=232 4 uplink/src/interface/taskmanager/lanspoof.cpp
++		}
++		else if ( status == LANSPIKE_LOADED ) {
++
++			if ( !comp || !comp->systems.valid(systemIndex) ) {
+=232 4 uplink/src/interface/taskmanager/lanspoof.cpp
+=237 1 uplink/src/interface/taskmanager/lanspoof.cpp
+=232 4 uplink/src/interface/taskmanager/lanspoof.cpp
++		}
++
++	}
++
++}
++
++void LanSpike::CreateInterface ()
+=307 6 uplink/src/interface/taskmanager/lanspoof.cpp
++		char titlename    [128];
++		char bordername   [128];
+=215 1 uplink/src/interface/taskmanager/lanspoof.cpp
++		char closename    [128];
+=317 2 uplink/src/interface/taskmanager/lanspoof.cpp
++		UplinkSnprintf ( titlename, sizeof titlename, "lanspike_title %d", pid );
++		UplinkSnprintf ( bordername, sizeof bordername, "lanspike_border %d", pid );
++		UplinkSnprintf ( sprogress, sizeof sprogress, "lanspike_progress %d", pid );
++		UplinkSnprintf ( closename, sizeof closename, "lanspike_close %d", pid );	
++		UplinkSnprintf ( tooltip, sizeof tooltip, "LAN Spike v%1.1f", version );
++
++		EclRegisterButton ( 265, 450, 20, 15, "", tooltip, titlename );
++		button_assignbitmap ( titlename, "software/lan.png" );
++
++		EclRegisterButton ( 285, 450, 120, 15, "", "", bordername );
++		EclRegisterButtonCallbacks ( bordername, BorderDraw, BorderClick, button_click, button_highlight );
++
++		EclRegisterButton ( 285, 450, 120, 13, "Select target system", "Shows the progress of the LAN Spike", sprogress );
+=332 2 uplink/src/interface/taskmanager/lanspoof.cpp
++		EclRegisterButton ( 405, 450, 13, 13, "", "Close the LAN Spike", closename );		
++		button_assignbitmaps ( closename, "close.png", "close_h.png", "close_c.png" );
++		EclRegisterButtonCallback ( closename, CloseClick );
++		
++	}
++
++}
++
++void LanSpike::RemoveInterface ()
+=343 6 uplink/src/interface/taskmanager/lanspoof.cpp
++		char titlename    [128];
++		char bordername   [128];
+=215 1 uplink/src/interface/taskmanager/lanspoof.cpp
++		char closename    [128];
++
++		UplinkSnprintf ( titlename, sizeof titlename, "lanspike_title %d", pid );
++		UplinkSnprintf ( bordername, sizeof bordername, "lanspike_border %d", pid );
++		UplinkSnprintf ( sprogress, sizeof sprogress, "lanspike_progress %d", pid );
++		UplinkSnprintf ( closename, sizeof closename, "lanspike_close %d", pid );	
++
++		EclRemoveButton ( titlename );
++		EclRemoveButton ( bordername );
+=361 1 uplink/src/interface/taskmanager/lanspoof.cpp
++		EclRemoveButton ( closename );
++
++	}
++
++}
++
++void LanSpike::ShowInterface ()
+=369 6 uplink/src/interface/taskmanager/lanspoof.cpp
++	char titlename    [128];
++	char bordername   [128];
+=185 1 uplink/src/interface/taskmanager/lanspoof.cpp
++	char closename    [128];
++
++	UplinkSnprintf ( titlename, sizeof titlename, "lanspike_title %d", pid );
++	UplinkSnprintf ( bordername, sizeof bordername, "lanspike_border %d", pid );
++	UplinkSnprintf ( sprogress, sizeof sprogress, "lanspike_progress %d", pid );
++	UplinkSnprintf ( closename, sizeof closename, "lanspike_close %d", pid );	
++
++	EclButtonBringToFront ( titlename );
++	EclButtonBringToFront ( bordername );
+=200 1 uplink/src/interface/taskmanager/lanspoof.cpp
++	EclButtonBringToFront ( closename );
++
++}
++
++bool LanSpike::IsInterfaceVisible ()
+=393 4 uplink/src/interface/taskmanager/lanspoof.cpp
++	char titlename [128];
++	UplinkSnprintf ( titlename, sizeof titlename, "lanspike_border %d", pid );
++	
++	return ( EclGetButton (titlename) != NULL );
++
++}
++

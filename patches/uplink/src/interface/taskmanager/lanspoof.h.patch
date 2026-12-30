@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/lanspoof.h
+base-sha256 f37d77b7e483c1080608245ec5f04365ca02a7a7eae366d6f7b95990201b657f
+result-sha256 5524ae66acc7e8468dcbde8663db044728d8932ddd25263d2d8a4f3d2819e22e
+@@ 36 3 0 -
+@@ 45 2 0 -
+@@ 48 2 0 -
+@@ 56 1 1 -
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );
+@@ 59 1 0 -

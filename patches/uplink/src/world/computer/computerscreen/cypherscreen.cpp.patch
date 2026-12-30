@@ -1,0 +1,9 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/cypherscreen.cpp
+base-sha256 e831dc6c8dd453aea8f902c1e19bd4c1f18f659d62d8838eb95aef606ba67261
+result-sha256 e9c9a1e27ee739a21366faed6efd65d8f2327c0761c2dee87b1b9100faca629f
+@@ 12 1 0 CypherScreen::CypherScreen
+@@ 19 7 0 -
+@@ 35 2 0 CypherScreen::Load
+@@ 38 44 1 CypherScreen::Load
++int CypherScreen::GetOBJECTID () const

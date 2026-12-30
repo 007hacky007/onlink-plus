@@ -1,0 +1,24 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/shareslistscreen_interface.h
+base-sha256 512819239ebadb906459627662c736700d591b515661ed7ade2876f4585b23d4
+result-sha256 c7d049ec9c9ee0ed68b5f7069735abdc957923392653d5a786479a07833edd23
+@@ 29 4 4 -
++	static void ShareDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void ShareClick  ( EclButton *button );
++	static void ShareMouseDown ( EclButton *button );
++	static void ShareMouseMove ( EclButton *button );
+@@ 34 2 2 -
++	static void FilterDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void FilterClick ( EclButton *button );
+@@ 37 2 3 -
++	static void ScrollUpClick ( EclButton *button );
++	static void ScrollDownClick ( EclButton *button );
++	static void ScrollChange ( char const *scrollname, int newValue );
+@@ 40 1 3 -
++	static size_t NumLinksOnScreen ();
++
++	static void CloseClick ( EclButton *button );
+@@ 54 1 1 -
++	bool IsVisible () const;
+@@ 56 1 1 -
++	int ScreenID () const;

@@ -1,0 +1,63 @@
+uplink-patch 1
+file uplink/src/network/interfaces/clientcommsinterface.cpp
+base-sha256 89d155012ace0550919f38df60e4b35ba3f217425931a6a3cf09b989526673ab
+result-sha256 ed7bde16a1636e43f31ed9df7982e97aeab942177fdbaef66a06e8baf1a08f57
+@@ 39 1 1 -
++CrissCross::Data::RedBlackTree <char *, VLocation *> ClientCommsInterface::locations;
+@@ 56 1 1 -
++size_t ClientCommsInterface::traceprogress = 0;
+@@ 81 1 1 ClientCommsInterface::MainMenuClick
++void ClientCommsInterface::MainMenuClick ( EclButton *button )
+@@ 84 1 1 ClientCommsInterface::MainMenuClick
++    UplinkAssert (app->GetNetwork()->STATUS == NETWORK_CLIENT);
+@@ 91 1 1 ClientCommsInterface::LargeMapDraw
++void ClientCommsInterface::LargeMapDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 113 1 1 ClientCommsInterface::LargeMapDraw
++    for ( size_t li = 0; li < connection.size (); li++ ) {
+@@ 115 1 1 ClientCommsInterface::LargeMapDraw
++	char *ip = connection.get (li);
+@@ 117 1 1 ClientCommsInterface::LargeMapDraw
++	VLocation *vl = locations.find (ip);
+@@ 123 1 1 ClientCommsInterface::LargeMapDraw
++	    if ( traceprogress == (locations.size () - li - 1) ) {
+@@ 142 1 1 ClientCommsInterface::LargeMapDraw
++//     for ( size_t di = 0; di < connection.size (); di++ ) {
+@@ 144 1 1 ClientCommsInterface::LargeMapDraw
++// 	char *ip = connection.get (di);
+@@ 146 1 1 ClientCommsInterface::LargeMapDraw
++// 	VLocation *vl = locations.find (ip);
+@@ 168 1 1 ClientCommsInterface::LargeMapDraw
++//     for ( size_t ti = 0; ti < connection.size (); ti++ ) {
+@@ 170 1 1 ClientCommsInterface::LargeMapDraw
++// 	char *ip = connection.get (ti);
+@@ 172 1 1 ClientCommsInterface::LargeMapDraw
++// 	VLocation *vl = locations.find (ip);
+@@ 196 2 2 ClientCommsInterface::DrawAllObjects
++    DArray <WorldMapInterfaceLocation *> &locations = layout->GetLocations();
++    DArray <WorldMapInterfaceLabel *> &labels = layout->GetLabels();
+@@ 199 1 1 ClientCommsInterface::DrawAllObjects
++    for ( size_t i = 0; i < labels.size (); ++i ) {
+@@ 201 2 2 ClientCommsInterface::DrawAllObjects
++	WorldMapInterfaceLabel *label = labels.get (i);
++	WorldMapInterfaceLocation *point = locations.get (i);
+@@ 219 1 1 ClientCommsInterface::InConnection
++    for ( size_t i = 0; i < connection.size (); i++ ) {
+@@ 221 1 1 ClientCommsInterface::InConnection
++	VLocation *vl = locations.find ( connection.get (i) );
+@@ 237 1 0 ClientCommsInterface::Create
+@@ 242 1 1 ClientCommsInterface::Create
++	button_assignbitmaps ( "comms_mainmenu","close.png", "close_h.png", "close_c.png" );
+@@ 258 1 1 ClientCommsInterface::Create
++	button_assignbitmap ( "comms_largemap", "worldmaplarge.png" );
+@@ 293 1 1 ClientCommsInterface::LayoutLabels
++    for ( size_t i = 0; i < alllinks->size (); i++ ) {
+@@ 295 1 1 ClientCommsInterface::LayoutLabels
++		if ( alllinks->valid ( i ) ) {
+@@ 297 1 1 ClientCommsInterface::LayoutLabels
++			VLocation *vl = alllinks->get (i);
+@@ 302 1 1 ClientCommsInterface::LayoutLabels
++				layout->AddLocation( 20 + vl->x, 50 + vl->y, vl->computer, vl->ip, false, false );
+@@ 328 1 1 ClientCommsInterface::IsVisible
++bool ClientCommsInterface::IsVisible () const
+@@ 335 1 1 ClientCommsInterface::ScreenID
++int ClientCommsInterface::ScreenID () const

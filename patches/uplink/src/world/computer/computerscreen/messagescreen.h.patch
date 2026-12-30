@@ -1,0 +1,16 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/messagescreen.h
+base-sha256 4dea3c74cefa43dee050c7a79fcac1b804e1313046d1152db851c5ca9ef8602b
+result-sha256 6030aed039a934249fa79c66f97b480d741abed328365022d7bf45851862e751
+@@ 30 1 1 -
++	int backpage;								// -1 = no back button
+@@ 32 0 1 -
++	char *backbuttonmessage;
+@@ 40 3 4 -
++	void SetTextMessage ( char const *newtextmessage );
++	void SetButtonMessage ( char const *newbuttonmessage );
++	void SetBackPage ( int newbackpage );
++	void SetBackButtonMessage ( char const *newbuttonmessage );
+@@ 47 3 0 -
+@@ 51 2 1 -
++	int   GetOBJECTID () const;				

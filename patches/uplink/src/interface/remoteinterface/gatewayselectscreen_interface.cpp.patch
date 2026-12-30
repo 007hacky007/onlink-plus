@@ -1,0 +1,416 @@
+uplink-patch 3
+file uplink/src/interface/remoteinterface/gatewayselectscreen_interface.cpp
+base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+result-sha256 7c00e07b570758816d8f0274738255f968f82b8d11420bbb4c6fde1f5bca1e9a
+@@ 1 0 411 -
++
++#include <stdio.h>
++#include <string.h>
++
++#include <sstream>
++#include <string>
++
++#include <GL/gl.h>
++
++#include "eclipse.h"
++#include "gucci.h"
++
++#include "app/app.h"
++#include "app/globals.h"
++#include "app/miscutils.h"
++#include "app/opengl_interface.h"
++
++#include "game/data/data.h"
++#include "game/game.h"
++
++#include "world/world.h"
++#include "world/player.h"
++#include "world/message.h"
++#include "world/computer/computer.h"
++#include "world/computer/gateway.h"
++#include "world/computer/gatewaydef.h"
++#include "world/computer/recordbank.h"
++#include "world/generator/computergenerator.h"
++#include "world/generator/numbergenerator.h"
++#include "world/scheduler/changegatewayevent.h"
++#include "world/computer/computerscreen/genericscreen.h"
++
++#include "interface/interface.h"
++#include "interface/scrollbox.h"
++#include "interface/remoteinterface/remoteinterface.h"
++#include "interface/remoteinterface/gatewayselectscreen_interface.h"
++
++#include "mmgr.h"
++
++
++int GatewaySelectScreenInterface::baseOffset = 0;
++
++
++GatewaySelectScreenInterface::GatewaySelectScreenInterface ( bool newexchange )
++{
++
++	selected = 0;
++	exchange = newexchange;
++	rows = 0;
++
++}
++
++GatewaySelectScreenInterface::~GatewaySelectScreenInterface ()
++{
++
++}
++
++int GatewaySelectScreenInterface::ScreenID () const
++{
++
++	return SCREEN_GATEWAYSELECT;
++
++}
++
++void GatewaySelectScreenInterface::GatewayButtonDraw ( EclButton *button, bool highlighted, bool clicked )
+=51 4 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++	int row;
++	sscanf ( button->name, "%*s %d", &row );
++	row += baseOffset;
++
++	GatewayDef *gd = game->GetWorld ()->GetGatewayDef ( row );
++	UplinkAssert (gd);
++	GatewaySelectScreenInterface *thisint = (GatewaySelectScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
+=69 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++	// Every second row the other way round
++
++		if ( row % 2 == 0 ) {
+=89 20 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
+=111 6 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++	else if ( thisint->selected == row ) {
+=118 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
+=114 3 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++
++	Player *player = game->GetWorld ()->GetPlayer ();
++	Gateway *current = player->GetGateway ( GATEWAYSTATUS_PURCHASES );
++
++	int refund;
++	size_t price = thisint->GetGatewayPrice ( row, refund );
++
++	if ( thisint->exchange && current->curgatewaydef == gd )
++		SetColour ( "CurrentText" );
+=98 1 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		int balance = player->GetBalance ();
++		SetColour ( balance > 0 && (size_t) balance >= price ? "DefaultText" : "DimmedText" );
++	}
+=131 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++	sprintf ( cost, refund ? "-%uc" : "%uc", price );
+=134 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++	GciDrawText ( button->x + 10 + (int) ( width * 3.0 / 10.0 ), button->y + 10, cost );
++
++}
++
++void GatewaySelectScreenInterface::GatewayButtonClick ( EclButton *button )
+=51 4 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++	int row;
++	sscanf ( button->name, "%*s %d", &row );
++	row += baseOffset;
++
++	GatewaySelectScreenInterface *thisint = (GatewaySelectScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
+=69 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++	thisint->ShowGateway ( row );
++
++}
++
++void GatewaySelectScreenInterface::CloseClick ( EclButton * )
+=289 3 uplink/src/interface/remoteinterface/newsscreen_interface.cpp
+=168 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++	if ( gs->nextpage != -1 ) game->GetInterface ()->GetRemoteInterface ()->RunScreen ( gs->nextpage );
++
++}
++
++void GatewaySelectScreenInterface::BuyClick ( EclButton *button )
++{
++
++	GatewaySelectScreenInterface *thisint = (GatewaySelectScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
+=69 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++	int refund;
++	int const price = (int) thisint->GetGatewayPrice ( thisint->selected, refund );
++
++	if ( refund || game->GetWorld ()->GetPlayer ()->GetBalance () >= price ) {
++
++		if ( thisint->exchange ) {
+=205 4 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		}
++		else if ( game->GetWorld ()->GetPlayer ()->gateways.size () >= 5 )
++			create_msgbox ( "Error", "You cannot rent more than five (5) gateways." );
++
+=375 1 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++			BuyConfirmClick ( button );
++
++	}
+=375 1 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		create_msgbox ( "Error", "You do not have enough credits to buy this gateway." );
++
++}
++
++void GatewaySelectScreenInterface::BuyConfirmClick ( EclButton * )
++{
++
++	GatewaySelectScreenInterface *thisint = (GatewaySelectScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
+=69 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++	int refund;
++	size_t price = thisint->GetGatewayPrice ( thisint->selected, refund );
++	game->GetWorld ()->GetPlayer ()->ChangeBalance ( refund ? (int) price : - (int) price, "Uplink Corporation gateway purchase" );
++
++	Message *mail = new Message ();
++	mail->SetTo ( "Player" );
++	mail->SetFrom ( "Uplink Corporation" );
++
++	if ( thisint->exchange ) {
++
++		// It takes a day, and up to an hour more
++
++		Date ready;
++		ready.SetDate ( &(game->GetWorld ()->date) );
++		ready.AdvanceMinute ( TIME_TOCHANGEGATEWAY );
++		ready.AdvanceMinute ( NumberGenerator::RandomNumber ( 60 ) );
++
++		ChangeGatewayEvent *event = new ChangeGatewayEvent ();
++		event->SetRunDate ( &ready );
++		int index = game->GetWorld ()->GetPlayer ()->GetGatewayIndex ( GATEWAYSTATUS_PURCHASES );
++		event->SetNewGateway ( game->GetWorld ()->gatewaydefs.get ( thisint->selected ), index );
++		game->GetWorld ()->scheduler.ScheduleEvent ( event );
++
++		mail->SetSubject ( "Gateway Upgrade" );
++		mail->SetBody ( "Uplink Corporation is now preparing your new gateway computer.\n"
+=250 1 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++				   "disconnect and reconnect. This will allow us to re-route you to your "
+=252 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		mail->Send ();
++
++	}
+=98 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		Gateway *comp = generateAuxiliaryGateway ( thisint->selected, game->GetWorld ()->GetPlayer () );
++		UplinkAssert (comp);
++		LogInRecord *rec = (LogInRecord *) comp->recordbank.GetRecordFromName ( game->GetWorld ()->GetPlayer ()->handle );
++		UplinkAssert (rec);
++
++		char code [64];
++		Computer::GenerateAccessCode ( rec->getName (), rec->getPassword (), code, sizeof ( code ) );
++
++		mail->SetSubject ( "Your Auxiliary Gateway" );
++		mail->SetBody ( "Uplink Corporation has arranged the allocation of an auxiliary gateway for your use. "
++						"The gateway is ready for use right away, and a link to it has been included with this message.\n"
++						"It should be noted that auxiliary gateways do not accept connections from outside the Uplink network "
++						"and should you be disavowed, you will be unable to connect to your auxiliary gateway.\n\n[END]" );
++		mail->GiveLink ( comp->ip );
++		mail->GiveCode ( comp->ip, code );
++		mail->Send ();
++
++	}
+=269 6 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++void GatewaySelectScreenInterface::BuyCancelClick ( EclButton * )
++{
++
++	GatewaySelectScreenInterface *thisint = (GatewaySelectScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
+=268 7 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++void GatewaySelectScreenInterface::GatewayPictureDraw ( EclButton *button, bool highlighted, bool clicked )
++{
++
++	imagebutton_draw_centered ( button, highlighted, clicked );
++
++	GatewaySelectScreenInterface *thisint = (GatewaySelectScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
+=282 3 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
+=223 2 uplink/src/interface/remoteinterface/newsscreen_interface.cpp
++}
++
++void GatewaySelectScreenInterface::ScrollChange ( char const *, int newindex )
++{
++
++	baseOffset = newindex;
++
++	char row [64];
++	for ( int i = 0; sprintf ( row, "changegateway_title %d", i ), EclGetButton ( row ); ++i )
++		EclDirtyButton ( row );
++
++}
++
++void GatewaySelectScreenInterface::ShowGateway ( int kind )
++{
++
++	selected = kind;
++
++	GatewayDef *gd = game->GetWorld ()->GetGatewayDef ( selected );
+=336 3 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		char stats [128], more [128];
++		sprintf ( stats, "Max CPUs : %lu\nMax Memory : %luGq\nMax RAM slots : %lu", gd->maxcpus, gd->maxmemory * 8, gd->maxrams );
++		sprintf ( more, "Max Security : %lu\nBandwidth : %luGqs\nSATA II : %lu", gd->maxsecurity, gd->bandwidth, gd->maxupgrades );
++
++		EclRegisterCaptionChange ( "changegateway_stats1", stats, 0 );
++		EclRegisterCaptionChange ( "changegateway_stats2", more, 0 );
+=346 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		EclButton *picture = EclGetButton ( "changegateway_picture" );
++		picture->image_standard = NULL;
++		button_assignbitmap ( "changegateway_picture", gd->filename );
++		picture->RegisterDrawFunction ( GatewayPictureDraw );
++
++		// Smaller if it is too large, and in the right shape
++
++		Image *image = picture->image_standard;
++		int roomx = picture->width - 10, roomy = picture->height - 10;
++		int morex = image->Width () - roomx;
++		int morey = image->Height () - roomy;
++
++		if ( morey > 0 ) {
++			if ( morex > morey )
++				picture->image_standard->Scale ( roomx, image->Height () * roomx / image->Width () );
+=417 1 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++				picture->image_standard->Scale ( image->Width () * roomy / image->Height (), roomy );
++		}
++		else if ( morex > 0 )
++			picture->image_standard->Scale ( roomx, image->Height () * roomx / image->Width () );
++
++	}
++
++}
++
++size_t GatewaySelectScreenInterface::GetGatewayPrice ( int kind, int &refund )
++{
++
++	GatewayDef *newgateway = game->GetWorld ()->GetGatewayDef ( kind );
++	refund = 0;
++
++	if ( !newgateway ) return 0;
++	if ( !exchange ) return newgateway->cost;
++
++	GatewayDef *oldgateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_PURCHASES )->curgatewaydef;
+=367 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++	refund = (size_t) ( oldgateway->cost * GATEWAY_PARTEXCHANGEVALUE ) > newgateway->cost;
++
++	if ( !refund ) return newgateway->cost - (size_t) ( oldgateway->cost * GATEWAY_PARTEXCHANGEVALUE );
++	return (size_t) ( oldgateway->cost * GATEWAY_PARTEXCHANGEVALUE ) - newgateway->cost;
++
++}
++
++void GatewaySelectScreenInterface::Create ()
+=381 7 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++void GatewaySelectScreenInterface::Create ( ComputerScreen *newcs )
+=389 6 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		baseOffset = 0;
++
++		int kinds = (int) game->GetWorld ()->gatewaydefs.size ();
++		int fitting = NumItemsOnScreen ();
++		rows = kinds > fitting ? fitting : kinds;
+=394 6 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		int pictureh = (int) ( height * 5.5 / 10.0 );
++		int picturew = (int) ( width * 0.45 );
++		EclRegisterButton ( 20, 120, picturew, pictureh, " ", " ", "changegateway_picture" );
++		button_assignbitmap ( "changegateway_picture", "gateway/gateway0.png" );
+=435 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		// The list
++
++		EclRegisterButton ( picturew + 25, 120, (int) ( width * 3.0 / 10.0 ), 15, "Gateway Name", "", "changegateway_title" );
++		int costx = picturew + 25 + (int) ( width * 3.0 / 10.0 ) + 5;
++		EclRegisterButton ( costx, 120, width - costx - 20, 15, "Cost", "", "changegateway_cost" );
++		EclRegisterButton ( width - 15, 120, 15, 15, "", "", "changegateway_padding" );
++
++		int listx = picturew + 30;
++		for ( int i = 0; i < rows; i++ ) {
++
++			GatewayDef *gd = game->GetWorld ()->GetGatewayDef ( i );
++			UplinkAssert (gd);
++
++			char row [64];
++			sprintf ( row, "changegateway_title %d", i );
++			EclRegisterButton ( listx, 140 + i * 20, width - listx - 20, 15, gd->name, "View this gateway", row );
++			EclRegisterButtonCallbacks ( row, GatewayButtonDraw, GatewayButtonClick, button_click, button_highlight );
++
++		}
++
++		ScrollBox::CreateScrollBox ( "changegatewayscroll", width - 15, 140, 15, pictureh + 70, kinds, rows, baseOffset, ScrollChange );
++
++		// What the chosen one can do
++
++		EclRegisterButton ( 20, pictureh + 120, picturew, 120, "", " ", "changegateway_background" );
++		EclRegisterButtonCallbacks ( "changegateway_background", BackgroundDraw, NULL, NULL, NULL );
++		EclRegisterButton ( 25, pictureh + 125, 110, 45, "accessing...", " ", "changegateway_stats1" );
++		EclRegisterButton ( 140, pictureh + 125, 110, 45, "accessing...", " ", "changegateway_stats2" );
++		EclRegisterButtonCallbacks ( "changegateway_stats1", textbutton_noclear_draw, NULL, NULL, NULL );
++		EclRegisterButtonCallbacks ( "changegateway_stats2", textbutton_noclear_draw, NULL, NULL, NULL );
++		EclRegisterButton ( 25, pictureh + 170, picturew - 10, 70, "accessing...", " ", "changegateway_text" );
++		EclRegisterButtonCallbacks ( "changegateway_text", textbutton_noclear_draw, NULL, NULL, NULL );
++
++		int right = width;
++		EclRegisterButton ( right - 310, pictureh + 220, 150, 20, "Purchase", "Click to buy this gateway", "changegateway_buy" );
+=453 1 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		EclRegisterButton ( right - 150, pictureh + 220, 150, 20, "Close", "Return to the main menu", "changegateway_close" );
+=456 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		ShowGateway ( 0 );
++
++	}
++
++}
++
++void GatewaySelectScreenInterface::CreateAreYouSure ()
++{
+=483 6 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
+=491 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
+=494 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
+=498 4 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++	GatewayDef *oldgateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->curgatewaydef;
+=367 1 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++	GatewayDef *newgateway = game->GetWorld ()->gatewaydefs.get ( selected );
+=506 2 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++	int refund;
++	size_t price = GetGatewayPrice ( selected, refund );
++
++	std::ostringstream text;
++	text << std::string ( "You have chosen to part exchange your current gateway for a " ) << newgateway->name << '.' << std::endl
++		 << std::string ( "If you chose to proceed, the money will be deducted from your account and Uplink Corporation " )
++		 << std::string ( "will prepare your new gateway. We will install identical hardware in your new gateway, and " )
++		 << std::string ( "we will copy your memory banks from your current system to your new system." ) << std::endl << std::endl
++		 << std::string ( "This process will take around 24 hours. After this time, you will have to log off from the Net " )
++		 << std::string ( "and log back in again. You will then be re-routed to your new gateway, and your old one will " )
++		 << std::string ( "be immediately dismantled." ) << std::endl << std::endl;
++
++	if ( refund ) {
++		text << "Because you are downgrading, you may lose some software or hardware during the transfer." << std::endl;
++		text << "You will be given " << price << " credits to balance the exchange." << std::endl;
++	}
+=375 1 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		text << "This exchange will cost you " << price << " credits." << std::endl;
++
++	text << "Click Proceed to continue or Cancel to abort.";
++
++	EclRegisterCaptionChange ( "changegateway_text", text.str ().c_str (), 8000 );
++
++}
++
++void GatewaySelectScreenInterface::Remove ()
+=535 6 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
+=556 1 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
+=542 1 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		EclRemoveButton ( "changegateway_cost" );
++		EclRemoveButton ( "changegateway_padding" );
++
++		for ( int i = 0; i < rows; i++ ) {
++
++			char row [64];
++			sprintf ( row, "changegateway_title %d", i );
++			EclRemoveButton ( row );
+=551 4 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++		EclRemoveButton ( "changegateway_background" );
+=557 3 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
+=561 7 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++void GatewaySelectScreenInterface::Update ()
++{
++
++	game->GetWorld ();
++	NumItemsOnScreen ();
++
++}
++
++bool GatewaySelectScreenInterface::IsVisible ()
+=573 6 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++bool GatewaySelectScreenInterface::ReturnKeyPressed ()
+=580 6 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++bool GatewaySelectScreenInterface::EscapeKeyPressed ()
+=587 7 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
++GenericScreen *GatewaySelectScreenInterface::GetComputerScreen ()
+=602 6 uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp

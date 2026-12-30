@@ -1,0 +1,122 @@
+uplink-patch 1
+file lib/vanbakel/interface.cpp
+base-sha256 fcbf00c3c6a7053f3f480eb72dcba3af9c54f29be3996f54879d3f1e0baff6f0
+result-sha256 0babdfd67569d89d2759c8763285956ad19357e27f62613b312aa29aac2f0361
+@@ 23 0 5 -
++#include "app/app.h"
++#include "app/globals.h"
++
++#include "options/options.h"
++
+@@ 24 0 3 -
++
++// The texts of the asserts call this file vanbakel_interface.cpp
++#line 32 "lib/vanbakel/vanbakel_interface.cpp"
+@@ 31 1 1 Svb_button_draw
++void Svb_button_draw ( EclButton *button, bool highlighted, bool clicked )
+@@ 68 1 1 Svb_textbutton_draw
++void Svb_textbutton_draw ( EclButton *button, bool highlighted, bool clicked )
+@@ 92 1 1 Svb_column_draw
++void Svb_column_draw ( EclButton *button, bool highlighted, bool clicked )
+@@ 124 1 1 Svb_button_highlight
++local void Svb_button_highlight ( EclButton *button )
+@@ 134 1 1 Svb_button_click
++local void Svb_button_click ( EclButton *button )
+@@ 144 1 1 Svb_decrease_click
++local void Svb_decrease_click ( EclButton *button )
+@@ 150 2 1 Svb_decrease_click
++	sscanf ( button->name, "%*s %d", &index );
+@@ 161 1 1 Svb_column_click
++local void Svb_column_click ( EclButton *button )
+@@ 165 2 1 Svb_column_click
++	sscanf ( button->name, "%*s %d", &index );
+@@ 175 1 1 Svb_increase_click
++local void Svb_increase_click ( EclButton *button )
+@@ 181 2 1 Svb_increase_click
++	sscanf ( button->name, "%*s %d", &index );
+@@ 189 0 47 Svb_increase_click
++
++}
++
++local void Svb_fulldecrease_click ( EclButton *button )
++{
++
++	assert ( button );
++
++	int index;
++	sscanf ( button->name, "%*s %d", &index );
++
++	for ( int i = 0; i < 4; i++ ) {
++		SvbChangePriority ( index, -0.2 );
++		SvbCompensatePriorities ();
++	}
++
++	SvbUpdateInterface ();
++
++}
++
++local void Svb_fullincrease_click ( EclButton *button )
++{
++
++	assert ( button );
++
++	int index;
++	sscanf ( button->name, "%*s %d", &index );
++
++	for ( int i = 0; i < 4; i++ ) {
++		SvbChangePriority ( index, 0.2 );
++		SvbCompensatePriorities ();
++	}
++
++	SvbUpdateInterface ();
++
++}
++
++local void Svb_kill_click ( EclButton *button )
++{
++
++	assert ( button );
++
++	int index;
++	sscanf ( button->name, "%*s %d", &index );
++
++	SvbRemoveTask ( index, true );
++	SvbUpdateInterface ();
+@@ 226 0 20 SvbCreateColumn
++		if ( app->GetOptions ()->IsOptionEqualTo ( "game_enhancedtaskmanager", 1 ) ) {
++
++			char name_fulldecrease [32];
++			char name_fullincrease [32];
++			char name_kill [32];
++
++			sprintf ( name_fulldecrease, "svb_fulldecrease %d", taskindex );
++			sprintf ( name_fullincrease, "svb_fullincrease %d", taskindex );
++			sprintf ( name_kill, "svb_kill %d", taskindex );
++
++			EclRegisterButton ( baseX - 22, baseY + 8 + taskindex*15, 10, 10, "\xab", name_fulldecrease );
++			EclRegisterButton ( baseX + 112, baseY + 8 + taskindex*15, 10, 10, "\xbb", name_fullincrease );
++			EclRegisterButton ( baseX + 123, baseY + 8 + taskindex*15, 10, 10, "x", name_kill );
++
++			EclRegisterButtonCallbacks ( name_fulldecrease, Svb_button_draw, Svb_fulldecrease_click, Svb_button_click, Svb_button_highlight );
++			EclRegisterButtonCallbacks ( name_fullincrease, Svb_button_draw, Svb_fullincrease_click, Svb_button_click, Svb_button_highlight );
++			EclRegisterButtonCallbacks ( name_kill, Svb_button_draw, Svb_kill_click, Svb_button_click, Svb_button_highlight );
++
++		}
++
+@@ 249 0 16 -
++	if ( app->GetOptions ()->IsOptionEqualTo ( "game_enhancedtaskmanager", 1 ) ) {
++
++		char name_fulldecrease [32];
++		char name_fullincrease [32];
++		char name_kill [32];
++
++		sprintf ( name_fulldecrease, "svb_fulldecrease %d", taskindex );
++		sprintf ( name_fullincrease, "svb_fullincrease %d", taskindex );
++		sprintf ( name_kill, "svb_kill %d", taskindex );
++
++		EclRemoveButton ( name_fulldecrease );
++		EclRemoveButton ( name_fullincrease );
++		EclRemoveButton ( name_kill );
++
++	}
++

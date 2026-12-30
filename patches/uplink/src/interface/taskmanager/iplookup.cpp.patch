@@ -1,0 +1,20 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/iplookup.cpp
+base-sha256 06587a8017166152566283a6efecc5add36a37bab05049adb557ae4d4f2f2eec
+result-sha256 7ca7b8a274123b35ebd0e3161c570edd600c9c49a45d768fde41f3110477efe0
+@@ 29 23 1 IPLookup::DisplayDraw
++void IPLookup::GoClick ( EclButton *button )
+@@ 55 11 1 IPLookup::CloseClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 88 4 0 IPLookup::Initialise
+@@ 110 1 1 IPLookup::Tick
++			EclButton *button = EclGetButton ( name_display );
+@@ 147 0 1 IPLookup::Tick
++				EclSetButtonClearCaption ( name_display, true );
+@@ 181 1 1 IPLookup::CreateInterface
++		button_assignbitmap ( name_go, "software/go.png" );
+@@ 183 2 2 IPLookup::CreateInterface
++		EclRegisterButtonCallbacks ( name_display, DisplayDraw, GoClick, button_click, button_highlight );
++		button_assignbitmaps ( name_close, "close.png", "close_h.png", "close_c.png" );
+@@ 188 0 1 IPLookup::CreateInterface
++		EclSetButtonClearCaption ( name_display, true );

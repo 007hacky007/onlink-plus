@@ -1,0 +1,353 @@
+uplink-patch 1
+file uplink/src/world/company/company.cpp
+base-sha256 5e5115b214ce89c517ba5292664f2b5609b9e16bedeb455a4b051a9f5cd66054
+result-sha256 53b8e64e02bf9f22a5f2f76a0101ca74a4b2d2ed5acba5fe7f3dcd65a5de1ad9
+@@ 12 0 1 -
++#include "game/data/data.h"
+@@ 15 0 7 -
++#include "world/vlocation.h"
++#include "world/person.h"
++#include "world/player.h"
++#include "world/computer/computer.h"
++#include "world/computer/gateway.h"
++#include "world/generator/mailgenerator.h"
++#include "world/company/sale.h"
+@@ 18 0 2 -
++
++static CrissCross::System::Mutex m;
+@@ 35 0 3 Company::Company
++	logo = NULL;
++	recentAttack = false;
++	recentAttackDate = Date ();
+@@ 43 1 1 Company::SetName
++void Company::SetName ( char const *newname )
+@@ 46 1 3 Company::SetName
++	UplinkAssert ( strlen(newname) < SIZE_COMPANY_NAME );
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 48 0 1 Company::SetName
++	Dirty ();
+@@ 51 1 1 Company::SetBoss
++void Company::SetBoss ( char const *bossname )
+@@ 54 1 3 Company::SetBoss
++	UplinkAssert ( strlen(bossname) < SIZE_PERSON_NAME );
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 56 0 1 Company::SetBoss
++	Dirty ();
+@@ 59 1 1 Company::SetAdmin
++void Company::SetAdmin ( char const *adminname )
+@@ 63 0 2 Company::SetAdmin
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 64 0 1 Company::SetAdmin
++	Dirty ();
+@@ 67 1 1 Company::SetSize
++void Company::setSize ( int newsize )
+@@ 70 0 1 Company::SetSize
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 71 0 1 Company::SetSize
++	Dirty ();
+@@ 77 0 1 Company::SetTYPE
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 78 0 1 Company::SetTYPE
++	Dirty ();
+@@ 84 0 1 Company::SetGrowth
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 85 0 1 Company::SetGrowth
++	Dirty ();
+@@ 91 0 1 Company::SetAlignment
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 92 0 1 Company::SetAlignment
++	Dirty ();
+@@ 98 1 2 Company::Grow
++	CrissCross::System::MutexHolder lock ( &m );
++
+@@ 125 0 2 -
++	Dirty ();
++
+@@ 130 0 2 Company::VaryGrowth
++	CrissCross::System::MutexHolder lock ( &m );
++
+@@ 131 0 2 Company::VaryGrowth
++
++	Dirty ();
+@@ 134 1 1 Company::GetSharePrice
++int Company::GetSharePrice ( int month ) const
+@@ 146 1 1 Company::GetShareChange
++int Company::GetShareChange () const
+@@ 164 1 1 Company::GetShareLastMonthSet
++int Company::GetShareLastMonthSet () const
+@@ 171 1 1 Company::Load
++void Company::Load ( DataFormat *data )
+@@ 174 1 1 Company::Load
++	UplinkObject::Load ( data );
+@@ 176 3 3 Company::Load
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
+@@ 180 4 3 Company::Load
++	text = data->getData ( "boss" );
++	if ( !text ) boss [0] = '\0';
++	else UplinkStrncpy ( boss, text, sizeof ( boss ) );
+@@ 185 2 3 Company::Load
++	text = data->getData ( "administrator" );
++	if ( !text ) administrator [0] = '\0';
++	else UplinkStrncpy ( administrator, text, sizeof ( administrator ) );
+@@ 188 1 4 Company::Load
++	size = data->getInt ( "size" );
++	TYPE = data->getInt ( "TYPE" );
++	growth = data->getInt ( "growth" );
++	alignment = data->getInt ( "alignment" );
+@@ 190 1 5 Company::Load
++	for ( int i = 0; i < 12; ++i ) {
++		char key [32];
++		UplinkSnprintf ( key, sizeof ( key ), "sharehistory_%i", i );
++		sharehistory [i] = data->getInt ( key );
++	}
+@@ 192 1 9 Company::Load
++	lastmonthset = data->getInt ( "lastmonthset" );
++
++	text = data->getData ( "recentAttack" );
++	recentAttack = text ? ( atoi ( text ) != 0 ) : true;
++
++	text = data->getData ( "recentAttackDate" );
++	if ( text ) recentAttackDate.SetDate ( text );
++
++	game->GetWorld ()->LoadMailAddress ( this );
+@@ 196 1 1 Company::Save
++DataFormat *Company::Save ( bool &children, bool &removed )
+@@ 199 1 2 Company::Save
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
+@@ 201 3 7 Company::Save
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "boss", boss, DataFormat::TYPE_STRING );
++	data->insert ( "administrator", administrator, DataFormat::TYPE_STRING );
++	data->insert ( "size", size );
++	data->insert ( "type", TYPE );
++	data->insert ( "growth", growth );
++	data->insert ( "alignment", alignment );
+@@ 205 4 5 Company::Save
++	for ( int i = 0; i < 12; ++i ) {
++		char key [32];
++		UplinkSnprintf ( key, sizeof ( key ), "sharehistory_%i", i );
++		data->insert ( key, sharehistory [i] );
++	}
+@@ 210 2 3 Company::Save
++	data->insert ( "lastmonthset", lastmonthset );
++	data->insert ( "recentAttack", recentAttack );
++	data->insert ( "recentAttackDate", recentAttackDate.GetSaveString (), DataFormat::TYPE_STRING );
+@@ 213 3 1 Company::Save
++	return data;
+@@ 219 1 1 Company::Print
++void Company::ReportAttack ()
+@@ 222 4 4 Company::Print
++	CrissCross::System::MutexHolder lock ( &m );
++	recentAttack = true;
++	recentAttackDate.SetDate ( &(game->GetWorld ()->date) );
++	Dirty ();
+@@ 227 3 1 Company::Print
++}
+@@ 231 1 199 Company::Print
++Sale *CompanySales::GetSWSale ( int index ) const
++{
++
++	return sw_sales.valid (index) ? sw_sales.get (index) : NULL;
++
++}
++
++Sale *CompanySales::GetSWUpgrade ( int index ) const
++{
++
++	return sw_upgrades.valid (index) ? sw_upgrades.get (index) : NULL;
++
++}
++
++void CompanySales::GenerateSales ()
++{
++
++	Sale *sale = NULL;
++
++	for ( int i = 0; i < NUM_GENERICUPGRADES; ++i ) {
++
++		if ( !sale || strcmp ( sale->title, GENERIC_UPGRADES [i].name ) != 0 ) {
++
++			// New sale item
++
++			sale = new Sale ();
++			sale->SetTitle		( GENERIC_UPGRADES [i].name );
++			sale->SetSaleTYPE	( SALETYPE_SOFTWARE );
++			sale->SetSwhwTYPE	( GENERIC_UPGRADES [i].TYPE );
++			sale->AddVersion	( " ", -1, -1, -1 );
++
++			sw_sales.insert_back ( sale );
++
++		}
++
++		sale->AddVersion ( GENERIC_UPGRADES [i].description,
++						   GENERIC_UPGRADES [i].cost,
++						   GENERIC_UPGRADES [i].size,
++						   GENERIC_UPGRADES [i].data );
++
++	}
++
++}
++
++void CompanySales::Update ()
++{
++
++	// After an attack the people in charge are told how to protect themselves
++
++	if ( !recentAttack ) return;
++
++	Person *admin = game->GetWorld ()->GetPerson ( administrator );
++	Computer *comp = admin->GetLocalHost ()->GetComputer ();
++
++	if ( !comp->generateEmails ) {
++		MailGenerator::RemoveOldSecurityMail ( this, admin );
++		MailGenerator::GenerateSecurityMail ( this, admin );
++	}
++
++	Person *ceo = game->GetWorld ()->GetPerson ( boss );
++	comp = ceo->GetLocalHost ()->GetComputer ();
++
++	if ( !comp->generateEmails ) {
++		MailGenerator::RemoveOldSecurityMail ( this, ceo );
++		MailGenerator::GenerateSecurityMail ( this, ceo );
++	}
++
++	recentAttack = false;
++
++}
++
++CompanySales::~CompanySales ()
++{
++
++	DeleteLListData ( (LList <UplinkObject *> *) &sw_sales, deleteme );
++
++}
++
++void CompanySales::GenerateUpgrades ()
++{
++
++	sw_upgrades.empty ();
++
++	Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_PURCHASES );
++	DataBank *databank = &(gateway->databank);
++
++	for ( size_t i = 0; i < sw_sales.size (); ++i ) {
++
++		Sale *sale = GetSWSale (i);
++		char *title = sale->title;
++
++		//
++		// The best version the player already has
++		//
++
++		float owned = 0.0f;
++
++		for ( size_t id = 0; id < databank->GetDataSize (); ++id )
++			if ( databank->GetDataFile (id) )
++				if ( strcmp ( databank->GetDataFile (id)->title, title ) == 0 )
++					if ( databank->GetDataFile (id)->version > owned )
++						owned = databank->GetDataFile (id)->version;
++
++		Sale *upgrade = NULL;
++
++		int numVersions = sale->versions.used ();
++
++		for ( int v = 0; v < numVersions; ++v ) {
++
++			//
++			// Those that are built into the gateway already
++			//
++
++			if ( strcmp ( title, "HUD_AdministrationPanel" ) == 0 && gateway->HasHUDUpgrade ( HUDUPGRADE_ADMINISTRATION ) ) continue;
++			if ( strcmp ( title, "HUD_ConnectionAnalysis" ) == 0 && gateway->HasHUDUpgrade ( HUDUPGRADE_CONNECTIONANALYSIS ) ) continue;
++			if ( strcmp ( title, "HUD_IRC-Client" ) == 0 && gateway->HasHUDUpgrade ( HUDUPGRADE_IRCCLIENT ) ) continue;
++			if ( strcmp ( title, "HUD_LANView" ) == 0 && gateway->HasHUDUpgrade ( HUDUPGRADE_LANVIEW ) ) continue;
++			if ( strcmp ( title, "HUD_PcForce" ) == 0 && gateway->HasHUDUpgrade ( HUDUPGRADE_PCFORCE ) ) continue;
++			if ( strcmp ( title, "HUD_C++Client" ) == 0 && gateway->HasHUDUpgrade ( HUDUPGRADE_CPPCLIENT ) ) continue;
++			if ( strcmp ( title, "SYS_MapShowTrace" ) == 0 && gateway->HasSYSUpgrade ( SYSUPGRADE_MAPSHOWTRACE ) ) continue;
++			if ( strcmp ( title, "SYS_ChaosLib" ) == 0 && gateway->HasSYSUpgrade ( SYSUPGRADE_CHAOSLIB ) ) continue;
++			if ( strcmp ( title, "SYS_VDPINView" ) == 0 && gateway->HasSYSUpgrade ( SYSUPGRADE_VDPINVIEW ) ) continue;
++			if ( strcmp ( title, "SYS_Z+_FileSystem" ) == 0 && gateway->HasSYSUpgrade ( SYSUPGRADE_FILESYSTEM ) ) continue;
++			if ( strcmp ( title, "PATCH_ConnectionAnalysis" ) == 0 && gateway->HasSYSUpgrade ( SYSUPGRADE_CONNECTIONANALYSIS ) ) continue;
++			if ( strcmp ( title, "PATCH_SystemProcessor" ) == 0 && v == 1 && gateway->HasSYSUpgrade ( SYSUPGRADE_PROCESSORPATCH1 ) ) continue;
++			if ( strcmp ( title, "PATCH_SystemProcessor" ) == 0 && v == 2 && gateway->HasSYSUpgrade ( SYSUPGRADE_PROCESSORPATCH2 ) ) continue;
++
++			if ( owned >= sale->versions.get (v)->data ) continue;
++
++			if ( !upgrade ) {
++
++				upgrade = new Sale ();
++				upgrade->SetTitle		( title );
++				upgrade->SetSaleTYPE	( SALETYPE_SOFTWARE );
++				upgrade->SetSwhwTYPE	( sale->swhwTYPE );
++				upgrade->AddVersion		( " ", -1, -1, -1 );
++
++				sw_upgrades.insert_back ( upgrade );
++
++			}
++
++			SaleVersion *version = sale->versions.get (v);
++
++			//
++			// Three quarters of the old price are paid back
++			//
++
++			int discount = 0;
++
++			if ( owned != 0.0f ) {
++
++				if ( sale->versions.valid ( (size_t) owned ) )
++					discount = (int) ( (float) sale->versions.get ( (size_t) owned )->cost * 0.75 );
++
++				else {
++
++					for ( int is = 0; is < NUM_STARTINGSOFTWAREUPGRADES; ++is ) {
++						if ( strcmp ( SOFTWARE_UPGRADES [is].name, title ) == 0 && SOFTWARE_UPGRADES [is].data == owned ) {
++							discount = (int) ( (float) SOFTWARE_UPGRADES [is].cost * 0.75 );
++							break;
++						}
++					}
++
++				}
++
++			}
++
++			upgrade->AddVersion ( version->details, version->cost - discount, version->size, version->data );
++
++
++
++		}
++
++	}
++
++}
++
++void CompanySales::Load ( DataFormat *data )
++{
++
++	Company::Load ( data );
++
++	GenerateSales ();
++
++}
++
++int CompanySales::GetOBJECTID () const
++{
++
++	return OID_COMPANYSALES;
++
++}
++
++	
++
++int Company::GetOBJECTID () const
++{
++
++	return OID_COMPANY;
+@@ 238 3 0 -
+@@ 242 11 0 Company::GetID

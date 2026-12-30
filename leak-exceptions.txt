@@ -1,0 +1,11 @@
+# No text of the original Uplink source may be published here. `./dev save`, the check before
+# each commit and the maintainer's export compare every file with it and refuse longer passages
+# that are the same. This list names the few files where a similarity was looked at and is fine,
+# with the reason. Nobody needs it to play or to build the game.
+#
+# <public file><TAB><original file><TAB><reason>
+container/shims/CrossThreadsMessagingDevice.cpp	contrib/irclib/CrossThreadsMessagingDevice.cpp	only in an old commit; written before the 1.55 source was known, the shared lines are signatures and lock calls that machine code dictated
+container/shims/CrossThreadsMessagingDevice.h	contrib/irclib/CrossThreadsMessagingDevice.h	only in an old commit; written before the 1.55 source was known, the shared lines are signatures and lock calls that machine code dictated
+patches/uplink/src/interface/remoteinterface/nameserverscreen_interface.cpp.patch	stormchild:uplink/InterNIC/interface/remoteinterface/nameserverscreen_interface.cpp	the shared lines are names, places and order of buttons that machine code dictated; allowed by the owner for this screen only
+port/data/data/spam.txt	stormchild:uplink/bin/data/spam.txt	both took it from the same earlier mod, see README.md; no text of Uplink
+port/data/data/spam_t.txt	stormchild:uplink/bin/data/spam_t.txt	both took it from the same earlier mod, see README.md; no text of Uplink

@@ -1,0 +1,331 @@
+uplink-patch 3
+file uplink/src/interface/taskmanager/compressor.cpp
+base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+result-sha256 11942a7a00c2201058e42cfcd2ef54f8d7dc1003955e9e6c8aed949f286b9b86
+@@ 1 0 326 -
+=1 23 uplink/src/interface/taskmanager/decrypter.cpp
++#include "interface/localinterface/localinterface.h"
++#include "interface/localinterface/memory_interface.h"
++#include "interface/remoteinterface/remoteinterface.h"
++#include "interface/taskmanager/taskmanager.h"
++#include "interface/taskmanager/compressor.h"
++
++#include "world/world.h"
++#include "world/player.h"
++#include "world/vlocation.h"
++#include "world/computer/computer.h"
++#include "world/computer/gateway.h"
++#include "world/computer/databank.h"
++
++#include "mmgr.h"
++
++
++Compressor::Compressor () : UplinkTask ()
+=35 4 uplink/src/interface/taskmanager/decrypter.cpp
++
++}
++
++Compressor::~Compressor ()
++{
++}
++
++void Compressor::MoveTo ( int x, int y, int time_ms )
+=50 4 uplink/src/interface/taskmanager/decrypter.cpp
++	int mypid = SvbLookupPID ( this );
++
++	char titlename    [128];
++	char bordername   [128];
+=58 1 uplink/src/interface/taskmanager/decrypter.cpp
++	char closename    [128];
++
++	UplinkSnprintf ( titlename, sizeof titlename, "compressor_title %d", mypid );
++	UplinkSnprintf ( bordername, sizeof bordername, "compressor_border %d", mypid );
++	UplinkSnprintf ( sprogress, sizeof sprogress, "compressor_progress %d", mypid );
++	UplinkSnprintf ( closename, sizeof closename, "compressor_close %d", mypid );	
++
++	EclRegisterMovement ( titlename, x, y, time_ms);
++	EclRegisterMovement ( bordername, x + 20, y, time_ms );
+=68 1 uplink/src/interface/taskmanager/decrypter.cpp
++	EclRegisterMovement ( closename, x + 140, y + 1, time_ms );
++
++	EclButtonBringToFront ( titlename );
++	EclButtonBringToFront ( bordername );
+=73 1 uplink/src/interface/taskmanager/decrypter.cpp
++	EclButtonBringToFront ( closename );
++
++}
++
++void Compressor::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
++{
++
++	/*
++
++		uo  : DataBank containing data to work on
+=84 5 uplink/src/interface/taskmanager/decrypter.cpp
++	if ( status == COMPRESSOR_WAITING ) {
+=90 5 uplink/src/interface/taskmanager/decrypter.cpp
++			if ( ((DataBank *) uo)->get (uoi) ) {
+=96 4 uplink/src/interface/taskmanager/decrypter.cpp
++				Data *data = source->get (sourceindex);
+=101 2 uplink/src/interface/taskmanager/decrypter.cpp
++				// Go to the first block of the file
++
++				Data *before = source->get ( sourceindex - 1 );
++
++				while ( before == data ) {
++
++					sourceindex--;
++					before = source->get ( sourceindex - 1 );
++
++				}
++
++				numticksrequired = (float) data->size * TICKSREQUIRED_COMPRESS;
+=104 4 uplink/src/interface/taskmanager/decrypter.cpp
++				EclButton *button = EclGetButton ( uos );
+=109 12 uplink/src/interface/taskmanager/decrypter.cpp
++void Compressor::Tick ( int n )
+=254 4 uplink/src/interface/taskmanager/decrypter.cpp
++		int mypid = SvbLookupPID ( this );
+=223 1 uplink/src/interface/taskmanager/decrypter.cpp
++		UplinkSnprintf ( sprogress, sizeof sprogress, "compressor_progress %d", mypid );
++
++		if ( status == COMPRESSOR_WAITING ) {
++
++			// Nothing to do - look for a new target
+=265 3 uplink/src/interface/taskmanager/decrypter.cpp
++				// A new source file has been specified - start with it
++				status = COMPRESSOR_WORKING;
++
++				EclRegisterCaptionChange ( sprogress, "Compressing...", 0 );
+=272 4 uplink/src/interface/taskmanager/decrypter.cpp
++				ResetTargetProgram ( mypid );
++
++			}
++
++		}
++		else if ( status == COMPRESSOR_WORKING ) {
+=282 5 uplink/src/interface/taskmanager/decrypter.cpp
++                SvbRemoveTask (mypid);
+=288 3 uplink/src/interface/taskmanager/decrypter.cpp
++			Computer *comp = game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->GetComputer ();
++
++			// The files of an encrypted computer are only noise without its key
++
++			if ( remotefile && comp->security.IsRunning_Encryption () && game->GetInterface ()->GetRemoteInterface ()->security_level < 3 ) {
++
++				status = COMPRESSOR_DONE;
++				EclRegisterCaptionChange ( sprogress, "Error." );
+=288 1 uplink/src/interface/taskmanager/decrypter.cpp
++
++			}
++
++
++			Data *data = source->get (sourceindex);
++
+=295 2 uplink/src/interface/taskmanager/decrypter.cpp
++				status = COMPRESSOR_DONE;
+=301 1 uplink/src/interface/taskmanager/decrypter.cpp
++				ResetTargetProgram ( mypid );
++				return;
++
++			}
+=307 3 uplink/src/interface/taskmanager/decrypter.cpp
++				progress += (int) version;
++
++				UplinkAssert ( EclGetButton(sprogress) );
+=315 1 uplink/src/interface/taskmanager/decrypter.cpp
+=298 1 uplink/src/interface/taskmanager/decrypter.cpp
+=317 3 uplink/src/interface/taskmanager/decrypter.cpp
++					status = COMPRESSOR_DONE;
++
++					// Version 5.0 also packs programs, the others only data
++
++					if ( data->compressed > 0 ) {
++
++						EclRegisterCaptionChange ( sprogress, "Failed" );
++						ResetTargetProgram ( mypid );
++
++					}
++					else if ( version != 5.0 && !( ( data->TYPE >= 4 && data->TYPE <= 6 ) || data->TYPE == DATATYPE_DATA ) ) {
++
++						EclRegisterCaptionChange ( sprogress, "Failed" );
++						ResetTargetProgram ( mypid );
++
++					}
++					else if ( data->size == 1 ) {
++
++						EclRegisterCaptionChange ( sprogress, "Failed" );
++						ResetTargetProgram ( mypid );
++
++					}
+=274 2 uplink/src/interface/taskmanager/decrypter.cpp
++
++						if ( version == 5.0 && !( ( data->TYPE >= 4 && data->TYPE <= 6 ) || data->TYPE == DATATYPE_DATA ) ) {
++
++						DataBank *playerDatabank = &game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_FILES )->databank;
++							UplinkAssert (playerDatabank);
++
++						if ( playerDatabank == source || !comp->security.IsRunning_Sentry () ) {
++
++								// Makes two halves of the program
++
++							int newsize = data->size / 2 + data->size % 2;
++							int compression = data->size - newsize;
++
++							if ( compression > 4 ) {
++								newsize += compression - 4;
++								compression = 4;
++								}
++
++							Data *result = new Data ( data );
++							result->SetSize ( newsize );
++							result->SetCompression ( compression );
++							source->remove (sourceindex);
++							source->insert ( result, sourceindex );
++
++							}
+=327 4 uplink/src/interface/taskmanager/decrypter.cpp
++						DataBank *playerDatabank = &game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_FILES )->databank;
++							UplinkAssert (playerDatabank);
++
++						if ( playerDatabank == source || !comp->security.IsRunning_Sentry () ) {
++
++							int newsize = data->size - (int) version;
++							int compression = (int) version;
++
++							if ( compression > 4 ) {
++								newsize += compression - 4;
++								compression = 4;
++								}
++
++							if ( newsize < 1 ) {
++								newsize = 1;
++								compression = data->size - 1;
++								}
++
++							Data *result = new Data ( data );
++							result->SetSize ( newsize );
++							result->SetCompression ( compression );
++							source->remove (sourceindex);
++							source->insert ( result, sourceindex );
++
++							}
++
++						}
++
++						EclRegisterCaptionChange ( sprogress, "Finished." );
++
++					}
++
++					ResetTargetProgram ( mypid );
+=337 2 uplink/src/interface/taskmanager/decrypter.cpp
++				}
++
++			}
++
++		}
++		else if ( status == COMPRESSOR_DONE ) {
+=347 5 uplink/src/interface/taskmanager/decrypter.cpp
++			status = COMPRESSOR_WAITING;
++
++			// The memory window shows the new size
++
++			if ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_MEMORY ) {
++
++				LocalInterfaceScreen *lis = game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ();
++				UplinkAssert (lis);
++				((MemoryInterface *) lis)->ForceUpdateAll ();
++
++			}
++
++		}
++
++	}
++
++}
++
++void Compressor::CreateInterface ()
+=363 4 uplink/src/interface/taskmanager/decrypter.cpp
++		int mypid = SvbLookupPID ( this );
++		
++		char titlename    [128];
++		char bordername   [128];
+=223 1 uplink/src/interface/taskmanager/decrypter.cpp
++		char closename    [128];
++
++		UplinkSnprintf ( titlename, sizeof titlename, "compressor_title %d", mypid );
++		UplinkSnprintf ( bordername, sizeof bordername, "compressor_border %d", mypid );
++		UplinkSnprintf ( sprogress, sizeof sprogress, "compressor_progress %d", mypid );
++		UplinkSnprintf ( closename, sizeof closename, "compressor_close %d", mypid );	
++
++		EclRegisterButton ( 265, 450, 20, 15, "", "Compressor", titlename );
++		button_assignbitmap ( titlename, "software/com.png" );
++
++		EclRegisterButton ( 285, 450, 120, 15, "", "", bordername );
++		EclRegisterButtonCallbacks ( bordername, BorderDraw, BorderClick, button_click, button_highlight );
++
++		EclRegisterButton ( 285, 450, 120, 13, "Select target", "Shows the progress of the compression", sprogress );
+=386 2 uplink/src/interface/taskmanager/decrypter.cpp
++		EclRegisterButton ( 405, 450, 13, 13, "", "Close the Compressor (and stop compressing)", closename );		
++		button_assignbitmaps ( closename, "close.png", "close_h.png", "close_c.png" );
++		EclRegisterButtonCallback ( closename, CloseClick );
++		
++	}
++
++}
++
++void Compressor::RemoveInterface ()
+=254 4 uplink/src/interface/taskmanager/decrypter.cpp
++		int mypid = SvbLookupPID ( this );
++
++		char titlename    [128];
++		char bordername   [128];
+=223 1 uplink/src/interface/taskmanager/decrypter.cpp
++		char closename    [128];
++
++		UplinkSnprintf ( titlename, sizeof titlename, "compressor_title %d", mypid );
++		UplinkSnprintf ( bordername, sizeof bordername, "compressor_border %d", mypid );
++		UplinkSnprintf ( sprogress, sizeof sprogress, "compressor_progress %d", mypid );
++		UplinkSnprintf ( closename, sizeof closename, "compressor_close %d", mypid );	
++
++		EclRemoveButton ( titlename );
++		EclRemoveButton ( bordername );
+=415 1 uplink/src/interface/taskmanager/decrypter.cpp
++		EclRemoveButton ( closename );
++
++	}
++
++}
++
++void Compressor::ShowInterface ()
+=423 4 uplink/src/interface/taskmanager/decrypter.cpp
++	int mypid = SvbLookupPID ( this );
++
++	char titlename    [128];
++	char bordername   [128];
+=58 1 uplink/src/interface/taskmanager/decrypter.cpp
++	char closename    [128];
++
++	UplinkSnprintf ( titlename, sizeof titlename, "compressor_title %d", mypid );
++	UplinkSnprintf ( bordername, sizeof bordername, "compressor_border %d", mypid );
++	UplinkSnprintf ( sprogress, sizeof sprogress, "compressor_progress %d", mypid );
++	UplinkSnprintf ( closename, sizeof closename, "compressor_close %d", mypid );	
++
++	EclButtonBringToFront ( titlename );
++	EclButtonBringToFront ( bordername );
+=73 1 uplink/src/interface/taskmanager/decrypter.cpp
++	EclButtonBringToFront ( closename );
++
++}
++
++bool Compressor::IsInterfaceVisible ()
++{
++
++	int mypid = SvbLookupPID ( this );
++
++	char titlename [128];
++	UplinkSnprintf ( titlename, sizeof titlename, "compressor_border %d", mypid );
++	
++	return ( EclGetButton (titlename) != NULL );
++
++}

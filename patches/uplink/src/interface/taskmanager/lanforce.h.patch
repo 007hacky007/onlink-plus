@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/lanforce.h
+base-sha256 465661af429a15cb57ca60db64d51e8c2dd0f473c17a514c0790bde0cb313935
+result-sha256 a06a7f8c0eb5f0f098f9095a1769a70f3cf026b6ad3f32b4c1b9d32840fd1eac
+@@ 31 3 0 -
+@@ 40 2 0 -
+@@ 43 2 0 -
+@@ 51 1 1 -
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );
+@@ 54 1 0 -

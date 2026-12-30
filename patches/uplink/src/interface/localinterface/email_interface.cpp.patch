@@ -1,0 +1,117 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/email_interface.cpp
+base-sha256 66cac172b0f7c68a61a9fba7628eedd2b65a2f402262e45ac31e1f455b06c1bf
+result-sha256 380cfce684c891a982c68e0a2c10c9de0f5caa30e70b7576940078939ea69a5e
+@@ 5 1 1 -
++#include <sstream>
+@@ 36 1 1 EmailInterface::TitleClick
++void EmailInterface::TitleClick ( EclButton *button )
+@@ 39 1 1 EmailInterface::TitleClick
++	game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_INBOX );
+@@ 43 1 1 EmailInterface::EmailClose
++void EmailInterface::EmailClose ( EclButton *button )
+@@ 46 1 1 EmailInterface::EmailClose
++	TitleClick ( button );
+@@ 50 1 19 EmailInterface::EmailReply
++void EmailInterface::EmailDownloadClick ( EclButton *button )
++{
++
++	EmailInterface *em = (EmailInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ();
++	DataBank *db = &(game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_FILES )->databank);
++	Data *data = em->message->get ();
++
++	if ( db->ContainsData ( data->title, data->version ) )
++		create_msgbox ( "Notice", "Attachment already downloaded from mail server." );
++
++	else if ( db->FindValidPlacement ( data ) == (size_t) -1 )
++		create_msgbox ( "Error", "Not enough space on databank to download attachment." );
++
++					else 
++		db->insert ( new Data ( data ) );
++
++}
++
++void EmailInterface::EmailReply ( EclButton *button )
+@@ 59 1 1 EmailInterface::EmailReply
++	Message *realmessage = game->GetWorld ()->GetPlayer ()->messages.get (em->index);
+@@ 64 1 1 EmailInterface::EmailReply
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_INBOX );
+@@ 70 2 2 EmailInterface::EmailReply
++	std::ostringstream body;
++	body << "RE your email" << std::endl
+@@ 74 3 2 EmailInterface::EmailReply
++         << "'" << std::endl
++         << std::endl;
+@@ 83 4 1 EmailInterface::EmailReply
++	EclRegisterCaptionChange ( "sendmail_body box", body.str ().c_str (), 1000 );
+@@ 90 1 1 EmailInterface::EmailDelete
++void EmailInterface::EmailDelete ( EclButton *button )
+@@ 99 1 1 EmailInterface::EmailDelete
++	Message *realmessage = game->GetWorld ()->GetPlayer ()->messages.get (em->index);
+@@ 105 5 1 EmailInterface::EmailDelete
++		game->GetWorld ()->GetPlayer ()->RemoveMessage ( em->index );
+@@ 135 1 1 EmailInterface::SetMessage
++	message = game->GetWorld ()->GetPlayer ()->messages.get (index);
+@@ 147 5 0 EmailInterface::Create
+@@ 154 1 1 EmailInterface::Create
++		CreateBackground ( screenw - panelwidth - 3, paneltop, panelwidth, 3 + (110 + boxheight + 5) + 15 + 3 );
+@@ 156 1 0 EmailInterface::Create
+@@ 164 1 1 EmailInterface::Create
++		std::ostringstream body;
+@@ 174 1 1 EmailInterface::Create
++		if ( message->links.size () > 0 ) {
+@@ 176 1 1 EmailInterface::Create
++			body << std::endl << std::endl << "Links included : " << std::endl;
+@@ 178 1 1 EmailInterface::Create
++			for ( size_t i = 0; i < message->links.size (); ++i ) {
+@@ 180 1 1 EmailInterface::Create
++				VLocation *vl = game->GetWorld ()->GetVLocation ( message->links.get (i) );				
+@@ 184 1 1 EmailInterface::Create
++					body << "- " << message->links.get (i) << "(Invalid)\n";
+@@ 192 1 1 EmailInterface::Create
++						body << "- " << message->links.get (i) << "(Invalid)\n";
+@@ 195 1 1 EmailInterface::Create
++						body << "- " << computer->name << std::endl;					
+@@ 205 1 1 EmailInterface::Create
++		if ( message->codes.size () > 0 ) {
+@@ 208 1 1 EmailInterface::Create
++			DArray <char const *> *darray_index = message->codes.ConvertIndexToDArray ();
+@@ 212 3 1 EmailInterface::Create
++			for ( size_t i = 0; i < darray->size (); ++i ) {
+@@ 216 1 3 EmailInterface::Create
++				if ( !darray->valid (i) ) continue;
++
++				VLocation *vl = game->GetWorld ()->GetVLocation ( darray_index->get (i) );				
+@@ 220 1 1 EmailInterface::Create
++					body << "[" << message->links.get (i) << "(Invalid)]\n";					
+@@ 228 1 1 EmailInterface::Create
++						body << "[" << message->links.get (i) << "(Invalid)]\n";					
+@@ 235 1 1 EmailInterface::Create
++				body << "- " << darray->get (i) << std::endl;
+@@ 246 1 1 EmailInterface::Create
++		Data *data = message->get ();
+@@ 250 1 1 EmailInterface::Create
++			body << std::endl << std::endl << "Data included : " << std::endl;
+@@ 255 5 0 EmailInterface::Create
+@@ 273 3 1 EmailInterface::Create
++		if ( data ) {
+@@ 277 5 8 EmailInterface::Create
++			EclRegisterButton ( screenw - 34, paneltop + 81, 24, 24, "", "Save Attachment to Databank", "email_download" );
++			EclRegisterButtonCallback ( "email_download", EmailDownloadClick );
++			button_assignbitmaps ( "email_download", "hud/memory.png", "hud/memory_h.png", "hud/memory_c.png" );
++
++		}
++
++		create_stextbox ( screenw - panelwidth, (paneltop + 3) + 110, (panelwidth - 7), boxheight, body.str ().c_str (), "email_body" );
++
+@@ 299 3 0 EmailInterface::Create
+@@ 317 0 1 EmailInterface::Remove
++		EclRemoveButton ( "email_download" );
+@@ 335 1 1 EmailInterface::Update
++		Message *realmessage = game->GetWorld ()->GetPlayer ()->messages.get (index);
+@@ 340 1 1 EmailInterface::Update
++			game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_INBOX );
+@@ 348 1 1 EmailInterface::IsVisible
++bool EmailInterface::IsVisible () const
+@@ 355 1 1 EmailInterface::ScreenID
++int EmailInterface::ScreenID () const

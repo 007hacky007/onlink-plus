@@ -1,0 +1,1184 @@
+uplink-patch 1
+file uplink/src/world/computer/gateway.cpp
+base-sha256 4a0f543f59f6e1b31716a284d3a0aed9a9beea5f40a76bfaa2f8a396d0ce88c6
+result-sha256 24e59248e0528f27a48fb4b0d08392b0fffd45824ba6112e7c2cb8fee8af6e47
+@@ 3 1 1 -
++#include <sstream>
+@@ 6 0 3 -
++
++#include "eclipse.h"
++#include "soundgarden.h"
+@@ 11 0 2 -
++#include "app/opengl_interface.h"
++
+@@ 12 0 6 -
++
++#include "interface/interface.h"
++#include "interface/localinterface/localinterface.h"
++#include "interface/localinterface/hud_interface.h"
++#include "interface/localinterface/gateway_interface.h"
++#include "interface/remoteinterface/remoteinterface.h"
+@@ 15 0 1 -
++#include "world/player.h"
+@@ 18 0 1 -
++#include "world/generator/numbergenerator.h"
+@@ 21 0 1 -
++static CrissCross::System::Mutex m;
+@@ 22 1 2 Gateway::Gateway
++
++Gateway::Gateway ( bool dirtychildren ) : Computer ( dirtychildren )
+@@ 26 2 0 Gateway::Gateway
+@@ 31 1 3 Gateway::Gateway
++	status = 0;
++	freeram = 0;
++	usedram = 0;
+@@ 35 1 2 Gateway::Gateway
++	os = 0;
++	oldos = 0;
+@@ 37 0 6 Gateway::Gateway
++	hudactive = 0;
++	sysupgrades = 0;
++	sysactive = 0;
++	kernelextensions = 0;
++	installInProgress = 0;
++	expertise = 0;
+@@ 43 5 1 Gateway::~Gateway
++	DeleteLListData ( (LList <UplinkObject *> *) &hardware, false );
+@@ 54 1 3 Gateway::GenerateNewID
++	CrissCross::System::MutexHolder lock ( &m );
++	gwid = game->GetWorld ()->numMachines++;
++	Dirty ();
+@@ 58 1 1 Gateway::Nuke
++void Gateway::setNuked ( bool newnuked )
+@@ 61 3 3 Gateway::Nuke
++	CrissCross::System::MutexHolder lock ( &m );
++	nuked = newnuked;
++	Dirty ();
+@@ 65 2 1 Gateway::Nuke
++}
+@@ 68 1 2 Gateway::Nuke
++void Gateway::SetStatus ( int newstatus )
++{
+@@ 70 25 3 Gateway::Nuke
++	CrissCross::System::MutexHolder lock ( &m );
++	status = newstatus;
++	Dirty ();
+@@ 101 0 1 Gateway::IncrementProximity
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 102 0 1 Gateway::IncrementProximity
++	Dirty ();
+@@ 108 0 1 Gateway::DecrementProximity
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 110 0 12 Gateway::DecrementProximity
++	Dirty ();
++
++}
++
++void Gateway::SetGateway ( GatewayDef *newgd )
++{
++
++	UplinkAssert ( newgd );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	curgatewaydef = newgd;
++	Dirty ();
+@@ 119 3 3 Gateway::SetGatewayStart
++		for ( size_t i = 0; i < game->GetWorld ()->gatewaydefs.size (); i++ )
++			if ( game->GetWorld ()->gatewaydefs.valid (i) ) {
++				newgateway = game->GetWorld ()->gatewaydefs.get (i);
+@@ 125 11 1 Gateway::SetGatewayStart
++	SetGateway ( newgateway );
+@@ 142 7 3 Gateway::ExchangeGateway
++	CrissCross::System::MutexHolder lock ( &m );
++	newgatewaydef = newgd;
++	Dirty ();
+@@ 155 2 1 Gateway::ExchangeGatewayComplete
++	UplinkAssert ( curgatewaydef );
+@@ 158 4 1 Gateway::ExchangeGatewayComplete
++	if ( !newgatewaydef ) {
+@@ 163 3 2 Gateway::ExchangeGatewayComplete
++		app->Output ( "WARNING: Gateway::ExchangeGatewayComplete, cannot find exchange gateway\n" );
++
+@@ 167 0 4 Gateway::ExchangeGatewayComplete
++	else {
++
++		CrissCross::System::MutexHolder lock ( &m );
++
+@@ 170 1 0 Gateway::ExchangeGatewayComplete
+@@ 173 0 3 Gateway::ExchangeGatewayComplete
++		//
++	// Handle loss of hardware or software
++		//
+@@ 174 3 1 Gateway::ExchangeGatewayComplete
++		LList <Hardware *> removedItems;
+@@ 178 2 3 Gateway::ExchangeGatewayComplete
++		//
++		// CPUs - remove the slowest until we have the right number
++		//
+@@ 181 1 1 Gateway::ExchangeGatewayComplete
++		while ( newgatewaydef->maxcpus < GetNumCPUs () ) {
+@@ 183 0 2 Gateway::ExchangeGatewayComplete
++			size_t index = (size_t) -1;
++			Hardware *upgradeSlowest = NULL;
+@@ 184 3 1 Gateway::ExchangeGatewayComplete
++			for ( size_t i = 0; i < hardware.size (); ++i ) {
+@@ 188 1 2 Gateway::ExchangeGatewayComplete
++				Hardware *up = hardware.get (i);
++				UplinkAssert ( up );
+@@ 190 2 10 Gateway::ExchangeGatewayComplete
++				if ( up->TYPE == GATEWAYUPGRADETYPE_CPU ) {
++					if ( !upgradeSlowest ) {
++						index = i;
++						upgradeSlowest = up;
++					}
++					else if ( up->GetMeanValue () < upgradeSlowest->GetMeanValue () ) {
++						index = i;
++						upgradeSlowest = up;
++					}
++				}
+@@ 193 1 1 Gateway::ExchangeGatewayComplete
++			}
+@@ 195 2 2 Gateway::ExchangeGatewayComplete
++			if ( index == (size_t) -1 )
++			UplinkAbort ( "Gateway::ExchangeGatewayComplete, there should be a slowest CPU" );
+@@ 198 4 29 Gateway::ExchangeGatewayComplete
++			UplinkAssert (upgradeSlowest != NULL);
++			removedItems.insert_back ( upgradeSlowest );
++			hardware.remove ( index );
++
++		}
++
++		//
++		// RAM - remove the smallest until we have the right number
++		//
++
++		while ( newgatewaydef->maxrams < GetNumRAMs () ) {
++
++			int index = -1;
++			Hardware *upgradeSmallest = NULL;
++
++			for ( size_t i = 0; i < hardware.size (); ++i ) {
++
++				Hardware *up = hardware.get (i);
++				UplinkAssert ( up );
++
++				if ( up->TYPE == GATEWAYUPGRADETYPE_RAM ) {
++					if ( !upgradeSmallest ) {
++						index = i;
++						upgradeSmallest = up;
++					}
++					else if ( up->GetMeanValue () < upgradeSmallest->GetMeanValue () ) {
++						index = i;
++						upgradeSmallest = up;
++					}
+@@ 203 4 37 Gateway::ExchangeGatewayComplete
++
++			}
++
++			if ( index == -1 )
++				UplinkAbort ( "Gateway::ExchangeGatewayComplete, there should be a smallest RAM chip" );
++
++			UplinkAssert ( upgradeSmallest != NULL );
++			removedItems.insert_back ( upgradeSmallest );
++			hardware.remove ( index );
++
++		}
++
++		//
++	// Memory - remove the last N GQs until the right amount is reached
++		//
++
++		if ( newgatewaydef->maxmemory * 8 < databank.GetSize () ) {
++
++			for ( size_t i = newgatewaydef->maxmemory * 8; i < memorysize; ++i )
++				databank.remove ( i, false );
++
++			SetMemorySize ( newgatewaydef->maxmemory * 8 );
++
++		}
++
++		//
++		// Security and upgrades - first come first serve, so the last ones go
++		//
++
++		for ( size_t i = hardware.size (); i-- > 0 && newgatewaydef->maxsecurity < GetNumSecurity (); ) {
++
++			Hardware *up = hardware.get (i);
++			UplinkAssert ( up );
++
++			if ( up->TYPE == GATEWAYUPGRADETYPE_SECURITY ) {
++				removedItems.insert_back ( up );
++				hardware.remove (i);
+@@ 211 8 1 Gateway::ExchangeGatewayComplete
++		for ( size_t i = hardware.size (); i-- > 0 && newgatewaydef->maxupgrades < GetNumUpgrades (); ) {
+@@ 220 1 2 Gateway::ExchangeGatewayComplete
++			Hardware *up = hardware.get (i);
++			UplinkAssert ( up );
+@@ 222 36 3 Gateway::ExchangeGatewayComplete
++			if ( up->TYPE == GATEWAYUPGRADETYPE_UPGRADE ) {
++				removedItems.insert_back ( up );
++				hardware.remove (i);
+@@ 262 2 3 Gateway::ExchangeGatewayComplete
++		//
++		// Coolers - one for each CPU, remove the worst
++		//
+@@ 265 0 1 Gateway::ExchangeGatewayComplete
++		while ( newgatewaydef->maxcpus < GetNumCoolers () ) {
+@@ 266 1 29 Gateway::ExchangeGatewayComplete
++			size_t index = (size_t) -1;
++			Hardware *upgradeWorst = NULL;
++
++			for ( size_t i = 0; i < hardware.size (); ++i ) {
++
++				Hardware *up = hardware.get (i);
++				UplinkAssert ( up );
++
++				if ( up->TYPE == GATEWAYUPGRADETYPE_COOLER ) {
++					if ( !upgradeWorst ) {
++						index = i;
++						upgradeWorst = up;
++					}
++					else if ( up->GetMeanValue () < upgradeWorst->GetMeanValue () ) {
++						index = i;
++						upgradeWorst = up;
++					}
++				}
++
++			}
++
++			if ( upgradeWorst ) {
++				removedItems.insert_back ( upgradeWorst );
++				hardware.remove ( index );
++			}
++
++		}
++
++		//
+@@ 268 1 1 Gateway::ExchangeGatewayComplete
++		//
+@@ 270 1 1 Gateway::ExchangeGatewayComplete
++		if ( removedItems.size () > 0 ) {
+@@ 272 1 1 Gateway::ExchangeGatewayComplete
++			std::ostringstream removedText;
+@@ 274 2 2 Gateway::ExchangeGatewayComplete
++					   "all of your old hardware. As such, we have been forced to remove the "
++						   "following items from your new system :" << std::endl << std::endl;
+@@ 277 4 4 Gateway::ExchangeGatewayComplete
++			for ( size_t i = 0; i < removedItems.size (); ++i ) {
++				removedText << removedItems.get (i)->getName () << std::endl;
++				removedItems.get (i)->Deleteme ( true );
++			}
+@@ 286 1 1 Gateway::ExchangeGatewayComplete
++			msg->SetBody ( removedText.str ().c_str () );
+@@ 289 2 9 Gateway::ExchangeGatewayComplete
++		}
++
++		// The places in the saved list have no gaps, the next item would share one with another
++
++		UpdateLListIndexes ( (LList <UplinkObject *> *) &hardware, this, 0 );
++
++		SetGateway ( newgatewaydef );
++		newgatewaydef = NULL;
++		Dirty ();
+@@ 294 2 13 Gateway::ExchangeGatewayComplete
++}
++
++void Gateway::EngineerOperates ()
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	if ( installInProgress++ == 0 ) {
++		proximity++;
++		expertise = NumberGenerator::RandomNumber ( 3 ) + 1;
++	}
++
++	Dirty ();
+@@ 299 1 24 Gateway::SetModemType
++void Gateway::EngineerLeaves ()
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	if ( --installInProgress == 0 ) {
++		proximity--;
++		expertise = 0;
++	}
++
++	Dirty ();
++
++}
++
++void Gateway::SetOldOperatingSystem ( int newos )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	oldos = newos;
++	Dirty ();
++
++}
++
++void Gateway::SetModemType ( char const *newmodem, int newmodemspeed )
+@@ 303 0 2 Gateway::SetModemType
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 304 1 0 Gateway::SetModemType
+@@ 306 0 1 Gateway::SetModemType
++	Dirty ();
+@@ 312 0 1 Gateway::SetMemorySize
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 313 1 2 Gateway::SetMemorySize
++	databank.setSize ( memorysize );
++	Dirty ();
+@@ 324 1 1 Gateway::GiveHUDUpgrade
++void Gateway::GiveHUDUpgrade ( unsigned char upgrade )
+@@ 327 1 4 Gateway::GiveHUDUpgrade
++	CrissCross::System::MutexHolder lock ( &m );
++	hudupgrades |= upgrade;
++	hudactive |= upgrade;
++	Dirty ();
+@@ 331 1 1 Gateway::HasHUDUpgrade
++bool Gateway::HasHUDUpgrade ( unsigned char upgrade ) const
+@@ 334 1 1 Gateway::HasHUDUpgrade
++	return ( hudupgrades & upgrade ) != 0;
+@@ 338 1 1 Gateway::GetHudUpgrades
++char Gateway::GetHudUpgrades () const
+@@ 345 1 1 Gateway::HasAnyHUDUpgrade
++bool Gateway::HasAnyHUDUpgrade () const
+@@ 352 1 250 Gateway::GiveCPU
++bool Gateway::HUDActive ( unsigned char upgrade ) const
++{
++
++	return ( hudupgrades & hudactive & upgrade ) != 0;
++
++}
++
++void Gateway::HUDActivate ( unsigned char upgrade )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	hudactive |= ( upgrade & hudupgrades );
++	Dirty ();
++
++}
++
++void Gateway::HUDDeactivate ( unsigned char upgrade )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	hudactive &= ~upgrade;
++	Dirty ();
++
++}
++
++void Gateway::GiveSYSUpgrade ( unsigned char upgrade )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	sysupgrades |= upgrade;
++	sysactive |= upgrade;
++	Dirty ();
++
++}
++
++bool Gateway::HasSYSUpgrade ( unsigned char upgrade ) const
++{
++
++	return ( sysupgrades & upgrade ) != 0;
++
++}
++
++bool Gateway::HasAnySYSUpgrade () const
++{
++
++	return ( sysupgrades != 0 );
++
++}
++
++bool Gateway::SYSActive ( unsigned char upgrade ) const
++{
++
++	return ( sysupgrades & sysactive & upgrade ) != 0;
++
++}
++
++void Gateway::SYSActivate ( unsigned char upgrade )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	sysactive |= ( upgrade & sysupgrades );
++	Dirty ();
++
++}
++
++void Gateway::SYSDeactivate ( unsigned char upgrade )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	sysactive &= ~upgrade;
++	Dirty ();
++
++}
++
++void Gateway::GiveKEXTUpgrade ( unsigned char upgrade )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	kernelextensions |= upgrade;
++	Dirty ();
++
++}
++
++void Gateway::TakeKEXTUpgrade ( unsigned char upgrade )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	kernelextensions &= ~upgrade;
++	Dirty ();
++
++}
++
++bool Gateway::HasKEXTUpgrade ( unsigned char upgrade ) const
++{
++
++	return ( kernelextensions & upgrade ) != 0;
++
++}
++
++size_t Gateway::GetNumCPUs () const
++{
++
++	size_t num = 0;
++
++	for ( size_t i = 0; i < hardware.size (); ++i ) {
++
++		const Hardware *cu = hardware.get (i);
++		UplinkAssert ( cu );
++
++		if ( cu->TYPE == GATEWAYUPGRADETYPE_CPU )
++			++num;
++
++	}
++
++	return num;
++
++}
++
++size_t Gateway::GetCPUSpeed () const
++{
++
++	int *speeds = new int [GetNumCPUs ()];
++	size_t numcpus = 0;
++
++	for ( size_t i = 0; i < hardware.size (); ++i ) {
++		const Hardware *cu = hardware.get (i);
++		if ( cu->TYPE == GATEWAYUPGRADETYPE_CPU ) {
++			speeds [numcpus] = cu->GetMeanValue ();
++			++numcpus;
++		}
++	}
++
++	// Each cooler helps one CPU
++
++	size_t numcoolers = 0;
++
++	for ( size_t i = 0; i < hardware.size () && numcoolers < numcpus; ++i ) {
++		const Hardware *cu = hardware.get (i);
++		if ( cu->TYPE == GATEWAYUPGRADETYPE_COOLER ) {
++			speeds [numcoolers] = (int) ( speeds [numcoolers] * ( cu->GetMeanValue () / 100.0f ) );
++			++numcoolers;
++		}
++	}
++
++	size_t speed = 0;
++
++	for ( size_t i = 0; i < numcpus; ++i )
++		speed += speeds [i];
++
++	delete [] speeds;
++	return speed;
++
++}
++
++size_t Gateway::GetNumRAMs () const
++{
++
++	size_t num = 0;
++
++	for ( size_t i = 0; i < hardware.size (); ++i ) {
++
++		const Hardware *up = hardware.get (i);
++		UplinkAssert ( up );
++
++		if ( up->TYPE == GATEWAYUPGRADETYPE_RAM )
++			++num;
++
++	}
++
++	return num;
++
++}
++
++size_t Gateway::GetRAMSize () const
++{
++
++	size_t size = 0;
++
++	for ( size_t i = 0; i < hardware.size (); ++i ) {
++
++		const Hardware *up = hardware.get (i);
++		UplinkAssert ( up );
++
++		if ( up->TYPE == GATEWAYUPGRADETYPE_RAM )
++			size += up->GetMeanValue ();
++
++	}
++
++	return size;
++
++}
++
++size_t Gateway::GetNumCoolers () const
++{
++
++	size_t num = 0;
++
++	for ( size_t i = 0; i < hardware.size (); ++i ) {
++
++		const Hardware *up = hardware.get (i);
++		UplinkAssert ( up );
++
++		if ( up->TYPE == GATEWAYUPGRADETYPE_COOLER )
++			++num;
++
++	}
++
++	return num;
++
++}
++
++size_t Gateway::GetNumSecurity () const
++{
++
++	size_t num = 0;
++
++	for ( size_t i = 0; i < hardware.size (); ++i ) {
++
++		const Hardware *up = hardware.get (i);
++		UplinkAssert ( up );
++
++		if ( up->TYPE == GATEWAYUPGRADETYPE_SECURITY )
++			++num;
++
++	}
++
++	return num;
++
++}
++
++size_t Gateway::GetNumUpgrades () const
++{
++
++	size_t num = 0;
++
++	for ( size_t i = 0; i < hardware.size (); ++i ) {
++
++		const Hardware *up = hardware.get (i);
++		UplinkAssert ( up );
++
++		if ( up->TYPE == GATEWAYUPGRADETYPE_UPGRADE )
++			++num;
++
++	}
++
++	return num;
++
++}
++
++bool Gateway::GiveCPU ( char const *newname )
+@@ 358 2 1 Gateway::GiveCPU
++	Hardware *newhardware = new Hardware ( newname );
+@@ 361 1 1 Gateway::GiveCPU
++	int index = hardware.size ();
+@@ 363 4 1 Gateway::GiveCPU
++	if ( gatewaydef->maxcpus <= GetNumCPUs () ) {
+@@ 369 1 1 Gateway::GiveCPU
++		// So replace the slowest
+@@ 372 1 1 Gateway::GiveCPU
++		Hardware *upgradeSlowest = newhardware;
+@@ 374 1 1 Gateway::GiveCPU
++		for ( size_t i = 0; i < hardware.size (); ++i ) {
+@@ 376 2 2 Gateway::GiveCPU
++			Hardware *up = hardware.get (i);
++			UplinkAssert ( up );
+@@ 379 2 2 Gateway::GiveCPU
++			if ( up->TYPE == GATEWAYUPGRADETYPE_CPU ) {
++				if ( up->GetMeanValue () < upgradeSlowest->GetMeanValue () ) {
+@@ 382 5 1 Gateway::GiveCPU
++					upgradeSlowest = up;
+@@ 392 5 3 Gateway::GiveCPU
++		if ( indexSlowest == -1 ) {
++			delete newhardware;
++			return false;
+@@ 398 2 147 Gateway::GiveCPU
++
++		upgradeSlowest->Deleteme ( true );
++		hardware.remove ( indexSlowest );
++		index = indexSlowest;
++
++	}
++
++	InsertItem ( (LList <UplinkObject *> *) &hardware, index, newhardware, this );
++	return true;
++
++}
++
++bool Gateway::GiveRAM ( char const *newname )
++{
++
++	GatewayDef *gatewaydef = curgatewaydef;
++	UplinkAssert (gatewaydef);
++
++	Hardware *newhardware = new Hardware ( newname );
++
++	int index = hardware.size ();
++
++	if ( gatewaydef->maxrams <= GetNumRAMs () ) {
++
++		// The player already has a full set of RAMs
++		// So replace the smallest
++
++		int indexSlowest = -1;
++		Hardware *upgradeSlowest = newhardware;
++
++		for ( size_t i = 0; i < hardware.size (); ++i ) {
++
++			Hardware *up = hardware.get (i);
++			UplinkAssert ( up );
++
++			if ( up->TYPE == GATEWAYUPGRADETYPE_RAM ) {
++				if ( up->GetMeanValue () < upgradeSlowest->GetMeanValue () ) {
++					indexSlowest = i;
++					upgradeSlowest = up;
++				}
++			}
++
++		}
++
++		if ( indexSlowest == -1 ) {
++			delete newhardware;
++			return false;
++		}
++
++		upgradeSlowest->Deleteme ( true );
++		hardware.remove ( indexSlowest );
++		index = indexSlowest;
++
++	}
++
++	InsertItem ( (LList <UplinkObject *> *) &hardware, index, newhardware, this );
++	return true;
++
++}
++
++bool Gateway::GiveCooler ( char const *newname )
++{
++
++	GatewayDef *gatewaydef = curgatewaydef;
++	UplinkAssert (gatewaydef);
++
++	Hardware *newhardware = new Hardware ( newname );
++
++	int index = hardware.size ();
++
++	if ( gatewaydef->maxcpus <= GetNumCoolers () ) {
++
++		// The player already has a full set of Coolers
++		// So replace the worst
++
++		int indexSlowest = -1;
++		Hardware *upgradeSlowest = newhardware;
++
++		for ( size_t i = 0; i < hardware.size (); ++i ) {
++
++			Hardware *up = hardware.get (i);
++			UplinkAssert ( up );
++
++			if ( up->TYPE == GATEWAYUPGRADETYPE_COOLER ) {
++				if ( up->GetMeanValue () < upgradeSlowest->GetMeanValue () ) {
++					indexSlowest = i;
++					upgradeSlowest = up;
++				}
++			}
++
++		}
++
++		if ( indexSlowest == -1 ) {
++			delete newhardware;
++			return false;
++		}
++
++		upgradeSlowest->Deleteme ( true );
++		hardware.remove ( indexSlowest );
++		index = indexSlowest;
++
++	}
++
++	InsertItem ( (LList <UplinkObject *> *) &hardware, index, newhardware, this );
++	return true;
++
++}
++
++void Gateway::GiveHardware ( char const *newhardware )
++{
++
++	Hardware *hw = new Hardware ( newhardware );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	InsertItem ( (LList <UplinkObject *> *) &hardware, hardware.size (), hw, this );
++	Dirty ();
++
++}
++
++bool Gateway::IsHWInstalled ( char const *name ) const
++{
++
++	for ( size_t i = 0; i < hardware.size (); ++i )
++		if ( hardware.get (i) )
++			if ( strcmp ( hardware.get (i)->getName (), name ) == 0 )
++				return true;
++
++	return false;
++
++}
++
++void Gateway::RemoveHardware ( char const *name )
++{
++
++	for ( size_t i = 0; i < hardware.size (); ++i ) {
++
++		Hardware *up = hardware.get (i);
++		UplinkAssert ( up );
++
++		if ( strcmp ( up->getName (), name ) == 0 ) {
++
++			CrissCross::System::MutexHolder lock ( &m );
++			hardware.remove (i);
++			up->Deleteme ( true );
++			UpdateLListIndexes ( (LList <UplinkObject *> *) &hardware, this, i );
++			break;
++
+@@ 406 55 1 Gateway::GetNumCPUs
++size_t Gateway::GetBandwidth () const
+@@ 466 1 11 Gateway::GetBandwidth
++	size_t bandwidth = gatewaydef->bandwidth;
++
++	// Some modems do better with a receiver
++
++	if ( strstr ( modemtype, "Satellite" ) && IsHWInstalled ( "Satellite Receiver" ) )
++		bandwidth *= 2;
++
++	if ( strstr ( modemtype, "qBit" ) && IsHWInstalled ( "q-Bit Receiver" ) )
++		bandwidth *= 4;
++
++	if ( modemspeed <= bandwidth )
+@@ 468 1 0 Gateway::GetBandwidth
+@@ 470 39 1 Gateway::GetBandwidth
++		return bandwidth;
+@@ 517 2 0 Gateway::GiveStartingHardware
+@@ 520 0 1 Gateway::GiveStartingHardware
++	GiveRAM ( PLAYER_START_RAMTYPE );
+@@ 531 21 4 -
++	CrissCross::System::MutexHolder lock ( &m );
++	os = 1;
++	oldos = 1;
++	Dirty ();
+@@ 560 2 2 Gateway::GiveStartingSoftware
++	copier->SetDetails ( DATATYPE_PROGRAM, 1, 0, 0, 0, 1.0, SOFTWARETYPE_FILEUTIL );
++	databank.insert ( copier, 14 );
+@@ 565 2 2 Gateway::GiveStartingSoftware
++	deleter->SetDetails ( DATATYPE_PROGRAM, 1, 0, 0, 0, 1.0, SOFTWARETYPE_FILEUTIL );
++	databank.insert ( deleter, 15 );
+@@ 570 9 2 Gateway::GiveStartingSoftware
++	tutorial->SetDetails ( DATATYPE_PROGRAM, 4, 0, 0, 0, 1.0, SOFTWARETYPE_OTHER );
++	databank.insert ( tutorial, 17 );
+@@ 582 1 1 Gateway::GiveAllHardware
++size_t Gateway::SystemRAM () const
+@@ 585 1 1 Gateway::GiveAllHardware
++	size_t ram = 0;
+@@ 587 6 4 Gateway::GiveAllHardware
++	if ( os == 2 )			ram = 5;
++	else if ( os == 3 )		ram = 6;
++	else if ( os == 4 )		ram = 12;
++	else if ( os == 1 )		ram = 2;
+@@ 594 2 6 Gateway::GiveAllHardware
++	if ( SYSActive ( SYSUPGRADE_PROCESSORPATCH1 ) )		ram += 3;
++	if ( SYSActive ( SYSUPGRADE_PROCESSORPATCH2 ) )		ram += 5;
++	if ( SYSActive ( SYSUPGRADE_MAPSHOWTRACE ) )		ram += 1;
++	if ( SYSActive ( SYSUPGRADE_VDPINVIEW ) )			ram += 5;
++	if ( SYSActive ( SYSUPGRADE_FILESYSTEM ) )			ram += 2;
++	if ( SYSActive ( SYSUPGRADE_CONNECTIONANALYSIS ) )	ram += 2;
+@@ 597 11 1 Gateway::GiveAllHardware
++	return ram;
+@@ 611 1 1 Gateway::GiveAllSoftware
++size_t Gateway::HudRAM () const
+@@ 614 1 1 Gateway::GiveAllSoftware
++	// Every upgrade takes some, even when it is switched off
+@@ 616 8 89 Gateway::GiveAllSoftware
++	size_t ram = 0;
++
++	for ( size_t i = 0; i < 8; ++i )
++		if ( HasHUDUpgrade ( 1 << i ) )
++			ram++;
++
++	if ( HUDActive ( HUDUPGRADE_ADMINISTRATION ) )		ram += 2;
++	if ( HUDActive ( HUDUPGRADE_IRCCLIENT ) )			ram += 2;
++	if ( HUDActive ( HUDUPGRADE_CONNECTIONANALYSIS ) )	ram += 3;
++	if ( HUDActive ( HUDUPGRADE_LANVIEW ) )				ram += 5;
++	if ( HUDActive ( HUDUPGRADE_PCFORCE ) )				ram += 5;
++	if ( HUDActive ( HUDUPGRADE_CPPCLIENT ) )			ram += 9;
++
++	return ram;
++
++}
++
++void Gateway::AdjustRAM ()
++{
++
++	freeram = (int) GetRAMSize () - (int) SystemRAM () - (int) HudRAM () - (int) usedram;
++
++}
++
++void Gateway::SetOperatingSystem ( int newos )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	os = newos;
++	AdjustRAM ();
++	Dirty ();
++
++}
++
++bool Gateway::HasRamFor ( int type, int upgrade )
++{
++
++	AdjustRAM ();
++
++	if ( type == RAMCHECK_HUD ) {
++
++		if ( upgrade == HUDUPGRADE_ADMINISTRATION )				return ( freeram >= 5 );
++		else if ( upgrade == HUDUPGRADE_IRCCLIENT )				return ( freeram >= 5 );
++		else if ( upgrade == HUDUPGRADE_CONNECTIONANALYSIS )	return ( freeram >= 6 );
++		else if ( upgrade == HUDUPGRADE_LANVIEW )				return ( freeram >= 8 );
++		else if ( upgrade == HUDUPGRADE_PCFORCE )				return ( freeram >= 8 );
++		else if ( upgrade == HUDUPGRADE_CPPCLIENT )				return ( freeram >= 12 );
++		else UplinkAbort ( "RAM not in check (HUD)" );
++
++	}
++	else if ( type == RAMCHECK_SYS ) {
++
++		if ( upgrade == SYSUPGRADE_PROCESSORPATCH1 )			return ( freeram >= 5 );
++		else if ( upgrade == SYSUPGRADE_PROCESSORPATCH2 )		return ( freeram >= 7 );
++		else if ( upgrade == SYSUPGRADE_MAPSHOWTRACE )			return ( freeram >= 3 );
++		else if ( upgrade == SYSUPGRADE_VDPINVIEW )				return ( freeram >= 2 );
++		else if ( upgrade == SYSUPGRADE_FILESYSTEM )			return ( freeram >= 7 );
++		else if ( upgrade == SYSUPGRADE_CONNECTIONANALYSIS )	return ( freeram >= 4 );
++		else if ( upgrade == SYSUPGRADE_CHAOSLIB )				return ( freeram >= 6 );
++		else UplinkAbort ( "RAM not in check (SYS)" );
++
++	}
++	else UplinkAbort ( "What the hell am I looking for??" );
++
++	return false;
++
++}
++
++void Gateway::AllocateRAM ( int amount )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	usedram += amount;
++	AdjustRAM ();
++
++}
++
++LList <char const *> *Gateway::GetCPUs () const
++{
++
++	LList <char const *> *list = new LList <char const *> ();
++
++	for ( size_t i = 0; i < hardware.size (); ++i ) {
++
++		const Hardware *cu = hardware.get (i);
++		UplinkAssert ( cu );
++
++		if ( cu->TYPE == GATEWAYUPGRADETYPE_CPU )
++			list->insert_back ( cu->getName () );
+@@ 627 3 1 Gateway::GiveAllSoftware
++	return list;
+@@ 633 2 1 -
++LList <char const *> *Gateway::GetRAMs () const
+@@ 637 1 1 Gateway::Load
++	LList <char const *> *list = new LList <char const *> ();
+@@ 639 2 1 Gateway::Load
++	for ( size_t i = 0; i < hardware.size (); ++i ) {
+@@ 642 1 2 Gateway::Load
++		const Hardware *up = hardware.get (i);
++		UplinkAssert ( up );
+@@ 644 1 2 Gateway::Load
++		if ( up->TYPE == GATEWAYUPGRADETYPE_RAM )
++			list->insert_back ( up->getName () );
+@@ 646 18 0 Gateway::Load
+@@ 666 51 1 Gateway::Load
++	return list;
+@@ 720 1 1 Gateway::Save
++LList <char const *> *Gateway::GetCoolers () const
+@@ 723 1 1 Gateway::Save
++	LList <char const *> *list = new LList <char const *> ();
+@@ 725 1 1 Gateway::Save
++	for ( size_t i = 0; i < hardware.size (); ++i ) {
+@@ 727 1 2 Gateway::Save
++		const Hardware *up = hardware.get (i);
++		UplinkAssert ( up );
+@@ 729 2 2 Gateway::Save
++		if ( up->TYPE == GATEWAYUPGRADETYPE_COOLER )
++			list->insert_back ( up->getName () );
+@@ 732 9 0 Gateway::Save
+@@ 743 11 1 Gateway::Save
++	return list;
+@@ 757 1 1 Gateway::Print
++LList <char const *> *Gateway::GetSecurity () const
+@@ 760 3 1 Gateway::Print
++	LList <char const *> *list = new LList <char const *> ();
+@@ 764 1 1 Gateway::Print
++	for ( size_t i = 0; i < hardware.size (); ++i ) {
+@@ 766 1 2 Gateway::Print
++		const Hardware *up = hardware.get (i);
++		UplinkAssert ( up );
+@@ 768 2 6 Gateway::Print
++		if ( up->TYPE == GATEWAYUPGRADETYPE_SECURITY )
++			list->insert_back ( up->getName () );
++
++	}
++
++	return list;
+@@ 773 0 215 -
++LList <char const *> *Gateway::GetUpgrades () const
++{
++
++	LList <char const *> *list = new LList <char const *> ();
++
++	for ( size_t i = 0; i < hardware.size (); ++i ) {
++
++		const Hardware *up = hardware.get (i);
++		UplinkAssert ( up );
++
++		if ( up->TYPE == GATEWAYUPGRADETYPE_UPGRADE )
++			list->insert_back ( up->getName () );
++
++	}
++
++	return list;
++
++}
++
++void Gateway::Nuke ( bool newid )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	// Which of the player's gateways is this?
++
++	int index;
++	for ( index = 0; index < game->GetWorld ()->GetPlayer ()->gateways.size (); ++index )
++		if ( game->GetWorld ()->GetPlayer ()->gateways.get (index) == this )
++			break;
++
++	databank.Format ( true );
++
++	if ( index == 0 ) {
++
++		//
++		// The first one starts again as if it was new
++		//
++
++	databank.setSize ( PLAYER_START_MEMORYSIZE );
++
++	usedram = 0;
++	hudupgrades = 0;
++	hudactive = 0;
++	sysupgrades = 0;
++	sysactive = 0;
++	installInProgress = 0;
++	os = 1;
++	oldos = 1;
++
++	DeleteLListData ( (LList <UplinkObject *> *) &hardware, true );
++
++		//
++	// Change the Gateway ID  (so any SeizeGatewayEvents will now fail)
++		// unless there is evidence left
++		//
++
++		if ( !newid || ( databank.formatted && logbank.formatted ) ) GenerateNewID ();
++
++	SetGatewayStart ();
++	GiveStartingHardware ();
++	GiveStartingSoftware ();
++
++		game->GetWorld ()->GetPlayer ()->GetConnection ()->Disconnect ();
++		game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++		game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 0 );
++
++		for ( int i = 0; i < game->GetWorld ()->GetPlayer ()->gateways.size (); ++i )
++			game->GetWorld ()->GetPlayer ()->gateways.get (i)->status = 0;
++
++	status = GATEWAYSTATUS_ALL;
++	AdjustRAM ();
++	proximity = 0;
++	nuked = true;
++		Dirty ();
++
++	}
++	else {
++
++		//
++		// The others are gone, the first one takes over
++		//
++
++		Player *player = game->GetWorld ()->GetPlayer ();
++		Gateway *first = player->gateways.get (0);
++		Computer *comp = game->GetWorld ()->GetVLocation ( ip )->GetComputer ();
++
++		player->RemoveLink ( ip );
++		player->GiveOrRemoveCode ( ip, player->handle, NULL );
++
++		if ( player->IsConnected () ) {
++			player->connection.Disconnect ();
++			game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++		}
++
++		game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 22 );
++
++		player->connection.RemoveVLocation ( ip );
++		game->GetWorld ()->computers.erase ( comp->name );
++
++		VLocation *place = game->GetWorld ()->GetVLocation ( ip );
++		game->GetWorld ()->locations.erase ( ip );
++		place->Deleteme ( true );
++
++		int oldstatus = status;
++		first->status |= oldstatus;
++
++		if ( ( oldstatus & GATEWAYSTATUS_DISPLAY ) && currentGatewayInterface ) {
++			currentGatewayInterface->Remove ();
++			currentGatewayInterface->Create ();
++		}
++
++		for ( int i = 0; i < 8; ++i ) {
++
++			// Only what the player has bought has a button
++
++			if ( !EclGetButton ( HUDInterface::hudUpgrades [i].buttonName ) ) continue;
++
++			if ( first->HUDActive ( 1 << i ) )
++				button_assignbitmaps ( HUDInterface::hudUpgrades [i].buttonName, HUDInterface::hudUpgrades [i].buttonFilename,
++									   HUDInterface::hudUpgrades [i].buttonFilename_h, HUDInterface::hudUpgrades [i].buttonFilename_c );
++
++	else
++				button_assignbitmaps ( HUDInterface::hudUpgrades [i].buttonName, HUDInterface::hudUpgrades [i].buttonFilename_d,
++									   HUDInterface::hudUpgrades [i].buttonFilename_d, HUDInterface::hudUpgrades [i].buttonFilename_d );
++
++		}
++
++		player->RemoveGateway ( this );
++
++	}
++
++}
++
++void Gateway::Deleteme ( bool children )
++{
++
++	DeleteLListData ( (LList <UplinkObject *> *) &hardware, true );
++
++	Computer::Deleteme ( children );
++
++}
++
++void Gateway::Load ( DataFormat *data )
++{
++
++	curgatewaydef = game->GetWorld ()->GetGatewayDef ( data->getData ( "current-gateway" ) );
++	newgatewaydef = game->GetWorld ()->GetGatewayDef ( data->getData ( "new-gateway" ) );
++	if ( !curgatewaydef ) curgatewaydef = game->GetWorld ()->GetGatewayDef ( (size_t) 0 );
++	UplinkAssert ( curgatewaydef );
++
++	Computer::Load ( data );
++
++	status = data->getInt ( "status" );
++	nuked = ( data->getInt ( "nuked" ) != 0 );
++	proximity = data->getInt ( "proximity" );
++
++	char const *text = data->getData ( "installInProgress" );
++	if ( text ) {
++		installInProgress = atoi ( text );
++		expertise = data->getInt ( "expertise" );
++	}
++
++	os = data->getInt ( "os" );
++	oldos = data->getInt ( "oldos" );
++	modemspeed = data->getInt ( "modemspeed" );
++	memorysize = data->getInt ( "memorysize" );
++	if ( databank.GetSize () < memorysize && memorysize < 10000 ) databank.setSize ( memorysize );			// Damaged
++
++	text = data->getData ( "modemtype" );
++	if ( !text ) modemtype [0] = '\0';
++	else UplinkStrncpy ( modemtype, text, sizeof ( modemtype ) );
++
++	hudupgrades = data->getInt ( "hudupgrades" );
++	hudactive = data->getInt ( "hudactive" );
++	sysupgrades = data->getInt ( "sysupgrades" );
++	sysactive = data->getInt ( "sysactive" );
++	kernelextensions = data->getInt ( "kernelextensions" );
++
++	LoadLList ( (LList <UplinkObject *> *) &hardware, this, OID_HARDWARE );
++
++	AdjustRAM ();
++
++	game->GetWorld ()->gateways.insert ( this );
++
++}
++
++DataFormat *Gateway::Save ( bool &children, bool &removed )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	DataFormat *data = Computer::Save ( children, removed );
++
++	data->insert ( "status", status );
++	data->insert ( "nuked", nuked );
++	data->insert ( "proximity", proximity );
++	data->insert ( "installInProgress", installInProgress );
++	data->insert ( "expertise", expertise );
++	data->insert ( "os", os );
++	data->insert ( "oldos", oldos );
++	data->insert ( "modemspeed", modemspeed );
++	data->insert ( "memorysize", memorysize );
++	data->insert ( "modemtype", modemtype, DataFormat::TYPE_STRING );
++	data->insert ( "hudupgrades", hudupgrades );
++	data->insert ( "hudactive", hudactive );
++	data->insert ( "sysupgrades", sysupgrades );
++	data->insert ( "sysactive", sysactive );
++	data->insert ( "kernelextensions", kernelextensions );
++	data->insert ( "current-gateway", curgatewaydef ? curgatewaydef->name : NULL, DataFormat::TYPE_STRING );
++	data->insert ( "new-gateway", newgatewaydef ? newgatewaydef->name : NULL, DataFormat::TYPE_STRING );
++
++	return data;
++
++}
+@@ 781 2 1 -
++int Gateway::GetOBJECTID () const
+@@ 785 1 1 Gateway::GetID
++	return OID_GATEWAY;

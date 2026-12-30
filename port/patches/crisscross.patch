@@ -1,0 +1,61 @@
+--- a/console.cpp
++++ b/console.cpp
+@@ -169,7 +169,8 @@
+ 		{
+ 			CoreAssert(this != NULL);
+ #ifdef TARGET_OS_WINDOWS
+-			m_consoleAllocated = (AllocConsole() == TRUE);
++			/* A window beside the game would end it when closed. The launcher gets the text. */
++			m_consoleAllocated = false;
+ #elif defined (TARGET_OS_MACOSX) && 0
+ 			/* BSD-style pty code. */
+ 			char buf[64];
+--- a/crisscross/platform_detect.h
++++ b/crisscross/platform_detect.h
+@@ -61,6 +61,17 @@
+ #ifndef __included_cc_platform_detect_h
+ #define __included_cc_platform_detect_h
+ 
++/* Apple's own header gives the same names the value 0, and here only their existence counts. */
++#if defined (__APPLE__)
++#include <TargetConditionals.h>
++#undef TARGET_OS_WINDOWS
++#undef TARGET_OS_LINUX
++#undef TARGET_CPU_ARM
++#undef TARGET_CPU_PPC
++#undef TARGET_CPU_X86
++#undef TARGET_CPU_X86_64
++#endif
++
+ #undef PROCESSOR_DETECTED
+ #undef COMPILER_DETECTED
+ #undef OS_DETECTED
+@@ -141,6 +152,17 @@
+ #define TARGET_LITTLE_ENDIAN
+ #endif
+ #endif
++
++/* 64-bit ARM */
++#if !defined (PROCESSOR_DETECTED)
++#if defined (__aarch64__) || defined (_M_ARM64)
++#define PROCESSOR_DETECTED
++#if !defined (TARGET_CPU_ARM64)
++#define TARGET_CPU_ARM64 1
++#endif
++#define TARGET_LITTLE_ENDIAN
++#endif
++#endif
+ 
+ /* ------------------- *
+ * COMPILER DETECTION  *
+--- a/crisscross/zombiehunter.h
++++ b/crisscross/zombiehunter.h
+@@ -12,6 +12,8 @@
+ #ifndef __included_cc_zombiehunter_h
+ #define __included_cc_zombiehunter_h
+ 
++#include <crisscross/platform_detect.h>
++
+ #ifndef TARGET_OS_WINDOWS
+ 
+ #include <crisscross/darray.h>

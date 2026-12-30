@@ -1,0 +1,79 @@
+uplink-patch 1
+file uplink/src/world/computer/computer.h
+base-sha256 4e43c32ef5a81fdd6c567ac68153a32eaa5e5429f2eda1ef4177f6839ecf71ea
+result-sha256 92752b35d2102bfc962c1da7e89303e0ee3172abe00e5e8fb6888a42165dbd59
+@@ 32 8 17 -
++#define COMPUTER_TYPE_PUBLICACCESSSERVER       0x1
++#define COMPUTER_TYPE_PUBLICSALESSERVER        0x2
++#define COMPUTER_TYPE_PUBLICNETWORKACCESS      0x4
++#define COMPUTER_TYPE_PUBLICBANKSERVER         0x8
++#define COMPUTER_TYPE_INTERNALSERVICESMACHINE  0x10
++#define COMPUTER_TYPE_CENTRALMAINFRAME         0x20
++#define COMPUTER_TYPE_PERSONALCOMPUTER         0x40
++#define COMPUTER_TYPE_VOICEPHONESYSTEM         0x80
++#define COMPUTER_TYPE_LAN                      0x100
++#define COMPUTER_TYPE_NAMESERVER               0x200
++#define COMPUTER_TYPE_LOCALMACHINE             0x400
++#define COMPUTER_TYPE_GATEWAY                  0x800
++#define COMPUTER_TYPE_EBS                      0x1000
++#define COMPUTER_TYPE_EMPTYFILESERVER          0x2000
++#define COMPUTER_TYPE_PROJECTSERVER            0x4000
++#define COMPUTER_TYPE_LIFTER                   0x8000
++#define COMPUTER_TYPE_ACCESSCONTROL            0x10000
+@@ 71 0 2 -
++	Date lastaudit;									// When old logs were last removed
++
+@@ 78 0 1 -
++	int gwid;										// Every computer in the world has its own number
+@@ 82 0 3 -
++	char mac		 [SIZE_VLOCATION_IP];
++	char serverip	 [SIZE_VLOCATION_IP];
++	char gatewayip	 [SIZE_VLOCATION_IP];
+@@ 85 0 3 -
++
++	bool generateSecurity;							// Codes of its security screens still have to be made
++	bool generateEmails;
+@@ 91 0 1 -
++	Date reopendate;								// Locked until then
+@@ 99 0 3 -
++	long iTSR;										// Programs that stay on this computer, one bit each
++	long iTSR_wait;									// Start with the next LoadTSR
++
+@@ 101 1 1 -
++	Computer ( bool dirtychildren = true );				// Pass false when it is going to be loaded
+@@ 105 3 6 -
++	void SetName		( char const *newname );
++	void SetCompanyName ( char const *newname );
++	void SetIP			( char const *newip );
++	void SetMAC			( char const *newmac );
++	void SetServerIP	( char const *newip );
++	void SetGatewayIP	( char const *newip );
+@@ 110 0 2 -
++	void SetGenerateSecurity	( bool value );
++	void SetGenerateMails		( bool value );
+@@ 118 2 13 -
++	void SetLockdown ( int minutes, int hours, int days );
++
++	void SetiTSR ( long newtsr );
++	void RunTSR  ( long tsr );
++	void LoadTSR ();
++
++	void Generate ();								// Makes the codes of its security screens
++
++	int				AddComputerScreen ( ComputerScreen *cs );
++	int				AddComputerScreen ( ComputerScreen *cs, size_t index );
++	bool			RemoveComputerScreen ( int index );
++	void			RemoveComputerScreens ();
++	ComputerScreen *GetComputerScreen ( int index ) const;
+@@ 128 1 1 -
++	int  NumRecentHacks () const;
+@@ 130 3 3 -
++    static void GenerateAccessCode( char const *code, char *result, size_t resultsize );
++    static void GenerateAccessCode( char const *name, char const *code, char *result, size_t resultsize );
++    static void GenerateAccessCode( int accNo, char const *code, char *result, size_t resultsize );
+@@ 136 3 3 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	void Deleteme ( bool children );
+@@ 140 3 1 -
++	int   GetOBJECTID () const;

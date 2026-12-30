@@ -1,0 +1,201 @@
+uplink-patch 1
+file lib/soundgarden/soundgarden.cpp
+base-sha256 d660c1d7d21132479fb6d9d69e4e8098a16eb369e71df2dc1fe4ed36ff61241f
+result-sha256 aedcbb438fdf993bfbf5b69521105bfc57527a030fd44ae71ea69677a0363864
+@@ 12 1 0 -
+@@ 14 0 7 -
++
++#include "app/app.h"
++#include "app/globals.h"
++
++#include "options/options.h"
++
++#include "world/generator/numbergenerator.h"
+@@ 20 1 1 -
++char currentsong [256];
+@@ 25 1 4 -
++static size_t songindex;
++static SgPlaylist randomPlaylist;					// The songs of a playlist in another order
++static SgPlaylist *bound = NULL;					// That playlist
++
+@@ 31 3 3 SgPlaylist_Initialise
++    strcpy ( currentplaylist, "None" );
++    strcpy ( currentsong, "None" );
++    strcpy ( requestedplaylist, "None" );
+@@ 42 1 1 SgPlaylist_Shutdown
++    while ( playlists.get ( 0 ) ) {
+@@ 44 2 2 SgPlaylist_Shutdown
++        SgPlaylist *playlist = playlists.get ( 0 );
++        playlists.remove ( 0 );
+@@ 50 1 2 SgPlaylist_Shutdown
++    playlists.empty ();
++    randomPlaylist.Clear ();
+@@ 54 1 1 SgPlaylist_Create
++void SgPlaylist_Create ( char const *pname )
+@@ 63 1 1 SgPlaylist_GetPlaylist
++SgPlaylist *SgPlaylist_GetPlaylist ( char const *pname )
+@@ 66 4 4 SgPlaylist_GetPlaylist
++    for ( size_t i = 0; i < playlists.size (); i++ ) 
++        if ( playlists.get ( i ) )            
++            if ( strcmp ( playlists.get ( i )->name, pname ) == 0 )
++                return playlists.get ( i );
+@@ 75 1 1 SgPlaylist_AddSong
++void SgPlaylist_AddSong ( char const *pname, char const *songname, bool first )
+@@ 77 0 2 SgPlaylist_AddSong
++
++    app->Output ( "Adding Song: %s\n", songname );
+@@ 81 1 1 SgPlaylist_AddSong
++        playlist->AddSong ( songname, first );
+@@ 84 1 1 SgPlaylist_AddSong
++        app->Output ( "SgPlaylist_AddSong : Failed because playlist %s does not exist\n", pname );
+@@ 88 1 23 SgPlaylist_Play
++void SgPlaylist_RemSong ( char const *pname, char const *songname )
++{
++
++    app->Output ( "Removing Song: %s\n", songname );
++
++    SgPlaylist *playlist = SgPlaylist_GetPlaylist(pname);
++
++    if ( playlist ) {
++
++        playlist->RemSong ( songname );
++
++        if ( strcmp ( songname, currentsong ) == 0 ) {
++            songindex--;
++            SgPlaylist_NextSong ();
++        }
++
++    }
++    else
++        app->Output ( "SgPlaylist_RemSong : Failed because playlist %s does not exist\n", pname );
++
++}
++
++void SgPlaylist_Play ( char const *pname )
+@@ 120 3 4 SgPlaylist_Stop
++    SgSetModVolume ( SgGetModVolume (), true );			// A fade may have turned it down
++    strcpy ( currentplaylist, "None" );
++    strcpy ( currentsong, "None" );
++    strcpy ( requestedplaylist, "None" );
+@@ 131 0 5 SgPlaylist_NextSong
++    if ( app->GetOptions ()->GetOptionValue ( "sound_randomenabled" ) != 0 ) {
++        SgPlaylist_RandomSong ();
++        return;
++    }
++
+@@ 135 3 4 SgPlaylist_NextSong
++        if ( playlist->NumSongs () == 0 ) {
++            SgPlaylist_Stop ();
++            return;
++        }
+@@ 139 1 26 SgPlaylist_NextSong
++        // Look for another song than the current one
++
++        size_t oldindex = songindex;
++        char *songtitle;
++        bool finished = false;
++
++        while ( !finished ) {
++
++            songindex++;
++
++            if ( songindex == oldindex ) {
++                SgPlaylist_Stop ();
++                finished = true;
++            }
++
++            if ( songindex >= playlist->songs.size () ) songindex = 0;
++
++            songtitle = playlist->songs.get ( songindex );
++
++            if ( strcmp ( currentsong, songtitle ) != 0 ) {
++                SgPlayMod ( songtitle );
++                break;
++            }
++
++        }
++
+@@ 141 0 1 SgPlaylist_NextSong
++        app->Output ( "Song playing: %s\n", currentsong );
+@@ 144 1 1 SgPlaylist_NextSong
++        app->Output ( "SgPlaylist_NextSong : Failed because playlist %s does not exist\n", currentplaylist );
+@@ 146 0 46 SgPlaylist_NextSong
++}
++
++// All songs of a playlist were played, so fill the list again
++static void SgPlaylist_Shuffle ()
++{
++
++    int *order = new int [bound->NumSongs ()];
++    size_t numsongs = bound->songs.size ();
++    memset ( order, 0, bound->NumSongs () * sizeof ( int ) );
++
++    size_t limit = numsongs;
++
++    for ( size_t i = 1; i < numsongs; i++ ) {
++
++        size_t index = NumberGenerator::RandomNumber ( limit );
++
++        size_t place = index;
++
++        while ( order [place] != 0 ) {
++            place++;
++            if ( place >= limit ) {
++                limit = index;
++                break;
++            }
++        }
++
++        place = 0;
++
++        while ( order [place] != 0 ) {
++            place++;
++            if ( place >= limit ) {
++                place = index;
++                break;
++            }
++        }
++
++        order [place] = i;
++
++    }
++
++    size_t count = bound->NumSongs ();
++
++    for ( size_t i = 0; i < count; i++ )
++        randomPlaylist.AddSong ( bound->songs [order [i]] );
++
++    delete [] order;
+@@ 156 2 14 SgPlaylist_RandomSong
++        if ( playlist->NumSongs () == 0 ) {
++            SgPlaylist_Stop ();
++            return;
++        }
++
++        if ( playlist != bound ) {
++            randomPlaylist.Clear ();
++            bound = playlist;
++        }
++
++        if ( randomPlaylist.NumSongs () == 0 )
++            SgPlaylist_Shuffle ();
++
++        char *songtitle = randomPlaylist.songs.get ( 0 );
+@@ 159 0 5 SgPlaylist_RandomSong
++        delete [] songtitle;
++        randomPlaylist.songs.remove ( 0 );
++
++        SgPlayMod ( currentsong );
++        app->Output ( "Song playing: %s\n", currentsong );
+@@ 162 1 1 SgPlaylist_RandomSong
++        app->Output ( "SgPlaylist_RandomSong : Failed because playlist %s does not exist\n", currentplaylist );
+@@ 173 0 3 SgUpdate
++        // The volume of the player stays what it is, only the sound is turned down
++
++        int oldvolume = SgGetModVolume ();
+@@ 174 1 1 SgUpdate
++        int volume = oldvolume - (int)(((float) timediff / (float) 4000) * oldvolume);
+@@ 182 1 1 SgUpdate
++            SgSetModVolume ( oldvolume, true );
+@@ 186 1 1 SgUpdate
++            SgSetModVolume ( volume, false );

@@ -1,0 +1,11 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/lanscan.h
+base-sha256 1aaf46362ffbc1c082c2fe364408732f45729c14e6c92ffdd6df49cdc733cddf
+result-sha256 85ee5e7fd4b14f0556c338b99725b87e0e4467bfd5cb01dab8f09de183677456
+@@ 32 3 0 -
+@@ 40 2 0 -
+@@ 43 2 1 -
++	static void GoClick		 ( EclButton *button );
+@@ 51 1 1 -
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );
+@@ 54 1 0 -

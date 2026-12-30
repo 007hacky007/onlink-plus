@@ -1,0 +1,24 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/motionsensor.cpp
+base-sha256 63d1b2c56d9c76fd17b907bcb2fc42653b2265424d4392280ef50e1d87bf764a
+result-sha256 6db679aa7c2590a9d24b199a1d53cfb99ea84408b4aa92224a384003f4704571
+@@ 28 1 1 MotionSensor::SensorDraw
++void MotionSensor::SensorDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 69 1 1 MotionSensor::SensorClose
++void MotionSensor::SensorClose ( EclButton *button )
+@@ 75 1 1 MotionSensor::SensorClose
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 92 13 0 MotionSensor::SetTarget
+@@ 108 2 0 MotionSensor::Tick
+@@ 112 1 1 MotionSensor::Tick
++		int numpeople = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->proximity;
+@@ 115 0 1 MotionSensor::Tick
++
+@@ 120 2 0 MotionSensor::Tick
+@@ 133 1 1 MotionSensor::Tick
++		UplinkAssert ( EclGetButton(bname) );
+@@ 139 1 1 MotionSensor::Tick
++		else if ( numpeople > 2 ) EclGetButton ( bname )->SetTooltip ( "There are a lot of people near your Gateway" );
+@@ 141 1 2 MotionSensor::Tick
++
++		}

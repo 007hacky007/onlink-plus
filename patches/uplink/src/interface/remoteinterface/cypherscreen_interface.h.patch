@@ -1,0 +1,16 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/cypherscreen_interface.h
+base-sha256 61d6e0103ac037184539ff6d214f28afa98219fae8ab4b7d43aec3379b78f32e
+result-sha256 fd2f441dcd2dc7790767c9e55b2f82151c0188e324c78ff66697c3f89817296a
+@@ 42 2 2 -
++	static void DrawCypher ( EclButton *button, bool highlighted, bool clicked );
++	static void ClickCypher ( EclButton *button );
+@@ 45 2 2 -
++	static void BypassClick ( EclButton *button );
++	static void ProceedClick ( EclButton *button );
+@@ 64 1 1 -
++	bool IsVisible () const;
+@@ 67 1 1 -
++	int  ScreenID () const;			
+@@ 69 1 1 -
++	CypherScreen *GetComputerScreen () const;				// Should override this with correct data type

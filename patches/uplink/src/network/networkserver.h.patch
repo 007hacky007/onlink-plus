@@ -1,0 +1,9 @@
+uplink-patch 1
+file uplink/src/network/networkserver.h
+base-sha256 0fc043a9436c104fd8cafddd6b2306a184968f3abcf886f4a039f2eaeb2cc3ab
+result-sha256 1a372b0459357cb0615b8b89a7f24fb4115f5a8ab7fad9c3289537487fff73f3
+@@ 47 2 2 -
++	char *GetRemoteHost ( int socketindex ) const;
++	char *GetRemoteIP ( int socketindex ) const;
+@@ 52 3 0 -
+@@ 56 1 0 -

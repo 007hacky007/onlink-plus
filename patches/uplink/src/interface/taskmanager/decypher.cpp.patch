@@ -1,0 +1,113 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/decypher.cpp
+base-sha256 c5bb2588e8d959b786928f4d88a6a871e6390b02fe590b2b74db61ead7b48d05
+result-sha256 e365467fbb7e42988495b440b0b4b2b7aede10e2b116a68c50109e1cb155289d
+@@ 14 0 1 -
++#include "soundgarden.h"
+@@ 24 0 1 -
++#include "interface/localinterface/localinterface.h"
+@@ 41 0 3 Decypher::Decypher
++
++	lastmutation = 0;
++	mutationtime = 60;
+@@ 42 3 0 Decypher::Decypher
+@@ 81 1 1 Decypher::SetTarget
++void Decypher::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+@@ 94 1 1 Decypher::SetTarget
++		if ( uo->GetOBJECTID () == OID_CYPHERSCREEN || ( uo->GetOBJECTID () == OID_MUTATINGSCREEN && version >= 4.0 ) ) {
+@@ 96 3 1 Decypher::SetTarget
++			Computer *comp = ((ComputerScreen *) uo)->GetComputer ();
+@@ 101 1 1 Decypher::SetTarget
++			EclButton *button = EclGetButton ( uos );
+@@ 106 2 4 Decypher::SetTarget
++			int difficulty = 0;
++			if ( uo->GetOBJECTID () == OID_CYPHERSCREEN )
++				difficulty = (int)(((CypherScreen *) uo)->difficulty * (float)(CYPHER_WIDTH * CYPHER_HEIGHT * TICKSREQUIRED_BYPASSCYPHER));
++
+@@ 117 1 5 Decypher::SetTarget
++
++			if ( uo->GetOBJECTID () == OID_MUTATINGSCREEN )
++				EclRegisterCaptionChange ( sprogress, "Locking..." );
++			else
++				EclRegisterCaptionChange ( sprogress, "Decyphering..." );
+@@ 125 94 0 -
+@@ 244 1 1 Decypher::Tick
++			if ( ris->ScreenID () != SCREEN_CYPHERSCREEN && ris->ScreenID () != SCREEN_MUTATINGSCREEN ) {
+@@ 252 1 1 Decypher::Tick
++			progress += (int)( n * ( version > 3.0f ? 3.0f : version ) );
+@@ 254 1 1 Decypher::Tick
++			UplinkAssert ( EclGetButton(sprogress) );
+@@ 258 1 4 Decypher::Tick
++			float done = progress;
++			float needed = numticksrequired;
++
++			if ( done >= needed ) {
+@@ 261 0 2 Decypher::Tick
++
++				if ( ris->ScreenID () == SCREEN_CYPHERSCREEN ) {
+@@ 267 0 2 Decypher::Tick
++				}
++
+@@ 268 1 1 Decypher::Tick
++			else if ( ris->ScreenID () == SCREEN_CYPHERSCREEN ) {
+@@ 270 3 1 Decypher::Tick
++				while ( 100.0 * (float) csi->NumLocked () / (float) (CYPHER_WIDTH*CYPHER_HEIGHT) <= (int)(100.0f * done / needed) )
+@@ 277 0 38 Decypher::Tick
++		}
++		else if ( status == DECYPHER_MUTATING ) {
++
++			RemoteInterfaceScreen *ris = game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
++			UplinkAssert (ris);
++
++			if ( ris->ScreenID () != SCREEN_MUTATINGSCREEN ) {
++				SvbRemoveTask ( this );
++				return;
++			}
++
++			// Count the seconds down
++
++			int now = (int) EclGetAccurateTime ();
++
++			if ( now > lastmutation + 1000 ) {
++
++				--mutationtime;
++				lastmutation = now;
++				SgPlaySound ( "sounds/tracebleep.wav", true );
++
++				char caption [128];
++				UplinkSnprintf ( caption, sizeof ( caption ), "System Mutation: %ds", mutationtime );
++				EclGetButton ( sprogress )->SetCaption ( caption );
++
++			}
++
++			// The time is up, throw the player out
++
++			if ( mutationtime == 0 ) {
++
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
++		game->GetWorld ()->GetPlayer ()->GetConnection ()->Disconnect ();
++		game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++		game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 2 );
++
++			}
++
+@@ 307 1 1 Decypher::CreateInterface
++		button_assignbitmap ( stitle, "software/dec.png" );
+@@ 318 1 1 Decypher::CreateInterface
++		button_assignbitmaps ( sclose, "close.png", "close_h.png", "close_c.png" );
+@@ 386 0 15 -
++
++void Decypher::NullTick ( bool wait )
++{
++
++	if ( !wait ) {
++		Task::Tick ();
++	}
++	else if ( status == DECYPHER_MUTATING ) {
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
++		game->GetWorld ()->GetPlayer ()->GetConnection ()->Disconnect ();
++		game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++		game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 2 );
++	}
++
++}

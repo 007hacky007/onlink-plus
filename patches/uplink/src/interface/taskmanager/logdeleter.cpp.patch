@@ -1,0 +1,141 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/logdeleter.cpp
+base-sha256 8e97725b95d8ce3eaab4503c1346b96661b53c3ecc5d181fbda09b4176f5a7a1
+result-sha256 ee4a7ccbc3d9a11060ce8e77ef7b0a43d528c76dd41c8ef03ae07d6a77275422
+@@ 44 3 1 LogDeleter::LogDeleter
++	remotefile = false;
+@@ 83 1 1 LogDeleter::SetTarget
++void LogDeleter::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+@@ 103 1 8 LogDeleter::SetTarget
++			LogBank *logbank = (LogBank *) uo;
++			remotefile = game->GetWorld ()->GetPlayer ()->IsConnected ();
++
++			if ( !logbank->logs.valid (uoi) || !logbank->logs.get (uoi) ) {
++
++				// Only version 4.0 can move logs, and only between two others
++
++				if ( version != 4.0 ) return;
+@@ 107 1 5 LogDeleter::SetTarget
++				for ( size_t i = 0; i < logbank->logs.size (); ++i )
++					if ( logbank->logs.valid (i) && logbank->logs.get (i) ) {
++						if ( i < (size_t) uoi )			indexBefore = (int) i;
++						else if ( i > (size_t) uoi )	indexAfter = (int) i;
++					}
+@@ 109 13 1 LogDeleter::SetTarget
++				if ( indexBefore == -1 || indexAfter == -1 ) return;
+@@ 125 1 1 LogDeleter::SetTarget
++			source = logbank;
+@@ 131 1 1 LogDeleter::SetTarget
++			EclButton *button = EclGetButton ( uos );
+@@ 148 132 0 LogDeleter::BorderDraw
+@@ 289 0 2 LogDeleter::Tick
++		Computer *comp = game->GetWorld ()->GetVLocation ( game->GetWorld ()->GetPlayer ()->GetConnection ()->GetTarget () )->GetComputer ();
++
+@@ 297 1 1 LogDeleter::Tick
++					if ( source->logs.valid ( sourceindex ) && source->logs.get ( sourceindex ) ) {
+@@ 318 1 1 LogDeleter::Tick
++					ResetTargetProgram ( pid );
+@@ 328 1 1 LogDeleter::Tick
++				if ( !source->logs.valid (sourceindex) ) {
+@@ 331 1 1 LogDeleter::Tick
++					ResetTargetProgram ( pid );
+@@ 337 1 1 LogDeleter::Tick
++				if ( !game->GetWorld ()->GetPlayer ()->IsConnected () && remotefile ) {
+@@ 339 2 7 LogDeleter::Tick
++					return;
++				}
++				else if ( remotefile && comp->security.IsRunning_Encryption () ) {
++					status = LOGDELETER_FINISHED;
++					EclRegisterCaptionChange ( sprogress, "Error." );
++					return;
++				}
+@@ 344 1 1 LogDeleter::Tick
++				UplinkAssert ( EclGetButton(sprogress) );
+@@ 350 1 6 LogDeleter::Tick
++					// A sentry keeps the logs of its server as they are
++
++					if ( source->logs.valid ( sourceindex ) && ( !comp->security.IsRunning_Sentry () || !remotefile ) ) {
++
++						// The logs are in the order of their dates, so the new one keeps it
++
+@@ 352 2 1 LogDeleter::Tick
++						logdate.SetDate ( &(source->logs.get (sourceindex)->date) );
+@@ 357 7 0 LogDeleter::Tick
+@@ 365 3 2 LogDeleter::Tick
++							al->SetProperties ( &logdate, "Unknown", " ", LOG_NOTSUSPICIOUS, LOG_TYPE_DELETED );
++							source->AddLog ( al, sourceindex );
+@@ 370 8 0 LogDeleter::Tick
+@@ 380 7 0 LogDeleter::Tick
+@@ 388 3 2 LogDeleter::Tick
++							al->SetProperties ( &logdate, " ", " ", LOG_NOTSUSPICIOUS, LOG_TYPE_DELETED );
++							source->AddLog ( al, sourceindex );
+@@ 393 8 0 LogDeleter::Tick
+@@ 403 5 1 LogDeleter::Tick
++							AccessLog *al = new AccessLog ();
+@@ 410 9 6 LogDeleter::Tick
++							// A copy of the first log that someone else made
++
++							for ( size_t i = 0; i < source->logs.size (); ++i ) {
++								if ( source->logs.valid (i) && strcmp ( source->logs.get (i)->fromip, IP_LOCALHOST ) != 0 ) {
++
++									al->SetProperties ( source->logs.get (i) );
+@@ 421 1 0 LogDeleter::Tick
+@@ 423 1 1 LogDeleter::Tick
++					break;
+@@ 425 1 0 LogDeleter::Tick
+@@ 429 0 2 LogDeleter::Tick
++							// There is none, so make one up
++
+@@ 431 6 1 LogDeleter::Tick
++								al->SetProperties ( &logdate, WorldGenerator::GetRandomLocation ()->ip, " ", LOG_NOTSUSPICIOUS, LOG_TYPE_TEXT );
+@@ 438 1 0 LogDeleter::Tick
+@@ 442 0 2 LogDeleter::Tick
++							source->AddLog ( al, sourceindex );
++
+@@ 443 0 1 LogDeleter::Tick
++					else if ( version == 4.0 ) {
+@@ 444 2 1 LogDeleter::Tick
++							// Remove the log, then move all below it up
+@@ 447 1 10 LogDeleter::Tick
++						source->RemoveLog ( sourceindex );
++
++						status = LOGDELETER_REPLACING;
++							EclRegisterCaptionChange ( sprogress, "Shifting logs (0%)" );
++						currentreplaceindex = sourceindex;
++						currentreplaceprogress = 0; 
++
++						}
++						else
++							app->Output ( "LogDeleter WARNING : Unrecognised version number %f\n", version );
+@@ 450 1 0 LogDeleter::Tick
+@@ 452 5 1 LogDeleter::Tick
++					if ( status != LOGDELETER_REPLACING ) {
+@@ 458 11 3 LogDeleter::Tick
++						status = LOGDELETER_FINISHED;
++						EclRegisterCaptionChange ( sprogress, "Finished" );
++						ResetTargetProgram ( pid );
+@@ 488 1 1 LogDeleter::Tick
++				if ( !game->GetWorld ()->GetPlayer ()->IsConnected () && remotefile ) {
+@@ 490 2 2 LogDeleter::Tick
++					return;
++				}
+@@ 500 1 1 LogDeleter::Tick
++					if ( currentreplaceindex >= source->logs.size () - 1 ) {
+@@ 503 2 1 LogDeleter::Tick
++						source->logs.setSize ( source->logs.size () - 1 );
+@@ 508 1 1 LogDeleter::Tick
++						ResetTargetProgram ( pid );
+@@ 515 1 1 LogDeleter::Tick
++						if ( source->logs.valid ( currentreplaceindex + 1 ) ) {
+@@ 517 13 3 LogDeleter::Tick
++							AccessLog *al = source->logs.get ( currentreplaceindex + 1 );
++							source->AddLog ( al, currentreplaceindex );
++							source->logs.remove ( currentreplaceindex + 1 );
+@@ 543 1 1 LogDeleter::Tick
++						int percentagedone = 100 * (currentreplaceindex - sourceindex) / (source->logs.size () - sourceindex);
+@@ 564 1 1 LogDeleter::Tick
++				ResetTargetProgram ( pid );
+@@ 594 1 1 LogDeleter::CreateInterface
++		button_assignbitmap ( stitle, "software/log.png" );
+@@ 603 1 1 LogDeleter::CreateInterface
++		button_assignbitmaps ( sclose, "close.png", "close_h.png", "close_c.png" );

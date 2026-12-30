@@ -1,0 +1,11 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/filecopier.h
+base-sha256 b2424f27de9d5a41f208977f446bc72b2c90bbfd550e53016a3854a798c7d395
+result-sha256 b5bb0eab4fad8b52fbc6dd461df347dbdc4e08a39ae12f2c6de34bf71e6735b0
+@@ 30 1 0 -
+@@ 33 2 0 -
+@@ 38 2 0 -
+@@ 41 2 0 -
+@@ 51 1 1 -
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );
+@@ 54 1 0 -

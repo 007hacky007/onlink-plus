@@ -1,0 +1,43 @@
+Anemia
+Dermatitis
+Bronchitis
+Dermatitis
+Migraine
+Sinusitis
+Diabetes
+Heart disease
+Hearing loss
+Orthopedic impairment
+Vision loss
+Cataracts
+Hypertension
+Hay Fever
+Asthma
+Arthritis
+Cancer
+Epilepsy
+Alcoholism
+Liver disease
+Memory loss
+Lower back pain
+GERD
+Crohn's Disease
+Glaucoma
+Vertigo
+Macular Degeneration
+Heart murmur
+Stroke
+Hepatitis B
+Hepatitis C
+HIV
+Anorexia
+Bullimia
+Osteoporosis
+Thyroid condition
+Insomnia
+Narcolepsy
+Sleep apnea
+Eczema
+Rosacea
+Emphysema
+Kidney disease

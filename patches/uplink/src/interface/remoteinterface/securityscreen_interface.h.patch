@@ -1,0 +1,13 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/securityscreen_interface.h
+base-sha256 5f80380bfca268cd2272197628f3590c171b8aa2298e3cc140b8e8618ebf55a8
+result-sha256 11e716f85c2fa7d90b3e6fb7e69d9945e65d14e53417320beb6fdfa5e869d6d1
+@@ 31 2 2 -
++	static void SystemTitleDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void StatusClick ( EclButton *button );
+@@ 34 1 1 -
++	static void CloseClick ( EclButton *button );
+@@ 43 1 1 -
++	bool IsVisible () const;
+@@ 45 1 1 -
++	int ScreenID () const;

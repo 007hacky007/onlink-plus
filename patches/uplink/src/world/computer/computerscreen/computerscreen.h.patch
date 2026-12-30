@@ -1,0 +1,16 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/computerscreen.h
+base-sha256 dde775b83d1633fe3d490f22cfe2186efde2afc7f78f446ee5cff4e4e5cf8ffb
+result-sha256 de66fad2a04076150b2ae1148a81466d11e554d863aa4c511a2fa5aed76dfb50
+@@ 42 0 1 -
++	int nextpage;
+@@ 49 3 4 -
++	void SetMainTitle ( char const *newmaintitle );
++	void SetSubTitle  ( char const *newsubtitle );
++	void SetComputer  ( char const *newcomputer );
++	void SetNextPage  ( int newnextpage );
+@@ 53 1 1 -
++	Computer *GetComputer () const;
+@@ 58 3 0 -
+@@ 63 2 1 -
++	virtual int GetOBJECTID () const;

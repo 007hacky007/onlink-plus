@@ -1,0 +1,143 @@
+uplink-patch 1
+file uplink/src/world/computer/gateway.h
+base-sha256 26c1229fd0308adef9c95f5bd1d773e9fc72cda49a8233756e1e8d18bd81bf89
+result-sha256 143c9e3c52da7d76cf6b4406ac1018d34faad4ec88fd19e09d2129620d79d1ff
+@@ 18 0 2 -
++#include "world/computer/computer.h"
++#include "world/computer/computerhardware.h"
+@@ 22 4 16 -
++#define HUDUPGRADE_ADMINISTRATION			1
++#define HUDUPGRADE_TERMINAL					2
++#define HUDUPGRADE_IRCCLIENT				4
++#define HUDUPGRADE_CONNECTIONANALYSIS		8
++#define HUDUPGRADE_LANVIEW					16
++#define HUDUPGRADE_PCFORCE					32
++#define HUDUPGRADE_PCSECURE					64
++#define HUDUPGRADE_CPPCLIENT				128
++
++#define SYSUPGRADE_MAPSHOWTRACE				1
++#define SYSUPGRADE_VDPINVIEW				2
++#define SYSUPGRADE_CHAOSLIB					4
++#define SYSUPGRADE_FILESYSTEM				16
++#define SYSUPGRADE_PROCESSORPATCH1			32
++#define SYSUPGRADE_PROCESSORPATCH2			64
++#define SYSUPGRADE_CONNECTIONANALYSIS		128
+@@ 29 1 1 -
++#define GATEWAYUPGRADETYPE_RAM				3
+@@ 32 1 12 -
++#define GATEWAYUPGRADETYPE_UPGRADE			6
++#define GATEWAYUPGRADETYPE_COOLER			7
++
++#define GATEWAYSTATUS_DISPLAY				1			// What each gateway of an agent is used for
++#define GATEWAYSTATUS_PROCESSING			2
++#define GATEWAYSTATUS_PURCHASES				4
++#define GATEWAYSTATUS_FILES					8
++#define GATEWAYSTATUS_SOFTWARE				16
++#define GATEWAYSTATUS_ALL					63
++
++#define RAMCHECK_HUD						1
++#define RAMCHECK_SYS						2
+@@ 37 1 1 -
++class Gateway : public Computer
+@@ 42 1 5 -
++	unsigned char hudupgrades;						// Bitfields - see above
++	unsigned char hudactive;						// Those the player has switched on
++	unsigned char sysupgrades;
++	unsigned char sysactive;
++	unsigned char kernelextensions;
+@@ 48 1 2 -
++	GatewayDef* curgatewaydef;				// GatewayDef of the current Gateway, owned by the world
++	GatewayDef* newgatewaydef;				// New gateway recently purchased, awaiting log out.  Or NULL.
+@@ 50 4 0 -
+@@ 56 1 5 -
++	int status;								// One bit for each GATEWAYSTATUS
++
++	int os;									// Operating system
++	int oldos;
++
+@@ 59 2 2 -
++	size_t freeram;
++	size_t usedram;							// By running software
+@@ 62 1 7 -
++	size_t modemspeed;
++	size_t memorysize;
++
++	LList <Hardware *> hardware;			// All hardware items owned
++
++	int installInProgress;					// Number of engineers at work
++	int expertise;							// How good they are
+@@ 66 1 1 -
++	Gateway ( bool dirtychildren = true );
+@@ 70 2 4 -
++
++	void setNuked ( bool newnuked );
++	void SetStatus ( int newstatus );
++
+@@ 74 1 0 -
+@@ 77 1 10 -
++	void ExchangeGateway  ( GatewayDef *newgd );		// Call this when the gateway upgrade is ready
++	void ExchangeGatewayComplete ();					// Does the actual upgrade
++
++	void EngineerOperates ();							// An engineer starts to install something
++	void EngineerLeaves ();
++
++	void SetOldOperatingSystem ( int newos );
++	void SetOperatingSystem    ( int newos );
++
++	void SetModemType     ( char const *newmodem, int newmodemspeed );
+@@ 81 2 7 -
++	void GiveHUDUpgrade ( unsigned char upgrade );
++	bool HasHUDUpgrade  ( unsigned char upgrade ) const;
++	char GetHudUpgrades () const;								// Returns the bitfield - be careful!
++	bool HasAnyHUDUpgrade () const;
++	bool HUDActive      ( unsigned char upgrade ) const;		// Has it and it is switched on
++	void HUDActivate    ( unsigned char upgrade );
++	void HUDDeactivate  ( unsigned char upgrade );
+@@ 84 4 6 -
++	void GiveSYSUpgrade ( unsigned char upgrade );
++	bool HasSYSUpgrade  ( unsigned char upgrade ) const;
++	bool HasAnySYSUpgrade () const;
++	bool SYSActive      ( unsigned char upgrade ) const;
++	void SYSActivate    ( unsigned char upgrade );
++	void SYSDeactivate  ( unsigned char upgrade );
+@@ 89 4 3 -
++	void GiveKEXTUpgrade ( unsigned char upgrade );
++	void TakeKEXTUpgrade ( unsigned char upgrade );
++	bool HasKEXTUpgrade  ( unsigned char upgrade ) const;
+@@ 94 1 8 -
++	size_t GetNumCPUs () const;
++	size_t GetCPUSpeed () const;							// All of them, slower without good coolers
++	size_t GetNumRAMs () const;
++	size_t GetRAMSize () const;
++	size_t GetNumCoolers () const;
++	size_t GetNumSecurity () const;
++	size_t GetNumUpgrades () const;
++	size_t GetBandwidth () const;							// Returns min ( modemspeed, gatewaydef.bandwidth )
+@@ 96 2 18 -
++	LList <char const *> *GetCPUs () const;
++	LList <char const *> *GetRAMs () const;
++	LList <char const *> *GetCoolers () const;
++	LList <char const *> *GetSecurity () const;
++	LList <char const *> *GetUpgrades () const;
++
++	bool GiveCPU       ( char const *newname );				// These replace the worst one when all slots are used
++	bool GiveRAM       ( char const *newname );				// They return false if that would be no improvement
++	bool GiveCooler    ( char const *newname );
++	void GiveHardware  ( char const *newhardware );
++	bool IsHWInstalled ( char const *name ) const;
++	void RemoveHardware ( char const *name );
++
++	size_t SystemRAM () const;								// RAM taken by the operating system and its upgrades
++	size_t HudRAM () const;									// RAM taken by the HUD
++	void AdjustRAM ();
++	bool HasRamFor ( int type, int upgrade );				// type is one of RAMCHECK
++	void AllocateRAM ( int amount );						// amount < 0 gives it back
+@@ 100 3 0 -
+@@ 105 2 1 -
++	void Nuke ( bool newid );								// Call when gateway is nuked
+@@ 110 3 3 -
++	void Deleteme ( bool children );
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
+@@ 114 2 1 -
++	int  GetOBJECTID () const;

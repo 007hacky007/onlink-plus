@@ -1,0 +1,16 @@
+uplink-patch 1
+file uplink/src/network/interfaces/clientstatusinterface.h
+base-sha256 dd22b3a033a4169f78a5d374dd54d91f8ffd521ab71a9f821f661b7ff51a16d9
+result-sha256 b752687e640433f0719986f98557ae8b76ef8381ef15b6588d1494bfd298f0d7
+@@ 23 1 1 -
++	static void BackgroundDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 25 3 3 -
++	static void GatewayPanelDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void PersonalPanelDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void WorldPanelDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 29 1 1 -
++	static void MainMenuClick ( EclButton *button );
+@@ 61 1 1 -
++	bool IsVisible () const;
+@@ 63 1 1 -
++	int  ScreenID () const;	

@@ -1,0 +1,11 @@
+uplink-patch 1
+file lib/soundgarden/sgplaylist.h
+base-sha256 d4dddf9732c6a408c71d7137658d5326415bed1452435e3e5814cf3e71376085
+result-sha256 583f9a8e73abdd810b22dedb5e46fdf1b3fbdab8a6fb53c94b9620ee42cc89bd
+@@ 37 2 4 -
++    void SetName ( char const *newname );
++    void AddSong ( char const *name, bool atstart = false );
++    bool RemSong ( char const *name );				// False if it is not there
++    void Clear ();
+@@ 42 1 1 -
++    char *GetRandomSong ( char const *oldsong );                      // Any song but not the old one

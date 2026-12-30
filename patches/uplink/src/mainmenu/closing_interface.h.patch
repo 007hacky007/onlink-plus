@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/mainmenu/closing_interface.h
+base-sha256 0e42ad678154bebdf3f6cf336ad3f4deae51165bdb5b80996621a18e5d8b6299
+result-sha256 b9dac99ba46145d16acf178c16c7d8dfaa6e5cf1b58fb3657cb28f5ca0de02da
+@@ 23 1 1 -
++    static void LargeTextDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 39 1 1 -
++	bool IsVisible () const;
+@@ 41 1 1 -
++	int  ScreenID () const;			

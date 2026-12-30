@@ -1,0 +1,14 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/dialogscreen_interface.h
+base-sha256 843f7d26a42a03f44010109023c0e76d29d51d29de1731d35ed3b657bda983cc
+result-sha256 90a1c6e6e16588a637998c2420542fe2710e098418ed34e24356c42a8b0fec44
+@@ 28 1 1 -
++	static void PasswordBoxDraw		( EclButton *button, bool highlighted, bool clicked );
+@@ 30 2 3 -
++	static void NextPageClick		( EclButton *button );
++	static void ScriptButtonClick	( EclButton *button );
++	static void FieldBoxReturnPress ( EclButton *button );	// Presses the button that the return key stands for
+@@ 43 1 1 -
++	bool IsVisible () const;
+@@ 45 1 1 -
++	int  ScreenID () const;			

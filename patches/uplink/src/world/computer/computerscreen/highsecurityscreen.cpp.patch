@@ -1,0 +1,14 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/highsecurityscreen.cpp
+base-sha256 e6a773c3e059c10853806abb698a29056c04b933c579c809e1b302aed13c999c
+result-sha256 4af6339b43b8302cd01d806ab662b8edc0e652189f4aecb2ead6343273101248
+@@ 26 1 1 HighSecurityScreen::AddSystem
++void HighSecurityScreen::AddSystem ( char const *name, int page )
+@@ 37 1 1 HighSecurityScreen::SetNextPage
++void HighSecurityScreen::ResetSecurity ()
+@@ 40 1 2 HighSecurityScreen::SetNextPage
++	for ( size_t i = 0; i < systems.size (); ++i )
++		systems.get (i)->SetSecurity ( 10 );
+@@ 44 2 0 HighSecurityScreen::ResetSecurity
+@@ 47 53 1 HighSecurityScreen::ResetSecurity
++int HighSecurityScreen::GetOBJECTID () const

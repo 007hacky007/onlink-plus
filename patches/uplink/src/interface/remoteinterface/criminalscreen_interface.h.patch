@@ -1,0 +1,22 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/criminalscreen_interface.h
+base-sha256 29edaad21285b0572809df3c757109b7972996a7f5aecec2ba3ec0918bb6d527
+result-sha256 b3eae6f263e27f490758746f4b941816c2c780b4ce0132955b1283b65c7fa4f7
+@@ 22 0 2 -
++class CriminalRecord;
++
+@@ 29 0 1 -
++	CriminalRecord *currentrec;							// The one on screen
+@@ 35 3 3 -
++	static void NameDraw        ( EclButton *button, bool highlighted, bool clicked );
++    static void NameBorderDraw  ( EclButton *button, bool highlighted, bool clicked );
++    static void HistoryDraw     ( EclButton *button, bool highlighted, bool clicked );
+@@ 39 4 4 -
++	static void CloseClick			( EclButton *button );
++	static void AddConvictionClick	( EclButton *button );
++	static void ClearClick			( EclButton *button );
++	static void ArrestClick			( EclButton *button );
+@@ 56 1 1 -
++	bool IsVisible () const;
+@@ 58 1 1 -
++	int ScreenID () const;

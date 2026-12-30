@@ -1,0 +1,237 @@
+uplink-patch 1
+file uplink/src/app/miscutils.cpp
+base-sha256 3a200d3b12e187089cc78f11a8e66d5f0bd82c0a40d1e94a0cd28567d7f9e150
+result-sha256 6634e5a78f9402a7e9485e99524613369e1697920ee2eaa75012949a7f4a0e7a
+@@ 5 0 3 -
++#include <iostream>
++#include <string>
++
+@@ 8 0 1 -
++#include <dirent.h>
+@@ 32 0 32 -
++
++bool validateIP ( char const *ip )
++{
++
++	if ( strlen ( ip ) > 15 ) return false;
++
++	int dots = 0;
++	int length;
++	bool start = true;
++
++	for ( ; *ip != '\0'; ++ip ) {
++
++		if ( start ) {
++			if ( dots > 3 ) return false;
++			length = 1;
++			start = false;
++		}
++		else {
++			++length;
++			if ( *ip == '.' ) {
++				++dots;
++				start = true;
++			}
++			else if ( length > 3 )
++				return false;
++		}
++
++	}
++
++	return dots == 3;
++
++}
+@@ 63 4 1 LowerCaseString
++	char *thecopy = cc_newstr ( thestring );
+@@ 68 3 3 LowerCaseString
++	if ( thecopy )
++		for ( char *p = thecopy; *p != '\x0'; ++p )
++			*p = tolower ( *p );
+@@ 137 19 0 TrimSpaces
+@@ 238 39 1 CopyFileUplink
++LList <char *> *ListDirectory  ( char const *directory, char const *filter )
+@@ 280 1 1 ListDirectory
++    // Start with a listing from the archives
+@@ 282 1 1 ListDirectory
++    LList <char *> *result = app->resource.ListMappedFiles ( directory, filter );
+@@ 287 25 0 ListDirectory
+@@ 313 2 1 ListDirectory
++	UplinkSnprintf ( userdir, sizeof ( userdir ), "%s%s", app->GetApplicationSupportPath (), directory ); 
+@@ 326 1 1 ListDirectory
++		        result->insert ( newname );
+@@ 335 1 0 ListDirectory
+@@ 340 2 2 ListDirectory
++    for ( size_t i = 0; i < result->size (); ++i ) {
++        for ( size_t j = i + 1; j < result->size (); ++j ) {
+@@ 343 2 2 ListDirectory
++            char *resultI = result->get (i);
++            char *resultJ = result->get (j);
+@@ 346 10 4 ListDirectory
++			if ( strcmp ( resultI, resultJ ) == 0 ) {
++				delete [] resultJ;
++                result->remove ( j );
++			}
+@@ 427 1 1 SetColour
++void SetColour ( char const *colourName )
+@@ 434 1 1 SetColour
++        App::Output ( "SetColour WARNING : Failed to find colour %s\n", colourName );
+@@ 446 20 1 -
++void PlaylistAddDefault ( char const *name, int value )
+@@ 468 3 3 PrintStackTrace
++	Options *options = app->GetOptions ();
++	std::string optionname = "playlist_";
++	optionname += name;
+@@ 472 35 2 PrintStackTrace
++	if ( !options->GetOption ( optionname.c_str () ) )
++		options->SetOptionValue ( optionname.c_str (), value, "Defaults ftw, etc", true, true );
+@@ 510 0 150 -
++char *itoa ( int value, char *buffer, int base )
++{
++
++	char digits [32];
++	int length = 0;
++
++	do {
++		digits [length++] = value % base + '0';
++		value /= base;
++	} while ( value > 0 );
++
++	for ( int i = 0; i < length; ++i )
++		buffer [i] = digits [length - i - 1];
++
++	buffer [length] = '\0';
++
++	return buffer;
++
++}
++
++void deleteDoublePointer ( char **array, int size )
++{
++
++	if ( !array ) return;
++
++	for ( int i = 0; i < size; ++i ) {
++		if ( array [i] ) {
++			delete [] array [i];
++			array [i] = NULL;
++		}
++	}
++
++	delete [] array;
++
++}
++
++void shortenTextInPlace ( char *text, size_t width, int STYLE )
++{
++
++	size_t limit = GciTextFitLimit ( STYLE, text, width );
++
++	if ( text [limit] != '\0' ) {
++
++		text [limit] = '\0';
++
++		if ( limit > 3 ) {
++
++			while ( limit > 4 && strchr ( ",.;: ", text [limit - 4] ) ) {
++				--limit;
++				text [limit] = '\0';
++			}
++
++			text [limit - 3] = '.';
++			text [limit - 2] = '.';
++			text [limit - 1] = '.';
++
++		}
++
++	}
++
++}
++
++char *shortenText ( char const *text, size_t width, int STYLE )
++{
++
++	char *result = cc_newstr ( text );
++	shortenTextInPlace ( result, width, STYLE );
++
++	return result;
++
++}
++
++
++char *StripSpaces ( const char *thestring )
++{
++
++	UplinkAssert ( thestring );
++
++	int length = strlen ( thestring );
++	char *result = new char [length + 1];
++	int resultlength = 0;
++
++	for ( int i = 0; i < length; ++i )
++		if ( thestring [i] != ' ' )
++			result [resultlength++] = thestring [i];
++
++	result [resultlength] = '\0';
++
++	return result;
++
++}
++
++char *ParseGender ( char const *text, bool female )
++{
++
++	if ( !strchr ( text, '{' ) )
++		return cc_newstr ( text );
++
++	size_t length = strlen ( text );
++	char *result = new char [length];
++	char *to = result;
++	char const *from = text;
++	char const *open = strchr ( text, '{' );
++
++	if ( female ) {
++
++		while ( open ) {
++
++			size_t n = open - from;
++			strncpy ( to, from, n );
++			to += n;
++
++			char const *word = strchr ( open + 1, ' ' ) + 1;
++			char const *close = strchr ( word, '}' );
++			strncpy ( to, word, close - word );
++			to += close - word;
++
++			from = close + 1;
++			open = strchr ( from, '{' );
++
++		}
++
++	}
++	else {
++
++		while ( open ) {
++
++			char const *word = open + 1;
++			size_t n = open - from;
++			strncpy ( to, from, n );
++			to += n;
++
++			char const *space = strchr ( word, ' ' );
++			strncpy ( to, word, space - word );
++			to += space - word;
++
++			from = strchr ( space + 1, '}' ) + 1;
++			open = strchr ( from, '{' );
++
++		}
++
++	}
++
++	if ( *from )	strncpy ( to, from, text + length + 1 - from );
++	else			*to = '\0';
++
++	return result;
++
++}
++

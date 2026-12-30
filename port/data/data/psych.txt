@@ -1,0 +1,101 @@
+Acute Stress Disorder
+Adjustment Disorder
+Agoraphobia
+Alcohol Addiction
+Alzheimer's Disease
+Amnestic Disorder
+Anorexia Nervosa
+Antisocial Personal Disorder
+Anxiety Disorder NOS
+Asperger's Syndrome
+Attention Deficit Hyperactivity Disorder
+Autism
+Avoidant Personality Disorder
+Binge Eating Disorder
+Bipolar Disorder
+Body Dysmorphic Disorder
+Borderline Personality Disorder
+Breathing-Related Sleep Disorder
+Brief Psychotic Disorder
+Bulimia Nervosa
+Childhood Disintegrative Disorder
+Childhood Disorder NOS
+Childhood Eating Disorders
+Cognitive Disorder NOS
+Conduct Disorder
+Conversion Disorder
+Cyclothymic Disorder
+Delerium
+Delusional Disorder
+Dementia
+Dependent Personality Disorder
+Depersonalization Disorder
+Depression
+Depressive Disorder NOS
+Disruptive Behavior Disorder NOS
+Dissociative Amnesia
+Dissociative Disorder NOS
+Dissociative Fugue
+Dissociative Identity Disorder
+Drug Addiction
+Dyslexia
+Dyssomnia NOS
+Dysthymic Disorder
+Factitious Disorder
+Gambling Addiction
+Gender Identity Disorder
+Generalized Anxiety Disorder
+Histrionic Personality Disorder
+Huntington's Disease
+Hypersomnia
+Hypochondriasis
+Impulse-Control Disorder NOS
+Insomnia
+Intermittent Explosive Disorder
+Kleptomania
+Learning Disorders
+Malingering
+Mental Retardation
+Mixed-Receptive-Expressive Language Disorder
+Munchausen by Proxy
+Munchausen Syndrome
+Narcissistic Personality Disorder
+Narcolepsy
+Nightmare Disorder
+Obsessive-Compulsive Disorder
+Obsessive-Compulsive Personality Disorder
+Oppositional Defiant Disorder
+Pain Disorder
+Panic Disorder
+Paranoid Personality Disorder
+Paraphilias
+Parasomnia NOS
+Parkinson's Disease
+Personality Disorder NOS
+Pervasive Developmental Disorder NOS
+Post Traumatic Stress Disorder
+Primary Sleep Disorders
+Pyromania
+Reactive Attachment Disorder
+Rett's Disorder
+Schizoaffective Disorder
+Schizoid Personality Disorder
+Schizophrenia
+Schizotypal Personality Disorder
+Seasonal Affective Disorder
+Selective Mutism
+Separation Anxiety Disorder
+Sexual Addiction
+Sexual Disorder NOS
+Sexual Dysfunctions
+Shared Psychotic Disorder
+Sleep Terror Disorder
+Sleepwalking Disorder
+Social Anxiety Disorder
+Somatization Disorder
+Somatoform Disorder NOS
+Specific Phobia
+Stuttering
+Tourette's Syndrome
+Trichotillomania
+Undifferentiated Somatoform Disorder

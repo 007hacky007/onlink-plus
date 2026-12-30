@@ -1,0 +1,51 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/menuscreen_interface.cpp
+base-sha256 a53dbb02ea0005227aba2f0e01f6331d7f694b9d413479acb90babd32a14c319
+result-sha256 d414d62d232d773b025038fa58a53534a18f474727bbb0ef6536d9d85f594428
+@@ 22 0 1 -
++#include "interface/asecrypt.h"
+@@ 29 0 1 -
++#include "world/generator/computergenerator.h"
+@@ 33 1 1 MenuScreenInterface::DrawMenuOption
++void MenuScreenInterface::DrawMenuOption ( EclButton *button, bool highlighted, bool clicked )
+@@ 37 1 1 MenuScreenInterface::DrawMenuOption
++    AseGciDrawText ( button->x, button->y + 20, button->caption, HELVETICA_18 );
+@@ 41 1 1 MenuScreenInterface::DrawMenuOptionDimmed
++void MenuScreenInterface::DrawMenuOptionDimmed ( EclButton *button, bool highlighted, bool clicked )
+@@ 45 1 1 MenuScreenInterface::DrawMenuOptionDimmed
++	AseGciDrawText ( button->x, button->y + 20, button->caption, HELVETICA_18 );
+@@ 49 1 1 MenuScreenInterface::ClickMenuScreenOption
++void MenuScreenInterface::ClickMenuScreenOption ( EclButton *button )
+@@ 52 5 1 MenuScreenInterface::ClickMenuScreenOption
++	int nextpage;
+@@ 58 1 1 MenuScreenInterface::ClickMenuScreenOption
++	sscanf ( button->name, "%*s %*d %d %23s", &nextpage, ip );
+@@ 61 4 11 MenuScreenInterface::ClickMenuScreenOption
++	VLocation *loc = game->GetWorld ()->GetVLocation ( ip );
++	if ( loc )
++		comp = loc->GetComputer ();
++
++	if ( comp->databank.generate ) generateRandomData ( comp );
++
++	if ( comp->TYPE & COMPUTER_TYPE_CENTRALMAINFRAME && nextpage == 8 && comp->security.IsRunning_Encryption () ) {
++
++		create_msgbox ( "Error", "Could not initialize. " );
++		return;
++
+@@ 66 0 8 MenuScreenInterface::ClickMenuScreenOption
++
++	if ( comp->TYPE & COMPUTER_TYPE_CENTRALMAINFRAME && nextpage == 8 && comp->databank.FindValidPlacement ( 1 ) == -1 ) {
++
++		create_msgbox ( "Error", "No space left on device. " );
++		return;
++
++	}
++
+@@ 101 1 1 MenuScreenInterface::Create
++				button_assignbitmaps ( bname1, "menuscreenoption.png", "menuscreenoption_h.png", "menuscreenoption_c.png" );
+@@ 120 1 1 MenuScreenInterface::Create
++				button_assignbitmap ( bname1, "menuscreenoption.png" );
+@@ 166 1 1 MenuScreenInterface::IsVisible
++bool MenuScreenInterface::IsVisible () const
+@@ 173 1 1 MenuScreenInterface::ScreenID
++int MenuScreenInterface::ScreenID () const

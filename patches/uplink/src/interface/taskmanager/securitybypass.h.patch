@@ -1,0 +1,16 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/securitybypass.h
+base-sha256 41dd18cb9cba7a4d161c6cd6c1888653afa8f09cecff7a1121dd38aec3e6474c
+result-sha256 0587be2f6684b6d48338b598dc5b04e86c0c31ee7a84970b4c13921e244fbe47
+@@ 28 3 2 -
++	static void PauseClick ( EclButton *button );
++	static void BypassClick ( EclButton *button );
+@@ 32 2 2 -
++	static void StatusLightDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void ImageButtonDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 44 1 0 -
+@@ 59 1 1 -
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );
+@@ 62 1 0 -
+@@ 65 0 1 -
++	void NullTick ( bool );

@@ -1,0 +1,63 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/decrypter.cpp
+base-sha256 cd302ed9c6fbaca838058b95b725afe9e0437cfc20ed402ac48802dbb0aa4408
+result-sha256 09581f5ad99c54002428a601bb28918e8842aae0c90d648e6f26118b2a8f5a10
+@@ 24 0 1 -
++#include "interface/remoteinterface/remoteinterface.h"
+@@ 29 0 3 -
++#include "world/vlocation.h"
++#include "world/computer/computer.h"
++#include "world/computer/gateway.h"
+@@ 39 3 0 Decrypter::Decrypter
+@@ 78 1 1 Decrypter::SetTarget
++void Decrypter::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+@@ 95 1 1 Decrypter::SetTarget
++			if ( ((DataBank *) uo)->get (uoi) ) {
+@@ 100 1 1 Decrypter::SetTarget
++				Data *data = source->get (sourceindex);
+@@ 103 1 1 Decrypter::SetTarget
++				numticksrequired = (float) data->size * TICKSREQUIRED_DECRYPT;
+@@ 108 1 1 Decrypter::SetTarget
++				EclButton *button = EclGetButton ( uos );
+@@ 118 132 0 Decrypter::SetTarget
+@@ 276 1 1 Decrypter::Tick
++				ResetTargetProgram ( pid );
+@@ 291 0 1 Decrypter::Tick
++			Computer *comp = game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->GetComputer ();
+@@ 292 1 12 Decrypter::Tick
++			// The files of an encrypted computer are only noise without its key
++
++			if ( remotefile && comp->security.IsRunning_Encryption () && game->GetInterface ()->GetRemoteInterface ()->security_level < 3 ) {
++
++				status = DECRYPTER_FINISHED;
++				EclRegisterCaptionChange ( sprogress, "Error." );
++                return;
++
++			}
++
++
++			Data *data = source->get (sourceindex);
+@@ 301 1 1 Decrypter::Tick
++				EclRegisterCaptionChange ( sprogress, "Failed", 0 );
+@@ 303 1 1 Decrypter::Tick
++				ResetTargetProgram ( pid );
+@@ 314 1 1 Decrypter::Tick
++					UplinkAssert ( EclGetButton(sprogress) );
+@@ 325 2 8 Decrypter::Tick
++							EclRegisterCaptionChange ( sprogress, "Finished", 0 );
++
++							DataBank *playerDatabank = &game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_FILES )->databank;
++							UplinkAssert (playerDatabank);
++
++							// A sentry keeps the files on its server as they are
++
++							if ( playerDatabank == source || !comp->security.IsRunning_Sentry () ) data->SetEncryption ( 0 );
+@@ 331 1 1 Decrypter::Tick
++							EclRegisterCaptionChange ( sprogress, "Failed", 0 );
+@@ 335 1 1 Decrypter::Tick
++						ResetTargetProgram ( pid );
+@@ 353 2 0 Decrypter::Tick
+@@ 380 1 1 Decrypter::CreateInterface
++		button_assignbitmap ( stitle, "software/dec.png" );
+@@ 389 1 1 Decrypter::CreateInterface
++		button_assignbitmaps ( sclose, "close.png", "close_h.png", "close_c.png" );

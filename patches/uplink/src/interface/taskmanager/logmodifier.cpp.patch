@@ -1,0 +1,172 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/logmodifier.cpp
+base-sha256 0a64dcd8f36b13a5aa4f13def3abc35bc42a1a1a0586d390c601ed7f47999d4c
+result-sha256 0bd32d11b10e1d28b0d7e6f462db6a5dfc560c2e97808cab461711b57d71fdd1
+@@ 27 0 1 -
++#include "interface/remoteinterface/remoteinterface.h"
+@@ 31 0 2 -
++#include "world/vlocation.h"
++#include "world/computer/computer.h"
+@@ 34 2 0 -
+@@ 45 1 3 -
++								"TransferFrom",
++								"Deposit",
++								"Withdrawal"   };
+@@ 47 24 1 -
++void LogModifier::BackgroundDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 85 1 1 LogModifier::CommitClick
++void LogModifier::CommitClick ( EclButton *button )
+@@ 89 2 1 LogModifier::CommitClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 105 1 9 LogModifier::CommitClick
++	if ( !validateIP ( EclGetButton ( fromip )->caption ) ) {
++
++		EclRegisterCaptionChange ( fromip, "Invalid IP", 200 );
++		EclGetButton ( fromip )->clearcaption = true;
++
++	}
++				else {
++
++		EclRemoveButton ( nexttype );
+@@ 114 1 3 LogModifier::CommitClick
++
++	}
++
+@@ 117 1 1 LogModifier::NextTypeClick
++void LogModifier::NextTypeClick ( EclButton *button )
+@@ 121 2 1 LogModifier::NextTypeClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 129 1 1 LogModifier::NextTypeClick
++	if ( thistask->logtype > 9 )
+@@ 150 9 0 LogModifier::ChangeLogType
+@@ 170 36 0 LogModifier::ChangeLogType
+@@ 207 32 0 LogModifier::BorderDraw
+@@ 248 0 1 LogModifier::LogModifier
++	remotefile = false;
+@@ 256 1 1 LogModifier::SetTarget
++void LogModifier::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+@@ 273 1 3 LogModifier::SetTarget
++			remotefile = game->GetWorld ()->GetPlayer ()->IsConnected ();
++
++			if ( ((LogBank *) uo)->logs.valid (uoi) || ( version >= 2.0 && uoi >= 0 ) ) {
+@@ 279 1 1 LogModifier::SetTarget
++				if ( source->logs.valid ( uoi ) ) {
+@@ 301 1 1 LogModifier::SetTarget
++				EclButton *b = EclGetButton ( uos );
+@@ 378 5 0 -
+@@ 386 2 0 LogModifier::Tick
+@@ 390 1 1 LogModifier::Tick
++		UplinkAssert (source);
+@@ 392 1 4 LogModifier::Tick
++		int mypid = SvbLookupPID ( this );
++
++		char sprogress [64];
++		UplinkSnprintf ( sprogress, sizeof ( sprogress ), "logmodifier_progress %d", mypid );
+@@ 397 1 1 LogModifier::Tick
++			if ( !source->logs.valid (sourceindex) ) {
+@@ 399 2 2 LogModifier::Tick
++			break;
++			}
+@@ 403 2 2 LogModifier::Tick
++			if ( !game->GetWorld ()->GetPlayer ()->IsConnected () && remotefile ) {
++					SvbRemoveTask (mypid);
+@@ 406 1 1 LogModifier::Tick
++			}
+@@ 408 5 1 LogModifier::Tick
++			Computer *comp = game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->GetComputer ();
+@@ 414 1 13 LogModifier::Tick
++			// The files of an encrypted computer are only noise without its key
++
++			if ( remotefile && comp->security.IsRunning_Encryption () && game->GetInterface ()->GetRemoteInterface ()->security_level < 3 ) {
++
++					status = LOGMODIFIER_STATUS_FINISHED;
++				EclRegisterCaptionChange ( sprogress, "Error." );
++					return;
++
++			}
++
++			AccessLog *log = source->logs.get (sourceindex);
++			UplinkAssert (log);
++
+@@ 416 1 1 LogModifier::Tick
++			UplinkAssert ( EclGetButton(sprogress) );
+@@ 422 1 1 LogModifier::Tick
++				// All done - modify the log, unless a sentry keeps it as it is
+@@ 424 2 1 LogModifier::Tick
++				if ( !comp->security.IsRunning_Sentry () || !remotefile ) {
+@@ 427 2 2 LogModifier::Tick
++	char ipbutton [64];
++	char databutton	[64];
+@@ 430 2 5 LogModifier::Tick
++					UplinkSnprintf ( ipbutton, sizeof ( ipbutton ), "logmodifier_fromip %d", mypid );
++					UplinkSnprintf ( databutton, sizeof ( databutton ), "logmodifier_data1 %d", mypid );
++
++					EclButton *b_fromip = EclGetButton ( ipbutton );
++					EclButton *b_data1  = EclGetButton ( databutton );
+@@ 438 5 4 LogModifier::Tick
++					char *newip = StripCarriageReturns ( b_fromip->caption );
++					if ( strlen ( newip ) >= SIZE_VLOCATION_IP ) newip [SIZE_VLOCATION_IP - 1] = '\0';
++					log->SetFromIP ( newip );
++					delete [] newip;
+@@ 444 3 3 LogModifier::Tick
++					char *newdata = StripCarriageReturns ( b_data1->caption );
++					log->SetData1 ( newdata );
++					delete [] newdata;
+@@ 448 11 1 LogModifier::Tick
++				}
+@@ 461 2 0 LogModifier::Tick
+@@ 467 0 2 LogModifier::Tick
++
++	}
+@@ 473 1 1 LogModifier::Tick
++			if ( source->logs.valid (sourceindex) ) {
+@@ 475 2 2 LogModifier::Tick
++			break;
++			}
+@@ 478 1 1 LogModifier::Tick
++			int mypid = SvbLookupPID ( this );
+@@ 480 2 1 LogModifier::Tick
++			char sprogress [64];
+@@ 483 1 14 LogModifier::Tick
++			Computer *comp = game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->GetComputer ();
++
++			// The files of an encrypted computer are only noise without its key
++
++			if ( remotefile && comp->security.IsRunning_Encryption () && game->GetInterface ()->GetRemoteInterface ()->security_level < 3 ) {
++
++					status = LOGMODIFIER_STATUS_FINISHED;
++				EclRegisterCaptionChange ( sprogress, "Error." );
++					return;
++
++			}
++
++			UplinkSnprintf ( sprogress, sizeof ( sprogress ), "logmodifier_progress %d", mypid );
++
+@@ 485 1 1 LogModifier::Tick
++			UplinkAssert ( EclGetButton(sprogress) );
+@@ 493 0 2 LogModifier::Tick
++				if ( !comp->security.IsRunning_Sentry () || !remotefile ) {
++
+@@ 499 0 2 LogModifier::Tick
++				}
++
+@@ 500 2 0 LogModifier::Tick
+@@ 506 0 2 LogModifier::Tick
++
++	}
+@@ 508 18 2 LogModifier::Tick
++		RemoveExpandedInterface ();
++		SvbRemoveTask ( SvbLookupPID ( this ) );
+@@ 552 1 1 LogModifier::CreateInterface
++		button_assignbitmap ( stitle, "software/log.png" );
+@@ 561 1 1 LogModifier::CreateInterface
++		button_assignbitmaps ( sclose, "close.png", "close_h.png", "close_c.png" );
+@@ 682 1 1 LogModifier::CreateExpandedInterface
++		if ( source && source->logs.valid (sourceindex) ) {
+@@ 690 1 1 LogModifier::CreateExpandedInterface
++			EclButton *btitle = EclGetButton ( titlename );
+@@ 744 1 1 LogModifier::CreateExpandedInterface
++			EclMakeButtonEditable ( fromip, EclButton::EDITABLE_ADDRESS );
+@@ 749 1 1 LogModifier::CreateExpandedInterface
++			AccessLog *log = source->logs.get (sourceindex);
+@@ 751 2 0 LogModifier::CreateExpandedInterface

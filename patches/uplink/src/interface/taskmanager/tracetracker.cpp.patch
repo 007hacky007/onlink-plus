@@ -1,0 +1,82 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/tracetracker.cpp
+base-sha256 cfc4565433b99be6a9d40d34e4d700021aa8e1337f27bda2c7b0e55b31c003c9
+result-sha256 586a0c409ff8653cf3565f477da58c03010ca1a460c99bbf9ce3c92a01c62423
+@@ 28 0 2 -
++#include "interface/interface.h"
++#include "interface/interfacescreen.h"
+@@ 37 0 3 -
++int TraceTracker::x;
++int TraceTracker::y;
++
+@@ 42 13 1 -
++void TraceTracker::TraceDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 64 2 1 TraceTracker::TraceDraw
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 129 1 1 TraceTracker::AudioDraw
++void TraceTracker::AudioDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 133 2 1 TraceTracker::AudioDraw
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 146 1 1 TraceTracker::AudioClick
++void TraceTracker::AudioClick ( EclButton *button )
+@@ 150 2 1 TraceTracker::AudioClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 161 1 1 TraceTracker::AudioClick
++        button_assignbitmaps ( audioname, "software/audioon.png", "software/audioon_h.png", "software/audioon_c.png" );
+@@ 164 1 15 TraceTracker::AudioClick
++        button_assignbitmaps ( audioname, "software/audiooff.png", "software/audiooff_h.png", "software/audiooff_c.png" );
++
++}
++
++void TraceTracker::TraceClick ( EclButton *button )
++{
++
++	int pid;
++	sscanf ( button->name, "%*s %d", &pid );
++
++    TraceTracker *thistask = (TraceTracker *) SvbGetTask (pid);
++    UplinkAssert (thistask);
++
++	thistask->SetFollowMouse ( true );
++	BorderClick ( button );
+@@ 171 2 0 TraceTracker::TraceTracker
+@@ 177 0 1 TraceTracker::TraceTracker
++
+@@ 179 1 6 TraceTracker::TraceTracker
++
++	// Stays where the player moved the last one
++
++	if ( x == 0 ) x = InterfaceScreen::screenw - 115;
++	if ( y == 0 ) y = InterfaceScreen::screenh - 15;
++
+@@ 187 5 1 TraceTracker::Initialise
++void TraceTracker::MoveTo ( int newx, int newy, int time_ms )
+@@ 206 3 14 TraceTracker::MoveTo
++		EclRegisterMovement ( displayname, newx, newy, time_ms );
++		EclRegisterMovement ( closename, newx + 100, newy, time_ms );
++        EclRegisterMovement ( audioname, newx - 20, newy, time_ms );
++
++		// Remember the place
++
++		if ( x != newx && y != newy ) {
++
++			CrissCross::System::MutexHolder lock ( &interfacemut );
++			x = newx;
++			y = newy;
++			game->GetInterface ()->Dirty ();
++
++		}
+@@ 223 1 1 TraceTracker::Tick
++		EclButton *button = EclGetButton ( displayname );
+@@ 251 1 1 TraceTracker::Tick
++                    SgPlaySound ( "sounds/tracebleep.wav", true );
+@@ 316 1 1 TraceTracker::Tick
++					app->Output ( "TraceTracker WARNING : Unrecognised version number\n ");
+@@ 358 1 1 TraceTracker::CreateInterface
++		EclRegisterButtonCallbacks ( displayname, TraceDraw, TraceClick, NULL, NULL );
+@@ 361 1 1 TraceTracker::CreateInterface
++		button_assignbitmaps ( closename, "close.png", "close_h.png", "close_c.png" );
+@@ 365 1 1 TraceTracker::CreateInterface
++        button_assignbitmaps ( audioname, "software/audioon.png", "software/audioon_h.png", "software/audioon_c.png" );
+@@ 368 4 1 TraceTracker::CreateInterface
++		MoveTo ( x, y, 500 );

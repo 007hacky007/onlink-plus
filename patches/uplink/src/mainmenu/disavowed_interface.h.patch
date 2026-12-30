@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/mainmenu/disavowed_interface.h
+base-sha256 d2927ec66ff28fd6e92462cc52a8bfed4c834c17399dbfea3df20b5d67d3dae0
+result-sha256 3fc3167bb0f9eb0f8a9451ced2570f7435179b6a69e105aeeef1e699f373aa7b
+@@ 27 1 1 -
++	static void ReturnToMainMenuClick ( EclButton *button );
+@@ 37 1 1 -
++	bool IsVisible () const;
+@@ 39 1 1 -
++	int  ScreenID () const;			

@@ -1,0 +1,14 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/dictionaryhacker.h
+base-sha256 dd3ada25477003ffc1467d0fc10fe9c1b997b774ebe5c5c448c277aeb07cb261
+result-sha256 52093f0c3c433155d5225068e6687e3a9d1a3234a0728192a2469a69fb92f903
+@@ 20 2 1 -
++	size_t currentindex;
+@@ 25 2 0 -
+@@ 30 2 2 -
++	static void DictionaryHackerDraw ( EclButton *button, bool highlighted, bool clicked );	
++	static void DictionaryHackerClick ( EclButton *button );
+@@ 33 1 0 -
+@@ 41 1 1 -
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );				
+@@ 43 1 0 -

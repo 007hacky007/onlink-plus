@@ -1,0 +1,79 @@
+uplink-patch 1
+file uplink/src/world/scheduler/arrestevent.cpp
+base-sha256 fe243254364a0f95d84d85cc5f2b7dbe06fd53bcaadf9d36509769fcd56eaba5
+result-sha256 26fd7be5a1199f3e4f5228e4e7b1dfdf0d015f3f092c4e892b47db6c1005c388
+@@ 35 2 2 ArrestEvent::~ArrestEvent
++	delete [] reason;
++	delete [] ip;
+@@ 40 1 1 ArrestEvent::SetName
++void ArrestEvent::SetName ( char const *newname )
+@@ 48 1 1 ArrestEvent::SetReason
++void ArrestEvent::SetReason ( char const *newreason )
+@@ 51 4 2 ArrestEvent::SetReason
++	delete [] reason;
++	reason = cc_newstr ( newreason );
+@@ 58 1 1 ArrestEvent::SetIP
++void ArrestEvent::SetIP ( char const *newip )
+@@ 61 4 2 ArrestEvent::SetIP
++	delete [] ip;
++	ip = cc_newstr ( newip );
+@@ 74 1 2 ArrestEvent::Run
++	if ( person->GetStatus () == PERSON_STATUS_INJAIL && strcmp ( reason, "falsely accused" ) != 0 )
++		return;
+@@ 76 1 2 ArrestEvent::Run
++	if ( strcmp ( person->name, "Marie Gunsolus" ) == 0 )
++		person->SetStatus ( PERSON_STATUS_NONE );
+@@ 78 1 1 ArrestEvent::Run
++	if ( strcmp ( reason, "falsely accused" ) != 0 ) {
+@@ 80 5 17 ArrestEvent::Run
++		person->SetStatus ( PERSON_STATUS_INJAIL );
++
++		// Look up the computer they messed with
++
++		if ( ip ) {
++
++			VLocation *vl = game->GetWorld ()->GetVLocation ( ip );
++			UplinkAssert (vl);
++			Computer *comp = vl->GetComputer ();
++			UplinkAssert (comp);
++
++			ConsequenceGenerator::Arrested ( person, comp, reason );
++
++		}
++		else
++			ConsequenceGenerator::Arrested ( person, NULL, reason );
++
+@@ 86 0 1 ArrestEvent::Run
++	else if ( person->GetStatus () != PERSON_STATUS_NONE ) {
+@@ 87 1 4 ArrestEvent::Run
++		person->SetStatus ( PERSON_STATUS_NONE );
++		ConsequenceGenerator::Released ( person, NULL, reason );
++
++	}
+@@ 91 1 1 ArrestEvent::GetShortString
++void ArrestEvent::Load ( DataFormat *data )
+@@ 94 5 1 ArrestEvent::GetShortString
++	UplinkEvent::Load ( data );
+@@ 100 2 3 ArrestEvent::GetLongString
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
+@@ 103 5 2 ArrestEvent::GetLongString
++	text = data->getData ( "reason" );
++	reason = text ? cc_newstr ( text ) : NULL;
+@@ 109 1 2 ArrestEvent::GetLongString
++	text = data->getData ( "ip" );
++	ip = text ? cc_newstr ( text ) : NULL;
+@@ 113 2 1 -
++DataFormat *ArrestEvent::Save ( bool &children, bool &removed )
+@@ 117 1 2 ArrestEvent::Load
++	CrissCross::System::MutexHolder lock ( &eventmutex );
++	DataFormat *data = UplinkEvent::Save ( children, removed );
+@@ 119 1 3 ArrestEvent::Load
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "reason", reason, DataFormat::TYPE_STRING );
++	data->insert ( "ip", ip, DataFormat::TYPE_STRING );
+@@ 121 17 1 ArrestEvent::Load
++	return data;
+@@ 141 36 1 ArrestEvent::Save
++int   ArrestEvent::GetOBJECTID () const

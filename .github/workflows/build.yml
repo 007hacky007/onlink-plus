@@ -1,0 +1,67 @@
+# Tests and builds every change. A tag such as v1.0 makes a draft of a release with the packages.
+name: build
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - run: sudo apt-get update && sudo apt-get install -y clang llvm mingw-w64
+      - run: ./dev setup
+      - run: ./dev test
+
+  package:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [windows, linux]
+    steps:
+      - uses: actions/checkout@v7
+      - run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - run: sudo apt-get update && sudo apt-get install -y mingw-w64
+        if: matrix.system == 'windows'
+      - run: ./dev pack ${{ matrix.system }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: uplink-reconnected-${{ matrix.system }}
+          path: work/play/uplink-reconnected-*
+
+  # Every other change is checked by mac.yml
+  mac:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - run: ./dev pack mac
+      - uses: actions/upload-artifact@v7
+        with:
+          name: uplink-reconnected-mac
+          path: work/play/uplink-reconnected-*
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, package, mac]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - run: |  # a colon in the name needs this form
+          gh release create "$GITHUB_REF_NAME" --draft --title "Uplink: Reconnected ${GITHUB_REF_NAME#v}" --generate-notes uplink-reconnected-*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

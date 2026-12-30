@@ -1,0 +1,92 @@
+uplink-patch 1
+file uplink/src/game/gameobituary.cpp
+base-sha256 df7b6b4d2fa168b86a333a40254e6c301be29d271c7b482c3013c10ac0709401
+result-sha256 5e2c87aaafb1b75c6b922599c14f474ec031d14eb1c92fba677074cd13651fb8
+@@ 36 2 0 GameObituary::GameObituary
+@@ 49 1 1 GameObituary::SetGameOverReason
++void GameObituary::SetGameOverReason ( char const *newreason )
+@@ 55 0 2 GameObituary::SetGameOverReason
++
++	Dirty ();
+@@ 65 14 0 GameObituary::SetDemoGameOver
+@@ 82 4 7 GameObituary::Evaluate
++	Player *player = game->GetWorld ()->GetPlayer ();
++
++	UplinkStrncpy ( name, player->handle, sizeof ( name ) );
++	money = player->GetBalance ();
++	uplinkrating = player->rating.uplinkrating;
++	neuromancerrating = player->rating.neuromancerrating;
++
+@@ 88 3 3 GameObituary::Evaluate
++	score_peoplefucked = player->score_peoplefucked;
++	score_systemsfucked = player->score_systemsfucked;
++	score_highsecurityhacks = player->score_highsecurityhacks;
+@@ 92 3 3 GameObituary::Evaluate
++	GatewayDef *gatewaydef = player->gateways.get (0)->curgatewaydef;
++	UplinkAssert (gatewaydef);
++	int gatewayvalue = gatewaydef->cost;
+@@ 103 1 1 GameObituary::Evaluate
++	score = player->rating.uplinkscore +
+@@ 105 1 1 GameObituary::Evaluate
++			gatewayvalue / 1000 +
+@@ 111 3 3 GameObituary::Evaluate
++	score *= 100;
++
++	Dirty ();
+@@ 117 1 1 GameObituary::Load
++void GameObituary::Recover ()
+@@ 120 1 2 GameObituary::Load
++	gameoverreason = strdup ( "Unfortunately we have misplaced the data concerning the reason you lost. "
++							  "Please accept our apologies." );
+@@ 122 14 2 GameObituary::Load
++	DataFormat *obj = app->sync.loadObject ( app->savegameid, "player", 1 );
++	UplinkAssert ( obj );
+@@ 137 4 3 GameObituary::Load
++	char const *text = obj->getData ( "handle" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
+@@ 142 2 1 GameObituary::Load
++	delete obj;
+@@ 145 5 1 GameObituary::Load
++	Dirty ();
+@@ 153 1 1 GameObituary::Save
++void GameObituary::Load ( DataFormat *data )
+@@ 156 1 1 GameObituary::Save
++	saveid = data->getID ();
+@@ 158 5 3 GameObituary::Save
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
+@@ 164 4 8 GameObituary::Save
++	money = data->getInt ( "money" );
++	uplinkrating = data->getInt ( "uplink-rating" );
++	neuromancerrating = data->getInt ( "neuromancer-rating" );
++	specialmissionscompleted = data->getInt ( "special-missions-completed" );
++	score_peoplefucked = data->getInt ( "people-fucked" );
++	score_systemsfucked = data->getInt ( "systems-fucked" );
++	score_highsecurityhacks = data->getInt ( "highsec-hacks" );
++	score = data->getInt ( "score" );
+@@ 169 6 2 GameObituary::Save
++	text = data->getData ( "gameoverreason" );
++	gameoverreason = text ? cc_newstr ( text ) : NULL;
+@@ 178 1 1 GameObituary::Print
++DataFormat *GameObituary::Save ( bool &children, bool &removed )
+@@ 180 5 0 GameObituary::Print
+@@ 186 4 1 GameObituary::Print
++	Clean ();								// First, what changes from now on is saved again
+@@ 191 5 1 GameObituary::Print
++	DataFormat *data = new DataFormat ( "obituary", saveid );
+@@ 197 1 12 GameObituary::Print
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "money", money );
++	data->insert ( "uplink-rating", uplinkrating );
++	data->insert ( "neuromancer-rating", neuromancerrating );
++	data->insert ( "special-missions-completed", specialmissionscompleted );
++	data->insert ( "people-fucked", score_peoplefucked );
++	data->insert ( "systems-fucked", score_systemsfucked );
++	data->insert ( "highsec-hacks", score_highsecurityhacks );
++	data->insert ( "score", score );
++	data->insert ( "gameoverreason", gameoverreason, DataFormat::TYPE_STRING );
++
++	return data;
+@@ 205 6 0 GameObituary::GetID

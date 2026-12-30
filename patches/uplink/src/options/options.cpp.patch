@@ -1,0 +1,390 @@
+uplink-patch 1
+file uplink/src/options/options.cpp
+base-sha256 a7bc3b079d0c3df1494a27745453fa0ccf0b5b59dab7603961bbcc8bb74b010b
+result-sha256 171d66aba4e61b27831ee23d7a09e49a2d8f386ea9b52ef889a6005f09b14db0
+@@ 6 1 1 -
++#include <sstream>
+@@ 8 2 3 -
++#include <crisscross/mutex.h>
++#include <crisscross/string_utils.h>
++
+@@ 12 1 1 -
++#include "filesys.h"
+@@ 19 0 2 -
++#include "app/text_stream_readers.h"
++#include "app/version.h"
+@@ 22 0 5 -
++#include "game/game.h"
++
++#include "world/world.h"
++#include "world/computer/computer.h"
++
+@@ 23 0 4 -
++
++
++#define OPTIONS_VERSION		1
++
+@@ 29 0 1 -
++static CrissCross::System::Mutex m;
+@@ 33 1 11 Options::Options
++
++	UplinkStrncpy ( themeName, "graphics", sizeof ( themeName ) );
++	newfile = false;
++
++}
++
++void Options::Queue ()
++{
++
++	app->sync.addObject ( app->optionsaveid, this );
++
+@@ 41 1 0 Options::~Options
+@@ 44 4 4 Options::~Options
++	for ( size_t i = 0; i < cols->size (); ++i )
++		if ( cols->valid (i) )
++			if ( cols->get (i) )
++				delete cols->get (i);
+@@ 53 1 1 Options::GetOption
++Option *Options::GetOption ( char const *name ) const
+@@ 56 7 1 Options::GetOption
++	return options.find ( name );
+@@ 66 1 1 Options::GetOptionValue
++int Options::GetOptionValue ( char const *name ) const
+@@ 81 1 1 Options::IsOptionEqualTo
++bool Options::IsOptionEqualTo ( char const *name, int value ) const
+@@ 94 1 1 Options::SetOptionValue
++void Options::SetOptionValue ( char const *name, int newvalue )
+@@ 97 1 1 Options::SetOptionValue
++	Option *option = options.find ( name );
+@@ 99 1 6 Options::SetOptionValue
++	if ( option ) {
++		option->SetValue ( newvalue );
++	}
++	else {
++		app->Output ( "Tried to set unrecognised option: %s\n", name );
++	}
+@@ 101 2 9 Options::SetOptionValue
++}
++
++void Options::SetOptionValue ( char const *name, int newvalue, char const *tooltip, bool yesorno, bool visible )
++{
++
++	Option *option = options.find ( name );
++
++	if ( option ) {
++
+@@ 104 0 1 Options::SetOptionValue
++		option->SetDisplayData ( tooltip, yesorno, visible );
+@@ 108 1 7 Options::SetOptionValue
++		// Create a new entry
++
++		option = new Option ();
++		option->SetName ( name );
++		option->SetValue ( newvalue );
++		option->SetDisplayData ( tooltip, yesorno, visible );
++		options.insert ( name, option );
+@@ 114 1 1 Options::SetOptionValue
++void Options::SetDefaultOptionValue ( char const *name, int newvalue, char const *tooltip, bool yesorno, bool visible )
+@@ 117 1 1 Options::SetOptionValue
++	Option *option = options.find ( name );
+@@ 119 1 2 Options::SetOptionValue
++	if ( option )
++		option->SetDisplayData ( tooltip, yesorno, visible );
+@@ 121 8 0 Options::SetOptionValue
+@@ 131 2 1 Options::SetOptionValue
++		option = new Option ();
+@@ 135 5 2 Options::SetOptionValue
++		option->SetDisplayData ( tooltip, yesorno, visible );
++		options.insert ( name, option );
+@@ 143 1 0 Options::SetOptionValue
+@@ 146 1 1 Options::GetAllOptions
++LList <Option *> *Options::GetAllOptions ( char const *searchstring, bool returnhidden )
+@@ 152 2 1 Options::GetAllOptions
++	for ( size_t i = 0; i < alloptions->size (); ++i ) {
+@@ 155 1 3 Options::GetAllOptions
++		if ( alloptions->valid (i) ) {
++
++			Option *option = alloptions->get (i);
+@@ 160 1 1 Options::GetAllOptions
++					result->insert ( option );
+@@ 163 0 1 Options::GetAllOptions
++
+@@ 166 0 1 Options::GetAllOptions
++
+@@ 175 1 11 Options::CreateDefaultOptions
++	SetDefaultOptionValue ( "game_debugstart", 0, NULL, true, false );
++	SetDefaultOptionValue ( "game_enhancedtaskmanager", 1, "Adds extra buttons to the task manager", true, true );
++	SetDefaultOptionValue ( "game_newmissiongeneration", 1, "Uses the new mechanism to generate missions", true, true );
++	SetDefaultOptionValue ( "game_lessmoneytransfered", 1, "Trace a Balance transfer generates less money", true, true );
++	SetDefaultOptionValue ( "game_easystart", 0, "More missions at game start", true, true );
++	SetDefaultOptionValue ( "game_highlight_r", 255, "z", false, false );
++	SetDefaultOptionValue ( "game_highlight_g", 0, "z", false, false );
++	SetDefaultOptionValue ( "game_highlight_b", 0, "z", false, false );
++	SetDefaultOptionValue ( "game_mission_r", 0, "z", false, false );
++	SetDefaultOptionValue ( "game_mission_g", 255, "z", false, false );
++	SetDefaultOptionValue ( "game_mission_b", 0, "z", false, false );
+@@ 177 27 4 Options::CreateDefaultOptions
++	float currentVersion;
++	sscanf ( Reconnected::Version::Format (), "%f", &currentVersion );
++	currentVersion *= 100;
++	SetDefaultOptionValue ( "game_version", (int) currentVersion, NULL, false, false );
+@@ 207 27 16 Options::CreateDefaultOptions
++	SetDefaultOptionValue ( "graphics_screenwidth", 0, "Sets the width of the screen", false, false );
++	SetDefaultOptionValue ( "graphics_screenheight", 0, "Sets the height of the screen", false, false );
++	SetDefaultOptionValue ( "graphics_fullscreen", 1, "Sets the game to run fullscreen or in a window", true, true );
++	SetDefaultOptionValue ( "graphics_fullscreenwidth", 0, "Sets the width in fullscreen mode", false, false );
++	SetDefaultOptionValue ( "graphics_fullscreenheight", 0, "Sets the height in fullscreen mode", false, false );
++	SetDefaultOptionValue ( "graphics_windowedscreenwidth", 0, "Sets the width in windowed mode", false, false );
++	SetDefaultOptionValue ( "graphics_windowedscreenheight", 0, "Sets the height in windowed mode", false, false );
++	SetDefaultOptionValue ( "graphics_screendepth", -1, "Sets the colour depth. -1 Means use desktop colour depth.", false, false );
++	SetDefaultOptionValue ( "graphics_screenrefresh", -1, "Sets the refresh rate. -1 Means use desktop refresh.", false, false );
++	SetDefaultOptionValue ( "graphics_vsync", 1, "Enable VSync.", true, true );
++	SetDefaultOptionValue ( "graphics_buttonanimations", 1, "Enables or disables button animations", true, true );
++	SetDefaultOptionValue ( "graphics_safemode", 0, "Enables graphical safemode for troubleshooting", true, true );
++	SetDefaultOptionValue ( "graphics_softwaremouse", 0, "Render a software mouse. Use to correct mouse problems.", true, true );
++	SetDefaultOptionValue ( "graphics_fasterbuttonanimations", 0, "Increase the speed of button animations.", true, true );
++	SetDefaultOptionValue ( "graphics_worldmap", 2, "", false, false );
++	SetDefaultOptionValue ( "graphics_fontsize", 9, "", false, false );
+@@ 237 1 4 Options::CreateDefaultOptions
++	SetDefaultOptionValue ( "sound_volume", 20, "Set the music volume", false, true );
++	SetDefaultOptionValue ( "sound_musicenabled", 1, "Enables or disables music", true, true );
++	SetDefaultOptionValue ( "sound_randomenabled", 1, "randomly pick up music", true, true );
++	SetDefaultOptionValue ( "sound_soundenabled", 1, "Enables or disables sound effects", true, true );
+@@ 241 11 5 Options::CreateDefaultOptions
++	SetDefaultOptionValue ( "irc_server", 0, "irc.2600.net", false, false );
++	SetDefaultOptionValue ( "irc_port", 0, "6667", false, false );
++	SetDefaultOptionValue ( "irc_channel", 0, "#uplink-reconnected", false, false );
++	SetDefaultOptionValue ( "irc_nickname", 0, "", false, false );
++	SetDefaultOptionValue ( "irc_realname", 0, "Agent", false, false );
+@@ 255 1 1 Options::SetThemeName
++void Options::SetThemeName ( char const *newThemeName )
+@@ 257 1 0 Options::SetThemeName
+@@ 259 2 2 Options::SetThemeName
++	if ( themeName != newThemeName )
++		UplinkStrncpy ( themeName, newThemeName, sizeof ( themeName ) );
+@@ 262 2 2 Options::SetThemeName
++	//
++	// Parse the theme.txt file
+@@ 265 2 2 Options::SetThemeName
++	char *themeTextFilename = ThemeFilename ( "theme.txt" );
++	TextReader *thefile = app->resource.GetTextReader ( themeTextFilename );
+@@ 268 1 1 Options::SetThemeName
++	if ( thefile ) {
+@@ 270 3 1 Options::SetThemeName
++		// Header
+@@ 274 2 6 Options::SetThemeName
++		thefile->ReadLine ();
++		UplinkStrncpy ( themeTitle, thefile->m_line, sizeof ( themeTitle ) );
++		thefile->ReadLine ();
++		UplinkStrncpy ( themeAuthor, thefile->m_line, sizeof ( themeAuthor ) );
++		thefile->ReadLine ();
++		UplinkStrncpy ( themeDescription, thefile->m_line, sizeof ( themeDescription ) );
+@@ 277 2 1 Options::SetThemeName
++		// Colours
+@@ 280 1 1 Options::SetThemeName
++		while ( thefile->ReadLine () ) {
+@@ 282 1 1 Options::SetThemeName
++			char *lineBuffer = thefile->m_line;
+@@ 284 2 2 Options::SetThemeName
++			if ( strlen(lineBuffer) < 2 )     continue;
++			if ( lineBuffer[0] == ';' )       continue;
+@@ 287 2 2 Options::SetThemeName
++			char colourName[64];
++			float r, g, b;
+@@ 290 4 2 Options::SetThemeName
++			std::istringstream thisLine ( lineBuffer );
++			thisLine >> colourName >> std::ws >> r >> g >> b >> std::ws;
+@@ 295 8 2 Options::SetThemeName
++			colours.erase ( colourName );
++			colours.insert ( colourName, new ColourOption ( r, g, b ) );
+@@ 304 1 1 Options::SetThemeName
++		}
+@@ 306 2 1 Options::SetThemeName
++		delete thefile;
+@@ 309 0 1 Options::SetThemeName
++	}
+@@ 310 2 1 Options::SetThemeName
++	delete [] themeTextFilename;
+@@ 315 1 1 Options::GetThemeName
++char *Options::GetThemeName () const
+@@ 317 1 1 Options::GetThemeName
++    return const_cast<char *> ( themeName );
+@@ 320 1 1 Options::GetThemeTitle
++char *Options::GetThemeTitle () const
+@@ 322 1 1 Options::GetThemeTitle
++    return const_cast<char *> ( themeTitle );
+@@ 325 1 1 Options::GetThemeDescription
++char *Options::GetThemeDescription () const
+@@ 327 1 1 Options::GetThemeDescription
++    return const_cast<char *> ( themeDescription );
+@@ 330 1 1 Options::GetColour
++ColourOption *Options::GetColour ( char const *colourName ) const
+@@ 333 1 1 Options::GetColour
++	// Everything is red while the player is locked out
+@@ 335 4 3 Options::GetColour
++	if ( game->IsRunning () )
++		if ( game->GetWorld ()->GetComputer ( "Gateway" )->iTSR & 0x1000 )
++			return colours.find ( "LockdownBackground" );
+@@ 340 2 1 Options::GetColour
++	ColourOption *result = colours.find ( colourName );
+@@ 343 1 7 Options::GetColour
++	if ( result ) {
++		return result;
++	}
++	else {
++		app->Output ( "Options::GetColour WARNING : Couldn't find colour %s\n", colourName );
++		return &getColourDefault;
++	}
+@@ 347 1 16 Options::ThemeFilename
++void Options::InitOptionsFile ( char const *filename )
++{
++
++	TFileSysCreateDirectory ( app->GetApplicationSupportPath () );
++
++	app->optionsaveid = app->sync.open ( filename, true, PLUGIN_SQLITE );
++	UplinkAssert ( app->optionsaveid != (size_t)-1 );
++
++	app->Output ( "Saving uplink options to %s%s... ", filename, app->sync.getExtension ( PLUGIN_SQLITE ) );
++
++	Dirty ();
++	newfile = true;
++
++}
++
++char *Options::ThemeFilename ( char const *filename )
+@@ 361 2 2 Options::ThemeFilename
++        UplinkSnprintf ( fullFilename, sizeof ( fullFilename ), "%s%s/%s", app->GetApplicationSupportPath (), themeName, filename );
++		if ( TFileSysFileExists ( fullFilename ) ) {
+@@ 375 1 1 Options::RequestShutdownChange
++void Options::Load ( DataFormat * )
+@@ 378 3 4 Options::RequestShutdownChange
++	char filename [256];
++	char realname [256];
++	UplinkSnprintf ( filename, sizeof ( filename ), "%soptions", app->GetApplicationSupportPath () );
++	UplinkSnprintf ( realname, sizeof ( realname ), "%s%s", filename, app->sync.getExtension ( PLUGIN_SQLITE ) );
+@@ 382 1 1 Options::RequestShutdownChange
++	app->Output ( "Loading uplink options from %s...", realname );
+@@ 384 1 1 -
++	app->optionsaveid = app->sync.open ( filename, false, PLUGIN_SQLITE );
+@@ 386 39 4 Options::ApplyShutdownChanges
++	if ( app->optionsaveid == (size_t)-1 ) {
++		app->Output ( "ERROR : Options file doesn't exist.\n" );
++		InitOptionsFile ( filename );
++		return;
+@@ 427 1 1 Options::Load
++	DataFormat *data = app->sync.loadObject ( app->optionsaveid, "options", 1 );
+@@ 429 15 5 Options::Load
++	if ( !data ) {
++		app->Output ( "ERROR : Options file is corrupted.\n" );
++		InitOptionsFile ( filename );
++		return;
++	}
+@@ 445 1 2 Options::Load
++	char const *version = data->getData ( "version" );
++	UplinkAssert ( version );
+@@ 447 6 2 Options::Load
++	size_t fileversion = atoi ( version );
++	if ( fileversion > OPTIONS_VERSION ) fileversion = OPTIONS_VERSION;
+@@ 454 2 2 Options::Load
++	int patched = app->PatchCheck ( filename, fileversion, OPTIONS_VERSION, true );
++	delete data;
+@@ 457 2 1 Options::Load
++	if ( patched == 2 ) {
+@@ 460 7 1 Options::Load
++		app->sync.close ( app->optionsaveid, false );
+@@ 468 4 2 Options::Load
++		if ( !TFileSysDelete ( realname ) )
++			UplinkAbort ( "not patched and can't remove" );
+@@ 473 10 3 Options::Load
++		app->Output ( "Can't use current option file. Building a new one.\n" );
++		InitOptionsFile ( filename );
++		return;
+@@ 486 1 1 Options::Load
++	data = app->sync.loadObject ( app->optionsaveid, "option" );
+@@ 488 1 1 -
++	while ( data ) {
+@@ 490 2 4 Options::Save
++		Option *option = new Option ();
++		option->Load ( data );
++		options.insert ( option->name, option );
++		delete data;
+@@ 493 29 1 Options::Save
++		data = app->sync.loadObject ( app->optionsaveid, "option" );
+@@ 524 1 0 Options::Save
+@@ 526 1 1 Options::Save
++	app->sync.clearLoad ( app->optionsaveid );
+@@ 528 0 7 Options::Save
++	// An option of older versions
++
++	Option *old = options.find ( "game_improvedmissiongeneration" );
++
++	if ( old ) {
++		old->Deleteme ( true );
++		options.erase ( "game_improvedmissiongeneration" );
+@@ 532 1 1 Options::Print
++DataFormat *Options::Save ( bool &children, bool &removed )
+@@ 535 1 1 Options::Print
++	Clean ();								// First, what changes from now on is saved again
+@@ 537 1 1 Options::Print
++	DataFormat *data = new DataFormat ( "options", saveid );
+@@ 539 1 5 Options::Print
++	data->insert ( "version", SAVEGAME_VERSION );
++	data->insert ( "theme", themeName, DataFormat::TYPE_STRING );
++
++	app->Output ( "done\n" );
++	return data;
+@@ 545 7 0 -
+@@ 577 1 1 Option::SetName
++void Option::SetName ( char const *newname )
+@@ 581 0 2 Option::SetName
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 582 22 1 Option::SetName
++	Dirty ();
+@@ 610 0 1 Option::SetValue
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 611 0 1 Option::SetValue
++	Dirty ();
+@@ 614 1 1 Option::Load
++void Option::SetDisplayData ( char const *_tooltip, bool newyesorno, bool newvisible )
+@@ 617 1 4 Option::Load
++	if ( _tooltip ) {
++		UplinkAssert ( strlen(_tooltip) < SIZE_OPTION_TOOLTIP );
++		UplinkSafeStrcpy ( tooltip, _tooltip );
++	}
+@@ 619 19 2 Option::Load
++	visible = newvisible;
++	yesorno = newyesorno;
+@@ 641 1 1 Option::Save
++void Option::Load ( DataFormat *data )
+@@ 644 1 1 Option::Save
++	saveid = data->getID ();
+@@ 646 5 3 Option::Save
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
+@@ 652 1 1 Option::Save
++	value = data->getInt ( "value" );
+@@ 656 1 1 Option::Print
++DataFormat *Option::Save ( bool &children, bool &removed )
+@@ 659 2 10 Option::Print
++	Clean ();								// First, what changes from now on is saved again
++
++	DataFormat *data = new DataFormat ( "option", saveid );
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "value", value );
++
++	return data;
+@@ 668 8 1 Option::GetID
++int Option::GetOBJECTID () const
+@@ 681 0 7 -
++
++void Option::Queue ()
++{
++
++	app->sync.addObject ( app->optionsaveid, this );
++
++}

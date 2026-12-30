@@ -1,0 +1,6 @@
+uplink-patch 1
+file uplink/src/view/view.h
+base-sha256 a9c183932d8a8280f15cab17658dddea7e7192714681db899bbe8bc1133cef62
+result-sha256 0657ac47e0825f6ea0cd2c4d18b7cda470b7b636fed11a3b38b4c78f0d754eeb
+@@ 45 3 0 -
+@@ 50 1 0 -

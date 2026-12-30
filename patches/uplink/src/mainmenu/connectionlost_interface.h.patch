@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/mainmenu/connectionlost_interface.h
+base-sha256 932fe6d51d523f040e792bd72faf7e26b143c5269dded088f51da34a343b2b93
+result-sha256 b18935b212d7ed8a80533f05db0070a13c63adab57926afdde2774ee11bfc854
+@@ 27 1 1 -
++	static void ReturnToMainMenuClick ( EclButton *button );
+@@ 37 1 1 -
++	bool IsVisible () const;
+@@ 39 1 1 -
++	int  ScreenID () const;			

@@ -1,0 +1,457 @@
+uplink-patch 2
+file uplink/src/uplink.cpp
+base-sha256 edffd042eb4a8251d5011767c5e91ea2e25b3a5d7bc220edd70f0a11cbb245d2
+result-sha256 fb24a8eb4061cbef3d783a32bb81446dc2144051906025ccb6f268e4b09c5159
+@@ 17 1 1 -
++#include "stdafx.h"
+@@ 19 5 1 -
++#include <exception>
+@@ 52 2 3 -
++#include "hardware/thardware.h"
++#include "io/tio.h"
++#include "utility/targparser.h"
+@@ 61 0 3 -
++#include "app/version.h"
++
++#include <crisscross/version.h>
+@@ 75 0 2 -
++CrissCross::IO::Console *g_console = NULL;
++
+@@ 78 0 7 -
++struct CmdOpts;
++
++#ifdef MOD_PORT
++char *PortStart ( char **savepath );				// Looks for Uplink, or ends the program
++char const *PortPackage ();							// The file with what belongs to this mod, instead of data.dat
++#endif
++
+@@ 79 1 0 -
+@@ 81 4 3 -
++void Init_App      ( char const *argv0, char const *savepath );
++void Init_Options  ( CmdOpts const *opts );
++void Load_Data	   ();
+@@ 89 1 1 -
++void Init_OpenGL   ();
+@@ 91 0 1 -
++void Init_Playlist ();
+@@ 97 17 0 -
+@@ 119 46 0 -
+@@ 168 1 3 main
++	g_console = new CrissCross::IO::Console ( true, true );
++	RunUplink ( argc, argv );
++	delete g_console;
+@@ 170 111 1 main
++	TIODestroy ();
+@@ 286 2 0 -
+@@ 290 1 1 RunUplinkExceptionHandling
++struct CmdOpts
+@@ 293 3 3 RunUplinkExceptionHandling
++	char *savepath;								// Ends with a slash, or NULL
++	size_t width;
++	size_t height;
+@@ 297 1 3 RunUplinkExceptionHandling
++	unsigned char sound:2;						// 2 = not given
++	unsigned char music:2;
++	unsigned char safemode:2;
+@@ 299 1 11 RunUplinkExceptionHandling
++	int windowed;								// -1 = not given
++
++	CmdOpts ()
++	{
++		height = 0;
++		width = 0;
++		sound = 2;
++		music = 2;
++		safemode = 2;
++		windowed = -1;
++		savepath = NULL;
+@@ 301 1 0 RunUplinkExceptionHandling
+@@ 303 11 37 RunUplinkExceptionHandling
++};
++
++CmdOpts *Parse_Arguments ( int argc, char **argv )
++{
++
++	CmdOpts *opts = new CmdOpts ();
++
++	TArgParserInit ( argc, (const char **) argv );
++
++	uint8 version = TArgParserAddArgument ( "-v", 0, 0, 0, "version" );
++	uint8 save = TArgParserAddArgument ( "-s", 's', '1', 0, "save" );
++	uint8 windowed = TArgParserAddArgument ( "--windowed", 0, 0, 0, "windowed" );
++	uint8 noaudio = TArgParserAddArgument ( "--noaudio", 0, 0, 0, "no audio" );
++	uint8 nomusic = TArgParserAddArgument ( "--nomusic", 0, 0, 0, "no music" );
++	uint8 safe = TArgParserAddArgument ( "--safe", 0, 0, 0, "safe mode" );
++	uint8 resolution = TArgParserAddArgument ( "-r", 'u', '2', 0, "resolution" );
++
++	uint8 arg;
++
++	while ( ( arg = TArgParserNext () ) != 0xFF ) {
++
++		if ( arg == version ) {
++
++			App::Output ( "%s, %s\n", Reconnected::Version::Name (), Reconnected::Version::Kind () );
++			return NULL;
++
++		}
++
++		if ( arg == save ) {
++
++			char const *path = (char const *) TArgParserNextParameter ();
++			int length = strlen ( path );
++
++			if ( path [length - 1] == '/' ) {
++
++				opts->savepath = strdup ( path );
++
+@@ 316 3 5 RunUplinkExceptionHandling
++
++				size_t pathsize = length + 2;
++				opts->savepath = new char [pathsize];
++				UplinkSnprintf ( opts->savepath, pathsize, "%s%c", path, '/' );
++
+@@ 320 6 1 RunUplinkExceptionHandling
++
+@@ 327 0 16 RunUplinkExceptionHandling
++
++		else if ( arg == windowed ) opts->windowed = 1;
++
++		else if ( arg == noaudio ) opts->sound = 0;
++
++		else if ( arg == nomusic ) opts->music = 0;
++
++		else if ( arg == safe ) opts->safemode = 1;
++
++		else if ( arg == resolution ) {
++
++			opts->width = *(size_t const *) TArgParserNextParameter ();
++			opts->height = *(size_t const *) TArgParserNextParameter ();
++
++		}
++
+@@ 329 3 1 RunUplinkExceptionHandling
++	TArgParserDestroy ();
+@@ 333 39 1 RunUplinkExceptionHandling
++	return opts;
+@@ 375 1 1 RunUplink
++void Init_Options ( CmdOpts const *opts )
+@@ 378 4 1 RunUplink
++	if ( opts->width != 0 && opts->height != 0 ) {
+@@ 383 2 57 RunUplink
++		app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", opts->width );
++		app->GetOptions ()->SetOptionValue ( "graphics_screenheight", opts->height );
++
++	}
++
++	if ( opts->windowed != -1 )
++		app->GetOptions ()->SetOptionValue ( "graphics_fullscreen", opts->windowed == 0 );
++
++	if ( opts->music != 2 ) {
++
++		Option *option = app->GetOptions ()->GetOption ( "sound_musicenabled" );
++		if ( option->value != opts->music ) option->value = opts->music;
++
++	}
++
++	if ( opts->sound != 2 ) {
++
++		Option *option = app->GetOptions ()->GetOption ( "sound_soundenabled" );
++		if ( option->value != opts->sound ) option->value = opts->sound;
++
++	}
++
++    //
++    // Safe mode?
++    //
++
++	Option *safemode = app->GetOptions ()->GetOption ( "graphics_safemode" );
++
++	if ( opts->safemode != 2 && safemode->value != opts->safemode )
++		safemode->value = opts->safemode;
++
++    if ( safemode->value ) {
++
++        app->GetOptions ()->SetOptionValue ( "graphics_fullscreen", 0 );
++        app->GetOptions ()->SetOptionValue ( "graphics_screenrefresh", -1 );
++        app->GetOptions ()->SetOptionValue ( "graphics_screendepth", -1 );
++        app->GetOptions ()->SetOptionValue ( "graphics_softwaremouse", 1 );
++
++    }
++
++	App::Output ( "\n" );
++
++	SetWindowScaleFactor ( app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" ),
++						   app->GetOptions ()->GetOptionValue ( "graphics_screenheight" ) );
++
++	SgStfu ( app->GetOptions ()->IsOptionEqualTo ( "sound_soundenabled", 0 ) );
++
++	if ( app->GetOptions ()->IsOptionEqualTo ( "game_debugstart", 1 ) )
++		App::Output ( "=====DEBUGGING INFORMATION ENABLED=====\n" );
++
++}
++
++void LoadArchive_Checksum ( char const *filename, int checksum )
++{
++
++#ifdef MOD_PORT
++	app->resource.ParseArchive ( PortPackage (), NULL );
+@@ 386 1 4 RunUplink
++	char path [512];
++	UplinkSnprintf ( path, sizeof ( path ), "%s%s", app->GetResourcePath (), filename );
++
++	app->resource.ParseArchive ( path, NULL );
+@@ 389 60 0 RunUplink
+@@ 451 4 1 -
++void Init_App ( char const *argv0, char const *savepath )
+@@ 460 0 1 Init_App
++
+@@ 461 1 2 Init_App
++
++	char currenttime [32];
+@@ 463 1 3 Init_App
++
++	app->Set ( apppath, savepath );
++
+@@ 466 11 2 Init_App
++	TIOInitialize ( argv0 );
++	TIOSetSavePath ( app->GetApplicationSupportPath () );
+@@ 478 5 1 Init_App
++	LoadArchive_Checksum ( "data.dat", 0x6b6b7a2b );
+@@ 484 3 9 Init_App
++	App::Output ( "\n" );
++	App::Output ( "=============================\n" );
++	App::Output ( "=                           =\n" );
++	App::Output ( "=        O N L I N K        =\n" );
++	App::Output ( "=                           =\n" );
++    App::Output ( "=     - R E L E A S E -     =\n" );
++	App::Output ( "=                           =\n" );
++	App::Output ( "=============================\n" );
++	App::Output ( "\n" );
+@@ 488 68 2 Init_App
++	App::Output ( "%s (%s)\nCompiled on %s\n", Reconnected::Version::Name (), VERSION_NAME, __DATE__ );
++	App::Output ( "Built with CrissCross v%s.\n", CrissCross::Version::Long () );
+@@ 561 7 1 -
++void Load_Data ()
+@@ 570 101 1 Init_Steam
++	LoadArchive_Checksum ( "data.dat", 0x6b6b7a2b );
+@@ 674 348 1 -
++void Init_Game ()
+@@ 1028 38 1 Load_Data
++	if ( debugging ) App::Output ( "Init_Game called...creating game object\n" );
+@@ 1068 3 4 Init_Game
++
++	game = new Game ();
++
++	if ( debugging ) App::Output ( "Finished with Init_Game\n" );
+@@ 1077 3 1 Init_Sound
++	bool debugging = app->GetOptions ()->IsOptionEqualTo ( "game_debugstart", 1 );
+@@ 1081 1 1 Init_Sound
++	if ( debugging ) App::Output ( "Init_Sound called...setting up sound system\n" );
+@@ 1085 1 1 Init_Sound
++	if ( debugging ) App::Output ( "Finished with Init_Sound\n" );
+@@ 1088 54 0 -
+@@ 1152 3 1 Init_Fonts
++	bool debugging = app->GetOptions ()->IsOptionEqualTo ( "game_debugstart", 1 );
+@@ 1156 1 1 Init_Fonts
++	if ( debugging ) App::Output ( "Init_Fonts called...setting up system fonts\n" );
+@@ 1158 1 1 Init_Fonts
++	// Set up Gucci graphics library
+@@ 1162 7 2 Init_Fonts
++	if ( !app->resource.GetUncompressedFile ( "fonts/dungeon.ttf" ) )
++		UplinkAbortArgs ( "Unable to open font : %s\n", "fonts/dungeon.ttf" );
+@@ 1170 4 1 Init_Fonts
++	if ( debugging ) App::Output ( "Registering fonts... " );
+@@ 1175 4 1 Init_Fonts
++	bool dungeonFontAdded = GciRegisterTrueTypeFont( "fonts/dungeon.ttf" );
+@@ 1180 1 1 Init_Fonts
++	if ( debugging ) App::Output ( "done\nLoading system fonts into memory... " );
+@@ 1182 3 16 Init_Fonts
++	bool success =
++	  (GciLoadTrueTypeFont ( HELVETICA_10, "Dungeon", "fonts/dungeon.ttf", 9  ) &
++	   GciLoadTrueTypeFont ( HELVETICA_12, "Dungeon", "fonts/dungeon.ttf", 11 ) &
++	   GciLoadTrueTypeFont ( HELVETICA_18, "Dungeon", "fonts/dungeon.ttf", 16 ));
++
++	if ( debugging ) App::Output ( "done\nUnregistering fonts... " );
++
++	if ( dungeonFontAdded ) GciUnregisterTrueTypeFont( "fonts/dungeon.ttf" );
++
++	if ( debugging ) App::Output ( "done\n" );
++
++	if ( !success ) {
++
++		GciDisableTrueTypeSupport ();
++		App::Output ( "True type font support is DISABLED\n" );
++
+@@ 1187 5 0 Init_Fonts
+@@ 1193 0 1 Init_Fonts
++	GciSetDefaultSize ( app->GetOptions ()->GetOptionValue ( "graphics_fontsize" ) );
+@@ 1194 1 1 Init_Fonts
++	if ( debugging ) App::Output ( "Finished with Init_Fonts\n" );
+@@ 1198 1 1 Init_OpenGL
++void Init_OpenGL ()
+@@ 1201 23 1 Init_OpenGL
++	opengl_initialise ();
+@@ 1226 1 0 -
+@@ 1231 5 2 Run_MainMenu
++	if ( app->GetOptions ()->newfile )
++		App::Output ( "Creating main menu.\n====== END OF DEBUGGING INFORMATION ====\n" );
+@@ 1238 1 1 Run_MainMenu
++
+@@ 1240 1 1 Run_MainMenu
++    sscanf ( Reconnected::Version::Format (), "%f", &currentVersion );
+@@ 1248 3 4 Run_MainMenu
++
++        App::Output ( "New patch Detected!\n" );
++        App::Output ( "Old version = %d\n", oldVersion );
++        App::Output ( "New version = %d\n\n", (int) currentVersion );
+@@ 1254 2 2 Run_MainMenu
++        if ( oldVersion < 120 ) {
++
+@@ 1257 0 1 Run_MainMenu
++
+@@ 1259 0 1 Run_MainMenu
++
+@@ 1260 2 2 Run_MainMenu
++        else {
++
+@@ 1263 0 1 Run_MainMenu
++
+@@ 1266 1 1 Run_MainMenu
++    else if ( app->GetOptions ()->newfile ) {
+@@ 1270 0 1 Run_MainMenu
++		GciShowCursor ( false );
+@@ 1275 1 1 Run_MainMenu
++
+@@ 1279 1 1 Run_MainMenu
++
+@@ 1293 7 2 Cleanup_Uplink
++void Cleanup_Uplink()
++{
+@@ 1306 4 38 Cleanup_Uplink
++}
++
++void Init_Playlist ()
++{
++
++	LList <Option *> *options = app->GetOptions ()->GetAllOptions ( "playlist", false );
++
++	DArray <char *> songs;
++	songs.setSize ( options->size () );
++
++	for ( size_t i = 0; i < options->size (); ++i ) {
++
++		Option *option = options->get (i);
++		UplinkAssert ( option );
++
++		if ( option->value != 0 ) {
++
++			char const *name = option->name + 9;				// Behind "playlist_"
++			size_t filenamesize = (int) strlen ( name ) + 11;
++			char *filename = new char [filenamesize];
++			UplinkSnprintf ( filename, filenamesize, "music/%s.uni", name );
++
++			songs.insert ( filename, option->value - 1 );
++
++		}
++
++	}
++
++	for ( size_t i = 0; i < songs.size (); i++ ) {
++
++		if ( !songs.valid (i) ) continue;
++
++		SgPlaylist_AddSong ( "main", songs.get (i), false );
++		delete [] songs.get (i);
++
++	}
++
++	delete options;
+@@ 1312 0 88 -
++
++void Init_Music ()
++{
++
++	bool debugging = app->GetOptions ()->IsOptionEqualTo ( "game_debugstart", 1 );
++
++    if ( debugging ) App::Output ( "Init_Music called...loading modules\n" );
++
++    SgPlaylist_Initialise ();
++
++	SgSetModVolume ( app->GetOptions ()->GetOptionValue ( "sound_volume" ), true );
++
++    SgPlaylist_Create ( "main" );
++
++	PlaylistAddDefault ( "clouds", 1 );
++	PlaylistAddDefault ( "myst3", 2 );
++	PlaylistAddDefault ( "bluevalley", 3 );
++	PlaylistAddDefault ( "a94final", 4 );
++	PlaylistAddDefault ( "ingmae2", 5 );
++	PlaylistAddDefault ( "myst2", 6 );
++	PlaylistAddDefault ( "mystique", 7 );
++	PlaylistAddDefault ( "strange", 8 );
++	PlaylistAddDefault ( "serenity", 9 );
++	PlaylistAddDefault ( "symphonic", 10 );
++
++	Init_Playlist ();
++
++    if ( debugging ) App::Output ( "Finished with Init_Music\n" );
++
++}
++
++void RunUplink ( int argc, char **argv )
++{
++
++	try {
++
++		CmdOpts *opts = Parse_Arguments ( argc, argv );
++
++		if ( !opts ) return;
++
++		// Initialise each of the modules
++
++#ifdef MOD_PORT
++		char *path = PortStart ( &opts->savepath );
++#else
++		char *path = br_find_exe ( NULL );
++#endif
++		Init_App      ( path, opts->savepath );
++		free ( path );
++
++		Init_Options  ( opts );
++		Init_Game     ();
++		Init_Graphics ();
++		Init_OpenGL   ();
++		Init_Fonts	  ();
++		Init_Sound    ();
++		Init_Music    ();
++
++		delete [] opts->savepath;
++		delete opts;
+=429 9
++		UplinkIntFlush;
++
++	}
++	catch ( std::exception &e ) {
++
++		App::Output ( "\nAn %s Error has occured\n"
++					  "===================================================\n", e.what () );
++
++		app->CoreDump ();
++		GciRestoreScreenSize ();
++
++		throw;
++
++	}
++	catch ( ... ) {
++
++		App::Output ( "\nAn (unrecognised) Uplink Internal Error has occured\n"
++					  "===================================================\n" );
++
++		app->CoreDump ();
++		GciRestoreScreenSize ();
++
++		throw;
++
++	}
++
++}

@@ -1,0 +1,61 @@
+uplink-patch 1
+file uplink/src/world/agent.h
+base-sha256 ee5b595cb9546caaeebfadfe173024601e44640b72662dcab4780663c032cdd5
+result-sha256 1be1a897fbdbe6f30cbff02cf3f5110cdf65fe056f1a05c7f5e9b54185c5d308
+@@ 30 0 2 -
++class Gateway;
++
+@@ 36 1 3 -
++	BTree <BTree <char *> *> codes;			// All known access codes, indexed on ip and user
++
++	LList <Gateway *> gateways;				// Never empty for the player
+@@ 40 0 4 -
++	char agentid [24];
++	float sessionkey;
++
++	static int researchactive;
+@@ 43 1 1 -
++	Agent ( bool dirtychildren = true );
+@@ 46 1 1 -
++	void SetHandle ( char const *newhandle );
+@@ 48 1 3 -
++	void SetAgentID ( char const *newid, float newvalue );
++	void GiveMission ( Mission *mission, int days = 4 );	// days it has to be done in
++	void RemoveMission ( size_t index );
+@@ 51 3 3 -
++	void GiveLink	 ( char const *ip );
++	bool HasLink     ( char const *ip ) const;
++	void RemoveLink  ( char const *ip );
+@@ 55 1 10 -
++
++	void GiveOrRemoveCode ( char const *ip, char const *id, char const *password );		// NULL password removes it
++
++	void GiveGateway   ( Gateway *gw );
++	void RemoveGateway ( Gateway *gw );
++	int  GetGatewayIndex ( int mask );						// mask is one of GATEWAYSTATUS
++	Gateway *GetGateway  ( int mask );
++	void ChangeGatewayStatusMask ( int mask, int togateway );	// Only this gateway keeps the status
++	void ChangeGatewayStatus     ( int bit, int togateway );	// bit counts from 1
++
+@@ 57 1 1 -
++    int HasAccount  ( char const *ip ) const;                           // Returns access level or -1
+@@ 59 1 1 -
++	int  CreateNewAccount ( BankComputer *bank, char const *accname, char const *password, 
+@@ 62 1 1 -
++	bool HasMissionLink ( const char *ip ) const;
+@@ 71 1 3 -
++	void Connect    ( char const *ip );						// Complexity based on skill
++	void Disconnect ();
++	void EstablishConnection ( char const *ip );			// Only to leave traces
+@@ 73 1 0 -
+@@ 77 3 2 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
+@@ 82 2 1 -
++	int   GetOBJECTID () const;
+@@ 88 0 5 -
++// Splits an access code as text, false when it is not one
++
++bool ParseAccessCode ( char const *code, char *username, size_t usernamesize, char *password, size_t passwordsize );
++
++

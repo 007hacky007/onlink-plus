@@ -1,0 +1,19 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/keyboardinterface.cpp
+base-sha256 ab2e4a4fe06176b1e9c79284e146cc6451a5c46418e7df1122ce3fa560fe49e5
+result-sha256 b48c55b93f57ddc0045c50ac574190d5a811098b3cf90dc1c84d773e1a346587
+@@ 40 1 1 KeyboardInterface::RemoveKeyboardInterface
++void KeyboardInterface::RemoveKeyboardInterface ( EclButton *button )
+@@ 67 1 1 KeyboardInterface::Keypress
++void KeyboardInterface::Keypress ( EclButton *button )
+@@ 71 2 2 KeyboardInterface::Keypress
++	sscanf ( button->name, "%*s %31s", letter );
++	EclButton *tbutton = EclGetButton ( targetbuttonname );
+@@ 77 1 1 KeyboardInterface::Keypress
++		size_t newcaptionsize = min ( sizeof ( newcaption ), strlen ( tbutton->caption ) + 1 );
+@@ 94 1 1 KeyboardInterface::Keypress
++			if ( newcaptionsize < sizeof ( newcaption ) )
+@@ 101 1 1 KeyboardInterface::Keypress
++				strncat ( newcaption, letter, sizeof ( newcaption ) - strlen ( newcaption ) );
+@@ 166 1 1 KeyboardInterface::IsVisible
++bool KeyboardInterface::IsVisible () const

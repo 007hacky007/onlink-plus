@@ -1,0 +1,193 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/useridscreen_interface.cpp
+base-sha256 5ea04c7b8d806f933c5ad78a45500370951dea92af40d37fcaf11673aa16a947
+result-sha256 ffe03c14d548b6bccc2e3b4935b01a8e95836fd61034746a3915be8f805f291c
+@@ 6 0 1 -
++#include <string>
+@@ 35 0 1 -
++#include "world/company/company.h"
+@@ 38 0 2 -
++#include "world/computer/bankaccount.h"
++#include "world/computer/bankcomputer.h"
+@@ 39 0 1 -
++#include "world/generator/computergenerator.h"
+@@ 42 1 1 UserIDScreenInterface::BypassClick
++void UserIDScreenInterface::BypassClick ( EclButton *button )
+@@ 71 1 10 UserIDScreenInterface::AccessCodeClick
++// Where the name of an access code ends in its text, 0 without one
++
++static int NameEnd ( char const *id )
++{
++
++	return strcmp ( id, "Unused" ) == 0 ? 0 : (int) strlen ( id ) + 6;
++
++}
++
++void UserIDScreenInterface::AccessCodeClick ( EclButton *button )
+@@ 76 2 1 UserIDScreenInterface::AccessCodeClick
++	// NAME:'...', CODE:'...' or only CODE:'...'. The button knows where the name ends
+@@ 79 2 3 UserIDScreenInterface::AccessCodeClick
++	std::string const text = button->caption;
++	std::string name = "admin";
++	size_t start = strlen ( "CODE:'" );
+@@ 82 17 3 UserIDScreenInterface::AccessCodeClick
++	if ( button->nameend ) {
++		name = text.substr ( 6, button->nameend - 6 );
++		start = button->nameend + strlen ( "', CODE:'" );
+@@ 101 3 2 UserIDScreenInterface::AccessCodeClick
++	if ( start >= text.size () ) return;
++	std::string const code = text.substr ( start, text.size () - start - 1 );
+@@ 105 34 2 UserIDScreenInterface::AccessCodeClick
++	EclRegisterCaptionChange ( "useridscreen_name", name.c_str () );
++	EclRegisterCaptionChange ( "useridscreen_code", code.c_str () );
+@@ 142 1 1 UserIDScreenInterface::ProceedClick
++void UserIDScreenInterface::ProceedClick ( EclButton *button )
+@@ 166 1 1 UserIDScreenInterface::ProceedClick
++	LogInRecord *login = (LogInRecord *) comp->recordbank.GetRecordFromNamePassword ( name, code );
+@@ 168 1 1 UserIDScreenInterface::ProceedClick
++	if ( login ) {
+@@ 170 1 1 UserIDScreenInterface::ProceedClick
++		SgPlaySound ( "sounds/login.wav", false );
+@@ 172 1 1 UserIDScreenInterface::ProceedClick
++		// Keep it for the next time
+@@ 174 6 1 UserIDScreenInterface::ProceedClick
++		game->GetWorld ()->GetPlayer ()->GiveOrRemoveCode ( game->GetWorld ()->GetPlayer ()->remotehost, name, code );
+@@ 181 0 1 UserIDScreenInterface::ProceedClick
++		int security = login->getSecurity ();
+@@ 197 0 11 UserIDScreenInterface::ProceedClick
++		// The history of an account at a bank is made up when its owner looks
++
++		Computer *bank = uid->GetComputer ();
++
++		if ( bank->TYPE == COMPUTER_TYPE_PUBLICBANKSERVER && security == 3 ) {
++
++			BankAccount *account = ( (BankComputer *) bank )->accounts.find ( name );
++			if ( account && account->log.generate ) generateRandomBankLogs ( bank, account );
++
++		}
++
+@@ 204 1 1 UserIDScreenInterface::ProceedClick
++	EclRegisterCaptionChange ( "useridscreen_message", "Invalid Name or Code" );
+@@ 206 1 48 UserIDScreenInterface::ProceedClick
++	// The player's own list of codes loses it as well, and is drawn again
++
++	game->GetWorld ()->GetPlayer ()->GiveOrRemoveCode ( game->GetWorld ()->GetPlayer ()->remotehost, name, NULL );
++
++	EclRemoveButton ( "useridscreen_codestitle" );
++
++	int number = 0;
++	char oldname [64];
++	UplinkSnprintf ( oldname, sizeof ( oldname ), "useridscreen_code %d", number );
++
++	while ( EclGetButton ( oldname ) ) {
++		number++;
++		EclRemoveButton ( oldname );
++		UplinkSnprintf ( oldname, sizeof ( oldname ), "useridscreen_code %d", number );
++	}
++
++	BTree <char *> *known = game->GetWorld ()->GetPlayer ()->codes.find ( uid->GetComputer ()->ip );
++
++	if ( known && known->size () > 0 ) {
++
++		EclRegisterButton ( 200, 320, 250, 15, "Known Access Codes", "", "useridscreen_codestitle" );
++		EclRegisterButtonCallbacks ( "useridscreen_codestitle", textbutton_draw, NULL, NULL, NULL );
++
++		DArray <char const *> *ids = known->ConvertIndexToDArray ();
++		DArray <char *> *codes = known->ConvertToDArray ();
++
++			int currentcode = 0;
++
++			for ( size_t i = 0; i < ids->size (); i++ ) {
++				if ( ids->valid (i) && codes->valid (i) ) {
++
++					char code [128];
++					Computer::GenerateAccessCode ( ids->get (i), codes->get (i), code, sizeof ( code ) );
++
++					char bname [64];
++					UplinkSnprintf ( bname, sizeof ( bname ), "useridscreen_code %d", currentcode );
++					EclRegisterButton ( 200, 340 + currentcode * 15, 250, 15, code, "Use this code", bname );
++					EclGetButton ( bname )->nameend = NameEnd ( ids->get (i) );
++					EclRegisterButtonCallbacks ( bname, textbutton_draw, AccessCodeClick, button_click, button_highlight );
++					currentcode++;
++
++				}
++			}
++
++			delete codes;
++			delete ids;
++
++	}
+@@ 210 1 1 UserIDScreenInterface::UserIDButtonDraw
++void UserIDScreenInterface::UserIDButtonDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 246 1 1 UserIDScreenInterface::CodeButtonDraw
++void UserIDScreenInterface::CodeButtonDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 290 1 1 UserIDScreenInterface::CodeButtonClick
++void UserIDScreenInterface::CodeButtonClick ( EclButton *button )
+@@ 319 4 1 UserIDScreenInterface::Create
++		char *logo = game->GetWorld ()->GetCompany ( GetComputerScreen ()->GetComputer ()->companyname )->logo;
+@@ 324 2 18 UserIDScreenInterface::Create
++		if ( logo ) {
++
++			EclRegisterButton ( 168, 100, 220, 100, "", "", "useridscreen_image2" );
++			button_assignbitmap_alpha ( "useridscreen_image2", logo );
++			EclRegisterButtonCallbacks ( "useridscreen_image2", imagebutton_draw_alpha, NULL, NULL, NULL );
++
++		}
++		else {
++
++			EclRegisterButton ( 130, 90, 320, 25, GetComputerScreen ()->maintitle, "", "useridscreen_maintitle" );
++			EclRegisterButtonCallbacks ( "useridscreen_maintitle", DrawMainTitle, NULL, NULL, NULL );
++			EclRegisterButton ( 130, 110, 320, 20, GetComputerScreen ()->subtitle, "", "useridscreen_subtitle" );
++			EclRegisterButtonCallbacks ( "useridscreen_subtitle", DrawSubTitle, NULL, NULL, NULL );
++
++		}
++
++		EclRegisterButton ( 168, 175, 220, 120, "", "", "useridscreen_image" );
++		button_assignbitmap ( "useridscreen_image", "userid.png" );
+@@ 328 1 1 UserIDScreenInterface::Create
++		EclRegisterButton ( 227, 230, 148, 15, "", "Enter your userID here", "useridscreen_name" );
+@@ 331 1 1 UserIDScreenInterface::Create
++		EclRegisterButton ( 227, 256, 148, 15, "", "Enter your access code here", "useridscreen_code" );
+@@ 334 1 1 UserIDScreenInterface::Create
++		EclRegisterButton ( 168, 300, 120, 15, "", "", "useridscreen_message" );
+@@ 337 2 2 UserIDScreenInterface::Create
++		EclRegisterButton ( 308, 300, 80, 15, "Proceed", "Click here when done", "useridscreen_proceed" );
++		button_assignbitmaps ( "useridscreen_proceed", "proceed.png", "proceed_h.png", "proceed_c.png" );
+@@ 342 0 1 UserIDScreenInterface::Create
++		EclGetButton ( "useridscreen_name" )->returntrigger = false;
+@@ 343 0 1 UserIDScreenInterface::Create
++		EclGetButton ( "useridscreen_code" )->returntrigger = false;
+@@ 346 1 1 UserIDScreenInterface::Create
++		UplinkAssert ( cs->GetComputer() );
+@@ 348 1 1 UserIDScreenInterface::Create
++		BTree <char *> *tree = game->GetWorld ()->GetPlayer ()->codes.find ( cs->GetComputer ()->ip );
+@@ 350 2 1 UserIDScreenInterface::Create
++		if ( tree ) {
+@@ 353 1 1 UserIDScreenInterface::Create
++			EclRegisterButton ( 200, 320, 250, 15, "Known Access Codes", "", "useridscreen_codestitle" );
+@@ 355 0 3 UserIDScreenInterface::Create
++
++			DArray <char const *> *ids = tree->ConvertIndexToDArray ();
++			DArray <char *> *codes = tree->ConvertToDArray ();
+@@ 358 3 2 UserIDScreenInterface::Create
++			for ( size_t i = 0; i < ids->size (); i++ ) {
++				if ( ids->valid (i) && codes->valid (i) ) {
+@@ 362 5 2 UserIDScreenInterface::Create
++					char code [128];
++					Computer::GenerateAccessCode ( ids->get (i), codes->get (i), code, sizeof ( code ) );
+@@ 368 1 7 UserIDScreenInterface::Create
++					char bname [64];
++					UplinkSnprintf ( bname, sizeof ( bname ), "useridscreen_code %d", currentcode );
++					EclRegisterButton ( 200, 340 + currentcode * 15, 250, 15, code, "Use this code", bname );
++					EclGetButton ( bname )->nameend = NameEnd ( ids->get (i) );
++					EclRegisterButtonCallbacks ( bname, textbutton_draw, AccessCodeClick, button_click, button_highlight );
++					currentcode++;
++
+@@ 373 1 1 UserIDScreenInterface::Create
++			delete ids;
+@@ 396 0 1 UserIDScreenInterface::Remove
++		EclRemoveButton ( "useridscreen_image2" );
+@@ 429 1 1 UserIDScreenInterface::IsVisible
++bool UserIDScreenInterface::IsVisible () const
+@@ 436 1 1 UserIDScreenInterface::ScreenID
++int UserIDScreenInterface::ScreenID () const

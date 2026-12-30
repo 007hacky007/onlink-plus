@@ -1,0 +1,8 @@
+uplink-patch 1
+file uplink/src/mainmenu/loading_interface.h
+base-sha256 a3b617f02fa5bc920843476e18a1c8e53af9775ba9576345fcd79a17d7dba5d5
+result-sha256 945d2a58d3f8bc920a8bc46a1480e78251565f306f218da8a0416d56909ec358
+@@ 26 1 1 -
++	bool IsVisible () const;
+@@ 28 1 1 -
++	int  ScreenID () const;			

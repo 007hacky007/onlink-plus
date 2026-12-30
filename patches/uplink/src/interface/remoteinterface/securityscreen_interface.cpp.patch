@@ -1,0 +1,35 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/securityscreen_interface.cpp
+base-sha256 fc92c1d971e254ef45b7e62fec0b6049700f7d7cd9cef56220dedbac67eb3fb8
+result-sha256 fcdfc7fd3658741f08b5b5e8d2ee83c28188ab57899f6f241a15f44c289e3835
+@@ 17 0 1 -
++#include "interface/asecrypt.h"
+@@ 32 1 1 SecurityScreenInterface::SystemTitleDraw
++void SecurityScreenInterface::SystemTitleDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 40 2 1 SecurityScreenInterface::SystemTitleDraw
++	sscanf ( button->name, "%*s %d", &index );
+@@ 70 1 1 SecurityScreenInterface::SystemTitleDraw
++	AseGciDrawText ( button->x + 10, button->y + 18, button->caption, HELVETICA_18 );
+@@ 74 1 1 SecurityScreenInterface::StatusClick
++void SecurityScreenInterface::StatusClick ( EclButton *button )
+@@ 78 2 1 SecurityScreenInterface::StatusClick
++	sscanf ( button->name, "%*s %d", &index );
+@@ 101 1 1 SecurityScreenInterface::CloseClick
++void SecurityScreenInterface::CloseClick ( EclButton *button )
+@@ 138 1 1 SecurityScreenInterface::Create
++			AseEclRegisterButton ( 200, 100, 200, 20, "No security systems installed", "", "securityscreen_none" );
+@@ 148 1 1 SecurityScreenInterface::Create
++				if ( ss && ss->TYPE < 7 ) {
+@@ 158 2 2 SecurityScreenInterface::Create
++					char leveltext [16];
++					UplinkSnprintf ( leveltext, sizeof ( leveltext ), "level %1.1f", ss->level );
+@@ 161 3 3 SecurityScreenInterface::Create
++					Ase2EclRegisterButton ( 50, 140 + i * 40, 150, 25, ss->GetName (), "Click here to toggle its status", title );
++					Ase2EclRegisterButton ( 200, 140 + i * 40, 100, 25, leveltext, "Click here to toggle its status", level );
++					AseEclRegisterButton ( 300, 140 + i * 40, 100, 25, "", "Click here to toggle its status", status );
+@@ 177 1 1 SecurityScreenInterface::Create
++		AseEclRegisterButton ( 320, 370, 80, 20, "Close", "Close the security screen", "securityscreen_close" );
+@@ 267 1 1 SecurityScreenInterface::IsVisible
++bool SecurityScreenInterface::IsVisible () const
+@@ 275 1 1 SecurityScreenInterface::ScreenID
++int SecurityScreenInterface::ScreenID () const

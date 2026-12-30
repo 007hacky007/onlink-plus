@@ -1,0 +1,32 @@
+uplink-patch 1
+file uplink/src/world/generator/langenerator.h
+base-sha256 65b0370b72c11fae9ebb43cfd4853657dd13e486c93e502818e152d3f19357bd
+result-sha256 8c9e31e6492dfc68fc8782093d76a43d9caedaa58797eee09dcacb7da734dfef
+@@ 42 2 3 -
++	static Computer  *LoadLAN					( char const *filename );
++	static void       GenerateLanScreens        ( LanComputer *comp );								// For all systems
++	static Computer  *GenerateLAN				( char const *companyname );					// The systems are added on the first visit
+@@ 79 0 17 -
++	// The screens of each kind of system. All return the index of the first one
++	// A saved game has no screens, they are made again when it is loaded
++
++	static int GenerateRouterScreens ( LanComputer *comp, LanComputerSystem *system );
++	static int GenerateHUBScreens ( LanComputer *comp, LanComputerSystem *system );
++	static int GenerateTerminalScreens ( LanComputer *comp, int security, LanComputerSystem *system );
++	static int GenerateLockScreens ( LanComputer *comp, LanComputerSystem *system );
++	static int GenerateAuthenticationScreens ( LanComputer *comp, int security, LanComputerSystem *system );
++	static int GenerateMainServerScreens ( LanComputer *comp, int security, LanComputerSystem *system );
++	static int GenerateLogServerScreens ( LanComputer *comp, int security, LanComputerSystem *system );
++	static int GenerateIsolationBridgeScreens ( LanComputer *comp, LanComputerSystem *system );
++	static int GenerateSessionKeyServerScreens ( LanComputer *comp, LanComputerSystem *system );
++	static int GenerateModemScreens ( LanComputer *comp, char const *phoneNum, int security, LanComputerSystem *system );
++	static int GenerateRadioTransmitterScreens ( LanComputer *comp, LanComputerSystem *system );
++	static int GenerateRadioReceiverScreens ( LanComputer *comp, LanComputerSystem *system );
++	static int GenerateFaxPrinterScreens ( LanComputer *comp, LanComputerSystem *system );
++
+@@ 82 2 2 -
++    static bool HideData        ( LanComputer *comp, int systemIndex, char const *data );               
++    static bool HideData        ( LanComputer *comp, LanComputerSystem *system, char const *data );
+@@ 126 2 0 -
+@@ 129 1 1 -
++    void Rotate ( size_t angle );               // 1 = 90 deg, 2 = 180 deg, 3 = 270 deg

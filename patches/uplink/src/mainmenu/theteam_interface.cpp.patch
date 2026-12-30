@@ -1,0 +1,35 @@
+uplink-patch 1
+file uplink/src/mainmenu/theteam_interface.cpp
+base-sha256 95952d1ff9485f1c6a7b616943e9284faba0465a2028ea2cf64665e060e51c2e
+result-sha256 d8b0b38c55ec3d0956b64bbb4db06cfb6da072e46fcc51375795b2889879322a
+@@ 121 1 1 TheTeamInterface::NameDraw
++void TheTeamInterface::NameDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 142 1 1 TheTeamInterface::TextDraw
++void TheTeamInterface::TextDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 155 1 1 TheTeamInterface::TextDraw
++	for ( size_t line = 0; line < wrappedText->size (); line++ ) {
+@@ 158 1 1 TheTeamInterface::TextDraw
++		char *thisLine = wrappedText->get (line);
+@@ 169 2 2 TheTeamInterface::TextDraw
++	if ( wrappedText->valid (0) && wrappedText->get (0) )
++		delete [] wrappedText->get (0);				// Only delete first entry - since there is only one string really
+@@ 177 1 1 TheTeamInterface::TeamMemberHighlight
++void TheTeamInterface::TeamMemberHighlight ( EclButton *button )
+@@ 181 1 1 TheTeamInterface::TeamMemberHighlight
++	sscanf ( button->name, "%*s %d", &index );
+@@ 195 1 1 TheTeamInterface::ExitClick
++void TheTeamInterface::ExitClick ( EclButton *button ) 
+@@ 210 1 1 TheTeamInterface::Create
++		button_assignbitmap ( "theteam_member 1", "mainmenu/team1.png" );
+@@ 214 1 1 TheTeamInterface::Create
++		button_assignbitmap ( "theteam_member 3", "mainmenu/team3.png" );
+@@ 218 1 1 TheTeamInterface::Create
++		button_assignbitmap ( "theteam_member 2", "mainmenu/team2.png" );
+@@ 222 1 1 TheTeamInterface::Create
++		button_assignbitmap ( "theteam_member 4", "mainmenu/team4.png" );
+@@ 278 1 1 TheTeamInterface::MergeCaption
++void TheTeamInterface::MergeCaption ( char const *buttonName, char const *targetCaption )
+@@ 398 1 1 TheTeamInterface::IsVisible
++bool TheTeamInterface::IsVisible () const
+@@ 405 1 1 TheTeamInterface::ScreenID
++int TheTeamInterface::ScreenID () const

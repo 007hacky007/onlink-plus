@@ -1,0 +1,14 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/mission_interface.h
+base-sha256 c346d484bc7492aff096e5290ce332276cc9d13865b65365fc46c1e432d0fb59
+result-sha256 354cbfbf7bdccef1d2f1fbc35623a8b75ea1028cb2636c5fc5fe32b13c12ac55
+@@ 28 3 2 -
++	static void AbandonClick ( EclButton *button );
++	static void ReplyClick ( EclButton *button );
+@@ 33 0 2 -
++
++	static void TitleClick ( EclButton *button );
+@@ 42 1 1 -
++	bool IsVisible () const;
+@@ 44 1 1 -
++	int ScreenID () const;

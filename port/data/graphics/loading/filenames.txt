@@ -1,0 +1,5 @@
+loading/bluedive.png
+loading/eye2.png
+loading/kris.png
+loading/eye.png
+loading/loading.png

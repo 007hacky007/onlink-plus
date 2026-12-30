@@ -1,0 +1,3 @@
+#!/bin/sh
+# Refuse a commit that contains original Uplink text or private words.
+exec uv run -q python -I -m modtools leakcheck --staged

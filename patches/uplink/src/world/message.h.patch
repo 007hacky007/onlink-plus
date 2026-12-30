@@ -1,0 +1,28 @@
+uplink-patch 1
+file uplink/src/world/message.h
+base-sha256 d19b3754e0d8180c220393cd9acc5196b27f06e3c4760b16c923d47455ba64cf
+result-sha256 dd4165d4bbcf02513ceda6c25208b979af02f538c3eaa73e7f00dda175402ce0
+@@ 51 5 1 -
++	void Deleteme ( bool children );
+@@ 57 2 5 -
++	void SetTo		( char const *newto );
++	void SetFrom	( char const *newfrom );
++	void SetSubject ( char const *newsubject );
++	void SetBody	( char const *newbody );
++	void SetDate    ( Date const *newdate );
+@@ 60 2 2 -
++	void GiveLink ( char const *ip );
++	void GiveCode ( char const *ip, char const *code );
+@@ 63 2 2 -
++	void AttachData ( Data *newdata );		// Takes over newdata
++	Data *get () const;
+@@ 66 1 4 -
++	char *GetSubject () const;
++	char *GetBody	 () const;
++
++	void Send ( Date *newdate = NULL );		// NULL = now
+@@ 71 3 2 -
++	void Load  ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
+@@ 75 2 1 -
++	int   GetOBJECTID () const;

@@ -1,0 +1,30 @@
+uplink-patch 1
+file uplink/src/mainmenu/obituary_interface.cpp
+base-sha256 8bb4e0e2352220b59ee723c358f8901d5fc78f47f28e0da2f61a5d45abe1b649
+result-sha256 7ccdd03975334d4368e702d87e7159338267ef9b92b0b9b839cf971f624a894d
+@@ 24 0 1 -
++#include "world/scheduler/uplinkevent.h"
+@@ 34 1 1 ObituaryInterface::MediumTextDraw
++void ObituaryInterface::MediumTextDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 56 1 1 ObituaryInterface::LargeTextDraw
++void ObituaryInterface::LargeTextDraw  ( EclButton *button, bool highlighted, bool clicked )
+@@ 79 1 1 ObituaryInterface::ReturnToMainMenuClick
++void ObituaryInterface::ReturnToMainMenuClick ( EclButton *button )
+@@ 82 1 1 ObituaryInterface::ReturnToMainMenuClick
++	app->CloseGame ();
+@@ 86 1 1 ObituaryInterface::PiClick
++void ObituaryInterface::PiClick ( EclButton *button )
+@@ 89 0 1 ObituaryInterface::PiClick
++	app->CloseGame ();
+@@ 191 1 1 ObituaryInterface::Create
++                UplinkSnprintf ( filename, sizeof ( filename ), "awards/award%d.png", i );
+@@ 204 1 1 ObituaryInterface::Create
++        UplinkSnprintf ( numberoutof, sizeof ( numberoutof ), "(%d out of %d)", numcompleted, 15 );
+@@ 237 1 1 ObituaryInterface::Create
++		button_assignbitmaps ( "obituary_mainmenu", "mainmenu/exitgame.png", "mainmenu/exitgame_h.png", "mainmenu/exitgame_c.png" );
+@@ 243 1 1 ObituaryInterface::Create
++		button_assignbitmaps ( "pi", "mainmenu/pi.png", "mainmenu/pi_h.png", "mainmenu/pi_c.png" );
+@@ 305 1 1 ObituaryInterface::IsVisible
++bool ObituaryInterface::IsVisible () const
+@@ 312 1 1 ObituaryInterface::ScreenID
++int ObituaryInterface::ScreenID () const

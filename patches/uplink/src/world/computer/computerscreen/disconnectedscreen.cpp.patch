@@ -1,0 +1,12 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/disconnectedscreen.cpp
+base-sha256 df86bb2c2389eef8b52a1503699ea6fc81751d14cebd91c7e7cb3a74cff1ce22
+result-sha256 85678d9f5c454257bc9b991f22f108ff76979d3972010ffacad45b95cd0c324e
+@@ 16 1 0 DisconnectedScreen::DisconnectedScreen
+@@ 28 8 1 DisconnectedScreen::SetNextPage
++void DisconnectedScreen::SetTextMessage ( char const *newtextmessage )
+@@ 44 1 1 DisconnectedScreen::AddLoginLost
++void DisconnectedScreen::AddLoginLost ( char const *ip )
+@@ 62 2 0 DisconnectedScreen::Load
+@@ 65 45 1 DisconnectedScreen::Load
++int DisconnectedScreen::GetOBJECTID () const

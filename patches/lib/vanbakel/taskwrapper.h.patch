@@ -1,0 +1,6 @@
+uplink-patch 1
+file lib/vanbakel/taskwrapper.h
+base-sha256 d038fab250c87e24392bad0e6d224080af05c1a09ed03cec594656d607983fb9
+result-sha256 5932ef38e816ddb983f9b11d4b93ff9375f834a5dcda659ae6950db1d16dc6d4
+@@ 31 1 1 -
++	void SetName ( char const *newname );

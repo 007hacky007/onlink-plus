@@ -1,0 +1,17 @@
+uplink-patch 1
+file uplink/src/mainmenu/networkoptions_interface.h
+base-sha256 b1cbde7c59133ded74297095f7eee45f2efc32f73def54a164ef2ac76acac83b
+result-sha256 191364c7ac2f90c45dd1929e38ba6c730b5a5a91432d2927000eae48a6f5b248
+@@ 22 1 1 -
++	static void CloseClick ( EclButton *button );
+@@ 24 2 2 -
++	static void ServerButtonClick ( EclButton *button );
++	static void ClientButtonClick ( EclButton *button );
+@@ 27 3 3 -
++	static void StatusButtonDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void ServerButtonDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void ClientButtonDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 39 1 1 -
++	bool IsVisible () const;
+@@ 41 1 1 -
++	int  ScreenID () const;			

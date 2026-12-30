@@ -1,0 +1,15 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/rankingscreen_interface.h
+base-sha256 5d0b827ead66cc194f43bbad55425e4b23688fe6c109e7671bdea0adc64307a6
+result-sha256 a4c086af453fd6dd9abe096a4b6845dc38c949e459443950b898e335483c3834
+@@ 26 1 1 -
++	static void ExitClick ( EclButton *button );
+@@ 28 2 2 -
++	static void ActiveAgentDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void NonActiveAgentDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 31 1 1 -
++	static void PlayerDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 40 1 1 -
++	bool IsVisible () const;
+@@ 42 1 1 -
++	int ScreenID () const;

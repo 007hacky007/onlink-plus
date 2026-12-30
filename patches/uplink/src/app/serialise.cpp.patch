@@ -1,0 +1,1133 @@
+uplink-patch 1
+file uplink/src/app/serialise.cpp
+base-sha256 c63761d14038a532cc1d7e8cc15740429b3987ffd8018c5a47de90250c99797b
+result-sha256 c5dd375211dd1c0d0fc5820343f33c4d83a5337d2fb961db6291ef7c4bdbc52d
+@@ 3 0 4 -
++
++#include <algorithm>
++
++#include <string>
+@@ 11 0 4 -
++#include <crisscross/string_utils.h>
++
++#include "lib/synchronizer/dataformat.h"
++
+@@ 16 0 1 -
++#include "world/note.h"
+@@ 51 1 0 -
+@@ 54 0 1 -
++#include "world/scheduler/releasesoftwareevent.h"
+@@ 62 1 920 SaveBTree
++BTree <int> m_objectIDs;
++CrissCross::Data::RedBlackTree <int, char const *> m_objectIDStrings;
++static bool initializedObjectIDMaps = false;
++
++
++// ============================================================================
++// Names of the object types. They are also the names of the tables in a save
++
++static void CreateObjectIDMapping ( char const *string, int OBJECTID )
++{
++
++	UplinkAssert ( m_objectIDs.insert(string, OBJECTID) );
++	UplinkAssert ( m_objectIDStrings.insert(OBJECTID, string) );
++
++}
++
++static void InitializeObjectIDMaps ()
++{
++
++	CreateObjectIDMapping ( "world", OID_WORLD );
++	CreateObjectIDMapping ( "vlocation", OID_VLOCATION );
++	CreateObjectIDMapping ( "note", OID_NOTE );
++	CreateObjectIDMapping ( "message", OID_MESSAGE );
++	CreateObjectIDMapping ( "person", OID_PERSON );
++	CreateObjectIDMapping ( "agent", OID_AGENT );
++	CreateObjectIDMapping ( "player", OID_PLAYER );
++	CreateObjectIDMapping ( "option", OID_OPTION );
++	CreateObjectIDMapping ( "vlocation-special", OID_VLOCATIONSPECIAL );
++	CreateObjectIDMapping ( "connection", OID_CONNECTION );
++	CreateObjectIDMapping ( "eventscheduler", OID_EVENTSCHEDULER );
++	CreateObjectIDMapping ( "security", OID_SECURITY );
++	CreateObjectIDMapping ( "secsystem", OID_SECURITYSYSTEM );
++	CreateObjectIDMapping ( "lan", OID_LANCOMPUTER );
++	CreateObjectIDMapping ( "lan-system", OID_LANCOMPUTERSYSTEM );
++	CreateObjectIDMapping ( "lan-link", OID_LANCOMPUTERLINK );
++	CreateObjectIDMapping ( "hardware", OID_HARDWARE );
++	CreateObjectIDMapping ( "gateway", OID_GATEWAY );
++	CreateObjectIDMapping ( "computer", OID_COMPUTER );
++	CreateObjectIDMapping ( "data", OID_DATA );
++	CreateObjectIDMapping ( "databank", OID_DATABANK );
++	CreateObjectIDMapping ( "accesslog", OID_ACCESSLOG );
++	CreateObjectIDMapping ( "logbank", OID_LOGBANK );
++	CreateObjectIDMapping ( "recordbank", OID_RECORDBANK );
++	CreateObjectIDMapping ( "bank", OID_BANKCOMPUTER );
++	CreateObjectIDMapping ( "bankaccount", OID_BANKACCOUNT );
++	CreateObjectIDMapping ( "company", OID_COMPANY );
++	CreateObjectIDMapping ( "company-sales", OID_COMPANYSALES );
++	CreateObjectIDMapping ( "company-uplink", OID_COMPANYUPLINK );
++	CreateObjectIDMapping ( "mission", OID_MISSION );
++	CreateObjectIDMapping ( "sale", OID_SALE );
++	CreateObjectIDMapping ( "version", OID_SALEVERSION );
++	CreateObjectIDMapping ( "news", OID_NEWS );
++	CreateObjectIDMapping ( "notification", OID_NOTIFICATIONEVENT );
++	CreateObjectIDMapping ( "arrest", OID_ARRESTEVENT );
++	CreateObjectIDMapping ( "shotbyfeds", OID_SHOTBYFEDSEVENT );
++	CreateObjectIDMapping ( "seizure", OID_SEIZEGATEWAYEVENT );
++	CreateObjectIDMapping ( "installation", OID_INSTALLHWEVENT );
++	CreateObjectIDMapping ( "missionattempt", OID_ATTEMPTMISSIONEVENT );
++	CreateObjectIDMapping ( "plot", OID_RUNPLOTSCENEEVENT );
++	CreateObjectIDMapping ( "gatewaymove", OID_CHANGEGATEWAYEVENT );
++	CreateObjectIDMapping ( "robbery", OID_BANKROBBERYEVENT );
++	CreateObjectIDMapping ( "softwareupdate", OID_RELEASESOFTWAREEVENT );
++	CreateObjectIDMapping ( "loginrecord", OID_LOGINRECORD );
++	CreateObjectIDMapping ( "academicrecord", OID_ACADEMICRECORD );
++	CreateObjectIDMapping ( "criminalrecord", OID_CRIMINALRECORD );
++	CreateObjectIDMapping ( "dnsrecord", OID_DNSRECORD );
++	CreateObjectIDMapping ( "shortcutrecord", OID_SHORTCUTRECORD );
++	CreateObjectIDMapping ( "medicalrecord", OID_MEDICALRECORD );
++	CreateObjectIDMapping ( "socialrecord", OID_SOCIALRECORD );
++	CreateObjectIDMapping ( "worldmap", OID_WORLDMAP );
++
++	initializedObjectIDMaps = true;
++
++}
++
++char const *ObjectIDToString ( int OBJECTID )
++{
++
++	if ( !initializedObjectIDMaps ) InitializeObjectIDMaps ();
++	return m_objectIDStrings.find ( OBJECTID, NULL );
++
++}
++
++int StringToObjectID ( char const *string )
++{
++
++	if ( !initializedObjectIDMaps ) InitializeObjectIDMaps ();
++	return m_objectIDs.find ( string, 0 );
++
++}
++
++void subclasses_of ( int OBJECTID, LList <int> *suboid )
++{
++
++	UplinkAssert ( suboid );
++
++	switch ( OBJECTID ) {
++
++		case OID_VLOCATION :
++			suboid->insert_back ( OID_VLOCATIONSPECIAL );
++			break;
++
++		case OID_PERSON :
++			suboid->insert_back ( OID_AGENT );
++			// Fall through
++		case OID_AGENT :
++			suboid->insert_back ( OID_PLAYER );
++			break;
++
++		case OID_COMPUTER :
++			suboid->insert_back ( OID_GATEWAY );
++			suboid->insert_back ( OID_LANCOMPUTER );
++			suboid->insert_back ( OID_BANKCOMPUTER );
++			break;
++
++		case OID_COMPANY :
++			suboid->insert_back ( OID_COMPANYSALES );
++			// Fall through
++		case OID_COMPANYSALES :
++			suboid->insert_back ( OID_COMPANYUPLINK );
++			break;
++
++		case OID_EVENT :
++			suboid->insert_back ( OID_NOTIFICATIONEVENT );
++			suboid->insert_back ( OID_ARRESTEVENT );
++			suboid->insert_back ( OID_SHOTBYFEDSEVENT );
++			suboid->insert_back ( OID_SEIZEGATEWAYEVENT );
++			suboid->insert_back ( OID_INSTALLHWEVENT );
++			suboid->insert_back ( OID_ATTEMPTMISSIONEVENT );
++			suboid->insert_back ( OID_RUNPLOTSCENEEVENT );
++			suboid->insert_back ( OID_CHANGEGATEWAYEVENT );
++			suboid->insert_back ( OID_BANKROBBERYEVENT );
++			suboid->insert_back ( OID_RELEASESOFTWAREEVENT );
++			break;
++
++		case OID_RECORD :
++			suboid->insert_back ( OID_LOGINRECORD );
++			suboid->insert_back ( OID_ACADEMICRECORD );
++			suboid->insert_back ( OID_CRIMINALRECORD );
++			suboid->insert_back ( OID_DNSRECORD );
++			suboid->insert_back ( OID_SHORTCUTRECORD );
++			suboid->insert_back ( OID_MEDICALRECORD );
++			suboid->insert_back ( OID_SOCIALRECORD );
++			break;
++
++	}
++
++}
++
++
++// ============================================================================
++
++
++class SaveContent : public UplinkObject
++{
++
++protected:
++
++	char const *name;							// Of the table. Not copied
++	char *content;
++
++public:
++
++	SaveContent ( char const *_name, char const *newcontent )
++	{
++		UplinkAssert ( _name );
++		name = _name;
++		content = cc_newstr ( newcontent );
++	}
++
++	SaveContent ( char const *newname, int newcontent )
++	{
++		name = newname;
++		content = new char [12];
++		snprintf ( content, 12, "%d", newcontent );
++	}
++
++	~SaveContent ()
++	{
++		delete [] content;
++	}
++
++	DataFormat *Save ( bool &children, bool &removed )
++	{
++
++		// The parent will be removed with everything below it
++
++		if ( collection->owner && collection->owner->deleteme && !deleteme ) {
++			if ( --collection->owner->references == 0 )
++				delete collection->owner;
++			return NULL;
++		}
++
++		DataFormat *data = UplinkObject::Save ( children, removed );
++		children = true;
++		data->setName ( name );
++		data->hasid = false;
++		data->insert ( "content", content, DataFormat::TYPE_STRING );
++		Clean ();
++		return data;
++
++	}
++
++};
++
++
++// ============================================================================
++// Loading. An object with a damaged place in its collection is left out
++
++static const int MAX_LOADINDEX = 100000;		// No array of the game is nearly as long
++
++// The place in an array, or -1
++
++static int LoadIndex ( DataFormat *data )
++{
++
++	char const *key = data->getData ( "key" );
++	if ( !key ) return -1;
++
++	int index = atoi ( key );
++	return index >= 0 && index <= MAX_LOADINDEX ? index : -1;
++
++}
++
++// The next one of the collection. Deletes this one
++
++static DataFormat *LoadNext ( DataFormat *data, char const *table )
++{
++
++	char const *next = data->getData ( "next" );
++	DataFormat *nextdata = next ? app->sync.loadObject ( app->savegameid, table, atoi ( next ) ) : NULL;
++	delete data;
++	return nextdata;
++
++}
++
++
++// ============================================================================
++// Trees of objects
++
++void InsertItem ( BTree <UplinkObject *> *btree, char const *key, UplinkObject *item, UplinkObject *parent )
++{
++
++	UplinkAssert ( btree );
++	UplinkAssert ( key );
++	UplinkAssert ( item );
++	UplinkAssert ( parent );
++
++	btree->insert ( key, item );
++	item->setCollectionData ( parent, key );
++
++}
++
++void LoadBTree ( BTree <UplinkObject *> *btree, UplinkObject *parent, int OBJECTID )
++{
++
++	UplinkAssert ( btree );
++	UplinkAssert ( parent );
++
++	LList <int> oids;
++	oids.insert_back ( OBJECTID );
++	subclasses_of ( OBJECTID, &oids );
++
++	char reference [512];
++	snprintf ( reference, sizeof ( reference ), "%ld(%s)", parent->saveid, ObjectIDToString ( parent->GetOBJECTID () ) );
++
++	for ( int i = oids.size () - 1; i >= 0; --i ) {
++
++		char const *table = ObjectIDToString ( oids.get ( i ) );
++
++		if ( table ) {
++
++			DataFormat *data = app->sync.loadObject ( app->savegameid, table, reference );
++
++			while ( data ) {
++
++				if ( data->getData ( "key" ) ) {
++					UplinkObject *uo = CreateUplinkObject ( oids.get ( i ) );
++					UplinkAssert ( uo );
++					uo->Load ( data );
++					btree->insert ( data->getData ( "key" ), uo );
++				}
++
++				data = LoadNext ( data, table );
++
++			}
++
++		}
++
++	}
++
++}
++
++
++// ============================================================================
++// Trees of texts
++
++void InsertItem ( BTree <char *> *btree, char const *key, char *item, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( btree );
++	UplinkAssert ( key );
++	UplinkAssert ( item );
++	UplinkAssert ( parent );
++	UplinkAssert ( name );
++
++	btree->insert ( key, item );
++	SaveContent *content = new SaveContent ( name, item );
++	content->setCollectionData ( parent, key );
++
++}
++
++void RemoveItem ( BTree <char *> *btree, char const *key, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( btree );
++	UplinkAssert ( key );
++	UplinkAssert ( parent );
++	UplinkAssert ( name );
++
++	if ( !btree->find ( key, NULL ) ) return;
++
++	btree->erase ( key );
++
++	SaveContent *content = new SaveContent ( name, (char const *) NULL );
++	content->deleteme = true;
++	content->setCollectionData ( parent, key );
++
++}
++
++void LoadBTree ( BTree <char *> *btree, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( btree );
++	UplinkAssert ( parent );
++	UplinkAssert ( name );
++
++	char reference [512];
++	snprintf ( reference, sizeof ( reference ), "%ld(%s)", parent->saveid, ObjectIDToString ( parent->GetOBJECTID () ) );
++
++	DataFormat *data = app->sync.loadObject ( app->savegameid, name, reference );
++
++	while ( data ) {
++
++		if ( data->getData ( "key" ) && data->getData ( "content" ) )
++			btree->insert ( data->getData ( "key" ), cc_newstr ( data->getData ( "content" ) ) );
++
++		data = LoadNext ( data, name );
++
++	}
++
++}
++
++
++// ============================================================================
++// Trees of trees of texts
++
++void InsertItem ( BTree <BTree <char *> *> *btree, char const *key1, char const *key2, char *item, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( btree );
++	UplinkAssert ( key1 );
++	UplinkAssert ( key2 );
++	UplinkAssert ( item );
++	UplinkAssert ( parent );
++	UplinkAssert ( name );
++
++	BTree <char *> *tree = btree->find ( key1, NULL );
++
++	if ( !tree ) {
++		tree = new BTree <char *> ();
++		btree->insert ( key1, tree );
++	}
++
++	tree->insert ( key2, item );
++
++	size_t size = (int) strlen ( key1 ) + 8 + (int) strlen ( key2 );
++	char *key = new char [size];
++	snprintf ( key, size, "%s %s", key1, key2 );
++
++	SaveContent *content = new SaveContent ( name, item );
++	content->setCollectionData ( parent, key );
++
++}
++
++void RemoveItem ( BTree <BTree <char *> *> *btree, char const *key1, char const *key2, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( btree );
++	UplinkAssert ( key1 );
++	UplinkAssert ( key2 );
++	UplinkAssert ( parent );
++	UplinkAssert ( name );
++
++	BTree <char *> *tree = btree->find ( key1, NULL );
++
++	if ( !tree || !tree->find ( key2, NULL ) ) return;
++
++	tree->erase ( key2 );
++
++	size_t size = (int) strlen ( key1 ) + 8 + (int) strlen ( key2 );
++	char *key = new char [size];
++	snprintf ( key, size, "%s %s", key1, key2 );
++
++	SaveContent *content = new SaveContent ( name, (char const *) NULL );
++	content->deleteme = true;
++	content->setCollectionData ( parent, key );
++
++}
++
++void LoadBTree ( BTree <BTree <char *> *> *btree, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( btree );
++	UplinkAssert ( parent );
++	UplinkAssert ( name );
++
++	char reference [512];
++	snprintf ( reference, sizeof ( reference ), "%ld(%s)", parent->saveid, ObjectIDToString ( parent->GetOBJECTID () ) );
++
++	DataFormat *data = app->sync.loadObject ( app->savegameid, name, reference );
++
++	while ( data ) {
++
++		// The two keys are divided by the first space
++
++		char const *key = data->getData ( "key" );
++		char const *key2 = key ? strchr ( key, ' ' ) : NULL;
++
++		if ( key2 && data->getData ( "content" ) ) {
++
++			std::string key1 ( key, key2 - key );
++			BTree <char *> *tree = btree->find ( key1.c_str (), NULL );
++
++			if ( !tree ) {
++				tree = new BTree <char *> ();
++				btree->insert ( key1.c_str (), tree );
++			}
++
++			tree->insert ( key2 + 1, cc_newstr ( data->getData ( "content" ) ) );
++
++		}
++
++		data = LoadNext ( data, name );
++
++	}
++
++}
++
++void DeleteBTreeData ( BTree <BTree <char *> *> *btree, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( btree );
++
++	DArray <BTree <char *> *> *trees = btree->ConvertToDArray ();
++
++	for ( size_t i = 0; i < trees->size (); ++i ) {
++		if ( trees->valid ( i ) && trees->get ( i ) ) {
++
++			DArray <char *> *uo = trees->get ( i )->ConvertToDArray ();
++
++			for ( size_t j = 0; j < uo->size (); ++j )
++				if ( uo->valid ( j ) )
++					if ( uo->get ( j ) )
++						delete [] uo->get ( j );
++
++			delete trees->get ( i );
++
++		}
++	}
++
++	delete trees;
++
++	if ( parent ) {
++		UplinkAssert ( name );
++		SaveContent *content = new SaveContent ( name, (char const *) NULL );
++		content->deleteme = true;
++		content->setCollectionData ( parent, (char const *) NULL );
++	}
++
++	btree->empty ();
++
++}
++
++
++// ============================================================================
++// Lists of objects
++
++void InsertItem ( LList <UplinkObject *> *llist, int index, UplinkObject *item, UplinkObject *parent )
++{
++
++	UplinkAssert ( llist );
++	UplinkAssert ( item );
++	UplinkAssert ( parent );
++
++	for ( size_t i = index; i < llist->size (); ++i )
++		if ( llist->get ( i ) )
++			llist->get ( i )->setCollectionData ( parent, i + 1 );
++
++	llist->insert_at ( item, index );
++	item->setCollectionData ( parent, index );
++
++}
++
++void LoadLList ( LList <UplinkObject *> *llist, UplinkObject *parent, int OBJECTID )
++{
++
++	UplinkAssert ( llist );
++	UplinkAssert ( parent );
++
++	LList <int> oids;
++	oids.insert_back ( OBJECTID );
++	subclasses_of ( OBJECTID, &oids );
++
++	DArray <UplinkObject *> darray;
++	int last = -1;
++
++	char reference [512];
++	snprintf ( reference, sizeof ( reference ), "%ld(%s)", parent->saveid, ObjectIDToString ( parent->GetOBJECTID () ) );
++
++	for ( int i = oids.size () - 1; i >= 0; --i ) {
++
++		char const *table = ObjectIDToString ( oids.get ( i ) );
++
++		if ( table ) {
++
++			DataFormat *data = app->sync.loadObject ( app->savegameid, table, reference );
++
++			while ( data ) {
++
++				if ( LoadIndex ( data ) != -1 ) {
++					UplinkObject *uo = CreateUplinkObject ( oids.get ( i ) );
++					UplinkAssert ( uo );
++					uo->Load ( data );
++					darray.insert ( uo, LoadIndex ( data ) );
++					last = std::max ( last, LoadIndex ( data ) );
++				}
++
++				data = LoadNext ( data, table );
++
++			}
++
++		}
++
++	}
++
++	for ( size_t i = 0; i < darray.size (); ++i )
++		if ( darray.valid ( i ) )
++			llist->insert_back ( darray.get ( i ) );
++
++	// A gap in the saved places, a new item would share one with another
++
++	if ( (int) llist->size () != last + 1 ) UpdateLListIndexes ( llist, parent, 0 );
++
++}
++
++void UpdateLListIndexes ( LList <UplinkObject *> *llist, UplinkObject *parent, size_t first )
++{
++
++	UplinkAssert ( llist );
++	UplinkAssert ( parent );
++
++	size_t size = llist->size ();
++	for ( size_t i = first; i < size; ++i )
++		if ( llist->valid ( i ) && llist->get ( i ) )
++			llist->get ( i )->setCollectionData ( parent, i );
++
++}
++
++
++// ============================================================================
++// Lists of texts
++
++void InsertItem ( LList <char *> *llist, int index, char *item, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( llist );
++	UplinkAssert ( item );
++	UplinkAssert ( name );
++
++	// From the end, or the next round would remove what this one has written
++
++	for ( size_t i = llist->size (); i-- > (size_t) index; ) {
++		if ( llist->get ( i ) ) {
++
++			SaveContent *removed = new SaveContent ( name, (char const *) NULL );
++			removed->deleteme = true;
++			removed->setCollectionData ( parent, i );
++
++			SaveContent *content = new SaveContent ( name, llist->get ( i ) );
++			content->setCollectionData ( parent, i + 1 );
++
++		}
++	}
++
++	llist->insert_at ( item, index );
++
++	SaveContent *content = new SaveContent ( name, item );
++	content->setCollectionData ( parent, index );
++
++}
++
++void RemoveItem ( LList <char *> *llist, int index, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( llist );
++	UplinkAssert ( name );
++
++	if ( index >= llist->size () ) return;
++
++	llist->remove ( index );
++
++	SaveContent *removed = new SaveContent ( name, (char const *) NULL );
++	removed->deleteme = true;
++	removed->setCollectionData ( parent, index );
++
++	for ( size_t i = index; i < llist->size (); ++i ) {
++
++		SaveContent *removed = new SaveContent ( name, (char const *) NULL );
++		removed->deleteme = true;
++		removed->setCollectionData ( parent, i + 1 );
++
++		SaveContent *content = new SaveContent ( name, llist->get ( i ) );
++		content->setCollectionData ( parent, i );
++
++	}
++
++}
++
++void LoadLList ( LList <char *> *llist, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( llist );
++	UplinkAssert ( parent );
++	UplinkAssert ( name );
++
++	char reference [512];
++	snprintf ( reference, sizeof ( reference ), "%ld(%s)", parent->saveid, ObjectIDToString ( parent->GetOBJECTID () ) );
++
++	DArray <char *> darray;
++	int last = -1;
++	bool damaged = false;
++	DataFormat *data = app->sync.loadObject ( app->savegameid, name, reference );
++
++	while ( data ) {
++
++		if ( LoadIndex ( data ) != -1 && data->getData ( "content" ) ) {
++			darray.insert ( cc_newstr ( data->getData ( "content" ) ), LoadIndex ( data ) );
++			last = std::max ( last, LoadIndex ( data ) );
++		}
++		else
++			damaged = true;
++
++		data = LoadNext ( data, name );
++
++	}
++
++	for ( size_t i = 0; i < darray.size (); ++i )
++		if ( darray.valid ( i ) )
++			llist->insert_back ( darray.get ( i ) );
++
++	if ( damaged || (int) llist->size () != last + 1 ) {
++
++		// Written again without the gaps
++
++		SaveContent *removed = new SaveContent ( name, (char const *) NULL );
++		removed->deleteme = true;
++		removed->setCollectionData ( parent, (char const *) NULL );
++
++		for ( size_t i = 0; i < llist->size (); ++i ) {
++			SaveContent *content = new SaveContent ( name, llist->get ( i ) );
++			content->setCollectionData ( parent, i );
++		}
++
++	}
++
++}
++
++void LoadLList ( LList <char *> *llist, char const *name )
++{
++
++	UplinkAssert ( llist );
++	UplinkAssert ( name );
++
++	DArray <char *> darray;
++	DataFormat *data = app->sync.loadObject ( app->savegameid, name );
++
++	while ( data ) {
++
++		if ( LoadIndex ( data ) != -1 && data->getData ( "content" ) )
++			darray.insert ( cc_newstr ( data->getData ( "content" ) ), LoadIndex ( data ) );
++
++		DataFormat *nextdata = app->sync.loadObject ( app->savegameid, name );
++		delete data;
++		data = nextdata;
++
++	}
++
++	for ( size_t i = 0; i < darray.size () && llist->size () != darray.used (); ++i )
++		if ( darray.valid ( i ) )
++			llist->insert_back ( darray.get ( i ) );
++
++}
++
++
++// ============================================================================
++// Arrays of objects
++
++int InsertItem ( DArray <UplinkObject *> *darray, int index, UplinkObject *item, UplinkObject *parent )
++{
++
++	UplinkAssert ( darray );
++	UplinkAssert ( item );
++	UplinkAssert ( parent );
++
++	if ( darray->valid ( index ) ) {
++		darray->get ( index )->Deleteme ( true );
++		darray->remove ( index );
++	}
++
++	if ( index == -1 ) index = darray->insert ( item );
++	else darray->insert ( item, index );
++
++	item->setCollectionData ( parent, index );
++	return index;
++
++}
++
++void LoadDArray ( DArray <UplinkObject *> *darray, UplinkObject *parent, int OBJECTID )
++{
++
++	UplinkAssert ( darray );
++	UplinkAssert ( parent );
++
++	LList <int> oids;
++	oids.insert_back ( OBJECTID );
++	subclasses_of ( OBJECTID, &oids );
++
++	char reference [512];
++	snprintf ( reference, sizeof ( reference ), "%ld(%s)", parent->saveid, ObjectIDToString ( parent->GetOBJECTID () ) );
++
++	for ( int i = oids.size () - 1; i >= 0; --i ) {
++
++		if ( oids.valid ( i ) ) {
++
++			UplinkAssert ( oids.get(i) );
++			char const *table = ObjectIDToString ( oids.get ( i ) );
++
++			if ( table ) {
++
++				DataFormat *data = app->sync.loadObject ( app->savegameid, table, reference );
++
++				while ( data ) {
++
++					if ( LoadIndex ( data ) != -1 ) {
++						UplinkObject *uo = CreateUplinkObject ( oids.get ( i ) );
++						UplinkAssert ( uo );
++						uo->Load ( data );
++						darray->insert ( uo, LoadIndex ( data ) );
++					}
++
++					data = LoadNext ( data, table );
++
++				}
++
++			}
++
++		}
++
++	}
++
++}
++
++
++// ============================================================================
++// Arrays of texts
++
++int InsertItem ( DArray <char *> *darray, int index, char *item, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( darray );
++	UplinkAssert ( item );
++	UplinkAssert ( parent );
++	UplinkAssert ( name );
++
++	if ( darray->valid ( index ) ) RemoveItem ( darray, index, parent, name );
++
++	if ( index == -1 ) index = darray->insert ( item );
++	else darray->insert ( item, index );
++
++	SaveContent *content = new SaveContent ( name, item );
++	content->setCollectionData ( parent, index );
++	return index;
++
++}
++
++void RemoveItem ( DArray <char *> *darray, int index, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( darray );
++	UplinkAssert ( parent );
++	UplinkAssert ( name );
++
++	if ( !darray->valid ( index ) ) return;
++
++	darray->remove ( index );
++
++	SaveContent *content = new SaveContent ( name, (char const *) NULL );
++	content->deleteme = true;
++	content->setCollectionData ( parent, index );
++
++}
++
++void LoadDArray ( DArray <char *> *darray, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( darray );
++	UplinkAssert ( parent );
++	UplinkAssert ( name );
++
++	char reference [512];
++	snprintf ( reference, sizeof ( reference ), "%ld(%s)", parent->saveid, ObjectIDToString ( parent->GetOBJECTID () ) );
++
++	DataFormat *data = app->sync.loadObject ( app->savegameid, name, reference );
++
++	while ( data ) {
++
++		if ( LoadIndex ( data ) != -1 && data->getData ( "content" ) )
++			darray->insert ( cc_newstr ( data->getData ( "content" ) ), LoadIndex ( data ) );
++
++		data = LoadNext ( data, name );
++
++	}
++
++}
++
++
++// ============================================================================
++// Arrays of numbers
++
++int InsertItem ( DArray <int> *darray, int index, int item, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( darray );
++	UplinkAssert ( item );
++	UplinkAssert ( parent );
++	UplinkAssert ( name );
++
++	if ( darray->valid ( index ) ) RemoveItem ( darray, index, parent, name );
++
++	if ( index == -1 ) index = darray->insert ( item );
++	else darray->insert ( item, index );
++
++	SaveContent *content = new SaveContent ( name, item );
++	content->setCollectionData ( parent, index );
++	return index;
++
++}
++
++void RemoveItem ( DArray <int> *darray, int index, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( darray );
++	UplinkAssert ( parent );
++	UplinkAssert ( name );
++
++	if ( !darray->valid ( index ) ) return;
++
++	darray->remove ( index );
++
++	SaveContent *content = new SaveContent ( name, (char const *) NULL );
++	content->deleteme = true;
++	content->setCollectionData ( parent, index );
++
++}
++
++void LoadDArray ( DArray <int> *darray, UplinkObject *parent, char const *name )
++{
++
++	UplinkAssert ( darray );
++	UplinkAssert ( parent );
++	UplinkAssert ( name );
++
++	char reference [512];
++	snprintf ( reference, sizeof ( reference ), "%ld(%s)", parent->saveid, ObjectIDToString ( parent->GetOBJECTID () ) );
++
++	DataFormat *data = app->sync.loadObject ( app->savegameid, name, reference );
++
++	while ( data ) {
++
++		if ( LoadIndex ( data ) != -1 )
++			darray->insert ( data->getInt ( "content" ), LoadIndex ( data ) );
++
++		data = LoadNext ( data, name );
++
++	}
++
++}
++
++void DeleteDArrayData ( DArray <int> *darray, UplinkObject *parent, char const *name )
++{
++
++	if ( parent ) {
++		UplinkAssert ( name );
++		SaveContent *content = new SaveContent ( name, (char const *) NULL );
++		content->deleteme = true;
++		content->setCollectionData ( parent, (char const *) NULL );
++	}
++
++	darray->empty ();
++
++}
++
++
++// ============================================================================
++// The old way to save, until every class is converted
++
++
++
++void UpdateBTree ( BTree <UplinkObject *> *btree )
+@@ 68 1 0 SaveBTree
+@@ 70 1 4 SaveBTree
++	for ( size_t i = 0; i < uo->size (); ++i )
++		if ( uo->valid (i) )
++			if ( uo->GetData (i) )
++				uo->GetData (i)->Update ();
+@@ 72 4 1 SaveBTree
++	delete uo;	
+@@ 77 5 0 SaveBTree
+@@ 83 1 1 SaveBTree
++}
+@@ 85 3 2 SaveBTree
++void DeleteBTreeData ( BTree <UplinkObject *> *btree, bool forever )
++{
+@@ 89 2 1 SaveBTree
++	UplinkAssert ( btree );
+@@ 92 1 1 SaveBTree
++	DArray <UplinkObject *> *uo = btree->ConvertToDArray ();
+@@ 94 3 6 SaveBTree
++	for ( size_t i = 0; i < uo->size (); ++i )
++		if ( uo->valid (i) )
++			if ( uo->GetData (i) ) {
++				if ( forever ) uo->GetData (i)->Deleteme ( true );
++				else delete uo->GetData (i);
++			}
+@@ 98 1 1 SaveBTree
++	delete uo;
+@@ 100 1 25 SaveBTree
++	btree->empty ();
++
++}
++
++
++
++void PrintBTree	( BTree <char *> const *btree )
++{
++
++	UplinkAssert ( btree );
++
++	DArray <char *> *uo = btree->ConvertToDArray ();
++	DArray <char const *> *uo_id = btree->ConvertIndexToDArray ();
++
++	for ( size_t i = 0; i < uo->size (); ++i ) {
++		if ( uo->valid (i) ) {
++			
++			UplinkAssert ( uo_id->valid(i) );
++			App::Output ( "Index = %s\n", uo_id->GetData (i) );
++
++			if ( uo->GetData (i) )
++				App::Output ( "%s\n", uo->GetData (i) );
++
++			else
++				App::Output ( "NULL\n" );
+@@ 110 217 1 LoadBTree
++void DeleteBTreeData ( BTree <char *> *btree, UplinkObject *parent, char const *name )
+@@ 333 2 2 DeleteBTreeData
++	for ( size_t i = 0; i < uo->size (); ++i )
++		if ( uo->valid (i) )
+@@ 340 1 10 DeleteBTreeData
++	delete uo;
++
++	if ( parent ) {
++		UplinkAssert ( name );
++		SaveContent *content = new SaveContent ( name, (char const *) NULL );
++		content->deleteme = true;
++		content->setCollectionData ( parent, (char const *) NULL );
++	}
++
++	btree->empty ();
+@@ 344 85 0 -
+@@ 435 1 1 UpdateLList
++	for ( size_t i = 0; i < llist->size (); ++i )
+@@ 441 1 1 DeleteLListData
++void DeleteLListData ( LList <UplinkObject *> *llist, bool forever )
+@@ 446 3 7 DeleteLListData
++	for ( size_t i = 0; i < llist->size (); ++i )
++		if ( llist->get (i) ) {
++			if ( forever ) llist->get (i)->Deleteme ( true );
++			else delete llist->get (i);
++		}
++
++	llist->empty ();
+@@ 452 1 17 SaveLList
++
++
++void PrintLList	( CrissCross::Data::LList<char *> const *llist )
++{
++	
++	UplinkAssert ( llist );
++
++	for ( size_t i = 0; i < llist->size (); ++i ) {
++		if ( llist->GetData (i) )
++			App::Output ( "Index = %d : %s\n", i, llist->GetData (i) );
++		else
++			App::Output ( "Index = %d : NULL\n", i );
++	}
++
++}
++
++void DeleteLListData ( LList <char *> *llist, char const *name, UplinkObject *parent )
+@@ 457 63 1 SaveLList
++	for ( size_t i = 0; i < llist->size (); ++i ) 
+@@ 525 1 8 DeleteLListData
++
++	llist->empty ();
++
++	if ( !name ) return;
++
++	SaveContent *content = new SaveContent ( name, (char const *) NULL );
++	content->deleteme = true;
++	content->setCollectionData ( parent, (char const *) NULL );
+@@ 529 2 0 SaveDArray
+@@ 532 120 0 SaveDArray
+@@ 658 2 2 UpdateDArray
++	for ( size_t i = 0; i < darray->size (); ++i )
++		if ( darray->valid ( i ) )
+@@ 665 1 1 DeleteDArrayDataD
++void DeleteDArrayData ( DArray <UplinkObject *> *darray, bool forever )
+@@ 670 13 8 DeleteDArrayDataD
++	for ( size_t i = 0; i < darray->size (); ++i ) {
++		if ( darray->valid ( i ) && darray->get ( i ) ) {
++			if ( forever ) darray->get ( i )->Deleteme ( true );
++			else delete darray->get ( i );
++		}
++	}
++
++	darray->empty ();
+@@ 686 1 1 DeleteDArrayDataD
++void DeleteDArrayData ( DArray <char *> *darray, UplinkObject *parent, char const *name )
+@@ 691 12 13 DeleteDArrayDataD
++	for ( size_t i = 0; i < darray->size (); ++i )
++		if ( darray->valid ( i ) && darray->get ( i ) )
++			delete [] darray->get ( i );
++
++	darray->empty ();
++
++	if ( !parent ) return;
++
++	UplinkAssert ( name );
++
++	SaveContent *content = new SaveContent ( name, (char const *) NULL );
++	content->deleteme = true;
++	content->setCollectionData ( parent, (char const *) NULL );
+@@ 706 1 3 SaveDArray
++
++
++void PrintDArray ( CrissCross::Data::DArray<int> const *darray )
+@@ 711 1 1 SaveDArray
++	for ( size_t i = 0; i < darray->size (); ++i ) {
+@@ 713 5 1 SaveDArray
++		App::Output ( "Index %d : ", i );
+@@ 719 81 2 SaveDArray
++		if ( darray->valid (i) )
++			App::Output ( "%d\n", darray->GetData (i) );
+@@ 802 1 1 PrintDArray
++			App::Output ( "Not a valid index\n" );
+@@ 817 4 3 CreateUplinkObject
++		case OID_PERSON					: uo = new Person ( false );				break;
++		case OID_AGENT					: uo = new Agent ( false );				break;
++		case OID_PLAYER					: uo = new Player ( false );				break;
+@@ 823 1 5 CreateUplinkObject
++		case OID_NOTE					: uo = new Note ();					break;
++		case OID_GATEWAY				: uo = new Gateway ( false );		break;
++		case OID_HARDWARE				: uo = new Hardware ();				break;
++
++		case OID_COMPUTER				: uo = new Computer ( false );				break;
+@@ 826 3 9 CreateUplinkObject
++		case OID_LOGINRECORD            : uo = new LogInRecord ();		break;
++		case OID_ACADEMICRECORD         : uo = new AcademicRecord ();		break;
++		case OID_CRIMINALRECORD         : uo = new CriminalRecord ();		break;
++		case OID_MEDICALRECORD          : uo = new MedicalRecord ();		break;
++		case OID_DNSRECORD              : uo = new DNSRecord ();		break;
++		case OID_SOCIALRECORD           : uo = new SocialRecord ();		break;
++		case OID_SHORTCUTRECORD         : uo = new ShortcutRecord ();		break;
++		case OID_BANKCOMPUTER			: uo = new BankComputer ( false );			break;
++		case OID_BANKACCOUNT			: uo = new BankAccount ( false );			break;
+@@ 830 1 1 CreateUplinkObject
++        case OID_LANCOMPUTER            : uo = new LanComputer ( false );          break;
+@@ 834 16 0 CreateUplinkObject
+@@ 851 0 1 CreateUplinkObject
++		case OID_COMPANYSALES			: uo = new CompanySales ();			break;
+@@ 862 1 0 CreateUplinkObject
+@@ 865 0 1 CreateUplinkObject
++		case OID_RELEASESOFTWAREEVENT	: uo = new ReleaseSoftwareEvent ();	break;
+@@ 868 2 6 CreateUplinkObject
++		case OID_UNKNOWN				: UplinkAbort ( "OBJECTID Not assigned" );
++		default							: {
++			char message [64];
++			UplinkSnprintf ( message, sizeof ( message ), "Unrecognised OBJECTID=%d", OBJECTID );
++			UplinkWarning ( message );
++		}
+@@ 877 2 0 LoadDynamicStringInt
+@@ 880 147 0 LoadDynamicStringInt

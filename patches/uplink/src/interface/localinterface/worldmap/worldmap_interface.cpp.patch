@@ -1,0 +1,406 @@
+uplink-patch 2
+file uplink/src/interface/localinterface/worldmap/worldmap_interface.cpp
+base-sha256 820cc063deda547665c99d85c50f4c32a47b743d3e0719562743a619cd589140
+result-sha256 cd9aa1711a15f8dbb65c000d903cc53ec8afd572359541727191d6382c7deeeb
+@@ 34 1 2 -
++#include "interface/localinterface/connection_interface.h"
++#include "interface/localinterface/keymapper_interface.h"
+@@ 38 0 1 -
++#include "world/generator/numbergenerator.h"
+@@ 67 0 3 -
++static bool updateLayout = false;					// Links were added or taken away
++static int mapindex = 0;							// The world map of the options that is loaded
++
+@@ 80 1 1 WorldMapInterface::FullScreenClick
++void WorldMapInterface::FullScreenClick ( EclButton *button )
+@@ 82 0 9 WorldMapInterface::FullScreenClick
++
++	if ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->IsFrozen () ) {
++
++		// The keys are being chosen
++
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( "worldmap" );
++		return;
++
++	}
+@@ 88 1 1 WorldMapInterface::LocationClick
++void WorldMapInterface::LocationClick ( EclButton *button )
+@@ 99 5 2 WorldMapInterface::LocationClick
++		else
++			sscanf ( button->name, "%*s %23s", ip );
+@@ 106 3 1 WorldMapInterface::LocationClick
++		updateLayout = true;
+@@ 119 1 1 WorldMapInterface::ConnectClick
++void WorldMapInterface::ConnectClick ( EclButton *button )
+@@ 126 1 1 WorldMapInterface::ConnectClick
++		int mapsize = IsVisibleWorldMapInterface ();
+@@ 129 1 0 WorldMapInterface::ConnectClick
+@@ 134 1 1 WorldMapInterface::ConnectClick
++		if ( mapsize == WORLDMAP_LARGE ) {
+@@ 140 0 3 WorldMapInterface::ConnectClick
++		else if ( game->GetInterface ()->GetLocalInterface ()->InScreen () != SCREEN_NONE &&
++				  game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ()->UseRemoteSpace () )
++			game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
+@@ 142 1 2 WorldMapInterface::ConnectClick
++    else if ( game->GetWorld ()->GetPlayer ()->GetConnection ()->GetTarget () &&
++			  strcmp ( game->GetWorld ()->GetPlayer ()->GetConnection ()->GetTarget (), IP_LOCALHOST ) != 0 ) {
+@@ 150 2 1 WorldMapInterface::ConnectClick
++            ConnectionInterface::DialNumber ( 100, 100, game->GetWorld ()->GetPlayer ()->GetConnection ()->GetTarget (), 96, NULL );
+@@ 159 1 1 WorldMapInterface::AfterPhoneDialler
++void WorldMapInterface::RandomClick ( EclButton *button )
+@@ 162 2 30 WorldMapInterface::AfterPhoneDialler
++	if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->SYSActive ( SYSUPGRADE_CHAOSLIB ) ) return;
++
++	if ( game->GetWorld ()->GetPlayer ()->IsConnected () ) {
++
++		EclRegisterCaptionChange ( "worldmap_texthelp", "You cannot modify an existing connection. Disconnect first." );
++		return;
++
++	}
++
++	game->GetWorld ()->GetPlayer ()->connection.Reset ();
++
++	// Every known computer that runs, in any order
++
++	LList <char *> *links = &(game->GetWorld ()->GetPlayer ()->links);
++	LList <char *> *left = new LList <char *> ();
++
++	for ( size_t i = 0; i < links->size (); i++ )
++		left->insert_back ( links->get (i) );
++
++	while ( left->size () > 0 ) {
++
++		size_t index = NumberGenerator::RandomNumber ( (int) left->size () );
++		char *ip = left->get (index);
++
++		if ( !strchr ( ip, '-' ) && game->GetWorld ()->GetVLocation ( ip )->GetComputer ()->isrunning )
++			game->GetWorld ()->GetPlayer ()->connection.AddVLocation ( ip );
++
++		left->remove (index);
++
++	}
+@@ 167 1 1 WorldMapInterface::ConnectMouseMove
++void WorldMapInterface::ConnectMouseMove ( EclButton *button )
+@@ 185 1 1 WorldMapInterface::ConnectMouseDown
++void WorldMapInterface::ConnectMouseDown ( EclButton *button )
+@@ 197 1 1 WorldMapInterface::ConnectDraw
++void WorldMapInterface::ConnectDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 220 1 1 WorldMapInterface::CancelClick
++void WorldMapInterface::CancelClick ( EclButton *button )
+@@ 248 1 1 WorldMapInterface::CloseClick
++void WorldMapInterface::CloseClick ( EclButton *button )
+@@ 252 1 1 WorldMapInterface::CloseClick
++    SgPlaySound ( "sounds/close.wav", false );
+@@ 256 1 1 WorldMapInterface::SaveConnectionClick
++void WorldMapInterface::SaveConnectionClick ( EclButton *button )
+@@ 266 1 1 WorldMapInterface::LoadConnectionClick
++void WorldMapInterface::LoadConnectionClick ( EclButton *button )
+@@ 277 2 2 WorldMapInterface::DrawAllObjects
++    DArray <WorldMapInterfaceLocation *> &locations = layout->GetLocations();
++    DArray <WorldMapInterfaceLabel *> &labels = layout->GetLabels();
+@@ 280 1 17 WorldMapInterface::DrawAllObjects
++    // Draw all location Dots
++
++    for ( size_t il = 0; il < locations.size (); ++il ) {
++
++        if ( !locations.valid (il) )
++            continue;
++
++        WorldMapInterfaceLocation *object = locations.get (il);
++        UplinkAssert (object);
++
++        VLocation *vl = game->GetWorld ()->GetVLocation ( object->GetIP () );
++        object->Draw ( GetScaledX ( vl->x, WORLDMAP_LARGE ) + GetLargeMapX1() - 3,
++                       GetScaledY ( vl->y, WORLDMAP_LARGE ) + GetLargeMapY1() - 3, zoom );
++
++    }
++
++    // Draw all labels, from a display list until the map moves or has another number of them
+@@ 284 1 0 WorldMapInterface::DrawAllObjects
+@@ 286 1 21 WorldMapInterface::DrawAllObjects
++    static size_t csum = (size_t) ( scrollX * mapWidth + scrollY * mapHeight ) + labels.used ();
++
++    if ( (size_t) ( scrollX * mapWidth + scrollY * mapHeight ) + labels.used () != csum ) {
++        if ( glIsList ( 1 ) )
++            glDeleteLists ( 1, 1 );
++        csum = (size_t) ( scrollX * mapWidth + scrollY * mapHeight ) + labels.used ();
++    }
++
++    if ( glIsList ( 1 ) ) {
++        glCallList ( 1 );
++        return;
++    }
++
++    glNewList ( 1, GL_COMPILE_AND_EXECUTE );
++
++    for ( size_t i = 0; i < labels.used (); ++i ) {
++
++        if ( !labels.valid (i) )
++            continue;
++
++        WorldMapInterfaceLabel *object = labels.get (i);
+@@ 294 11 1 WorldMapInterface::DrawAllObjects
++    glEndList ();
+@@ 308 1 1 WorldMapInterface::DrawWorldMapSmall
++void WorldMapInterface::DrawWorldMapSmall ( EclButton *button, bool highlighted, bool clicked )
+@@ 343 1 1 WorldMapInterface::DrawWorldMapSmall
++        glLineWidth ( 1.0 );        
+@@ 349 1 1 WorldMapInterface::DrawWorldMapSmall
++            for ( size_t li = 0; li < connection->vlocations.size (); ++li ) {
+@@ 351 1 1 WorldMapInterface::DrawWorldMapSmall
++                VLocation *vl = game->GetWorld ()->GetVLocation ( connection->vlocations.get (li) );
+@@ 356 2 2 WorldMapInterface::DrawWorldMapSmall
++                     connection->traceprogress == (int) (connection->vlocations.size () - li - 1) &&
++                     game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->SYSActive ( SYSUPGRADE_MAPSHOWTRACE ) ) {
+@@ 374 1 1 WorldMapInterface::DrawWorldMapSmall
++            for ( size_t di = 0; di < connection->vlocations.size (); ++di ) {
+@@ 376 1 1 WorldMapInterface::DrawWorldMapSmall
++                VLocation *vl = game->GetWorld ()->GetVLocation ( connection->vlocations.get (di) );
+@@ 387 2 2 WorldMapInterface::DrawWorldMapSmall
++                if ( connection->traceprogress == (int) (connection->vlocations.size () - di - 1) &&
++                     game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->SYSActive ( SYSUPGRADE_MAPSHOWTRACE ) )
+@@ 403 1 1 WorldMapInterface::DrawWorldMapSmall
++        for ( size_t i = 0; i < game->GetWorld ()->plotgenerator.infected.size (); ++i ) {
+@@ 405 1 1 WorldMapInterface::DrawWorldMapSmall
++            char *ip = game->GetWorld ()->plotgenerator.infected.get (i);
+@@ 463 1 1 WorldMapInterface::DrawWorldMapLarge
++void WorldMapInterface::DrawWorldMapLarge ( EclButton *button, bool highlighted, bool clicked )
+@@ 491 0 1 WorldMapInterface::DrawWorldMapLarge
++	int wantedmap = app->GetOptions ()->GetOptionValue ( "graphics_worldmap" );
+@@ 492 1 1 WorldMapInterface::DrawWorldMapLarge
++	if (texId == 0 || mapindex != wantedmap) {
+@@ 499 2 0 WorldMapInterface::DrawWorldMapLarge
+@@ 506 0 1 WorldMapInterface::DrawWorldMapLarge
++		mapindex = wantedmap;
+@@ 558 1 1 WorldMapInterface::DrawWorldMapLarge
++        for ( size_t j = 0; j < game->GetWorld ()->plotgenerator.infected.size (); ++j ) {
+@@ 560 1 1 WorldMapInterface::DrawWorldMapLarge
++            char *ip = game->GetWorld ()->plotgenerator.infected.get (j);
+@@ 597 1 1 WorldMapInterface::DrawWorldMapLarge
++        for ( size_t i = 0; i < connection->vlocations.size (); ++i ) {
+@@ 599 1 1 WorldMapInterface::DrawWorldMapLarge
++            VLocation *vl = game->GetWorld ()->GetVLocation ( connection->vlocations.get (i) );
+@@ 608 2 2 WorldMapInterface::DrawWorldMapLarge
++                 connection->traceprogress == (int) (connection->vlocations.size () - i - 1) &&
++                 game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->SYSActive ( SYSUPGRADE_MAPSHOWTRACE ) ) {
+@@ 627 1 1 WorldMapInterface::DrawLocation
++void WorldMapInterface::DrawLocation ( EclButton *button, bool highlighted, bool clicked )
+@@ 648 4 22 WorldMapInterface::DrawLocation
++	else
++		sscanf ( button->name, "%*s %23s", ip );
++
++	Computer *comp = game->GetWorld ()->GetVLocation ( ip )->GetComputer ();
++	UplinkAssert (comp);
++
++	// A red box around a computer where one of our programs runs
++
++	if ( comp->iTSR & 1 ) {
++
++		int x = button->x - 4;
++		int y = button->y - 4;
++		int w = button->width + 7;
++		int h = button->height + 7;
++
++		glLineStipple ( 1, stipplepattern );
++		glEnable ( GL_LINE_STIPPLE );
++
++		glColor3f ( 1.0f, 0.0f, 0.0f );
+=676 8
++		glDisable ( GL_LINE_STIPPLE );
++
+@@ 658 1 1 WorldMapInterface::DrawLocation
++	int accesslevel = button->nameend;
+@@ 696 1 1 WorldMapInterface::DrawLocation
++        EclButton *largemap = EclGetButton ( "worldmap_largemap" );
+@@ 709 0 2 WorldMapInterface::DrawLocation
++		Agent *agent = (Agent *) game->GetWorld ()->GetPerson ( comp->companyname );
++
+@@ 714 1 5 WorldMapInterface::DrawLocation
++
++		if ( comp->TYPE == COMPUTER_TYPE_LOCALMACHINE && agent )
++			UplinkSnprintf(msg, sizeof ( msg ), "Owner: Agent %s", agent->handle);
++		else
++			UplinkSnprintf(msg, sizeof ( msg ), "Owner: %s", comp->companyname);
+@@ 753 1 4 WorldMapInterface::DrawLocation
++		if ( comp->TYPE == COMPUTER_TYPE_LOCALMACHINE && agent )
++			UplinkSnprintf ( line2, sizeof ( line2 ), "Owner: Agent %s", agent->handle );
++		else
++	        UplinkSnprintf ( line2, sizeof ( line2 ), "Owner: %s", comp->companyname );
+@@ 783 1 0 WorldMapInterface::CreateWorldMapInterface_Small
+@@ 785 1 1 WorldMapInterface::CreateWorldMapInterface_Small
++    int fullsizeX = panelwidth;
+@@ 789 4 8 WorldMapInterface::CreateWorldMapInterface_Small
++
++	char maps [3][12] = { "", "_defcon", "_defcon_hd" };
++	Option *option = app->GetOptions ()->GetOption ( "graphics_worldmap" );
++	UplinkAssert (option);
++
++	char filename [255];
++	UplinkSnprintf ( filename, sizeof ( filename ), "worldmapsmall%s.png", maps [option->value] );
++	button_assignbitmap ( "worldmap_smallmap", filename );
+@@ 794 1 0 WorldMapInterface::CreateWorldMapInterface_Small
+@@ 805 1 1 WorldMapInterface::ZoomInClick
++void WorldMapInterface::ZoomInClick ( EclButton *button )
+@@ 813 1 1 WorldMapInterface::ZoomOutClick
++void WorldMapInterface::ZoomOutClick ( EclButton *button )
+@@ 820 1 1 WorldMapInterface::ZoomButtonClick
++void WorldMapInterface::ZoomButtonClick ( EclButton *button )
+@@ 830 1 1 WorldMapInterface::ZoomButtonDraw
++void WorldMapInterface::ZoomButtonDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 876 1 0 WorldMapInterface::GetLargeMapWidth
+@@ 882 1 3 WorldMapInterface::GetLargeMapHeight
++	if ( screenh < screenw / 4 * 3 )				// A wide screen
++		return screenh - 150;
++
+@@ 894 1 1 WorldMapInterface::RemoveTempConnectionButton
++	EclButton *button = NULL;
+@@ 931 1 1 WorldMapInterface::ProgramLayoutEngine
++    for ( size_t i = 0; i < conn.size(); ++i) {
+@@ 933 1 1 WorldMapInterface::ProgramLayoutEngine
++        VLocation *vl = game->GetWorld ()->GetVLocation ( conn.get (i) );
+@@ 939 7 0 WorldMapInterface::ProgramLayoutEngine
+@@ 951 1 1 WorldMapInterface::ProgramLayoutEngine
++        			    	      vl->computer, vl->ip, notDisplayed, false );
+@@ 953 3 0 WorldMapInterface::ProgramLayoutEngine
+@@ 985 1 1 WorldMapInterface::ProgramLayoutEngine
++    for ( size_t j = 0; j < links.size (); ++j ) {
+@@ 987 1 1 WorldMapInterface::ProgramLayoutEngine
++        VLocation *vl = game->GetWorld ()->GetVLocation ( links.get (j) );
+@@ 992 7 0 WorldMapInterface::ProgramLayoutEngine
+@@ 1004 3 0 WorldMapInterface::ProgramLayoutEngine
+@@ 1031 1 1 WorldMapInterface::ProgramLayoutEnginePartial
++    for ( size_t i = 0; i < conn.size(); ++i) {
+@@ 1033 1 1 WorldMapInterface::ProgramLayoutEnginePartial
++        VLocation *vl = game->GetWorld ()->GetVLocation ( conn.get (i) );
+@@ 1038 7 0 WorldMapInterface::ProgramLayoutEnginePartial
+@@ 1048 1 1 WorldMapInterface::ProgramLayoutEnginePartial
++        			    	      vl->computer, vl->ip, true, false );
+@@ 1050 3 0 WorldMapInterface::ProgramLayoutEnginePartial
+@@ 1085 17 1 WorldMapInterface::SaveCurrentConnection
++	game->GetWorld ()->GetPlayer ()->SaveConnection ();
+@@ 1108 1 1 WorldMapInterface::LoadConnection
++	char result = game->GetWorld ()->GetPlayer ()->LoadConnection ();
+@@ 1110 1 4 WorldMapInterface::LoadConnection
++	if ( result == 1 )
++		EclRegisterCaptionChange ( "worldmap_texthelp", "You cannot modify an existing connection. Disconnect first." );
++	else if ( result == 2 )
++		EclRegisterCaptionChange ( "worldmap_texthelp", "Warning: Some saved nodes could not be connected to." );
+@@ 1112 20 0 WorldMapInterface::LoadConnection
+@@ 1138 3 2 WorldMapInterface::CreateWorldMapInterface_Large
++	updateLayout = true;
++
+@@ 1147 0 1 WorldMapInterface::CreateWorldMapInterface_Large
++	int screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
+@@ 1153 1 1 WorldMapInterface::CreateWorldMapInterface_Large
++    EclRegisterButton ( x1, y1, fullsizeX, fullsizeY, "", "", "worldmap_largemap" );                                                
+@@ 1155 9 7 WorldMapInterface::CreateWorldMapInterface_Large
++	char maps [3][12] = { "", "_defcon", "_defcon_hd" };
++	Option *option = app->GetOptions ()->GetOption ( "graphics_worldmap" );
++	UplinkAssert (option);
++
++	char filename [255];
++	UplinkSnprintf ( filename, sizeof ( filename ), "worldmaplarge%s.png", maps [option->value] );
++	button_assignbitmap ( "worldmap_largemap", filename );
+@@ 1197 1 6 WorldMapInterface::CreateWorldMapInterface_Large
++	if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->SYSActive ( SYSUPGRADE_CHAOSLIB ) ) {
++		EclRegisterButton ( screenw - 260, y1 + fullsizeY + 5, 70, 15, "Generate", "Generates a random jump path", "worldmap_random" );
++		EclRegisterButtonCallback ( "worldmap_random", RandomClick );
++	}
++
++    EclRegisterButton ( screenw - 185, y1 + fullsizeY + 5, 70, 15, "Cancel", "Cancels changes made to your connection", "worldmap_cancel" );
+@@ 1200 1 1 WorldMapInterface::CreateWorldMapInterface_Large
++    EclRegisterButton ( screenw - 110, y1 + fullsizeY + 5, 70, 15, "", "", "worldmap_connect" );
+@@ 1203 2 2 WorldMapInterface::CreateWorldMapInterface_Large
++    EclRegisterButton ( screenw - 35, y1 + fullsizeY + 6, 13, 13, "", "Close the World Map screen", "worldmap_close" );
++    button_assignbitmaps ( "worldmap_close", "close.png", "close_h.png", "close_c.png" );
+@@ 1211 1 1 WorldMapInterface::CreateWorldMapInterface_Large
++    for ( size_t i = 0; i < links->size (); ++i ) {
+@@ 1213 1 1 WorldMapInterface::CreateWorldMapInterface_Large
++        VLocation *vl = game->GetWorld ()->GetVLocation ( links->get (i) );
+@@ 1234 1 0 WorldMapInterface::CreateWorldMapInterface_Large
+@@ 1285 0 1 WorldMapInterface::RemoveWorldMapInterface
++            EclRemoveButton ( "worldmap_random" );
+@@ 1295 1 1 WorldMapInterface::RemoveWorldMapInterface
++            for ( size_t i = 0; i < links->size (); ++i ) {
+@@ 1297 1 1 WorldMapInterface::RemoveWorldMapInterface
++                VLocation *vl = game->GetWorld ()->GetVLocation ( links->get (i) );
+@@ 1386 0 3 WorldMapInterface::~WorldMapInterface
++    DeleteLListData ( &savedconnection );
++    savedconnection.empty ();
++
+@@ 1430 1 1 WorldMapInterface::ScrollX
++    for ( size_t i = 0; i < links->size (); ++i ) {
+@@ 1432 1 1 WorldMapInterface::ScrollX
++        VLocation *vl = game->GetWorld ()->GetVLocation ( links->get (i) );
+@@ 1438 1 1 WorldMapInterface::ScrollX
++        EclButton *button = EclGetButton ( name );
+@@ 1448 1 1 WorldMapInterface::ScrollX
++	EclButton *button = NULL;
+@@ 1493 1 1 WorldMapInterface::ScrollY
++    for ( size_t i = 0; i < links->size (); ++i ) {
+@@ 1495 1 1 WorldMapInterface::ScrollY
++        VLocation *vl = game->GetWorld ()->GetVLocation ( links->get (i) );
+@@ 1501 1 1 WorldMapInterface::ScrollY
++        EclButton *button = EclGetButton ( name );
+@@ 1511 1 1 WorldMapInterface::ScrollY
++	EclButton *button = NULL;
+@@ 1566 1 1 WorldMapInterface::SetZoom
++    for ( size_t i = 0; i < links->size (); ++i ) {
+@@ 1568 1 1 WorldMapInterface::SetZoom
++        VLocation *vl = game->GetWorld ()->GetVLocation ( links->get (i) );
+@@ 1574 1 1 WorldMapInterface::SetZoom
++        EclButton *button = EclGetButton ( name );
+@@ 1584 1 1 WorldMapInterface::SetZoom
++	EclButton *button = NULL;
+@@ 1621 2 0 WorldMapInterface::CheckLinksChanged
+@@ 1626 1 1 WorldMapInterface::CheckLinksChanged
++	long count = connection->GetSize ();
+@@ 1628 0 1 WorldMapInterface::CheckLinksChanged
++	long countTemp = 0;
+@@ 1629 2 2 WorldMapInterface::CheckLinksChanged
++    for ( size_t i = 0; i < links.size (); ++i ) {
++        char *link = links.get (i);
+@@ 1636 1 1 WorldMapInterface::CheckLinksChanged
++		if ( !connection->LocationIncluded (link) ) {
+@@ 1639 0 3 WorldMapInterface::CheckLinksChanged
++		}
++		else if ( !vl->displayed || !player->HasLink ( link ) ) 
++			++countTemp;
+@@ 1644 13 0 WorldMapInterface::CheckLinksChanged
+@@ 1659 2 2 WorldMapInterface::CheckLinksChanged
++	int newnbmissions = (int) player->missions.size ();
++	int newnbmessages = (int) player->messages.size ();
+@@ 1662 1 1 WorldMapInterface::CheckLinksChanged
++	long layoutCountTemp = layout->GetCountLocationTemp();
+@@ 1664 1 1 WorldMapInterface::CheckLinksChanged
++	if ( updateLayout || ( (long) layout->GetLocations().used() - layoutCountTemp ) != ( count - countTemp ) ) {
+@@ 1674 0 1 WorldMapInterface::CheckLinksChanged
++	updateLayout = false;
+@@ 1687 1 1 WorldMapInterface::UpdateAccessLevel
++    for ( size_t i = 0; i < links->size (); ++i ) {
+@@ 1689 1 1 WorldMapInterface::UpdateAccessLevel
++        VLocation *vl = game->GetWorld ()->GetVLocation ( links->get (i) );
+@@ 1695 1 1 WorldMapInterface::UpdateAccessLevel
++        EclButton *button = EclGetButton ( name );
+@@ 1697 1 1 WorldMapInterface::UpdateAccessLevel
++			button->nameend = game->GetWorld ()->GetPlayer ()->HasAccount ( vl->ip );
+@@ 1704 1 1 WorldMapInterface::UpdateAccessLevel
++	EclButton *button = NULL;
+@@ 1716 1 1 WorldMapInterface::UpdateAccessLevel
++				button->nameend = game->GetWorld ()->GetPlayer ()->HasAccount ( vl->ip );
+@@ 1782 1 1 WorldMapInterface::Update
++            EclButton *worldmap = EclGetButton ( "worldmap_largemap" );
+@@ 1818 1 1 WorldMapInterface::IsVisible
++bool WorldMapInterface::IsVisible () const
+@@ 1825 1 1 WorldMapInterface::ScreenID
++int WorldMapInterface::ScreenID () const
+@@ 1832 1 1 WorldMapInterface::Load
++int WorldMapInterface::GetOBJECTID () const
+@@ 1835 11 1 WorldMapInterface::Load
++	return 100;
+@@ 1849 1 1 WorldMapInterface::Save
++bool WorldMapInterface::UseRemoteSpace () const
+@@ 1852 5 1 WorldMapInterface::Save
++	return ( IsVisibleWorldMapInterface () == WORLDMAP_LARGE );
+@@ 1860 2 0 WorldMapInterface::Print
+@@ 1863 11 0 WorldMapInterface::Print

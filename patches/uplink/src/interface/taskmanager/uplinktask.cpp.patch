@@ -1,0 +1,160 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/uplinktask.cpp
+base-sha256 60e4636946d7560827ae12dd807a2457d122d179fab2499d8ada224fcf76e1b4
+result-sha256 84183619c5d18beea304c2bba568e1789ef5cf32f864189bc31f07b659b49dcc
+@@ 4 0 10 -
++
++#include <GL/gl.h>
++
++#include "gucci.h"
++#include "vanbakel.h"
++
++#include "app/app.h"
++#include "app/globals.h"
++#include "app/opengl_interface.h"
++#include "app/serialise.h"
+@@ 25 0 6 UplinkTask::UplinkTask
++
++	status = 0;
++	numticksrequired = 0;
++	ticksdone = 0;
++	progress = 0;
++
+@@ 26 0 135 UplinkTask::UplinkTask
++
++}
++
++// Corners of a button, clockwise from the top left
++
++static inline void Corner ( EclButton *area, int n )
++{
++
++	switch ( n ) {
++		case 0:		glVertex3i ( area->x, area->y, 0 );									break;
++		case 1:		glVertex3i ( area->x + area->width, area->y, 0 );					break;
++		case 2:		glVertex3i ( area->x + area->width, area->y + area->height, 0 );	break;
++		case 3:		glVertex3i ( area->x, area->y + area->height, 0 );					break;
++	}
++
++}
++
++static inline void FlatCorner ( EclButton *area, int n )
++{
++
++	switch ( n ) {
++		case 0:		glVertex2i ( area->x, area->y );									break;
++		case 1:		glVertex2i ( area->x + area->width, area->y );						break;
++		case 2:		glVertex2i ( area->x + area->width, area->y + area->height );		break;
++		case 3:		glVertex2i ( area->x, area->y + area->height );						break;
++	}
++
++}
++
++static inline void TwoColourQuad ( EclButton *area, float r1, float g1, float b1, float r2, float g2, float b2 )
++{
++
++	glColor4f ( r1, g1, b1, 0.85f );	FlatCorner ( area, 0 );
++	glColor4f ( r2, g2, b2, 0.85f );	FlatCorner ( area, 1 );
++	glColor4f ( r1, g1, b1, 0.85f );	FlatCorner ( area, 2 );
++	glColor4f ( r2, g2, b2, 0.85f );	FlatCorner ( area, 3 );
++
++}
++
++void UplinkTask::DisplayDraw ( EclButton *button, bool highlighted, bool clicked )
++{
++
++	glBegin ( GL_QUADS );
++	TwoColourQuad ( button, 0.6f, 0.6f, 0.6f, 0.4f, 0.4f, 0.4f );
++	glEnd ();
++
++	text_draw ( button, highlighted, clicked );
++
++	if ( clicked || highlighted )
++		border_draw ( button );
++
++}
++
++void UplinkTask::BorderDraw ( EclButton *button, bool highlighted, bool clicked )
++{
++
++	glBegin ( GL_QUADS );
++
++	if ( clicked )
++		TwoColourQuad ( button, 0.5f, 0.5f, 0.6f, 0.7f, 0.7f, 0.6f );
++	else if ( highlighted )
++		TwoColourQuad ( button, 0.2f, 0.2f, 0.5f, 0.5f, 0.5f, 0.6f );
++	else
++		TwoColourQuad ( button, 0.2f, 0.2f, 0.4f, 0.3f, 0.3f, 0.5f );
++
++	glEnd ();
++
++	if ( clicked || highlighted ) {
++
++	glColor4f ( 0.3f, 0.3f, 0.7f, 1.0f );
++		border_draw ( button );
++
++	}
++
++}
++
++void UplinkTask::ProgressDraw ( EclButton *button, bool highlighted, bool clicked )
++{
++
++	UplinkAssert ( button );
++
++	// From green to blue while it gets longer
++
++	float blue = button->width / 100.0f;
++	if ( highlighted )
++		blue *= 2;
++
++	glBegin ( GL_QUADS );
++	glColor4f ( 0.0f, 1.5f - blue, blue, 0.6f );	Corner ( button, 0 );
++	glColor4f ( 0.0f, 1.5f - blue, blue, 0.6f );	Corner ( button, 1 );
++	glColor4f ( 0.0f, 1.5f - blue, blue, 0.6f );	Corner ( button, 2 );
++	glColor4f ( 0.0f, 1.5f - blue, blue, 0.6f );	Corner ( button, 3 );
++	glEnd ();
++
++	int left = button->x + 5;
++	int baseline = button->y + button->height / 2 + 3;
++
++	glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f );
++	GciDrawText ( left, baseline, button->caption, HELVETICA_10 );
++
++}
++
++void UplinkTask::TitleClick ( EclButton *button )
++{
++
++	int pid;
++	sscanf ( button->name, "%*s %d", &pid );
++
++	UplinkTask *task = (UplinkTask *) SvbGetTask ( pid );
++	task->SetFollowMouse ( true );
++
++	game->GetInterface ()->GetTaskManager ()->SetTargetProgram ( pid );
++
++}
++
++void UplinkTask::CloseClick ( EclButton *button )
++{
++
++	int pid;
++	sscanf ( button->name, "%*s %d", &pid );
++
++	Task *task = SvbGetTask ( pid );
++	task->NullTick ( true );
++
++	SvbRemoveTask ( pid );
++
++}
++
++void UplinkTask::BorderClick ( EclButton *button )
++{
++
++	int pid;
++	sscanf ( button->name, "%*s %d", &pid );
++
++	game->GetInterface ()->GetTaskManager ()->SetTargetProgram ( pid );
+@@ 48 1 1 UplinkTask::SetTarget
++void UplinkTask::SetTarget ( UplinkObject *newtargetobject, char const *newtargetstring, int targetint )

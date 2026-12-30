@@ -1,0 +1,35 @@
+uplink-patch 1
+file uplink/src/Makefile
+base-sha256 54cefe055e91bc50acd11a9ed2342546c4e82912462247ade2bd3853acbc9cbb
+result-sha256 48d0a8db031d72e5637dd1b24582889980db56a1651953484c46f0eb117fb1cc
+@@ 77 0 1 -
++app/version.cpp \
+@@ 88 0 1 -
++interface/asecrypt.cpp \
+@@ 103 0 2 -
++interface/localinterface/keymapper_interface.cpp \
++interface/localinterface/linkoptions_interface.cpp \
+@@ 114 2 0 -
+@@ 150 0 6 -
++interface/remoteinterface/vsecscreen_interface.cpp \
++interface/remoteinterface/vdpinscreen_interface.cpp \
++interface/remoteinterface/mailscreen_interface.cpp \
++interface/remoteinterface/nameserverscreen_interface.cpp \
++interface/remoteinterface/gatewayselectscreen_interface.cpp \
++interface/dropdownmenu.cpp \
+@@ 181 0 1 -
++mainmenu/arrested_interface.cpp \
+@@ 183 1 0 -
+@@ 192 0 1 -
++mainmenu/audiooptions_interface.cpp \
+@@ 199 1 0 -
+@@ 232 0 1 -
++world/computer/computerscreen/sanctumscreen.cpp \
+@@ 247 1 1 -
++world/darwinia.cpp \
+@@ 249 0 1 -
++world/generator/mailgenerator.cpp \
+@@ 254 0 1 -
++world/generator/puzzle.cpp \
+@@ 269 0 1 -
++world/scheduler/releasesoftwareevent.cpp \

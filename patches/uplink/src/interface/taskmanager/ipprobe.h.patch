@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/ipprobe.h
+base-sha256 c6e3103eb3b7bab48c754fc5351dca0206645f28c07d1e5df32e7ece42044adb
+result-sha256 ffd726fe076361b03a7989646d04a186dbc0e7542bb30e4755a948afc7962dbb
+@@ 22 1 0 -
+@@ 24 0 1 -
++	bool connected;								// Show the address of the server
+@@ 27 3 1 -
++	static void GoClick ( EclButton *button );
+@@ 36 1 0 -

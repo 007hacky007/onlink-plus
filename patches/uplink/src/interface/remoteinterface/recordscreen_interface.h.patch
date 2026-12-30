@@ -1,0 +1,14 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/recordscreen_interface.h
+base-sha256 c38ddad7b2e79727a17ca341029df451653408883b0c6be5cae1b5fd1e3ba4d7
+result-sha256 826f1afb8b5049e82e374ee78f2b7eb439837f1d98b402f15cd2342f5a9be41e
+@@ 27 2 2 -
++	static void ScrollLeftClick ( EclButton *button );
++	static void ScrollRightClick ( EclButton *button );
+@@ 30 2 2 -
++	static void CommitClick ( EclButton *button );
++	static void CloseClick ( EclButton *button );
+@@ 41 1 1 -
++	bool IsVisible () const;
+@@ 43 1 1 -
++	int  ScreenID () const;			

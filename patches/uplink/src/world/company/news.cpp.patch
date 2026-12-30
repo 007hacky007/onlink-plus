@@ -1,0 +1,83 @@
+uplink-patch 1
+file uplink/src/world/company/news.cpp
+base-sha256 4812704743e28178a306d096baacf519b97f717de2ce0839eb12833d7288c67b
+result-sha256 ff3fdd732a15d4a5edd26460b2b3d979bd78404feb4fc165d6ba7267d09ec6ff
+@@ 6 0 1 -
++#include "app/miscutils.h"
+@@ 28 2 2 News::~News
++	delete [] details;
++
+@@ 32 1 1 News::SetDate
++void News::SetDate ( Date const *newdate )
+@@ 39 1 1 News::SetHeadline
++void News::SetHeadline ( char const *newheadline )
+@@ 42 1 1 News::SetHeadline
++	UplinkAssert ( strlen(newheadline) < SIZE_NEWS_HEADLINE );
+@@ 47 1 1 News::SetDetails
++void News::SetHeadline ( char const *newheadline, bool female )
+@@ 50 2 13 News::SetDetails
++	char *temp = ParseGender ( newheadline, female );
++
++	UplinkAssert ( strlen(temp) < SIZE_NEWS_HEADLINE );
++	UplinkStrncpy ( headline, temp, sizeof ( headline ) );
++
++	delete [] temp;
++
++}
++
++void News::SetDetails ( char const *newdetails )
++{
++
++	delete [] details;
+@@ 57 1 9 News::GetDetails
++void News::SetDetails ( char const *newdetails, bool female )
++{
++
++	delete [] details;
++	details = ParseGender ( newdetails, female );
++
++}
++
++char *News::GetDetails () const
+@@ 85 1 1 News::Load
++void News::Load ( DataFormat *data )
+@@ 87 2 0 News::Load
+@@ 90 2 1 News::Load
++	UplinkObject::Load ( data );
+@@ 93 3 1 News::Load
++	NEWSTYPE = data->getInt ( "type" );
+@@ 97 1 3 News::Load
++	char const *text = data->getData ( "headline" );
++	if ( !text ) headline [0] = '\0';
++	else UplinkStrncpy ( headline, text, sizeof ( headline ) );
+@@ 99 1 3 News::Load
++	text = data->getData ( "data1" );
++	if ( !text ) data1 [0] = '\0';
++	else UplinkStrncpy ( data1, text, sizeof ( data1 ) );
+@@ 101 1 8 News::Load
++	text = data->getData ( "data2" );
++	if ( !text ) data2 [0] = '\0';
++	else UplinkStrncpy ( data2, text, sizeof ( data2 ) );
++
++	text = data->getData ( "details" );
++	details = text ? cc_newstr ( text ) : NULL;
++
++	date.SetDate ( data->getData ( "date" ) );
+@@ 105 1 1 News::Save
++DataFormat *News::Save ( bool &children, bool &removed )
+@@ 107 2 0 News::Save
+@@ 110 2 1 News::Save
++	DataFormat *data = UplinkObject::Save ( children, removed );
+@@ 113 3 6 News::Save
++	data->insert ( "type", NEWSTYPE );
++	data->insert ( "headline", headline, DataFormat::TYPE_STRING );
++	data->insert ( "data1", data1, DataFormat::TYPE_STRING );
++	data->insert ( "data2", data2, DataFormat::TYPE_STRING );
++	data->insert ( "details", details, DataFormat::TYPE_STRING );
++	data->insert ( "date", date.GetSaveString (), DataFormat::TYPE_STRING );
+@@ 117 3 1 News::Save
++	return data;
+@@ 123 2 1 News::Print
++	
+@@ 126 18 1 News::Print
++int News::GetOBJECTID () const

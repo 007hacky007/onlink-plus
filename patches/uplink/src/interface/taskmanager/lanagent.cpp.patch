@@ -1,0 +1,229 @@
+uplink-patch 3
+file uplink/src/interface/taskmanager/lanagent.cpp
+base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+result-sha256 9c7b0190af5ac1a599a38b5f4e12345c8a2b4db669a5beae26c02fa8b72f45e2
+@@ 1 0 224 -
+=1 19 uplink/src/interface/taskmanager/lanspoof.cpp
++#include "interface/interface.h"
++#include "interface/taskmanager/taskmanager.h"
++#include "interface/taskmanager/lanagent.h"
++
++#include "world/world.h"
++#include "world/player.h"
++#include "world/computer/lancomputer.h"
++#include "world/computer/lanmonitor.h"
++
++#include "mmgr.h"
++
++
++LanAgent::LanAgent() : UplinkTask()
++{
++
++	source = NULL;
++	index = -1;
++
++}
++
++LanAgent::~LanAgent()
++{
++}
++
++void LanAgent::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
++{
++
++	if ( status == LANAGENT_WAITING ) {
++
++		if ( uo->GetOBJECTID () == OID_DATABANK ) {
++
++			DataBank *db = (DataBank *) uo;
++
++			if ( db->get (uoi) ) {
++
++				source = db;
++				index = uoi;
++				Data *data = db->get (uoi);
++				UplinkAssert (data);
++
++				numticksrequired = 100;
+=167 1 uplink/src/interface/taskmanager/lanspoof.cpp
++
++				EclButton *button = EclGetButton ( uos );
++				UplinkAssert (button);
++				MoveTo ( button->x, button->y + button->height + 1, 1000 );
++
++			}
++
++		}
++
++	}
++
++}
++
++void LanAgent::MoveTo ( int x, int y, int time_ms )
+=177 6 uplink/src/interface/taskmanager/lanspoof.cpp
++	char titlename    [128];
++	char bordername   [128];
+=185 1 uplink/src/interface/taskmanager/lanspoof.cpp
++	char closename    [128];
++
++	UplinkSnprintf ( titlename, sizeof titlename, "lanagent_title %d", pid );
++	UplinkSnprintf ( bordername, sizeof bordername, "lanagent_border %d", pid );
++	UplinkSnprintf ( sprogress, sizeof sprogress, "lanagent_progress %d", pid );
++	UplinkSnprintf ( closename, sizeof closename, "lanagent_close %d", pid );	
++
++	EclRegisterMovement ( titlename, x, y, time_ms);
++	EclRegisterMovement ( bordername, x + 20, y, time_ms );
+=195 1 uplink/src/interface/taskmanager/lanspoof.cpp
++	EclRegisterMovement ( closename, x + 140, y + 1, time_ms );
++
++	EclButtonBringToFront ( titlename );
++	EclButtonBringToFront ( bordername );
+=200 1 uplink/src/interface/taskmanager/lanspoof.cpp
++	EclButtonBringToFront ( closename );
++
++}
++
++void LanAgent::Tick ( int n )
+=343 6 uplink/src/interface/taskmanager/lanspoof.cpp
+=215 1 uplink/src/interface/taskmanager/lanspoof.cpp
++		UplinkSnprintf ( sprogress, sizeof sprogress, "lanagent_progress %d", pid );
++
++		if ( status == LANAGENT_WAITING ) {
++
++			if ( source ) {
++				status = LANAGENT_LOADING;
++				EclRegisterCaptionChange ( sprogress, "Loading key...", 0 );
++			}
++
++		}
++		else if ( status == LANAGENT_LOADING ) {
++
++			UplinkAssert (source);
++
++			if ( !source->get (index) ) {
+=232 4 uplink/src/interface/taskmanager/lanspoof.cpp
++			for ( int i = 0; i < n; ++i ) {
++
++				++progress;
++
++				UplinkAssert ( EclGetButton(sprogress) );
++				EclGetButton ( sprogress )->width = (int) ( 120 * ( progress / numticksrequired ) );
+=250 1 uplink/src/interface/taskmanager/lanspoof.cpp
++
+=252 2 uplink/src/interface/taskmanager/lanspoof.cpp
++					status = LANAGENT_LOADED;
++
++					Data *key = source->get (index);
++
++					if ( key->TYPE != DATATYPE_SESSIONKEY ) {
++						EclRegisterCaptionChange ( sprogress, "Invalid key" );
++						break;
++					}
++
++					char id [24] = "";
++					sscanf ( key->title, "Session Key - %23s", id );
++					game->GetWorld ()->GetPlayer ()->SetAgentID ( id, key->version );
++
++					char caption [64];
++					sprintf ( caption, "Key Loaded: %2.1f", key->version );
++					EclRegisterCaptionChange ( sprogress, caption );
++
++				}
++
++			}
++
++		}
++		else if ( status == LANAGENT_LOADED ) {
++
++			source = NULL;
++			index = -1;
++			status = LANAGENT_WAITING;
+=130 1 uplink/src/interface/taskmanager/lanspoof.cpp
+=167 1 uplink/src/interface/taskmanager/lanspoof.cpp
++
++			UplinkAssert ( EclGetButton(sprogress) );
++			EclGetButton ( sprogress )->width = 120;
++
++		}
++
++	}
++
++}
++
++void LanAgent::CreateInterface ()
+=307 6 uplink/src/interface/taskmanager/lanspoof.cpp
++		char titlename    [128];
++		char bordername   [128];
+=215 1 uplink/src/interface/taskmanager/lanspoof.cpp
++		char closename    [128];
++
++		UplinkSnprintf ( titlename, sizeof titlename, "lanagent_title %d", pid );
++		UplinkSnprintf ( bordername, sizeof bordername, "lanagent_border %d", pid );
++		UplinkSnprintf ( sprogress, sizeof sprogress, "lanagent_progress %d", pid );
++		UplinkSnprintf ( closename, sizeof closename, "lanagent_close %d", pid );	
++
++		EclRegisterButton ( 265, 450, 20, 15, "", "LAN Agent", titlename );
++		button_assignbitmap ( titlename, "software/lan.png" );
++
++		EclRegisterButton ( 285, 450, 120, 15, "", "", bordername );
++		EclRegisterButtonCallbacks ( bordername, BorderDraw, BorderClick, button_click, button_highlight );
++
++		EclRegisterButton ( 285, 450, 120, 13, "Select target", "Shows the progress of the key load", sprogress );
+=332 2 uplink/src/interface/taskmanager/lanspoof.cpp
++		EclRegisterButton ( 405, 450, 13, 13, "", "Close the LAN Agent", closename );		
++		button_assignbitmaps ( closename, "close.png", "close_h.png", "close_c.png" );
++		EclRegisterButtonCallback ( closename, CloseClick );
++		
++	}
++
++}
++
++void LanAgent::RemoveInterface ()
+=343 6 uplink/src/interface/taskmanager/lanspoof.cpp
++		char titlename    [128];
++		char bordername   [128];
+=215 1 uplink/src/interface/taskmanager/lanspoof.cpp
++		char closename    [128];
++
++		UplinkSnprintf ( titlename, sizeof titlename, "lanagent_title %d", pid );
++		UplinkSnprintf ( bordername, sizeof bordername, "lanagent_border %d", pid );
++		UplinkSnprintf ( sprogress, sizeof sprogress, "lanagent_progress %d", pid );
++		UplinkSnprintf ( closename, sizeof closename, "lanagent_close %d", pid );	
++
++		EclRemoveButton ( titlename );
++		EclRemoveButton ( bordername );
+=361 1 uplink/src/interface/taskmanager/lanspoof.cpp
++		EclRemoveButton ( closename );
++
++	}
++
++}
++
++void LanAgent::ShowInterface ()
+=369 6 uplink/src/interface/taskmanager/lanspoof.cpp
++	char titlename    [128];
++	char bordername   [128];
+=185 1 uplink/src/interface/taskmanager/lanspoof.cpp
++	char closename    [128];
++
++	UplinkSnprintf ( titlename, sizeof titlename, "lanagent_title %d", pid );
++	UplinkSnprintf ( bordername, sizeof bordername, "lanagent_border %d", pid );
++	UplinkSnprintf ( sprogress, sizeof sprogress, "lanagent_progress %d", pid );
++	UplinkSnprintf ( closename, sizeof closename, "lanagent_close %d", pid );	
++
++	EclButtonBringToFront ( titlename );
++	EclButtonBringToFront ( bordername );
+=200 1 uplink/src/interface/taskmanager/lanspoof.cpp
++	EclButtonBringToFront ( closename );
++
++}
++
++bool LanAgent::IsInterfaceVisible ()
+=393 4 uplink/src/interface/taskmanager/lanspoof.cpp
++	char titlename [128];
++	UplinkSnprintf ( titlename, sizeof titlename, "lanagent_border %d", pid );
++	
++	return ( EclGetButton (titlename) != NULL );
++
++}
++

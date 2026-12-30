@@ -1,0 +1,9 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/bbsscreen.h
+base-sha256 efe91d81e2cc81b44756eaaac060448d0ac5e43021ac1547338a5a7331a18131
+result-sha256 c099efd0b1985442095491a3abd1f1d31147a21dbb30e036aa2aad77d6edb156
+@@ 24 1 0 -
+@@ 32 1 0 -
+@@ 37 3 0 -
+@@ 41 2 1 -
++	int   GetOBJECTID () const;				

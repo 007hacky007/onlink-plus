@@ -1,0 +1,73 @@
+uplink-patch 1
+file uplink/src/mainmenu/genericoptions_interface.cpp
+base-sha256 734bcdc74714b2c479cf312cbaf0ac8fbdc38cba3217d2d859b0227cce2a1e86
+result-sha256 595ee543b0a3a9cb61083d813bd1680904e99720cd01d4b106b2a7c0819b822c
+@@ 27 1 1 GenericOptionsInterface::ReturnToMainMenuClick
++void GenericOptionsInterface::ReturnToMainMenuClick ( EclButton *button )
+@@ 34 1 1 GenericOptionsInterface::ApplyClick
++void GenericOptionsInterface::ApplyClick ( EclButton *button )
+@@ 51 2 2 GenericOptionsInterface::ApplyClick
++		EclButton *namebutton = EclGetButton ( name1 );
++		EclButton *valuebutton = EclGetButton ( name2 );
+@@ 80 1 1 GenericOptionsInterface::ToggleBoxDraw
++void GenericOptionsInterface::ToggleBoxDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 93 1 1 GenericOptionsInterface::ToggleBoxClick
++void GenericOptionsInterface::ToggleBoxClick ( EclButton *button )
+@@ 100 1 0 GenericOptionsInterface::ToggleBoxClick
+@@ 102 1 1 GenericOptionsInterface::ToggleBoxClick
++	sscanf ( button->name, "%*s %d", &buttonindex );
+@@ 108 1 1 GenericOptionsInterface::ToggleBoxClick
++	EclButton *button2 = EclGetButton ( name2 );
+@@ 130 1 1 GenericOptionsInterface::ChangeOptionValue
++void GenericOptionsInterface::ChangeOptionValue ( char const *option, int newvalue )
+@@ 138 0 27 GenericOptionsInterface::ChangeOptionValue
++
++	if ( strcmp ( option, "graphics_buttonanimations" ) == 0 ) {
++
++		if ( newvalue == 0 )	EclDisableAnimations ();
++		else					EclEnableAnimations ();
++
++	}
++
++	if ( strcmp ( option, "graphics_fasterbuttonanimations" ) == 0 ) {
++
++		if ( newvalue == 0 )	EclDisableFasterAnimations ();
++		else					EclEnableFasterAnimations ();
++
++	}
++
++	if ( strcmp ( option, "graphics_fullscreen" ) == 0 ||
++		 strcmp ( option, "graphics_screendepth" ) == 0 ||
++		 strcmp ( option, "graphics_screenrefresh" ) == 0 ||
++		 strcmp ( option, "graphics_safemode" ) == 0 ) {
++
++		create_msgbox ( "Shutdown", "Uplink must be restarted\nbefore this change can occur" );
++		EclRegisterButtonCallback ( "msgbox_close", ExitGameClick );
++		EclRegisterButtonCallback ( "msgbox_title", ExitGameClick );
++
++	}
++
++	SgStfu ( app->GetOptions ()->IsOptionEqualTo ( "sound_soundenabled", 0 ) );
+@@ 148 1 1 GenericOptionsInterface::ExitGameClick
++void GenericOptionsInterface::ExitGameClick ( EclButton *button )
+@@ 155 1 1 GenericOptionsInterface::SetOptionTYPE
++void GenericOptionsInterface::SetOptionTYPE ( char const *newtype )
+@@ 177 1 1 GenericOptionsInterface::SetOptionTYPE
++	EclRegisterMovement ( "generic_title", screenw - 210, screenh - 100 - options->size () * 20, 500 );
+@@ 183 1 1 GenericOptionsInterface::SetOptionTYPE
++	for ( size_t i = 0; i < options->size (); i++ ) {
+@@ 185 1 1 GenericOptionsInterface::SetOptionTYPE
++		Option *option = options->get ( i );
+@@ 191 2 2 GenericOptionsInterface::SetOptionTYPE
++		UplinkSnprintf ( name1, sizeof ( name1 ), "generic_option %lu", i );
++		UplinkSnprintf ( name2, sizeof ( name2 ), "generic_value %lu", i );
+@@ 205 1 1 GenericOptionsInterface::SetOptionTYPE
++			button_assignbitmaps ( name2, "mainmenu/optionno.png", "mainmenu/optionyes.png", "mainmenu/optionyes.png" );
+@@ 213 1 1 GenericOptionsInterface::SetOptionTYPE
++            EclMakeButtonEditable ( name2, EclButton::EDITABLE_NUMBER );
+@@ 217 1 1 GenericOptionsInterface::SetOptionTYPE
++		int timems = (int) ( 500 * ((float) (i + 1) / (float) options->size ()) );
+@@ 288 1 1 GenericOptionsInterface::IsVisible
++bool GenericOptionsInterface::IsVisible () const
+@@ 296 1 1 GenericOptionsInterface::ScreenID
++int  GenericOptionsInterface::ScreenID () const

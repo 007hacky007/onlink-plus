@@ -1,0 +1,18 @@
+# <file><TAB><original file its text comes from>
+uplink/src/world/generator/computergenerator.cpp	uplink/src/world/generator/worldgenerator.cpp
+uplink/src/world/generator/missiongenerator.cpp	uplink/src/world/generator/worldgenerator.cpp
+uplink/src/interface/remoteinterface/gatewayselectscreen_interface.cpp	uplink/src/interface/remoteinterface/changegatewayscreen_interface.cpp
+uplink/src/interface/remoteinterface/gatewayselectscreen_interface.cpp	uplink/src/interface/remoteinterface/newsscreen_interface.cpp
+uplink/src/interface/remoteinterface/nameserverscreen_interface.cpp	uplink/src/interface/remoteinterface/academicscreen_interface.cpp
+uplink/src/interface/remoteinterface/phonescreen_interface.cpp	uplink/src/interface/remoteinterface/academicscreen_interface.cpp
+uplink/src/interface/remoteinterface/phonescreen_interface.h	uplink/src/interface/remoteinterface/socialsecurityscreen_interface.h
+uplink/src/interface/taskmanager/compressor.cpp	uplink/src/interface/taskmanager/decrypter.cpp
+uplink/src/interface/taskmanager/compressor.h	uplink/src/interface/taskmanager/decrypter.h
+uplink/src/interface/taskmanager/decompressor.cpp	uplink/src/interface/taskmanager/decrypter.cpp
+uplink/src/interface/taskmanager/decompressor.h	uplink/src/interface/taskmanager/decrypter.h
+uplink/src/interface/taskmanager/encrypter.cpp	uplink/src/interface/taskmanager/decrypter.cpp
+uplink/src/interface/taskmanager/encrypter.h	uplink/src/interface/taskmanager/decrypter.h
+uplink/src/interface/taskmanager/securitydisable.cpp	uplink/src/interface/taskmanager/firewalldisable.cpp
+uplink/src/interface/taskmanager/securitykiller.cpp	uplink/src/interface/taskmanager/firewalldisable.cpp
+uplink/src/interface/taskmanager/lanspike.cpp	uplink/src/interface/taskmanager/lanspoof.cpp
+uplink/src/interface/taskmanager/lanagent.cpp	uplink/src/interface/taskmanager/lanspoof.cpp

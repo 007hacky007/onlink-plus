@@ -1,0 +1,12 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/genericscreen.cpp
+base-sha256 7f9255288cf38583f68579969822962f9f05e2e45b02cd175d9037252e3a63af
+result-sha256 bae7c228086981281a983c586b8050d96973b4b9ed36b82385b6a65252f55ad7
+@@ 10 0 2 -
++static CrissCross::System::Mutex m;					// Never used
++
+@@ 15 1 0 GenericScreen::GenericScreen
+@@ 22 7 0 -
+@@ 38 2 0 GenericScreen::Load
+@@ 41 44 1 GenericScreen::Load
++int GenericScreen::GetOBJECTID () const

@@ -1,0 +1,197 @@
+uplink-patch 1
+file uplink/src/world/generator/consequencegenerator.cpp
+base-sha256 773b8e983b1db270bf87962b76fbeef66824fe5651f05151c37e29b505b8f6b2
+result-sha256 8bf685443d5f45d837701c6cdaa8913d5a91dc71bfce67d0a21ff3a676bdb185
+@@ 2 1 1 -
++#include <sstream>
+@@ 20 0 3 -
++#include "world/computer/gateway.h"
++#include "world/computer/recordbank.h"
++#include "world/darwinia.h"
+@@ 29 0 1 -
++#include "world/generator/namegenerator.h"
+@@ 64 5 1 ConsequenceGenerator::CaughtHacking
++	int traceaction = comp->traceaction;
+@@ 70 2 1 ConsequenceGenerator::CaughtHacking
++	Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
+@@ 73 1 1 ConsequenceGenerator::CaughtHacking
++	// Nobody can find the owner of an unchanged R-Access, only the line can be cut
+@@ 75 2 1 ConsequenceGenerator::CaughtHacking
++	if ( strcmp ( person->name, "PLAYER" ) == 0 ) {
+@@ 78 4 1 ConsequenceGenerator::CaughtHacking
++		GatewayDef *def = gateway->curgatewaydef;
+@@ 83 1 4 ConsequenceGenerator::CaughtHacking
++		if ( strstr ( def->name, "R-Access" ) &&
++			 def->maxcpus == 2 && def->maxrams == 1 && def->maxmemory == 6 &&
++			 def->maxupgrades == 0 && def->maxsecurity == 0 && def->bandwidth == 2 )
++			traceaction = COMPUTER_TRACEACTION_DISCONNECT;
+@@ 85 5 1 ConsequenceGenerator::CaughtHacking
++	}
+@@ 100 1 1 ConsequenceGenerator::CaughtHacking
++		CriminalRecord *rec = (CriminalRecord *) RecordGenerator::GetCriminal ( person->name );
+@@ 103 2 0 ConsequenceGenerator::CaughtHacking
+@@ 106 1 2 ConsequenceGenerator::CaughtHacking
++			char const *existing = rec->getConviction ();
++			std::ostringstream newconvictions;
+@@ 109 1 1 ConsequenceGenerator::CaughtHacking
++				newconvictions << existing << std::endl;
+@@ 111 2 1 ConsequenceGenerator::CaughtHacking
++			newconvictions << "Unauthorised systems access" << std::endl;
+@@ 114 1 1 ConsequenceGenerator::CaughtHacking
++			rec->setConviction ( newconvictions.str ().c_str () );
+@@ 116 2 0 ConsequenceGenerator::CaughtHacking
+@@ 134 1 1 ConsequenceGenerator::CaughtHacking
++	if ( traceaction & COMPUTER_TRACEACTION_DISCONNECT ) {
+@@ 155 1 1 ConsequenceGenerator::CaughtHacking
++	if ( traceaction & COMPUTER_TRACEACTION_WARNINGMAIL ) {
+@@ 160 1 1 ConsequenceGenerator::CaughtHacking
++		msg->SetTo ( NameGenerator::GenerateEmailAddress ( "Uplink", ((Agent *) person)->handle ) );
+@@ 166 1 1 ConsequenceGenerator::CaughtHacking
++					   "the access codes to this account. Do not attempt to gain access to "
+@@ 168 1 1 ConsequenceGenerator::CaughtHacking
++					   "We will be notifying your employer and the police of this action. "
+@@ 178 1 1 ConsequenceGenerator::CaughtHacking
++	if ( traceaction & COMPUTER_TRACEACTION_FINE ) {
+@@ 216 1 1 ConsequenceGenerator::CaughtHacking
++	if ( traceaction & COMPUTER_TRACEACTION_LEGAL ) {
+@@ 218 3 1 ConsequenceGenerator::CaughtHacking
++		// The police come in a few hours
+@@ 230 0 2 ConsequenceGenerator::CaughtHacking
++		std::ostringstream reason;
++		reason << "hacking into the " << comp->name << "." << std::endl;
+@@ 233 5 0 ConsequenceGenerator::CaughtHacking
+@@ 240 1 1 ConsequenceGenerator::CaughtHacking
++			event->SetReason ( reason.str ().c_str () );
+@@ 247 3 0 ConsequenceGenerator::CaughtHacking
+@@ 253 6 1 ConsequenceGenerator::CaughtHacking
++			// The player only loses the gateway
+@@ 262 2 2 ConsequenceGenerator::CaughtHacking
++			event->SetGatewayID ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->gwid );
++			event->SetReason ( reason.str ().c_str (), false );
+@@ 269 3 0 ConsequenceGenerator::CaughtHacking
+@@ 276 1 1 ConsequenceGenerator::CaughtHacking
++	if ( traceaction & COMPUTER_TRACEACTION_TACTICAL ) {
+@@ 278 3 1 ConsequenceGenerator::CaughtHacking
++		// Armed men come in a few minutes
+@@ 292 4 2 ConsequenceGenerator::CaughtHacking
++			std::ostringstream reason;
++			reason << "hacking into the " << comp->name << "." << std::endl;
+@@ 299 1 1 ConsequenceGenerator::CaughtHacking
++			event->SetReason ( reason.str ().c_str () );
+@@ 305 3 0 ConsequenceGenerator::CaughtHacking
+@@ 311 6 2 ConsequenceGenerator::CaughtHacking
++			std::ostringstream reason;
++			reason << "Hacking into the " << comp->name << "." << std::endl;
+@@ 320 2 2 ConsequenceGenerator::CaughtHacking
++			event->SetGatewayID ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->gwid );
++			event->SetReason ( reason.str ().c_str (), false );
+@@ 327 2 23 ConsequenceGenerator::CaughtHacking
++		}
++
++	}
++
++	// Whoever has destroyed Darwinia is not warned
++
++	if ( traceaction & ( COMPUTER_TRACEACTION_WARNINGMAIL | COMPUTER_TRACEACTION_FINE |
++						 COMPUTER_TRACEACTION_LEGAL | COMPUTER_TRACEACTION_TACTICAL ) &&
++		 game->GetWorld ()->plotgenerator.darwinia->deleted ) {
++
++		Date rundate;
++		rundate.SetDate ( &(game->GetWorld ()->date) );
++		rundate.AdvanceMinute ( 5 );
++
++		if ( strcmp ( person->name, "PLAYER" ) == 0 ) {
++
++			SeizeGatewayEvent *event = new SeizeGatewayEvent ();
++			event->SetName ( person->name );
++			event->SetGatewayID ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->gwid );
++			event->SetReason ( "willful destruction of darwinia project data.\n", true );
++			event->SetRunDate ( &rundate );
++
++			game->GetWorld ()->scheduler.ScheduleEvent ( event );
+@@ 353 3 1 ConsequenceGenerator::Arrested
++	// Somebody may want a good agent back
+@@ 357 1 2 ConsequenceGenerator::Arrested
++	if ( person->rating.uplinkrating > 0 && ((Agent *) person)->handle [0] && person->rating.uplinkrating > 3 )
++		MissionGenerator::Generate_FreeAgent ( person );
+@@ 360 0 9 ConsequenceGenerator::Arrested
++
++}
++
++void ConsequenceGenerator::Released ( Person *person, Computer *comp, char *reason )
++{
++
++	UplinkAssert (person);
++
++	NewsGenerator::Released ( person, comp, reason );
+@@ 382 1 1 ConsequenceGenerator::DidntPayFine
++	sscanf ( fine->completionD, "%d", &finesize );
+@@ 388 4 3 ConsequenceGenerator::DidntPayFine
++		std::ostringstream reason;
++		reason << "refusing to pay a " << finesize << "c fine." << std::endl
++			   << "Send to jail for " << jailtime << " years." << std::endl;
+@@ 395 1 1 ConsequenceGenerator::DidntPayFine
++		event->SetReason ( reason.str ().c_str () );
+@@ 401 3 0 ConsequenceGenerator::DidntPayFine
+@@ 407 1 1 ConsequenceGenerator::DidntPayFine
++		// The player only loses the gateway
+@@ 409 3 2 ConsequenceGenerator::DidntPayFine
++		std::ostringstream reason;
++		reason << "refusing to pay a " << finesize << "c fine." << std::endl;
+@@ 415 2 2 ConsequenceGenerator::DidntPayFine
++		event->SetGatewayID ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->gwid );
++		event->SetReason ( reason.str ().c_str (), true );
+@@ 421 3 0 ConsequenceGenerator::DidntPayFine
+@@ 446 0 14 ConsequenceGenerator::ComputerHacked
++void ConsequenceGenerator::LockedOut ( Person *person )
++{
++
++	UplinkAssert (person);
++
++	game->GetWorld ()->GetPlayer ()->GetConnection ()->Disconnect ();
++				game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 0 );
++
++	game->GetWorld ()->GetComputer ( "Gateway" )->RunTSR ( 0x1000 );
++	game->GetWorld ()->GetComputer ( "Gateway" )->LoadTSR ();
++
++}
++
+@@ 454 1 1 ConsequenceGenerator::ComputerHacked
++	NewsGenerator::ComputerHacked ( comp, &al->date );
+@@ 475 3 1 ConsequenceGenerator::ComputerHacked
++			for ( size_t i = 0; i < uplink->missions.size (); ++i ) {
+@@ 482 8 3 ConsequenceGenerator::ComputerHacked
++				if ( m->TYPE == MISSION_TRACEUSER && m->completionC &&
++					 strcmp ( m->completionC, hacker->name ) == 0 &&
++					 strcmp ( m->completionA, comp->ip ) == 0 ) return;
+@@ 493 1 18 ConsequenceGenerator::ComputerHacked
++			// Find out how hard it would be
++
++			int companysize = game->GetWorld ()->GetCompany ( comp->companyname )->size;
++			bool lan = comp->TYPE & COMPUTER_TYPE_LAN ? true : false;
++
++			LList <Computer *> *traced = comp->logbank.TraceLog ( comp->ip, &al->date, 10, &companysize, &lan );
++
++			if ( traced->size () == 1 ) {
++
++				if ( companysize >= 72 )	companysize = 11;
++				else if ( lan )				companysize = 7;
++				else						companysize = 6;
++
++				MissionGenerator::Generate_TraceHacker ( comp, hacker, &al->date, companysize );
++
++			}
++
++			delete traced;
+@@ 510 1 0 ConsequenceGenerator::MissionCompleted
+@@ 545 28 0 ConsequenceGenerator::MissionCompleted_StealFile
+@@ 583 2 1 ConsequenceGenerator::MissionCompleted_ChangeAccount
++	if ( NumberGenerator::RandomNumber (100) < PROB_GENERATETRACEHACKERMISSION ) {
+@@ 594 4 2 ConsequenceGenerator::MissionCompleted_ChangeAccount
++		sscanf ( mission->completionA, "%23s %15s", source_ip, source_accs );
++		sscanf ( mission->completionB, "%23s %15s", target_ip, target_accs );
+@@ 640 1 1 ConsequenceGenerator::MissionCompleted_TraceUser
++	char *hackedip = mission->completionA;
+@@ 650 1 1 ConsequenceGenerator::MissionCompleted_TraceUser
++	char *personname = mission->completionC;

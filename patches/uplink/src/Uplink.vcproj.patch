@@ -1,0 +1,6 @@
+uplink-patch 1
+file uplink/src/Uplink.vcproj
+base-sha256 7f5b2d1057eeba4b90eb1757e6bae0ae0b505b5b39e30da7f019d584935acc60
+result-sha256 5b322711a4949de41cbca48518e2b2f97490d79f4cd723889e3c06190e4bd200
+@@ 1258 4 0 -
+@@ 2122 4 0 -

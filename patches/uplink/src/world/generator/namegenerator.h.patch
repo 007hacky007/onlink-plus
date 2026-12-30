@@ -1,0 +1,61 @@
+uplink-patch 1
+file uplink/src/world/generator/namegenerator.h
+base-sha256 eb53a7fe7b07b8a3882e36fd034d71b8862f8582f1e4e00d9a0e73b8d6b19131
+result-sha256 eb2afc2ff68f874977c08d3f4e20efe554926951a96ae8f831b5682f1bf3b90e
+@@ 14 0 1 -
++	static LList <char *> fornames_f;
+@@ 18 0 5 -
++	static LList <char *> ispnames;
++	static LList <char *> psychConditions;
++	static LList <char *> medicalConditions;
++	static LList <char *> allergies;
++	static LList <char *> medications;
+@@ 19 1 0 -
+@@ 24 0 1 -
++	static void LoadNames ( bool newgame = false );
+@@ 27 1 2 -
++	static char *GenerateISPName ();
++	static char *GeneratePersonName ( bool female );
+@@ 34 0 2 -
++	static char *GenerateUserName ();
++	static char *GenerateCondition ( int type );				// 1 psychological, 2 medical, 3 allergy, 4 medicine
+@@ 35 1 1 -
++	static char *GenerateDataName ( char const *companyname, int DATATYPE );
+@@ 37 9 37 -
++    static char *GeneratePublicAccessServerName     ( char const *companyname );
++    static char *GenerateUplinkGatewayName ();
++    static char *GenerateAccessTerminalName                 ( char const *companyname );
++    static char *GeneratePublicNetworkAccessServerName      ( char const *companyname );
++    static char *GenerateInternalServicesServerName         ( char const *companyname );
++    static char *GenerateCentralMainframeName               ( char const *companyname );
++    static char *GenerateInternationalBankName              ( char const *companyname );
++    static char *GenerateFileServerName                     ( char const *companyname );
++    static char *GenerateEbsServerName                      ( char const *companyname );
++    static char *GenerateGatewayName                        ( char const *companyname );
++    static char *GenerateLiftingServerName                  ( char const *companyname );
++    static char *GenerateSecondaryLiftingServerName         ( char const *companyname );
++    static char *GenerateACLServerName                      ( char const *companyname );
++    static char *GenerateProjectServerName                  ( char const *companyname );
++    static char *GenerateLANName                            ( char const *companyname );
++    static char *GeneratePersonalComputerName               ( char const *personname );
++    static char *GenerateVoicePhoneSystemName               ( char const *personname );
++    static char *GenerateNameServerName                     ( char const *companyname );
++    static char *GenerateFaxPrinterSystemName               ( char const *personname );
++    static char *GenerateWirelessReceiverName               ( char const *personname );
++    static char *GenerateWirelessTransmitterName            ( char const *personname );
++    static char *GenerateModemName                          ( char const *companyname );
++    static char *GenerateSessionKeyServerName               ( char const *companyname );
++    static char *GenerateIsolationBridgeName                ( char const *companyname );
++    static char *GenerateLogServerName                      ( char const *companyname );
++    static char *GenerateMainServerName                     ( char const *companyname );
++    static char *GenerateAuthenticationServerName           ( char const *companyname );
++    static char *GenerateLockName                           ( char const *companyname );
++    static char *GenerateTerminalName                       ( char const *companyname );
++    static char *GenerateHUBName                            ( char const *companyname );
++    static char *GenerateRouterName                         ( char const *companyname );
++
++	static char *GenerateMACAddress ();
++
++	static char *GenerateEmailDomain  ( char const *companyname );
++	static char *GenerateEmailName    ( char const *personname );				// Caller deletes it
++	static char *GenerateEmailAddress ( char const *companyname, char const *personname );

@@ -1,0 +1,269 @@
+uplink-patch 1
+file uplink/src/world/computer/bankaccount.cpp
+base-sha256 2c1fff702eb492da53b745d8a423a276918fdd69df19eef20782e1f390ead317
+result-sha256 430a62b05bd94b9fc4b37bae7d90550333634a70c2c039d6ead7900054088052
+@@ 14 0 1 -
++#include "world/scheduler/arrestevent.h"
+@@ 25 0 2 -
++static CrissCross::System::Mutex m;
++
+@@ 31 1 1 BankAccount::BankAccount
++BankAccount::BankAccount ( bool dirtychildren )
+@@ 34 0 1 BankAccount::BankAccount
++	lastAuditBalance = 0;
+@@ 36 1 3 BankAccount::BankAccount
++	UplinkStrncpy ( password, "", sizeof ( password ) );
++
++	if ( dirtychildren ) log.Dirty ();
+@@ 62 1 1 BankAccount::TransferMoney
++								  int amount, Person *person, Date const *date )
+@@ 78 0 2 BankAccount::TransferMoney
++	if ( !date ) date = &(game->GetWorld ()->date);
++
+@@ 82 3 5 BankAccount::TransferMoney
++    Player *player = game->GetWorld ()->GetPlayer ();
++
++    if ( !player->IsPersonAccount ( source_ip, source_accno ) &&
++          player->IsPersonAccount ( target_ip, target_accno ) &&
++          person == player ) {
+@@ 91 1 1 BankAccount::TransferMoney
++        bre->SetDetails ( source_ip, source_accno, target_ip, target_accno, amount, date );
+@@ 102 2 2 BankAccount::TransferMoney
++		source_acc->SetBalance ( source_acc->balance - amount, source_acc->loan );
++		target_acc->SetBalance ( target_acc->balance + amount, target_acc->loan );
+@@ 107 1 1 BankAccount::TransferMoney
++		source_log->SetProperties ( date, source_ip, person->name, LOG_NOTSUSPICIOUS, LOG_TYPE_TRANSFERTO );
+@@ 115 1 1 BankAccount::TransferMoney
++		target_log->SetProperties ( date, source_ip, person->name, LOG_NOTSUSPICIOUS, LOG_TYPE_TRANSFERFROM );
+@@ 136 0 1 BankAccount::SetBalance
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 138 0 1 BankAccount::SetBalance
++	Dirty ();
+@@ 141 1 1 BankAccount::SetOwner
++void BankAccount::SetOwner ( char const *_owner )
+@@ 143 3 6 BankAccount::SetOwner
++
++	UplinkAssert ( strlen(_owner) < SIZE_PERSON_NAME );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	UplinkStrncpy ( name, _owner, sizeof ( name ) );
++	Dirty ();
+@@ 149 1 1 BankAccount::SetSecurity
++void BankAccount::SetSecurity ( char const *newpassword, int newsecurity )
+@@ 153 0 2 BankAccount::SetSecurity
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 154 1 0 BankAccount::SetSecurity
+@@ 156 0 1 BankAccount::SetSecurity
++	Dirty ();
+@@ 162 0 1 BankAccount::SetAccNumber
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 163 0 1 BankAccount::SetAccNumber
++	Dirty ();
+@@ 166 1 1 BankAccount::ChangeBalance
++void BankAccount::ChangeBalance ( int amount, char const *description )
+@@ 169 1 5 BankAccount::ChangeBalance
++	{
++		CrissCross::System::MutexHolder lock ( &m );
++		balance += amount;
++		Dirty ();
++	}
+@@ 174 2 2 BankAccount::ChangeBalance
++	source_log->SetProperties ( &(game->GetWorld ()->date), "unknown", name, LOG_NOTSUSPICIOUS, amount > 0 ? LOG_TYPE_CREDIT : LOG_TYPE_DEBIT );
++
+@@ 179 0 5 BankAccount::ChangeBalance
++	char *s_amount = new char [12];
++	sprintf ( s_amount, "%d", abs ( amount ) );
++	source_log->SetData2 ( s_amount );
++	delete [] s_amount;
++
+@@ 181 0 14 BankAccount::ChangeBalance
++}
++
++void BankAccount::ChangeLoan ( int amount )
++{
++
++	Person *accountowner = GetPerson ();
++	UplinkAssert (accountowner);
++
++	accountowner->rating.ChangeCreditRating ( -(amount / 100) );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	balance += amount;
++	loan += amount;
++	Dirty ();
+@@ 201 1 0 BankAccount::HasTransferOccured
+@@ 207 2 2 BankAccount::HasTransferOccured
++	for ( size_t i = 0; i < log.logs.size (); ++i ) {
++		if ( log.logs.valid (i) ) {
+@@ 210 1 2 BankAccount::HasTransferOccured
++			log.RemoveModification ( 1, i );
++			AccessLog *al = log.logs.get (i);
+@@ 246 2 2 BankAccount::HasTransferOccured
++	for ( size_t i = 0; i < target_acc->log.logs.size (); ++i ) {
++		if ( target_acc->log.logs.valid (i) ) {
+@@ 249 1 2 BankAccount::HasTransferOccured
++			log.RemoveModification ( 1, i );
++			AccessLog *al = target_acc->log.logs.get (i);
+@@ 288 2 2 BankAccount::HasTransferOccured
++	for ( size_t i = 0; i < log.logs.size (); ++i ) {
++		if ( log.logs.valid (i) ) {
+@@ 291 1 2 BankAccount::HasTransferOccured
++			log.RemoveModification ( 1, i );
++			AccessLog *al = log.logs.get (i);
+@@ 316 1 1 BankAccount::GetPerson
++Person *BankAccount::GetPerson () const
+@@ 319 19 2 BankAccount::GetPerson
++	Person *accountowner = game->GetWorld ()->GetPerson ( name );
++	return accountowner ? accountowner : game->GetWorld ()->GetPlayer ();
+@@ 341 1 1 BankAccount::Load
++void BankAccount::Deleteme ( bool children )
+@@ 344 3 1 BankAccount::Load
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 348 14 1 BankAccount::Load
++	// If it is being saved just now, that save already sees what follows
+@@ 363 1 1 BankAccount::Load
++	if ( dirty && app->sync.removeObject ( app->savegameid, this ) ) dirty = false;
+@@ 365 1 1 BankAccount::Load
++	log.Deleteme ( false );
+@@ 367 1 1 BankAccount::Load
++	UplinkObject::Deleteme ( children );
+@@ 371 1 1 BankAccount::Save
++void BankAccount::Load ( DataFormat *data )
+@@ 374 1 1 BankAccount::Save
++	UplinkObject::Load ( data );
+@@ 376 1 3 BankAccount::Save
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
+@@ 378 5 3 BankAccount::Save
++	text = data->getData ( "password" );
++	if ( !text ) password [0] = '\0';
++	else UplinkStrncpy ( password, text, sizeof ( password ) );
+@@ 384 1 6 BankAccount::Save
++	security = data->getInt ( "security" );
++	accountnumber = data->getInt ( "accountnumber" );
++	balance = data->getInt ( "balance" );
++	loan = data->getInt ( "loan" );
++	lastAuditBalance = data->getInt ( "lastAuditBalance" );
++	lastaudit.SetDate ( data->getData ( "last-audit" ) );
+@@ 386 1 4 BankAccount::Save
++	DataFormat *object = app->sync.loadObject ( app->savegameid, "logbank", data->getInt ( "logbank" ) );
++	UplinkAssert ( object );
++	log.Load ( object );
++	delete object;
+@@ 390 1 1 BankAccount::Print
++DataFormat *BankAccount::Save ( bool &children, bool &removed )
+@@ 392 6 0 BankAccount::Print
+@@ 399 1 14 BankAccount::Print
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
++
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "password", password, DataFormat::TYPE_STRING );
++	data->insert ( "security", security );
++	data->insert ( "accountnumber", accountnumber );
++	data->insert ( "balance", balance );
++	data->insert ( "loan", loan );
++	data->insert ( "lastAuditBalance", lastAuditBalance );
++	data->insert ( "last-audit", lastaudit.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "logbank", log.saveid );
++
++	return data;
+@@ 404 2 0 BankAccount::GetID
+@@ 407 5 1 BankAccount::GetID
++int  BankAccount::GetOBJECTID () const
+@@ 416 2 93 -
++}
++
++void BankAccount::CheckBalance ( char *bankip )
++{
++
++	int expected = lastAuditBalance;
++
++	// Forget what happened before the last look
++
++	Date testdate;
++	testdate.SetDate ( &(game->GetWorld ()->date) );
++	testdate.AdvanceDay ( -14 );
++
++	if ( testdate.Before ( &lastaudit ) ) {
++
++		log.Prune ( &lastaudit );
++
++		CrissCross::System::MutexHolder lock ( &m );
++		lastaudit.SetDate ( &(game->GetWorld ()->date) );
++		lastAuditBalance = balance;
++		Dirty ();
++
++	}
++
++	// What should be there according to the logs
++
++	for ( size_t i = 0; i < log.logs.size (); ++i ) {
++		if ( log.logs.valid (i) ) {
++
++			AccessLog *thislog = log.logs.get (i);
++			UplinkAssert (thislog);
++
++			if ( thislog->TYPE == LOG_TYPE_TRANSFERTO || thislog->TYPE == LOG_TYPE_DEBIT ) {
++
++				int amount = 0;
++				sscanf ( thislog->data2, "%d", &amount );
++				expected -= amount;
++
++			}
++			else if ( thislog->TYPE == LOG_TYPE_TRANSFERFROM || thislog->TYPE == LOG_TYPE_CREDIT ) {
++
++				int amount = 0;
++				sscanf ( thislog->data2, "%d", &amount );
++				expected += amount;
++
++			}
++
++		}
++	}
++
++	if ( balance - loan != expected ) {
++
++		if ( balance - loan - expected > 10000 ) {
++
++			// Too much to be a mistake
++
++			Person *person = GetPerson ();
++			UplinkAssert (person);
++
++			char accno [32];
++			UplinkSnprintf ( accno, sizeof ( accno ), "%d", accountnumber );
++
++			Computer *comp = game->GetWorld ()->GetVLocation ( bankip )->GetComputer ();
++			UplinkAssert (comp);
++
++			char *reason = new char [256];
++			sprintf ( reason, "attempting to defraud the %s.", comp->name );
++
++			Date rundate;
++			rundate.SetDate ( &(game->GetWorld ()->date) );
++			rundate.AdvanceMinute ( 180 );
++
++			Date warningdate;
++			warningdate.SetDate ( &rundate );
++			warningdate.AdvanceMinute ( -2 );
++
++			ArrestEvent *event = new ArrestEvent ();
++			event->SetName ( person->name );
++			event->SetReason ( reason );
++			event->SetIP ( bankip );
++			event->SetRunDate ( &rundate );
++			game->GetWorld ()->scheduler.ScheduleWarning ( event, &warningdate );
++			game->GetWorld ()->scheduler.ScheduleEvent ( event );
++
++			delete [] reason;
++
++		}
++
++		balance = expected + loan;
++
++	}
++
++}

@@ -1,0 +1,165 @@
+uplink-patch 1
+file uplink/src/interface/interfacescreen.cpp
+base-sha256 f2322a456fc7528fb602f2c4dd6ac2937ef34f1307d8e8a12698db39b088bb6f
+result-sha256 2125dd5a929bad566d3163d934ce93a344d5e93c6004d4eb5ead3928a2bc5342
+@@ 6 0 2 -
++#include "app/miscutils.h"
++#include "app/opengl_interface.h"
+@@ 11 0 13 -
++#include <GL/gl.h>
++
++#include <crisscross/string_utils.h>
++
++#include "gucci.h"
++
++#include "app/app.h"
++#include "app/globals.h"
++
++#include "options/options.h"
++
++#include "interface/asecrypt.h"
++
+@@ 12 0 4 -
++
++int InterfaceScreen::screenw;
++int InterfaceScreen::screenh;
++int InterfaceScreen::fontHeight;
+@@ 15 1 0 InterfaceScreen::InterfaceScreen
+@@ 20 3 3 InterfaceScreen::~InterfaceScreen
++
++	Remove ();
++
+@@ 31 6 10 InterfaceScreen::Remove
++
++	if ( IsVisible () ) {
++
++		for ( size_t i = 0; i < interface_buttons.size (); ++i ) {
++			if ( interface_buttons.get (i) ) {
++				char *button = interface_buttons.get (i);
++				if ( button && button [0] != '\0' )
++					EclRemoveButton ( button );
++				delete [] button;
++			}
+@@ 38 0 3 InterfaceScreen::Remove
++
++		interface_buttons.empty ();
++
+@@ 39 0 105 -
++
++}
++
++void InterfaceScreen::BackgroundDraw ( EclButton *button, bool highlighted, bool clicked )
++{
++
++	glBegin ( GL_QUADS );
++
++		SetColour ( "PanelBackgroundA" );
++		glVertex2i ( button->x, button->y + button->height );
++
++		SetColour ( "PanelBackgroundB" );
++		glVertex2i ( button->x, button->y );
++
++		SetColour ( "PanelBackgroundA" );
++		glVertex2i ( button->x + button->width, button->y );
++
++		SetColour ( "PanelBackgroundB" );
++		glVertex2i ( button->x + button->width, button->y + button->height );
++
++	glEnd ();
++
++	SetColour ( "PanelBorder" );
++	border_draw ( button );
++
++}
++
++void InterfaceScreen::RegisterButton ( int x, int y, int width, int height, char const *caption, char const *name, int TYPE )
++{
++
++	RegisterButton ( x, y, width, height, caption, "", name, TYPE );
++
++}
++
++void InterfaceScreen::RegisterButton ( int x, int y, int width, int height, char const *caption, char const *tooltip, char const *name, int TYPE )
++{
++
++	if ( TYPE == 0 )
++		EclRegisterButton ( x, y, width, height, caption, tooltip, name );
++	else if ( TYPE == 1 )
++		AseEclRegisterButton ( x, y, width, height, caption, tooltip, name );
++	else
++		Ase2EclRegisterButton ( x, y, width, height, caption, tooltip, name );
++
++	interface_buttons.insert ( cc_newstr ( name ) );
++
++}
++
++void InterfaceScreen::RemoveButton ( char const *name )
++{
++
++	if ( IsVisible () ) {
++
++		for ( size_t i = 0; i < interface_buttons.size (); ++i ) {
++
++			char *button = interface_buttons.get (i);
++
++			if ( button && strcmp ( button, name ) == 0 ) {
++				EclRemoveButton ( button );
++				delete [] button;
++				interface_buttons.remove (i);
++				return;
++			}
++
++		}
++
++	}
++
++}
++
++void InterfaceScreen::CreateBackground ( int x, int y, int width, int height )
++{
++
++	RegisterButton ( x, y, width, height, "", "", "int_background" );
++	EclRegisterButtonCallbacks ( "int_background", BackgroundDraw, NULL, NULL, NULL );
++
++}
++
++void InterfaceScreen::CreateBackground ( int x, int y, int width, int height, char const *name )
++{
++
++	RegisterButton ( x, y, width, height, "", "", name );
++	EclRegisterButtonCallbacks ( name, BackgroundDraw, NULL, NULL, NULL );
++
++}
++
++int InterfaceScreen::NumItemsOnScreen ()
++{
++
++	return ( screenh - 245 ) / 20;
++
++}
++
++int InterfaceScreen::NumItemsOnScreen ( int itemheight, int gap )
++{
++
++	return ( screenh - 245 ) / ( itemheight + gap );
++
++}
++
++int InterfaceScreen::NumItemsOnScreen ( int height, int itemheight, int gap )
++{
++
++	return height / ( itemheight + gap );
++
+@@ 45 1 1 InterfaceScreen::IsVisible
++bool InterfaceScreen::IsVisible () const
+@@ 50 1 1 InterfaceScreen::ScreenID
++int InterfaceScreen::ScreenID () const
+@@ 57 6 7 InterfaceScreen::RegisterButton
++void InterfaceScreen::InitVariables ()
++{
++
++	screenw = app->GetOptions ()->GetOptionValue ( "graphics_screenwidth" );
++	screenh = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
++	fontHeight = GciFontHeight ( -1 ) + 5;
++
+@@ 65 7 0 InterfaceScreen::RegisterButton

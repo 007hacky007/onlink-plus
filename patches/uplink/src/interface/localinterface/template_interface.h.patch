@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/template_interface.h
+base-sha256 6798e29df6eb135a83cde77d5835d6c32099c1523b0eae8914038182d62e561f
+result-sha256 c0655e0f8153a9efba8b542493990b67beb20239cd956f42ddb3e16b1a18da78
+@@ 17 1 1 -
++	static void TitleClick ( EclButton *button );
+@@ 24 1 1 -
++	bool IsVisible () const;
+@@ 26 1 1 -
++	int ScreenID () const;

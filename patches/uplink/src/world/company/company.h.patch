@@ -1,0 +1,66 @@
+uplink-patch 1
+file uplink/src/world/company/company.h
+base-sha256 152086305eec44512156aca6272a519f6e8f3cba6ee90c3fb1ca37016a5e2275
+result-sha256 19231927bee90167f612aa43943d96846db2c81568ab98579699a0aad49d7546
+@@ 30 0 1 -
++#define COMPANYTYPE_ISP         5					// Internet provider
+@@ 57 0 5 -
++	char *logo;									// Image shown on its computers.  Not saved, can be NULL
++
++	bool recentAttack;							// Its staff have to be warned
++	Date recentAttackDate;
++
+@@ 62 1 1 -
++	void SetName ( char const *newname );	
+@@ 64 1 1 -
++	void setSize ( int newsize );
+@@ 69 2 4 -
++	void SetBoss ( char const *bossname );
++	void SetAdmin ( char const *adminname );
++
++	void ReportAttack ();						// Somebody got caught in one of its computers
+@@ 75 3 3 -
++	int GetSharePrice ( int month = -1 ) const;		// If -1, returns price of share now
++	int GetShareChange () const;						// From previous month, in percent
++	int GetShareLastMonthSet () const;				// Index of recently set share price
+@@ 81 7 4 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	void Update ();
++	virtual int   GetOBJECTID () const;
+@@ 92 1 35 -
++
++// ============================================================================
++
++
++class Sale;
++
++class CompanySales : public Company				// Has software to sell
++{
++
++public:
++
++	LList <Sale *> sw_sales;					// Software
++	LList <Sale *> sw_upgrades;					// Software the player can still upgrade to
++
++public:
++
++	virtual ~CompanySales ();
++
++	Sale *GetSWSale    ( int index ) const;
++	Sale *GetSWUpgrade ( int index ) const;
++
++	virtual void GenerateSales ();
++	void GenerateUpgrades ();
++
++	// Common functions
++
++	void Load ( DataFormat *data );
++	void Update ();
++	int  GetOBJECTID () const;
++
++};
++
++
++#endif
++

@@ -1,0 +1,62 @@
+uplink-patch 1
+file uplink/src/app/app.h
+base-sha256 91663f0e4791e87911ab63e001a9a867197b605484325b74a0741b0394415692
+result-sha256 0257f48baceb862d395c8964b8a65b6a9cd559ff8448ebb7b3c16fb8deb73a66
+@@ 15 0 4 -
++#include <crisscross/zombiehunter.h>
++
++#include "lib/synchronizer/synchronizer.h"
++
+@@ 16 0 1 -
++#include "app/resource.h"
+@@ 21 1 1 -
++class ConnectionInterface;
+@@ 25 5 0 -
+@@ 39 9 12 -
++    char *path;									// Where the program is
++    char *userpath;								// Where saved games and options are
++    char *resourcepath;							// Where the game's data is
++
++    Synchronizer sync;
++    size_t savegameid;							// Open files, or -1
++    size_t optionsaveid;
++
++#ifndef WIN32
++    CrissCross::System::ZombieHunter zombiehunter;
++#endif
++    Resource resource;
+@@ 55 1 3 -
++	ConnectionInterface *phoneDial;
++
++	static FILE *logfile;									// Standard error goes here
+@@ 58 2 0 -
+@@ 66 2 1 -
++    void Set ( char const *newpath, char const *newuserpath );		// NULL means a directory in $HOME
+@@ 74 5 10 -
++	bool LoadGame ();                                    // Use the username set with SetNextLoadGame
++	bool LoadGame ( char const *username );
++	void CloseGame ();                            // Back to the login screen
++	void RetireGame ( char const *username );
++	void SaveOptions () { sync.forceSync ( optionsaveid ); }
++
++	void SetSaveFile ( char const *username );				// Save the game in a new file from now on
++	void RenameSaveFile ( char const *username );
++	int  PatchCheck ( char const *filename, size_t &version, size_t wanted, bool isoptions );		// 0 not needed, 1 done, 2 failed
++
+@@ 83 2 2 -
++	void RegisterPhoneDialler ( ConnectionInterface *phoneDiallerScreen );
++	void UnRegisterPhoneDialler ();
+@@ 86 1 2 -
++    void CoreDump ();
++	static void Output ( char const *format, ... );			// To the screen and the log
+@@ 90 3 2 -
++	void Load   ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
+@@ 94 1 4 -
++
++	virtual char const *GetResourcePath () const;
++	virtual char const *GetApplicationPath () const;
++	virtual char const *GetApplicationSupportPath () const;
+@@ 100 0 2 -
++extern bool askCodeCard;						// Not used yet
++

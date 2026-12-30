@@ -1,0 +1,8 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/iplookup.h
+base-sha256 f88f589e3ce8e6a7e027541c40a2865199e8cb6ae01f6f7fdd84897d79a0b526
+result-sha256 aa22117693845b1f3a5cf57ddb3d99974ba12109f5d627d3e2edd330e3e48abd
+@@ 22 1 0 -
+@@ 27 3 1 -
++	static void GoClick ( EclButton *button );
+@@ 36 1 0 -

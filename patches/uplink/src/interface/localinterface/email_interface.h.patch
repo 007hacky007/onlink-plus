@@ -1,0 +1,15 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/email_interface.h
+base-sha256 b81761742457275b076a204ad53c63795e828136d2bcff4d7ef626c430ed60b5
+result-sha256 825f34d124e70225984488613f76a2e839b2847fd6058cba8a11d733452d2442
+@@ 35 1 1 -
++	static void TitleClick ( EclButton *button );
+@@ 37 3 4 -
++	static void EmailDownloadClick ( EclButton *button );
++	static void EmailClose ( EclButton *button );
++    static void EmailReply ( EclButton *button );
++	static void EmailDelete ( EclButton *button );	
+@@ 52 1 1 -
++	bool IsVisible () const;
+@@ 54 1 1 -
++	int  ScreenID () const;			

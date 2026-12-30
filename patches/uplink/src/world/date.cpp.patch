@@ -1,0 +1,190 @@
+uplink-patch 1
+file uplink/src/world/date.cpp
+base-sha256 b5fcedbc9857ddb7473f4bdf3d744d43b2a7b2810ceb35a8fac2f58ea9025345
+result-sha256 5b4243d085a3565cdbd811b8a34816cb83f7ad5177d3124bf7105fde774a6401
+@@ 10 1 0 -
+@@ 21 0 1 -
++#include "mmgr.h"
+@@ 22 1 0 -
+@@ 29 0 5 -
++static CrissCross::System::Mutex m;
++
++Date Date::nulldate ( 0, 0, 0, 0, 0, 0 );
++
++static char savedate [SIZE_DATE_LONG + 2];
+@@ 44 1 1 Date::Date
++	year = 1970;
+@@ 49 0 7 Date::Date
++
++}
++
++Date::Date ( char const *newdate )
++{
++
++	sscanf ( newdate, "%d:%d:%d, %d %d %d", &hour, &minute, &second, &day, &month, &year );
+@@ 58 0 1 Date::Date
++	updateme = false;
+@@ 66 1 1 Date::SetDate
++void Date::SetDate ( Date const *copydate )
+@@ 74 0 22 Date::SetDate
++void Date::SetDate ( char const *newdate )
++{
++
++	int newsecond = 0, newminute = 0, newhour = 0, newday = 1, newmonth = 1, newyear = 1970, newupdate = 0;
++	if ( newdate ) sscanf ( newdate, "%d-%d-%dT%d-%d-%d %d", &newyear, &newmonth, &newday, &newhour, &newminute, &newsecond, &newupdate );
++
++	// From a damaged saved game
++
++	if ( newmonth < 1 || newmonth > 12 || newday < 1 || newday > 31 || newyear < 0 || newyear > 9999 ||
++		 newhour < 0 || newhour > 24 || newminute < 0 || newminute > 60 || newsecond < 0 || newsecond > 60 ) {
++		newsecond = newminute = newhour = 0;
++		newday = newmonth = 1;
++		newyear = 1970;
++	}
++
++	SetDate ( newsecond, newminute, newhour, newday, newmonth, newyear );
++
++	previousupdate = 0;
++	updateme = ( newupdate != 0 );
++
++}
++
+@@ 77 6 10 Date::SetDate
++	{
++		CrissCross::System::MutexHolder lock ( &m );
++
++		second = newsecond;
++		minute = newminute;
++		hour = newhour;
++		day = newday;
++		month = newmonth;
++		year = newyear;
++	}
+@@ 91 0 1 Date::Activate
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 98 0 1 Date::DeActivate
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 102 1 1 Date::Before
++bool Date::Before ( Date const *date ) const
+@@ 114 1 1 Date::After
++bool Date::After ( Date const *date ) const
+@@ 126 1 1 Date::Equal
++bool Date::Equal ( Date const *date ) const
+@@ 141 0 1 Date::AdvanceSecond
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 160 0 1 Date::AdvanceMinute
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 179 0 1 Date::AdvanceHour
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 195 0 42 Date::AdvanceDay
++int Date::DaysThisMonth ( int month ) const
++{
++
++	switch ( month ) {
++
++		case 4 :
++		case 6 :
++		case 9 :
++		case 11 :
++			return 30;
++
++		case 2 :
++			return ( year % 4 == 0 && year % 100 != 0 ) ? 29 : 28;
++
++		default :
++			return 31;
++
++	}
++
++}
++
++int Date::DaysLastMonth ( int month ) const
++{
++
++	switch ( month ) {
++
++		case 5 :
++		case 7 :
++		case 10 :
++		case 12 :
++			return 30;
++
++		case 3 :
++			return ( year % 4 == 0 && year % 100 != 0 ) ? 29 : 28;
++
++		default :
++			return 31;
++
++	}
++
++}
++
+@@ 198 0 1 Date::AdvanceDay
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 200 3 5 Date::AdvanceDay
++	int daysthismonth = DaysThisMonth ( month );
++
++	if ( day > daysthismonth ) {
++		int nummonths = 1 + ( day - daysthismonth ) / daysthismonth;
++		day = day % daysthismonth;
+@@ 207 2 3 Date::AdvanceDay
++		int dayslastmonth = DaysLastMonth ( month );
++		int nummonths = 1 + ( day * -1 ) / dayslastmonth;
++		day = day + ( dayslastmonth * nummonths );
+@@ 217 0 1 Date::AdvanceMonth
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 236 0 1 Date::AdvanceYear
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 240 1 1 Date::GetSecond
++int Date::GetSecond () const
+@@ 245 1 1 Date::GetMinute
++int Date::GetMinute () const
+@@ 250 1 1 Date::GetHour
++int Date::GetHour () const
+@@ 255 1 1 Date::GetDay
++int Date::GetDay () const
+@@ 260 1 1 Date::GetMonth
++int Date::GetMonth () const
+@@ 265 1 1 Date::GetYear
++int Date::GetYear () const
+@@ 278 1 1 Date::GetShortString
++char *Date::GetShortString () const
+@@ 281 3 1 Date::GetShortString
++	UplinkSnprintf ( tempdate, sizeof ( tempdate ), "%.2d:%.2d, %d-%d-%d", hour, minute, day, month, year );
+@@ 288 1 1 Date::GetLongString
++char *Date::GetLongString () const
+@@ 291 3 1 Date::GetLongString
++	UplinkSnprintf ( tempdate, sizeof ( tempdate ), "%.2d:%.2d:%.2d, %d %s %d", hour, minute, second, day, GetMonthName (month), year );
+@@ 298 2 1 -
++char *Date::GetStoString () const
+@@ 302 14 2 Date::Load
++	UplinkSnprintf ( tempdate, sizeof ( tempdate ), "%.2d:%.2d:%.2d, %d %d %d", hour, minute, second, day, month, year );
++	return tempdate;
+@@ 319 1 1 Date::Save
++char *Date::GetSaveString () const
+@@ 322 12 3 Date::Save
++	CrissCross::System::MutexHolder lock ( &m );
++	UplinkSnprintf ( savedate, sizeof ( savedate ), "%d-%d-%dT%.2d-%.2d-%.2d %d", year, month, day, hour, minute, second, updateme );
++	return savedate;
+@@ 337 1 1 Date::Print
++int Date::DaysSince ( Date const &date )
+@@ 340 4 10 Date::Print
++	struct tm ours = { second, minute, hour, day, month - 1, year - 1900 };
++	struct tm theirs = { date.second, date.minute, date.hour, date.day, date.month - 1, date.year - 1900 };
++
++	time_t ourtime = mktime ( &ours );
++	time_t theirtime = mktime ( &theirs );
++
++	if ( ourtime == (time_t) -1 || theirtime == (time_t) -1 )
++		return 365;
++
++	return (int) ( difftime ( ourtime, theirtime ) / ( 60 * 60 * 24 ) );
+@@ 346 0 1 -
++
+@@ 352 1 1 Date::Update
++		int nummilliseconds = (int) EclGetAccurateTime () - previousupdate;
+@@ 359 1 1 Date::Update
++				previousupdate = (int) EclGetAccurateTime ();
+@@ 409 1 1 Date::Update
++				previousupdate = (int) EclGetAccurateTime ();
+@@ 432 8 0 -

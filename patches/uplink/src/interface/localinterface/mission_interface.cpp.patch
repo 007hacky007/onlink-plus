@@ -1,0 +1,160 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/mission_interface.cpp
+base-sha256 a4f2184a7d0457812c23b2c5cce2184633de15bb30a8fc78051c13f7f12b4c0b
+result-sha256 5027b52f8b9c9117176cdd3e6c3a46a22027563c917b666e2e4fd0d4c7a381a0
+@@ 5 1 1 -
++#include <sstream>
+@@ 33 0 2 -
++#include "interface/localinterface/sendmail_interface.h"
++#include "interface/localinterface/todo_interface.h"
+@@ 54 1 1 MissionInterface::TitleClick
++void MissionInterface::TitleClick ( EclButton *button )
+@@ 57 1 6 MissionInterface::TitleClick
++	{
++		CrissCross::System::MutexHolder lock ( &interfacemut );
++		TodoInterface::lastindex = -1;
++	}
++
++	game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_TODO );
+@@ 61 1 1 MissionInterface::AbandonClick
++void MissionInterface::AbandonClick ( EclButton *button )
+@@ 75 5 3 MissionInterface::AbandonClick
++
++		if ( mi ) {
++
+@@ 84 1 1 MissionInterface::AbandonClick
++			Mission *realmission = game->GetWorld ()->GetPlayer ()->missions.get ( mi->index );
+@@ 92 0 1 MissionInterface::AbandonClick
++			game->GetWorld ()->GetPlayer ()->RemoveMission ( mi->index );
+@@ 93 5 2 MissionInterface::AbandonClick
++			}
++
+@@ 101 1 1 MissionInterface::AbandonClick
++		TitleClick ( button );
+@@ 107 1 1 MissionInterface::ReplyClick
++void MissionInterface::ReplyClick ( EclButton *button )
+@@ 109 0 7 MissionInterface::ReplyClick
++
++	{
++		CrissCross::System::MutexHolder lock ( &interfacemut );
++		TodoInterface::lastindex = -1;
++	}
++
++	LocalInterface *li = game->GetInterface ()->GetLocalInterface ();
+@@ 112 2 2 MissionInterface::ReplyClick
++	MissionInterface *mi = (MissionInterface *) li->GetInterfaceScreen ();
++
+@@ 115 1 1 MissionInterface::ReplyClick
++		li->RunScreen ( SCREEN_TODO );
+@@ 118 0 1 MissionInterface::ReplyClick
++
+@@ 122 1 1 MissionInterface::ReplyClick
++	Mission *realmission = game->GetWorld ()->GetPlayer ()->missions.get ( mi->index );
+@@ 128 1 1 MissionInterface::ReplyClick
++		li->RunScreen ( SCREEN_TODO );
+@@ 135 6 6 MissionInterface::ReplyClick
++	std::ostringstream body;
++	body << "I have completed the following mission:" << std::endl
++		 << mi->mission->description << std::endl
++		 << std::endl
++		 << "Please credit my account with the remaining payment ASAP." << std::endl
++		 << "Additional requested data:" << std::endl;
+@@ 142 2 17 MissionInterface::ReplyClick
++	li->RunScreen ( SCREEN_SENDMAIL );
++	li->Update ();
++
++	// Attach the file that was asked for, if the player has it
++
++	if ( realmission->TYPE == MISSION_STEALFILE && strcmp ( realmission->completionB, "ALL" ) != 0 ) {
++
++		Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_PURCHASES );
++
++		if ( gateway ) {
++
++			Data *data = gateway->databank.get ( realmission->completionB );
++			if ( data ) ((SendMailInterface *) li->GetInterfaceScreen ())->AttachFile ( data );
++
++		}
++
++	}
+@@ 147 4 1 MissionInterface::ReplyClick
++	EclRegisterCaptionChange ( "sendmail_body box", body.str ().c_str (), 1000 );
+@@ 158 1 1 MissionInterface::SetMission
++	mission = game->GetWorld ()->GetPlayer ()->missions.get ( index );
+@@ 170 4 1 MissionInterface::Create
++		// As high as the mission list
+@@ 175 1 2 MissionInterface::Create
++		int height = 38 + ( ( screenh - ( paneltop + 100 ) - 19 ) / 30 + 2 ) * 30;
++		CreateBackground ( screenw - panelwidth - 3, paneltop, panelwidth, height );
+@@ 177 4 3 MissionInterface::Create
++		int y = paneltop + 3;
++
++		EclRegisterButton ( screenw - panelwidth, y, panelwidth - 7, 15, "MISSION", "Remove the mission screen", "mission_title" );
+@@ 185 2 2 MissionInterface::Create
++		char description [SIZE_MISSION_DESCRIPTION + 64];		
++		std::ostringstream details;
+@@ 191 0 1 MissionInterface::Create
++		UplinkSnprintf ( description, sizeof ( description ), "%s\nDUEDATE: %s", description, mission->GetDueDate ()->GetLongString () );
+@@ 195 1 1 MissionInterface::Create
++		if ( mission->links.size () > 0 ) {
+@@ 197 1 1 MissionInterface::Create
++			details << std::endl << std::endl << std::string ( "Links included : " ) << std::endl;
+@@ 199 1 1 MissionInterface::Create
++			for ( size_t i = 0; i < mission->links.size (); ++i ) {
+@@ 201 1 1 MissionInterface::Create
++				VLocation *vl = game->GetWorld ()->GetVLocation ( mission->links.get (i) );				
+@@ 205 1 1 MissionInterface::Create
++					details << "- " << mission->links.get (i) << "(Invalid)" << std::endl;
+@@ 213 1 1 MissionInterface::Create
++						details << "- " << mission->links.get (i) << "(Invalid)" << std::endl;
+@@ 216 1 1 MissionInterface::Create
++						details << "- " << computer->name << std::endl;					
+@@ 226 1 1 MissionInterface::Create
++		if ( mission->codes.size () > 0 ) {
+@@ 229 1 1 MissionInterface::Create
++			DArray <char const *> *darray_index = mission->codes.ConvertIndexToDArray ();
+@@ 231 1 1 MissionInterface::Create
++			details << std::endl << std::endl << "Codes included : " << std::endl;
+@@ 233 3 1 MissionInterface::Create
++			for ( size_t i = 0; i < darray->used (); ++i ) {
+@@ 237 1 1 MissionInterface::Create
++				VLocation *vl = game->GetWorld ()->GetVLocation ( darray_index->get (i) );				
+@@ 243 1 1 MissionInterface::Create
++					details << "[" << mission->links.get (i) << "(Invalid)]" << std::endl;					
+@@ 251 1 1 MissionInterface::Create
++						details << "[" << mission->links.get (i) << "(Invalid)]" << std::endl;					
+@@ 254 1 1 MissionInterface::Create
++						details << "[" << computer->name << "]" << std::endl;
+@@ 258 1 1 MissionInterface::Create
++				details << "- " << darray->get (i) << std::endl;
+@@ 267 1 1 MissionInterface::Create
++		y = paneltop + 20;
+@@ 269 3 0 MissionInterface::Create
+@@ 273 3 7 MissionInterface::Create
++		EclRegisterButton ( screenw - panelwidth, y, (panelwidth - 7), 15, "", "mission_employer" );
++		y += 18;
++		EclRegisterButton ( screenw - panelwidth, y, (panelwidth - 7), 15, "", "mission_payment" );
++		y += 18;
++		EclRegisterButton ( screenw - panelwidth, y, (panelwidth - 7), 30, "", "mission_description" );
++		y += 32;
++		
+@@ 285 3 1 MissionInterface::Create
++		create_stextbox ( screenw - panelwidth, y, (panelwidth - 7), height - ( y - paneltop ) - 20, details.str ().c_str (), "mission_details" );
+@@ 289 3 0 MissionInterface::Create
+@@ 297 1 1 MissionInterface::Create
++        int y2 = paneltop + height - 18;
+@@ 299 2 1 MissionInterface::Create
++		EclRegisterButton ( x1, y2, width, 15, "Close", "Close this screen", "mission_close" );
+@@ 303 2 1 MissionInterface::Create
++		EclRegisterButton ( x2, y2, width, 15, "Reply", "Send a mail to the employer", "mission_reply" );
+@@ 307 2 1 MissionInterface::Create
++		EclRegisterButton ( x3, y2, width, 15, "Abandon", "Abandon this mission", "mission_abandon" );
+@@ 310 3 0 MissionInterface::Create
+@@ 347 1 1 MissionInterface::Update
++		Mission *realmission = game->GetWorld ()->GetPlayer ()->missions.get ( index );
+@@ 353 1 1 MissionInterface::Update
++			game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_TODO );
+@@ 361 1 1 MissionInterface::IsVisible
++bool MissionInterface::IsVisible () const
+@@ 368 1 1 MissionInterface::ScreenID
++int MissionInterface::ScreenID () const

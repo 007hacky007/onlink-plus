@@ -1,0 +1,126 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/dialogscreen_interface.cpp
+base-sha256 8754831321e95f7acbd2466af12733b73f1ba24058c4e378971a782fbc7cfcf1
+result-sha256 e38fb5c43ce1611e6209f047b7b2a578bb3528d66dc0faf3c284e558ce49871b
+@@ 19 0 1 -
++#include "app/miscutils.h"
+@@ 30 0 2 -
++
++#include "options/options.h"
+@@ 43 1 1 DialogScreenInterface::PasswordBoxDraw
++void DialogScreenInterface::PasswordBoxDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 48 4 0 DialogScreenInterface::PasswordBoxDraw
+@@ 54 1 1 DialogScreenInterface::PasswordBoxDraw
++	// Stars in place of the text, as many as fit
+@@ 56 1 4 DialogScreenInterface::PasswordBoxDraw
++	unsigned length = strlen ( button->caption );
++	char *stars = new char [length + 1];
++	memset ( stars, '*', length );
++	stars [length] = '\0';
+@@ 58 3 2 DialogScreenInterface::PasswordBoxDraw
++	unsigned fits = GciTextFitLimit ( BITMAP_15, stars, button->width );
++	if ( stars [fits] ) stars [fits] = '\0';
+@@ 62 2 2 DialogScreenInterface::PasswordBoxDraw
++	SetColour ( "DefaultText" );
++	GciDrawText ( button->x + 10, button->y + 10, stars, BITMAP_15 );
+@@ 65 3 1 DialogScreenInterface::PasswordBoxDraw
++	delete [] stars;
+@@ 72 2 0 DialogScreenInterface::PasswordBoxDraw
+@@ 76 1 1 DialogScreenInterface::NextPageClick
++void DialogScreenInterface::NextPageClick ( EclButton *button )
+@@ 81 2 1 DialogScreenInterface::NextPageClick
++	int nextpage;
+@@ 84 3 1 DialogScreenInterface::NextPageClick
++	sscanf ( button->name, "%*s %d %*d %23s", &nextpage, ip );
+@@ 89 5 3 DialogScreenInterface::NextPageClick
++	VLocation *loc = game->GetWorld ()->GetVLocation ( ip );
++	if ( loc )
++		comp = loc->GetComputer ();
+@@ 98 1 1 DialogScreenInterface::ScriptButtonClick
++void DialogScreenInterface::ScriptButtonClick ( EclButton *button )
+@@ 103 2 1 DialogScreenInterface::ScriptButtonClick
++	int scriptindex, nextpage;
+@@ 106 4 1 DialogScreenInterface::ScriptButtonClick
++	sscanf ( button->name, "%*s %d %d %23s", &scriptindex, &nextpage, ip );
+@@ 113 2 3 DialogScreenInterface::ScriptButtonClick
++	if ( nextpage != -1 ) {
++
++		Computer *comp = NULL;
+@@ 118 0 2 DialogScreenInterface::ScriptButtonClick
++		game->GetInterface ()->GetRemoteInterface ()->RunScreen ( nextpage, comp );
++
+@@ 119 1 36 DialogScreenInterface::ScriptButtonClick
++
++}
++
++void DialogScreenInterface::FieldBoxReturnPress ( EclButton *button )
++{
++
++	DialogScreenInterface *dsi = (DialogScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
++	DialogScreen *ds = dsi->GetComputerScreen ();
++	UplinkAssert (ds);
++
++	char *wanted = ds->returnkeybutton;
++
++	if ( wanted )
++		for ( size_t i = 0; i < ds->widgets.size (); i++ ) {
++
++			DialogScreenWidget *dsw = ds->widgets.get (i);
++			UplinkAssert (dsw);
++
++			if ( strcmp ( dsw->GetName (), wanted ) == 0 ) {
++
++				// With the address behind it when the button leads to a page
++
++				char wname [64 + SIZE_VLOCATION_IP + 1];
++				UplinkSnprintf ( wname, sizeof ( wname ), "%s %d %d", dsw->GetName (), dsw->data1, dsw->data2 );
++				EclButton *target = EclGetButton ( wname );
++
++				if ( !target ) {
++					UplinkSnprintf ( wname, sizeof ( wname ), "%s %d %d %s", dsw->GetName (), dsw->data1, dsw->data2, ds->GetComputer ()->ip );
++					target = EclGetButton ( wname );
++				}
++
++				if ( target ) target->MouseUp ();
++
++			}
++
++		}
+@@ 132 1 1 DialogScreenInterface::ReturnKeyPressed
++		for ( size_t i = 0; i < ds->widgets.size (); ++i ) {
+@@ 134 1 1 DialogScreenInterface::ReturnKeyPressed
++			DialogScreenWidget *dsw = ds->widgets.get (i);
+@@ 141 1 1 DialogScreenInterface::ReturnKeyPressed
++				EclButton *button = EclGetButton (name);
+@@ 168 1 1 DialogScreenInterface::EscapeKeyPressed
++		for ( size_t i = 0; i < ds->widgets.size (); ++i ) {
+@@ 170 1 1 DialogScreenInterface::EscapeKeyPressed
++			DialogScreenWidget *dsw = ds->widgets.get (i);
+@@ 177 1 1 DialogScreenInterface::EscapeKeyPressed
++				EclButton *button = EclGetButton (name);
+@@ 227 1 1 DialogScreenInterface::Create
++		for ( size_t i = 0; i < ds->widgets.size (); ++i ) {
+@@ 229 1 1 DialogScreenInterface::Create
++			DialogScreenWidget *dsw = ds->widgets.get (i);
+@@ 251 2 6 DialogScreenInterface::Create
++												EclRegisterButtonCallbacks ( name, textbutton_draw, FieldBoxReturnPress, button_click, button_highlight );
++												{
++													EclButton::EditableType type = dsw->data1 == 1 ? EclButton::EDITABLE_NUMBER : dsw->data1 == 2 ? EclButton::EDITABLE_DECIMAL : EclButton::EDITABLE_TEXT;
++													EclMakeButtonEditable ( name, type, dsw->data2 );
++												}
++												EclSetButtonClearCaption ( name, !dsw->GetStringData1 () );
+@@ 256 1 1 DialogScreenInterface::Create
++												EclRegisterButtonCallbacks ( name, PasswordBoxDraw, FieldBoxReturnPress, button_click, button_highlight );
+@@ 280 1 0 DialogScreenInterface::Create
+@@ 283 1 1 DialogScreenInterface::Create
++														char const *value = rec->getFieldValue ( dsw->GetStringData1 () );
+@@ 289 1 1 DialogScreenInterface::Create
++				case WIDGET_NONE		:		App::Output ( "Error : DialogScreenInterface::Create, WIDGETTYPE==NONE\n" );
+@@ 315 1 1 DialogScreenInterface::Remove
++		for ( size_t i = 0; i < ds->widgets.size (); ++i ) {
+@@ 317 1 1 DialogScreenInterface::Remove
++			DialogScreenWidget *dsw = ds->widgets.get (i);
+@@ 345 1 1 DialogScreenInterface::IsVisible
++bool DialogScreenInterface::IsVisible () const
+@@ 352 1 1 DialogScreenInterface::ScreenID
++int DialogScreenInterface::ScreenID () const

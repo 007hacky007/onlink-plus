@@ -1,0 +1,29 @@
+uplink-patch 1
+file uplink/src/world/computer/lancomputer.h
+base-sha256 2f154c1cb5eb735506a72a4b5301c543f8767201bbaebeadb6c2368c99485b4a
+result-sha256 bb3becf6b415ba977cb8e4a5962a6a830a25725fa5e037b1981dc566272352cd
+@@ 34 0 2 -
++    bool generate;                                  // Its systems still have to be made
++
+@@ 36 1 1 -
++    LanComputer ( bool dirtychildren = true );
+@@ 44 0 2 -
++    void GenerateLan ();                            // Makes its systems, more of them for a bigger company
++
+@@ 46 3 2 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
+@@ 50 3 1 -
++	int   GetOBJECTID () const;
+@@ 111 0 1 -
++	char *stringdata;											// Phone number of a modem
+@@ 119 0 1 -
++    void addSubnet ( int subnet, int index = -1 );
+@@ 122 6 3 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int   GetOBJECTID () const;
+@@ 162 6 3 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int   GetOBJECTID () const;

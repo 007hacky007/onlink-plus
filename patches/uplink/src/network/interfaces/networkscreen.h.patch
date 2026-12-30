@@ -1,0 +1,8 @@
+uplink-patch 1
+file uplink/src/network/interfaces/networkscreen.h
+base-sha256 201c4a2a12c1b189ab73240e9d8df3f2912fccb52e3a3656dcb3137b589af303
+result-sha256 ef84294bc5097c9ce9113f7f176ec052781a6f820d6b6a57a16c4e0cbafcc4b2
+@@ 25 1 1 -
++	virtual bool IsVisible () const;
+@@ 27 1 1 -
++	virtual int  ScreenID () const;			

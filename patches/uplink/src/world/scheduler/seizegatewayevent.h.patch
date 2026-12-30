@@ -1,0 +1,14 @@
+uplink-patch 1
+file uplink/src/world/scheduler/seizegatewayevent.h
+base-sha256 8c8db52caf3a331d83e77831a8ba06191bc5a319e75beddffbe48c269229c7bb
+result-sha256 e3de7ddc2c2f2c447a4dda89a85753c4c00226e1c074c4036ada4374e0bfec64
+@@ 25 0 1 -
++	bool certain;							// No router or other gateway will help
+@@ 36 2 2 -
++	void SetName ( char const *newname );
++	void SetReason ( char const *newreason, bool newcertain );
+@@ 43 3 0 -
+@@ 48 6 3 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int   GetOBJECTID () const;		

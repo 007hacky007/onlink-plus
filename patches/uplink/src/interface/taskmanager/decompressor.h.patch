@@ -1,0 +1,28 @@
+uplink-patch 3
+file uplink/src/interface/taskmanager/decompressor.h
+base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+result-sha256 e9c97c106aa5dcbd9bd041e07fe156cdd1eb52400a546c13501510f9c1264dff
+@@ 1 0 23 -
++
++#ifndef _included_decompressor_h
++#define _included_decompressor_h
+=4 8 uplink/src/interface/taskmanager/decrypter.h
++#define DECOMPRESSOR_WAITING		    0
++#define DECOMPRESSOR_WORKING    1
++#define DECOMPRESSOR_DONE      2
++
++// ============================================================================
++
++
++class Decompressor : public UplinkTask
+=20 7 uplink/src/interface/taskmanager/decrypter.h
+=28 2 uplink/src/interface/taskmanager/decrypter.h
+=21 3 uplink/src/interface/taskmanager/decrypter.h
++
+=40 3 uplink/src/interface/taskmanager/decrypter.h
++	Decompressor ();
++	~Decompressor ();
++	
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );
+=47 2 uplink/src/interface/taskmanager/decrypter.h
+=50 13 uplink/src/interface/taskmanager/decrypter.h

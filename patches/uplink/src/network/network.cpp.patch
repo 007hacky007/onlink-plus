@@ -1,0 +1,51 @@
+uplink-patch 1
+file uplink/src/network/network.cpp
+base-sha256 54c1630ef7a192437634727f557649e9313d41d50e6b0222635a4fb17ef56738
+result-sha256 51f937b965ca3a5a8bec88de26c8e317dd306d3f642356a4491636b06d418d4d
+@@ 34 1 1 Network::Network
++		app->Output ( "Network error : failed to initialise TCP\n" );
+@@ 86 1 1 Network::GetServer
++NetworkServer *Network::GetServer () const
+@@ 90 1 1 Network::GetServer
++	return const_cast<NetworkServer *> ( &server );
+@@ 94 1 1 Network::GetClient
++NetworkClient *Network::GetClient () const
+@@ 98 1 1 Network::GetClient
++	return const_cast<NetworkClient *> ( &client );
+@@ 109 1 1 Network::GetLocalHost
++char *Network::GetLocalHost () const
+@@ 112 1 1 Network::GetLocalHost
++	unsigned long ip;
+@@ 114 1 1 Network::GetLocalHost
++	int result = TcpGetLocalID ( host, 128, (DWORD *) &ip );
+@@ 120 1 1 Network::GetLocalHost
++		app->Output ( "Network::GetLocalHost, failed to get local host\n" );
+@@ 126 1 1 Network::GetLocalIP
++char *Network::GetLocalIP () const
+@@ 129 1 1 Network::GetLocalIP
++	unsigned long ip;
+@@ 132 1 1 Network::GetLocalIP
++	int result = TcpGetLocalID ( host, 128, (DWORD *) &ip );
+@@ 144 1 1 Network::GetLocalIP
++		app->Output ( "Network::GetLocalIP, failed to get local ip\n" );
+@@ 161 1 1 Network::StartServer
++			app->Output ( "Network::StartServer, failed to start server\n" );
+@@ 166 1 1 Network::StartServer
++		app->Output ( "Network::StartServer, Cannot start server when running as a client\n" );
+@@ 171 1 1 Network::StartServer
++		app->Output ( "Network::StartServer, Cannot start server when server is already running\n" );
+@@ 189 1 1 Network::StartClient
++void Network::StartClient ( char const *ip )
+@@ 200 1 1 Network::StartClient
++			app->Output ( "Network::StartClient, failed to start client\n" );
+@@ 205 1 1 Network::StartClient
++		app->Output ( "Network::StartClient, Cannot start client when running as a client\n" );
+@@ 210 1 1 Network::StartClient
++		app->Output ( "Network::StartClient, Cannot start client when server is already running\n" );
+@@ 224 1 1 Network::StopClient
++			app->Output ( "Network::StopClient, failed to stop client\n" );
+@@ 233 1 1 Network::IsActive
++bool Network::IsActive () const
+@@ 240 29 0 Network::Load
+@@ 286 2 0 Network::GetID
+@@ 289 3 0 Network::GetID

@@ -1,0 +1,101 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/ipprobe.cpp
+base-sha256 c8ecd60996d7d0cecf0c122f15c0ddd020e6d6fbbd15b02a07d4f24a7aef7940
+result-sha256 7030f87a7570077510302280c65d5f040b33d0c53fb66de15733350ec243550b
+@@ 6 1 1 -
++#include <sstream>
+@@ 34 23 1 IPProbe::DisplayDraw
++void IPProbe::GoClick ( EclButton *button )
+@@ 60 11 1 IPProbe::CloseClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 99 4 0 IPProbe::Initialise
+@@ 110 1 23 IPProbe::Tick
++				int pid = SvbLookupPID ( this );
++	char name_display [64];
++			UplinkSnprintf ( name_display, sizeof ( name_display ), "probe_display %d", pid );
++
++				EclButton *button = EclGetButton ( name_display );
++			UplinkAssert (button);
++
++			// Follow the connection as long as the player has not typed anything
++
++			if ( button->clearcaption ) {
++
++				Player *player = game->GetWorld ()->GetPlayer ();
++
++				if ( connected && !player->IsConnected () ) {
++					connected = false;
++					EclRegisterCaptionChange ( name_display, "Enter IP" );
++				}
++				else if ( !connected && player->IsConnected () ) {
++					connected = true;
++					EclRegisterCaptionChange ( name_display, player->remotehost );
++				}
++
++			}
+@@ 123 2 2 IPProbe::Tick
++				EclButton *button = EclGetButton ( name_display );
++				UplinkAssert (button);
+@@ 134 5 5 IPProbe::Tick
++					std::ostringstream body;
++					body << "Results of IP Probe" << std::endl << std::endl
++						 << "IP: " << comp->ip << std::endl
++						 << "(" << comp->name << ")" << std::endl
++						 << std::endl;
+@@ 143 1 0 IPProbe::Tick
+@@ 145 7 21 IPProbe::Tick
++						// The kinds from Stonewall on are not for the player to know
++
++						if ( ss && ( ss->TYPE < SECURITY_TYPE_STONEWALL || ss->TYPE > SECURITY_TYPE_SAN ) && ss->TYPE != SECURITY_TYPE_GATEWAY ) {
++
++							body << ss->GetName ();
++
++							if ( version >= 2.0 ) {
++
++								body << " level " << ss->level;
++								if ( ss->level == (int) ss->level ) body << ".0";
++
++								if ( version == 3.0 ) {
++
++									body << std::endl;
++
++									if ( ss->bypassed )		body << "bypassed";
++									else if ( ss->enabled )	body << "enabled";
++									else					body << "disabled";
++
++								}
++
+@@ 153 0 2 IPProbe::Tick
++
++							body << std::endl;
+@@ 157 2 0 IPProbe::Tick
+@@ 165 1 1 IPProbe::Tick
++					msg->SetBody ( body.str ().c_str () );
+@@ 168 2 1 IPProbe::Tick
++					EclRegisterCaptionChange ( name_display, "Results Sent" );
+@@ 196 1 8 IPProbe::Tick
++				Player *player = game->GetWorld ()->GetPlayer ();
++
++				if ( connected )
++					EclRegisterCaptionChange ( name_display, player->remotehost );
++	else
++					EclRegisterCaptionChange ( name_display, "Enter IP" );
++
++				EclSetButtonClearCaption ( name_display, true );
+@@ 228 1 8 IPProbe::CreateInterface
++
++		// Start with the server the player is on
++
++		if ( game->GetWorld ()->GetPlayer ()->IsConnected () )
++			EclRegisterButton ( 325, 444, 185, 15, game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->ip, "Type your IP here", name_display );
++	else
++			EclRegisterButton ( 325, 444, 185, 15, "Enter IP", "Type your IP here", name_display );
++
+@@ 231 1 1 IPProbe::CreateInterface
++		button_assignbitmap ( name_go, "software/go.png" );
+@@ 233 2 2 IPProbe::CreateInterface
++		EclRegisterButtonCallbacks ( name_display, DisplayDraw, GoClick, button_click, button_highlight );
++		button_assignbitmaps ( name_close, "close.png", "close_h.png", "close_c.png" );
+@@ 237 1 2 IPProbe::CreateInterface
++		EclMakeButtonEditable ( name_display, EclButton::EDITABLE_ADDRESS );
++		EclSetButtonClearCaption ( name_display, true );

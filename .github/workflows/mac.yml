@@ -1,0 +1,20 @@
+# Checks that the Mac version still builds. It has its own workflow, because GitHub sometimes
+# has no free Mac for a long time, and that says nothing about the change.
+name: mac
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: curl -LsSf https://astral.sh/uv/install.sh | sh
+      - run: ./dev pack mac

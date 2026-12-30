@@ -1,0 +1,8 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/revelationtracker.h
+base-sha256 d2306e38a5f81640ddd93b8c5164d5d8549da14dd23707d9a0f98a4b3608c513
+result-sha256 3bb6cbfce1c1b0d3fc3496c1dee774e44724ac6c065adb51d30d732632ea09e9
+@@ 30 2 0 -
+@@ 33 1 1 -
++    static void MainBoxDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 42 1 0 -

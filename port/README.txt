@@ -1,0 +1,84 @@
+UPLINK: RECONNECTED
+===================
+
+An unofficial mod for the game Uplink by Introversion Software. It keeps the game as it is
+and adds to it. It has its own folder for saved agents and leaves Uplink as it is.
+
+
+What is new
+-----------
+
+- Missions: plant a file, change a medical record or a DNS record, find or close a bank
+  account, free an agent. Contracts have several jobs against one rival, paid with a bonus
+  at the end. Reply to the mail to accept.
+- Two side stories, each with two ends. Watch the news and your mail.
+- Missions can go wrong: the administrator logs in, the file has moved, or the client has
+  not told you everything.
+- Software: twice as many entries in the shop, among them VSEC Cracker, Trace Jammer,
+  Backdoor and LAN Agent.
+- Backdoors leave an account on a computer where you are the administrator. Somebody will
+  find it after some days or weeks.
+- Compilers: software companies keep source code and patches on their internal servers.
+  With the compilers of the shop they become better programs than those that are sold.
+- Hardware: faster processors and modems, RAM, cooling, and up to five gateways.
+- Security: sentries, bandwidth monitors, server encryption, VDPIN and VSEC locks.
+- Computers: a Global Medical Database, name servers, personal computers.
+- Desktop: notes, a mission list, a mail archive, a connection manager, keyboard shortcuts.
+- Mail from strangers. Be careful with their files.
+
+The whole list: https://github.com/007hacky007/uplink-reconnected/blob/master/CHANGES.md
+
+Agents from the time when the mod had another name are taken over at the first start.
+
+
+You need Uplink
+---------------
+
+Uplink: Reconnected will execute only if a copy of Uplink, purchased from Introversion
+Software or one of its licensed distributors, is also installed on the machine. The versions
+of Steam and GOG both work:
+
+    https://store.steampowered.com/app/1510/
+    https://www.gog.com/en/game/uplink_hacker_elite
+
+It looks for that copy each time it starts, and takes most of its pictures, sounds and music
+out of it. The free demo is not enough.
+
+Beside the icon of Uplink, this package has only what the mod added or changed.
+
+The Windows version needs Windows 10 of May 2019 or later, the Mac version macOS 11.
+
+
+Starting
+--------
+
+Start the program "uplink-reconnected" ("Uplink Reconnected" on macOS). It looks for Uplink
+in the usual places, asks you for its folder when it is not there, and remembers it. If the
+game ends with an error, it shows the end of the log.
+
+macOS stops a program without Apple's signature once. Open it, close the message, then
+choose "Open Anyway" in System Settings, Privacy & Security.
+
+On the command line:
+
+    uplink-reconnected --check             only say what was found
+    uplink-reconnected --uplink FOLDER     the folder in which Uplink is installed
+    uplink-reconnected --console           ask nothing, show no window
+    uplink-reconnected -- --windowed       everything after -- goes to the game
+
+Settings and saved agents are in:
+
+    Linux      ~/.uplink-reconnected
+    Windows    %APPDATA%\Uplink Reconnected
+    macOS      ~/Library/Application Support/Uplink Reconnected
+
+
+Passing it on
+-------------
+
+Uplink's licence wants every modification to need an installed copy of Uplink. Please leave
+the check for it in when you change something.
+
+Uplink belongs to Introversion Software. Much of this mod builds on earlier work by the
+Ferrous Moon team, see https://github.com/007hacky007/uplink-reconnected.
+The libraries in this package have their own licences, see the folder "licences".

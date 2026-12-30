@@ -1,0 +1,50 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/linksscreen_interface.h
+base-sha256 12b643ac2d4246c80ffac82b165048606ab4ad182d346f193e2bcbc6ccd2e96f
+result-sha256 4880b3b99b9e06a32d3dc1becda11a6c9504b71a8234443c60f1a0db94fd0e31
+@@ 23 0 1 -
++	int filterlength;							// Of the text the list was filtered with last
+@@ 27 8 0 -
+@@ 37 4 4 -
++	static void LinkDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void LinkClick  ( EclButton *button );
++	static void LinkMouseDown ( EclButton *button );
++	static void LinkMouseMove ( EclButton *button );
+@@ 42 2 2 -
++	static void FilterDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void FilterClick ( EclButton *button );
+@@ 45 2 2 -
++	static void DeleteLinkDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void DeleteLinkClick ( EclButton *button );
+@@ 48 2 2 -
++	static void AddLinkDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void AddLinkClick ( EclButton *button );
+@@ 51 3 3 -
++    static void ShowLinkDraw ( EclButton *button, bool highlighted, bool clicked );
++    static void ShowLinkClick ( EclButton *button );
++	static void ShowLinkMouseMove ( EclButton *button );
+@@ 55 2 3 -
++	static void ShowHighlightDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void ShowHighlightClick ( EclButton *button );
++	static void ShowHighlightMouseMove ( EclButton *button );
+@@ 58 1 1 -
++	// Buttons for the whole list
+@@ 60 1 5 -
++	static void AddListClick ( EclButton *button );
++	static void OptionsClick ( EclButton *button );
++	static void ShowClick ( EclButton *button );
++	static void HighlightClick ( EclButton *button );
++	static void RemoveClick ( EclButton *button );
+@@ 62 1 7 -
++	static void CloseClick ( EclButton *button );
++
++    static void ScrollChange ( char const *scrollname, int newValue );
++
++    static size_t NumLinksOnScreen ();
++
++	void CreateScrollBarAndFilter ();
+@@ 65 2 0 -
+@@ 79 1 1 -
++	bool IsVisible () const;
+@@ 81 1 1 -
++	int ScreenID () const;

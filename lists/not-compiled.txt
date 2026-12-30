@@ -1,0 +1,16 @@
+# Original files that are not compiled, relative to the tree, with the reason.
+lib/gucci/gucci_glut.cpp	the game uses the SDL version
+lib/gucci/resize_unix.cpp	belongs to the GLUT version
+lib/gucci/resize_win32.cpp	Windows only
+lib/mmgr/mmgr.cpp	memory debugger, switched off by its header
+lib/soundgarden/soundgarden_unix.cpp	the game uses the SDL_mixer version
+lib/soundgarden/soundgarden_win32.cpp	Windows only
+lib/tosser/btree.cpp	included by tosser.h
+lib/tosser/darray.cpp	included by tosser.h
+lib/tosser/llist.cpp	included by tosser.h
+uplink/src/ExceptionHandler.cpp	Windows only
+uplink/src/GetWinVer.cpp	Windows only
+uplink/src/MiniVersion.cpp	Windows only
+uplink/src/app/resizex.cpp	screen modes for the GLUT version
+uplink/src/interface/localinterface/template_interface.cpp	example file, not part of the game
+uplink/src/version.cpp	separate program that prints the version

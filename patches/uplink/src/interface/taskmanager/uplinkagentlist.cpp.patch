@@ -1,0 +1,97 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/uplinkagentlist.cpp
+base-sha256 e17e14639a6451c31a38d0244927e03ade64093fa5fd6cb6465346211b9d9a79
+result-sha256 acd91a99dddae1dd9b37ea195b3cd4c319694d7ff5711f4879c28199d3f10fd5
+@@ 60 15 1 UplinkAgentList::Initialise
++void UplinkAgentList::UplinkAgentListDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 78 2 1 UplinkAgentList::UplinkAgentListDraw
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 111 2 2 UplinkAgentList::UplinkAgentListDraw
++        if ( ual->handles.valid (index) &&
++            ual->names.valid (index) ) {
+@@ 114 2 2 UplinkAgentList::UplinkAgentListDraw
++            char *handle = ual->handles.get (index);
++            char *name = ual->names.get (index);
+@@ 125 0 1 UplinkAgentList::UplinkAgentListDraw
++            else if ( strcmp ( name, "Error Reading File" ) == 0 ) glColor3f ( 0.8f, 0.0f, 0.0f );
+@@ 136 1 1 UplinkAgentList::SetTarget
++void UplinkAgentList::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+@@ 142 27 1 UplinkAgentList::CloseClick
++void UplinkAgentList::ScrollUpClick ( EclButton *button )
+@@ 175 2 1 UplinkAgentList::ScrollUpClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 186 1 1 UplinkAgentList::ScrollDownClick
++void UplinkAgentList::ScrollDownClick ( EclButton *button )
+@@ 192 2 1 UplinkAgentList::ScrollDownClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 212 2 2 UplinkAgentList::UpdateLists
++	for ( size_t ip = 0; ip < allpeople->size (); ++ip ) {
++		if ( allpeople->valid (ip) ) {
+@@ 215 1 1 UplinkAgentList::UpdateLists
++			Person *p = allpeople->get (ip);
+@@ 223 1 1 UplinkAgentList::UpdateLists
++				for ( size_t is = 0; is < sorted.size (); ++is ) {
+@@ 225 1 1 UplinkAgentList::UpdateLists
++					Person *s = sorted.get (is);
+@@ 230 1 1 UplinkAgentList::UpdateLists
++						sorted.insert_at ( p, is );
+@@ 238 1 1 UplinkAgentList::UpdateLists
++				if ( !inserted ) sorted.insert ( p );
+@@ 253 1 1 UplinkAgentList::UpdateLists
++    int *filefound = new int [numfiles];            // 0 = not found, 1 = found, -1 = encrypted, -2 = damaged
+@@ 257 1 2 UplinkAgentList::UpdateLists
++    Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_FILES );
++    DataBank *databank = &gateway->databank;
+@@ 260 1 1 UplinkAgentList::UpdateLists
++	for ( size_t i = 0; i < databank->GetDataSize (); ++i ) {
+@@ 268 1 0 UplinkAgentList::UpdateLists
+@@ 271 1 1 UplinkAgentList::UpdateLists
++				sscanf ( thisfile->title, "%*s %d.dat", &thisfileindex );
+@@ 275 1 4 UplinkAgentList::UpdateLists
++
++					// A file that is only compressed can be read with the right system on the gateway
++
++                    if ( thisfile->encrypted == 0 && thisfile->corrupt == 0 && ( thisfile->compressed == 0 || gateway->SYSActive ( SYSUPGRADE_FILESYSTEM ) ) )
+@@ 277 0 3 UplinkAgentList::UpdateLists
++
++                    else if ( thisfile->corrupt != 0 || ( thisfile->compressed != 0 && !gateway->SYSActive ( SYSUPGRADE_FILESYSTEM ) ) )
++						filefound [thisfileindex] = -2;
+@@ 280 0 2 UplinkAgentList::UpdateLists
++
++
+@@ 292 2 2 UplinkAgentList::UpdateLists
++    handles.setSize ( sorted.size () );
++    names.setSize ( sorted.size () );
+@@ 295 1 1 UplinkAgentList::UpdateLists
++    for ( size_t j = 0; j < sorted.size (); ++j ) {
+@@ 297 1 1 UplinkAgentList::UpdateLists
++        Person *person = sorted.get (j);
+@@ 305 1 1 UplinkAgentList::UpdateLists
++        strncpy ( handle, ((Agent *) person)->handle, handlesize );
+@@ 307 8 1 UplinkAgentList::UpdateLists
++        int fileindex = (int) ( 10 * ((float) j / (float) sorted.size ()) );
+@@ 318 4 4 UplinkAgentList::UpdateLists
++			if      ( filefound [fileindex] == 0 ) {      strncpy ( name, "Unknown", namesize );
++			} else if ( filefound [fileindex] == -1 ) {   strncpy ( name, "Encrypted", namesize );
++			} else if ( filefound [fileindex] == -2 ) {   strncpy ( name, "Error Reading File", namesize );
++			} else if ( filefound [fileindex] == 1 ) {
+@@ 323 1 8 UplinkAgentList::UpdateLists
++				// The player is in the list with the name from the registration
++
++				if ( person == game->GetWorld ()->GetPlayer () )
++					strncpy ( name, ((Player *) person)->GetRealName (), namesize );
++                    else
++					strncpy ( name, person->name, namesize );
++
++			}
+@@ 326 3 3 UplinkAgentList::UpdateLists
++
++        handles.insert ( handle, j );
++        names.insert ( name, j );
+@@ 372 1 1 UplinkAgentList::CreateInterface
++		button_assignbitmaps ( closename, "close.png", "close_h.png", "close_c.png" );
+@@ 390 2 2 UplinkAgentList::CreateInterface
++	    button_assignbitmaps ( name_up, "up.png", "up_h.png", "up_c.png" );
++	    button_assignbitmaps ( name_down, "down.png", "down_h.png", "down_c.png" );
+@@ 511 1 1 UplinkAgentList::IsInterfaceVisible
++bool UplinkAgentList::IsInterfaceVisible () const

@@ -1,0 +1,9 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/keyboardinterface.h
+base-sha256 57cf4758227151dfbf44428fb2d177bd117aa82b7b7c73dd5023d2b0c594b015
+result-sha256 e8cc4d51c611a03aeca82d123fbbad8190cb93e08d64351859b9f606cf805da5
+@@ 26 2 2 -
++	static void RemoveKeyboardInterface ( EclButton *button );
++	static void Keypress ( EclButton *button );
+@@ 38 1 1 -
++	bool IsVisible () const;

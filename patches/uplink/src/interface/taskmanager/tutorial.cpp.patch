@@ -1,0 +1,509 @@
+uplink-patch 2
+file uplink/src/interface/taskmanager/tutorial.cpp
+base-sha256 ea99a09c0cff788143179dcdb53847465c37177cdf28f157ca857766a74f9abe
+result-sha256 965e5bf2f0dd5ec202f0d25528592da1f70ece3876c5924f5fea33b9bdb901f4
+@@ 19 0 1 -
++#include "game/scriptlibrary.h"
+@@ 55 1 1 Tutorial::CloseClick
++void Tutorial::SkipClick ( EclButton *button )
+@@ 60 1 0 Tutorial::CloseClick
+@@ 62 30 1 Tutorial::CloseClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 99 1 1 Tutorial::NextDraw
++void Tutorial::NextDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 104 1 0 Tutorial::NextDraw
+@@ 106 1 1 Tutorial::NextDraw
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 118 1 1 Tutorial::NextMouseMove
++void Tutorial::NextMouseMove ( EclButton *button )
+@@ 123 1 0 Tutorial::NextMouseMove
+@@ 125 1 1 Tutorial::NextMouseMove
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 137 1 1 Tutorial::NextMouseDown
++void Tutorial::NextMouseDown ( EclButton *button )
+@@ 142 1 0 Tutorial::NextMouseDown
+@@ 144 1 1 Tutorial::NextMouseDown
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 156 1 1 Tutorial::NextClick
++void Tutorial::NextClick ( EclButton *button )
+@@ 161 1 0 Tutorial::NextClick
+@@ 163 1 1 Tutorial::NextClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 175 1 1 Tutorial::MenuButtonClick
++void Tutorial::MenuButtonClick ( EclButton *button )
+@@ 178 1 0 Tutorial::MenuButtonClick
+@@ 182 1 1 Tutorial::MenuButtonClick
++	sscanf ( button->name, "%*s %d %d", &buttonindex, &pid );
+@@ 195 1 1 Tutorial::MainTextDraw
++void Tutorial::MainTextDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 210 5 0 -
+@@ 294 1 1 Tutorial::CreateInterface
++		button_assignbitmaps ( close, "close.png", "close_h.png", "close_c.png" );
+@@ 442 1 1 Tutorial::CreateMenuInterface
++		EclButton *titlebutton = EclGetButton ( title );
+@@ 601 1 1 Tutorial::RunTutorial
++		app->Output ( "Tutorial::RunTutorial, unrecognised tutorial number %d\n", tutorial );
+@@ 621 2 0 Tutorial::RunTutorial1
+@@ 632 3 0 Tutorial::RunTutorial1
+@@ 642 3 2 Tutorial::RunTutorial1
++										 "Click on the flashing DIALER button.\n", time_ms );
++		EclSuperHighlight ( "hud_keypad", 0 );
+@@ 648 1 1 Tutorial::RunTutorial1
++    else if ( part == 4 ) {			// Step 4
+@@ 650 1 37 Tutorial::RunTutorial1
++		EclRegisterCaptionChange ( text, "This screen shows the manual dialer for your Gateway. You can use this interface to connect to computer systems around the world.", time_ms );
++		EclSuperUnHighlight ( "hud_keypad" );
++		nextvisible = true;					// Next goes on
++		nextclicked = false;
++
++	}
++    else if ( part == 5 ) {			// Step 5
++
++		EclRegisterCaptionChange ( text, "Typically, you will rarely need to dial a system manually. There may be some instances however where doing so is required.", time_ms );
++		nextclicked = false;
++
++	}
++    else if ( part == 6 ) {			// Step 6
++
++		EclRegisterCaptionChange ( text, "We will discuss how to automatically connect to systems later. For now, we will review other interfaces. Click the flashing NOTEPAD button", time_ms );
++		EclSuperHighlight ( "hud_notepad", 0 );
++		nextvisible = false;					// The player has to do it
++
++	}
++    else if ( part == 7 ) {			// Step 7
++
++		EclRegisterCaptionChange ( text, "Using this interface, you can start new notes for later reference. Saved notes will be sent to the lower right of your screen.", time_ms );
++		EclSuperUnHighlight ( "hud_notepad" );
++		nextvisible = true;					// Next goes on
++		nextclicked = false;
++
++	}
++    else if ( part == 8 ) {			// Step 8
++
++		EclRegisterCaptionChange ( text, "Click on the flashing HARDWARE button.\n", time_ms );
++		EclSuperHighlight ( "hud_hardware", 0 );
++		nextvisible = false;					// The player has to do it
++
++	}
++	else if ( part == 9 ) {			// Step 9
++
++		EclRegisterCaptionChange ( text, "This screen shows the status of your Gateway.\n"
+@@ 659 1 1 Tutorial::RunTutorial1
++	else if ( part == 10 ) {			// Step 10
+@@ 662 1 1 Tutorial::RunTutorial1
++										 "one of our offices. You'll dial into this Gateway\n"
+@@ 668 1 1 Tutorial::RunTutorial1
++	else if ( part == 11 ) {			// Step 11
+@@ 677 1 1 Tutorial::RunTutorial1
++	else if ( part == 12 ) {			// Step 12
+@@ 682 1 1 Tutorial::RunTutorial1
++		EclSuperHighlight ( "hud_memory", 0 );
+@@ 686 1 1 Tutorial::RunTutorial1
++	else if ( part == 13 ) {			// Step 13
+@@ 690 1 1 Tutorial::RunTutorial1
++										 "this tutorial and a couple of file utilities.", time_ms );
+@@ 697 1 1 Tutorial::RunTutorial1
++	else if ( part == 14 ) {			// Step 14
+@@ 701 1 1 Tutorial::RunTutorial1
++		EclSuperHighlight ( "hud_status", 0 );
+@@ 705 1 1 Tutorial::RunTutorial1
++	else if ( part == 15 ) {			// Step 15
+@@ 716 1 1 Tutorial::RunTutorial1
++	else if ( part == 16 ) {			// Step 16
+@@ 725 1 1 Tutorial::RunTutorial1
++	else if ( part == 17 ) {			// Step 17
+@@ 729 1 1 Tutorial::RunTutorial1
++		EclSuperHighlight ( "hud_finance", 0 );
+@@ 733 1 1 Tutorial::RunTutorial1
++	else if ( part == 18 ) {			// Step 18
+@@ 744 1 1 Tutorial::RunTutorial1
++    else if ( part == 19 ) {			// Step 19
+@@ 746 3 3 Tutorial::RunTutorial1
++		EclRegisterCaptionChange ( text, "Click on the flashing MISSIONS LIST button", time_ms / 3 );
++		EclSuperHighlight ( "hud_todo", 0 );
++		nextvisible = false;					// The player has to do it
+@@ 750 1 2 Tutorial::RunTutorial1
++	}
++    else if ( part == 20 ) {			// Step 20
+@@ 752 0 5 Tutorial::RunTutorial1
++		EclRegisterCaptionChange ( text, "All the missions will be queued up here.\n"
++										 "For each you will be able to see the\n"
++										 "completion time limit and the mail subject.", time_ms );
++		EclSuperUnHighlight ( "hud_todo" );
++		nextvisible = true;					// Next goes on
+@@ 754 2 71 Tutorial::RunTutorial1
++	}
++    else if ( part == 21 ) {			// Step 21
++
++		EclRegisterCaptionChange ( text, "We will see more about missions in part 3.\n"
++										 "Click on the flashing EMAIL LIST button", time_ms*2/3 );
++		EclSuperHighlight ( "hud_inbox", 0 );
++		nextvisible = false;					// The player has to do it
++
++	}
++    else if ( part == 22 ) {			// Step 22
++
++		EclRegisterCaptionChange ( text, "All the emails you get will be queued up\n"
++										 "here. For each email, you can see\n"
++										 "the date and the subject.", time_ms );
++		EclSuperUnHighlight ( "hud_inbox" );
++		nextvisible = true;					// Next goes on
++		nextclicked = false;
++
++	}
++    else if ( part == 23 ) {			// Step 23
++
++		EclRegisterCaptionChange ( text, "To see the full content of an email\n"
++										 "you have to click on the one you want\n", time_ms*2/3 );
++		nextvisible = true;					// Next goes on
++		nextclicked = false;
++
++	}
++    else if ( part == 24 ) {			// Step 24
++
++		EclRegisterCaptionChange ( text, "You can delete one anytime by clicking\n"
++										 "the button on the top-right.\n"
++										 "Click the flashing KEYMAP interface", time_ms );
++		EclSuperHighlight ( "hud_keymap", 0 );
++		nextvisible = false;					// The player has to do it
++
++	}
++    else if ( part == 25 ) {			// Step 25
++
++		EclRegisterCaptionChange ( text, "This interface allows you to set hotkeys for\n"
++										 "hud interfaces, softwares and even links.\n"
++										 "Click on one of the hotkey button", time_ms );
++		EclSuperUnHighlight ( "hud_keymap" );
++		nextvisible = false;					// The player has to do it
++
++	}
++    else if ( part == 26 ) {			// Step 26
++
++		EclRegisterCaptionChange ( text, "Now pick the interface, program or link\n"
++										 "you would like to have assigned for\n"
++										 "this hotkey", time_ms );
++		nextvisible = false;					// The player has to do it
++
++	}
++    else if ( part == 27 ) {			// Step 27
++
++		EclRegisterCaptionChange ( text, "Now by pressing the key or key combination\n"
++										 "the desired item will be launched.", time_ms*2/3 );
++		nextvisible = true;					// Next goes on
++		nextclicked = false;
++
++	}
++    else if ( part == 28 ) {			// Step 28
++
++		EclRegisterCaptionChange ( text, "You can delete any hotkeys by clicking on\n"
++										 "them and then on the unset button at the\n"
++										 "bottom of the interface screen.", time_ms );
++		nextvisible = true;					// Next goes on
++		nextclicked = false;
++
++	}
++	else if ( part == 29 ) {			// Step 29
+@@ 760 3 1 Tutorial::RunTutorial1
++		EclSuperHighlight ( "hud_software", 0 );
+@@ 767 1 1 Tutorial::RunTutorial1
++	else if ( part == 30 ) {			// Step 30
+@@ 773 2 2 Tutorial::RunTutorial1
++		EclSuperHighlight ( "hud_date", 0 );
++		EclSuperHighlight ( "hud_location", 0 );
+@@ 779 1 1 Tutorial::RunTutorial1
++	else if ( part == 31 ) {			// Step 31
+@@ 788 4 4 Tutorial::RunTutorial1
++        EclSuperHighlight ( "hud_speed 0", 0 );
++		EclSuperHighlight ( "hud_speed 1", 0 );
++		EclSuperHighlight ( "hud_speed 2", 0 );
++		EclSuperHighlight ( "hud_speed 3", 0 );
+@@ 796 1 1 Tutorial::RunTutorial1
++	else if ( part == 32 ) {			// Step 32
+@@ 807 1 1 Tutorial::RunTutorial1
++		EclSuperHighlight ( "svb_priority_mask 0", 0 );
+@@ 812 1 1 Tutorial::RunTutorial1
++	else if ( part == 33 ) {			// Step 33
+@@ 818 1 1 Tutorial::RunTutorial1
++		EclSuperHighlight ( "worldmap_smallmap", 0 );
+@@ 823 1 1 Tutorial::RunTutorial1
++	else if ( part == 34 ) {			// Step 34
+@@ 835 1 1 Tutorial::RunTutorial1
++	else if ( part == 35 ) {			// Step 35
+@@ 841 1 1 Tutorial::RunTutorial1
++		EclSuperHighlight ( "worldmap_close", 0 );
+@@ 846 1 1 Tutorial::RunTutorial1
++	else if ( part == 36 ) {			// Step 36
+@@ 850 1 1 Tutorial::RunTutorial1
++		// Without the welcome message this part of the tutorial ends here
+@@ 852 16 4 Tutorial::RunTutorial1
++		if ( game->GetWorld ()->GetPlayer ()->messages.size () == 0 || strcmp ( game->GetWorld ()->GetPlayer ()->messages.get ( 0 )->GetSubject (), "Welcome to Uplink" ) != 0 ) {
++			current_part = 38;
++			RunTutorial1 ( 38 );
++			return;
+@@ 870 0 4 Tutorial::RunTutorial1
++		EclRegisterCaptionChange ( text, "Open the email list again and take the\n"
++										 "message with the 'Welcome to Uplink' subject.", time_ms*2/3 );
++		nextclicked = false;
++
+@@ 871 11 1 Tutorial::RunTutorial1
++	else if ( part == 37 ) {			// Step 37
+@@ 884 1 1 Tutorial::RunTutorial1
++										 "It is basically a welcome message. You should take\n"
+@@ 891 1 1 Tutorial::RunTutorial1
++	else if ( part == 38 ) {			// Step 38
+@@ 893 4 3 Tutorial::RunTutorial1
++		EclRegisterCaptionChange ( text, "That is the end of Tutorial One. You should have\n"
+=943 2
++		EclSuperHighlight ( text, 0 );
+@@ 901 52 1 Tutorial::RunTutorial1
++    else if ( part == 39 ) {			// Step 39
+@@ 976 0 2 Tutorial::RunTutorial2
++        ScriptLibrary::RunScript ( 95 );
++
+@@ 982 2 0 Tutorial::RunTutorial2
+@@ 985 2 3 Tutorial::RunTutorial2
++                                         "Open the missions list and click on the mission\n"
++                                         "description to read the details", time_ms*2/3 );
++        EclSuperHighlight ( "hud_todo", 0 );
+@@ 990 1 0 Tutorial::RunTutorial2
+@@ 995 1 1 Tutorial::RunTutorial2
++        EclRegisterCaptionChange ( text, "You should read the description carefully, but\n"
+@@ 998 2 0 Tutorial::RunTutorial2
+@@ 1002 3 0 Tutorial::RunTutorial2
+@@ 1015 1 1 Tutorial::RunTutorial2
++            EclSuperHighlight ( "worldmap_connect", 0 );
+@@ 1045 1 1 Tutorial::RunTutorial2
++            EclRegisterCaptionChange ( text, "We're now dialed in to the Test Machine.\n"
+@@ 1074 1 1 Tutorial::RunTutorial2
++        EclSuperHighlight ( "messagescreen_click 1", 0 );
+@@ 1079 4 2 Tutorial::RunTutorial2
++        EclRegisterCaptionChange ( text, "This is a User ID screen. You will need\n"
++                                         "a user name and password to get past,\n"
+@@ 1094 1 1 Tutorial::RunTutorial2
++                                         "genuine user name and password.\n"
+@@ 1110 1 1 Tutorial::RunTutorial2
++        EclSuperHighlight ( "worldmap_connect", 0 );
+@@ 1124 2 0 Tutorial::RunTutorial2
+@@ 1127 1 1 Tutorial::RunTutorial2
++                                         "user name and password because you are a\n"
+@@ 1146 1 1 Tutorial::RunTutorial2
++        EclRegisterCaptionChange ( text, "We're in. Your authorization has been accepted\n"
+@@ 1175 2 2 Tutorial::RunTutorial2
++                                         "hack UserID screens. Click on 'Software\n"
++                                         "Market' from the menu.", time_ms );
+@@ 1185 1 1 Tutorial::RunTutorial2
++                                         "that Uplink currently has for sale. Items\n"
+@@ 1205 2 2 Tutorial::RunTutorial2
++                                         "Breaker. The current price for this tool is\n"
++                                         "1500 credits. Click 'purchase'.", time_ms );
+@@ 1215 1 1 Tutorial::RunTutorial2
++                                         "your memory banks, and 1500c have been deducted.\n"
+@@ 1225 1 1 Tutorial::RunTutorial2
++                                         "Test machine. Bypass the opening text screen.", time_ms );
+@@ 1234 1 1 Tutorial::RunTutorial2
++                                         "on this screen. Our new software will appear\n"
+@@ 1245 1 1 Tutorial::RunTutorial2
++   		EclSuperHighlight ( "hud_software", 0 );
+@@ 1254 1 1 Tutorial::RunTutorial2
++                                         "from the menu. It will be under the 'Crackers'\n"
+@@ 1272 1 1 Tutorial::RunTutorial2
++                                         "labeled NAME or CODE. This will start\n"
+@@ 1281 1 1 Tutorial::RunTutorial2
++                                         "computer you were trying to hack into.\n", time_ms );
+@@ 1300 1 1 Tutorial::RunTutorial2
++                                         "punished in any way. In the real world, you\n"
+@@ 1338 1 1 Tutorial::RunTutorial2
++                                         "'Trace Tracker'. This item of software can tell\n"
+@@ 1357 1 1 Tutorial::RunTutorial2
++        EclRegisterCaptionChange ( text, "You can afford a Trace Tracker V2.0. Use the\n"
+@@ 1370 1 1 Tutorial::RunTutorial2
++  		EclSuperHighlight ( "hud_software", 0 );
+@@ 1401 1 1 Tutorial::RunTutorial2
++                                         "extending our connection around the world, to\n"
+@@ 1414 1 1 Tutorial::RunTutorial2
++        EclSuperHighlight ( "worldmap_connect", 0 );
+@@ 1424 1 1 Tutorial::RunTutorial2
++        EclSuperHighlight ( "worldmap_smallmap", 0 );
+@@ 1450 0 7 Tutorial::RunTutorial2
++        if ( game->GetWorld ()->GetPlayer ()->GetConnection ()->GetSize () == 1 ) {
++            current_part = 44;
++            RunTutorial2 ( 44 );
++            return;
++        }
++            
++
+@@ 1451 2 2 Tutorial::RunTutorial2
++                                         "'Uplink Public Access Server'. Click on the\n"
++                                         "wrong location again if you made a mistake.", time_ms );
+@@ 1460 2 2 Tutorial::RunTutorial2
++            current_part = 44;
++            RunTutorial2 ( 44 );
+@@ 1466 2 2 Tutorial::RunTutorial2
++                                         "'Uplink Internal Services System'. Click on the\n"
++                                         "wrong location again if you made a mistake.", time_ms );
+@@ 1475 2 2 Tutorial::RunTutorial2
++            current_part = 44;
++            RunTutorial2 ( 44 );
+@@ 1481 2 2 Tutorial::RunTutorial2
++                                         "'Uplink Test Machine'. Click on the\n"
++                                         "wrong location again if you made a mistake.", time_ms );
+@@ 1490 2 2 Tutorial::RunTutorial2
++            current_part = 44;
++            RunTutorial2 ( 44 );
+@@ 1580 1 8 Tutorial::RunTutorial2
++        // Its row in the list of tasks, it was started last
++
++        int row = SvbNumTasks () - 1;
++        char bname [20];
++        sprintf ( bname, "%s %d", "svb_increase", row );
++        EclSuperHighlight ( bname, 0 );
++        sprintf ( bname, "%s %d", "svb_fullincrease", row );
++        EclSuperHighlight ( bname, 0 );
+@@ 1589 1 1 Tutorial::RunTutorial2
++        // Its row in the list of tasks, it was started last
+@@ 1591 1 8 Tutorial::RunTutorial2
++        int row = SvbNumTasks () - 1;
++        char bname [20];
++        sprintf ( bname, "%s %d", "svb_increase", row );
++        EclSuperUnHighlight ( bname );
++        sprintf ( bname, "%s %d", "svb_fullincrease", row );
++        EclSuperUnHighlight ( bname );
++
++        EclSuperHighlight ( "hud_memory", 0 );
+@@ 1604 10 2 Tutorial::RunTutorial2
++                                         "to dump the file in to. Make space\n"
++                                         "if you don't have enough.", time_ms );
+@@ 1617 11 0 Tutorial::RunTutorial2
+@@ 1670 2 1 Tutorial::RunTutorial2
++        EclSuperHighlight ( "hud_todo", 0 );
+@@ 1677 3 2 Tutorial::RunTutorial2
++        EclSuperUnHighlight ( "hud_todo" );
++        EclSuperHighlight ( "mail_reply", 0 );
+@@ 1687 3 2 Tutorial::RunTutorial2
++        EclSuperUnHighlight ( "mail_reply" );
++        EclSuperHighlight ( "sendmail_file", 0 );
+@@ 1697 1 1 Tutorial::RunTutorial2
++        EclSuperHighlight ( "sendmail_send", 0 );
+@@ 1703 1 1 Tutorial::RunTutorial2
++                                         "You'll receive one email from Uplink.", time_ms / 2 );
+@@ 1711 1 1 Tutorial::RunTutorial2
++        EclRegisterCaptionChange ( text, "It is congratulating you on completing\n"
+@@ 1720 1 7 Tutorial::RunTutorial2
++        EclRegisterCaptionChange ( text, "For real missions, you may receive a second email.", time_ms / 3 );
++        nextclicked = false;
++
++    }
++    else if ( part == 73 ) {			// Step 73
++
++        EclRegisterCaptionChange ( text, "This one will inform you that your rating\n"
+@@ 1727 1 1 Tutorial::RunTutorial2
++    else if ( part == 74 ) {			// Step 74
+@@ 1736 1 1 Tutorial::RunTutorial2
++    else if ( part == 75 ) {			// Step 75
+@@ 1745 1 1 Tutorial::RunTutorial2
++    else if ( part == 76 ) {			// Step 76
+@@ 1809 4 4 Tutorial::RunTutorial3
++		EclSuperHighlight ( "hud_speed 0", 0 );
++        EclSuperHighlight ( "hud_speed 1", 0 );
++		EclSuperHighlight ( "hud_speed 2", 0 );
++		EclSuperHighlight ( "hud_speed 3", 0 );
+@@ 1843 1 1 Tutorial::RunTutorial3
++                                         "is effectively a record of your moral values.", time_ms );
+@@ 1859 0 16 Tutorial::RunTutorial3
++        EclRegisterCaptionChange ( text, "Each mission as to be completed under a certain\n"
++                                         "time limit. If you don't respect the dead-line,\n"
++                                         "the mission will be failed.", time_ms );
++        nextclicked = false;
++
++    }
++    else if ( part == 12 ) {			// Step 12
++
++        EclRegisterCaptionChange ( text, "The time limit might be modified according to your\n"
++                                         "choices. Asking all the money before doing the\n"
++                                         "mission will shorten the time length allowed.", time_ms );
++        nextclicked = false;
++
++    }
++    else if ( part == 13 ) {			// Step 13
++
+@@ 1864 1 1 Tutorial::RunTutorial3
++    else if ( part == 14 ) {			// Step 14
+@@ 1874 1 1 Tutorial::RunTutorial3
++    else if ( part == 15 ) {			// Step 15
+@@ 1881 1 1 Tutorial::RunTutorial3
++    else if ( part == 16 ) {			// Step 16
+@@ 1884 1 1 Tutorial::RunTutorial3
++                                         "you will undoubtedly run into more complex\n"
+@@ 1891 1 1 Tutorial::RunTutorial3
++    else if ( part == 17 ) {			// Step 17
+@@ 1900 1 1 Tutorial::RunTutorial3
++    else if ( part == 18 ) {			// Step 18
+@@ 1908 1 9 Tutorial::RunTutorial3
++    else if ( part == 19 ) {			// Step 19
++
++        EclRegisterCaptionChange ( text, "This is not the only place where you can find\n"
++                                         "help. Uplink Laboratories also provide some\n"
++                                         "useful tips on the newest security systems", time_ms );
++        nextclicked = false;
++
++    }
++    else if ( part == 20 ) {			// Step 20
+@@ 1915 1 1 Tutorial::RunTutorial3
++    else if ( part == 21 ) {			// Step 21
+@@ 1925 1 1 Tutorial::RunTutorial3
++    else if ( part == 22 ) {			// Step 22
+@@ 1934 1 1 Tutorial::RunTutorial3
++    else if ( part == 23 ) {			// Step 23
+@@ 1941 1 1 Tutorial::RunTutorial3
++    else if ( part == 24 ) {			// Step 24
+@@ 1951 1 1 Tutorial::RunTutorial3
++    else if ( part == 25 ) {			// Step 25
+@@ 1960 1 1 Tutorial::RunTutorial3
++    else if ( part == 26 ) {			// Step 26
+@@ 1969 1 1 Tutorial::RunTutorial3
++    else if ( part == 27 ) {			// Step 27
+@@ 1977 1 1 Tutorial::RunTutorial3
++    else if ( part == 28 ) {			// Step 28
+@@ 1985 1 1 Tutorial::RunTutorial3
++    else if ( part == 29 ) {			// Step 29
+@@ 1994 1 1 Tutorial::RunTutorial3
++    else if ( part == 30 ) {			// Step 30
+@@ 1996 1 1 Tutorial::RunTutorial3
++        EclRegisterCaptionChange ( text, "If you destroy your gateway before it is seized,\n"
+@@ 2003 1 1 Tutorial::RunTutorial3
++    else if ( part == 31 ) {			// Step 31
+@@ 2012 1 1 Tutorial::RunTutorial3
++    else if ( part == 32 ) {			// Step 32
+@@ 2027 9 14 Tutorial::HasCompletedCurrentSection
++		if      ( current_part == 3 )   				return ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_CONNECTION );
++		else if ( current_part == 6 )					return ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_NOTEPAD );
++		else if ( current_part == 8 )					return ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_HW );
++		else if ( current_part == 12 )					return ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_MEMORY );
++		else if ( current_part == 14 )					return ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_STATUS );
++		else if ( current_part == 17 )					return ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_FINANCE );
++		else if ( current_part == 19 )					return ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_TODO );
++		else if ( current_part == 21 )					return ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_INBOX );
++		else if ( current_part == 24 )					return ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_KEYMAPPER );
++		else if ( current_part == 25 )					return ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->IsFrozen () );
++		else if ( current_part == 26 )					return ( !game->GetInterface ()->GetLocalInterface ()->GetHUD ()->IsFrozen () );
++		else if ( current_part == 33 )					return ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi.IsVisibleWorldMapInterface () == WORLDMAP_LARGE );
++		else if ( current_part == 35 )					return ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi.IsVisibleWorldMapInterface () == WORLDMAP_SMALL );
++		else if ( current_part == 36 )					return ( game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_EMAIL || nextclicked );
+@@ 2052 1 1 Tutorial::HasCompletedCurrentSection
++        else if ( current_part == 20 )                  return ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank.get ( "Password_Breaker" ) != NULL );
+@@ 2060 1 1 Tutorial::HasCompletedCurrentSection
++        else if ( current_part == 36 )                  return ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank.ContainsData ( "Trace_Tracker", 2.0f ) );
+@@ 2087 1 1 Tutorial::HasCompletedCurrentSection
++        else if ( current_part == 61 )                  return ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank.get ( "Uplink test data" ) != NULL );
+@@ 2093 2 2 Tutorial::HasCompletedCurrentSection
++                                                                 ((SendMailInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->sGetMessage ()->get () &&
++                                                                 strcmp ( ((SendMailInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->sGetMessage ()->get ()->title, "Uplink test data" ) == 0 );
+@@ 2108 1 1 Tutorial::HasCompletedCurrentSection
++        else if ( current_part == 13 )                  return ( strcmp ( game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->ip, IP_UPLINKINTERNALSERVICES ) == 0 &&
+@@ 2110 1 1 Tutorial::HasCompletedCurrentSection
++        else if ( current_part == 15 )                  return ( strcmp ( game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->ip, IP_UPLINKINTERNALSERVICES ) == 0 &&
+@@ 2112 1 1 Tutorial::HasCompletedCurrentSection
++        else if ( current_part == 20 )                  return ( strcmp ( game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->ip, IP_UPLINKINTERNALSERVICES ) == 0 &&
+@@ 2114 2 2 Tutorial::HasCompletedCurrentSection
++        else if ( current_part == 23 )                  return ( strcmp ( game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->ip, IP_UPLINKINTERNALSERVICES ) == 0 &&
++                                                                 game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ()->ScreenID () == SCREEN_GATEWAYSELECT );

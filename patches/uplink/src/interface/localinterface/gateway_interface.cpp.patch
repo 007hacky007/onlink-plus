@@ -1,0 +1,219 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/gateway_interface.cpp
+base-sha256 cb434952c6ee074fa5c9ddce367893a0a430840695dba36386ede24a2526cc32
+result-sha256 bee403deff3beea58b40e10a2ca6c5b37ea6fcce4a8ac3c57cc39448c3429931
+@@ 34 0 3 -
++GatewayInterface *currentGatewayInterface = NULL;
++
++
+@@ 38 1 1 GatewayInterface::CloseClick
++void GatewayInterface::CloseClick ( EclButton *button )
+@@ 45 1 1 GatewayInterface::DrawPopulatedItem
++void GatewayInterface::DrawPopulatedItem ( EclButton *button, bool highlighted, bool clicked )
+@@ 59 1 1 GatewayInterface::DrawUnPopulatedItem
++void GatewayInterface::DrawUnPopulatedItem ( EclButton *button, bool highlighted, bool clicked )
+@@ 65 1 1 GatewayInterface::DrawGatewayBackground
++void GatewayInterface::DrawGatewayBackground ( EclButton *button, bool highlighted, bool clicked )
+@@ 81 1 1 GatewayInterface::DrawGatewayPicture
++void GatewayInterface::DrawGatewayPicture ( EclButton *button, bool highlighted, bool clicked )
+@@ 90 1 1 GatewayInterface::DrawMainTitle
++void GatewayInterface::DrawMainTitle ( EclButton *button, bool highlighted, bool clicked )
+@@ 105 0 2 GatewayInterface::Create
++		currentGatewayInterface = this;
++
+@@ 110 1 2 GatewayInterface::Create
++		gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_DISPLAY );
++		UplinkAssert (gateway);
+@@ 118 1 1 GatewayInterface::Create
++		button_assignbitmaps ( "gateway_close", "close.png", "close_h.png", "close_c.png" );
+@@ 121 1 1 GatewayInterface::Create
++		EclRegisterButton ( 25, 55, 100, 30, gateway->name, " ", "gateway_title" );
+@@ 124 1 1 GatewayInterface::Create
++		// The board in the middle
+@@ 126 2 4 GatewayInterface::Create
++		int areawidth = SX(600);
++		int areaheight = SY(350);
++		int gatewayX = 20 + areawidth / 2 - (int) ( gatewaydef->width / 2 );
++		int gatewayY = 50 + areaheight / 2 - (int) ( gatewaydef->height / 2 );
+@@ 129 8 1 GatewayInterface::Create
++		EclRegisterButton ( gatewayX, gatewayY, (int) gatewaydef->width, (int) gatewaydef->height, "", "", "gateway_picture" );
+@@ 138 1 0 GatewayInterface::Create
+@@ 141 1 1 GatewayInterface::Create
++		// What is on it
+@@ 143 1 2 GatewayInterface::Create
++		LList <char const *> *cpus = gateway->GetCPUs ();
++		LList <char const *> *coolers = gateway->GetCoolers ();
+@@ 145 1 1 GatewayInterface::Create
++		for ( size_t ic = 0; ic < gatewaydef->maxcpus; ic++ ) {
+@@ 147 1 1 GatewayInterface::Create
++			if ( gatewaydef->cpus->valid (ic) ) {
+@@ 149 1 1 GatewayInterface::Create
++				GatewayDefLocation *gdl = gatewaydef->cpus->get (ic);
+@@ 151 0 1 GatewayInterface::Create
++
+@@ 152 3 2 GatewayInterface::Create
++				UplinkSnprintf ( bname, sizeof ( bname ), "gateway_cpu %lu", ic );
++				EclRegisterButton ( gatewayX + gdl->x, gatewayY + gdl->y, SIZE_GATEWAY_CPU_W, SIZE_GATEWAY_CPU_H, " ", " ", bname );
+@@ 156 1 1 GatewayInterface::Create
++				if ( ic < coolers->size () ) {
+@@ 158 2 11 GatewayInterface::Create
++					char hint [128];
++					UplinkSnprintf ( hint, sizeof ( hint ), "%s (Overclocked with assistance from %s)", cpus->get (ic), coolers->get (ic) );
++					EclGetButton ( bname )->SetTooltip ( hint );
++					button_assignbitmap ( bname, "gateway/cooling.png" );
++					EclRegisterButtonCallbacks ( bname, DrawPopulatedItem, NULL, button_click, button_highlight );
++
++				}
++				else if ( ic < cpus->size () ) {
++
++					EclGetButton ( bname )->SetTooltip ( cpus->get (ic) );
++					button_assignbitmap ( bname, "gateway/cpu.png" );
+@@ 165 1 1 GatewayInterface::Create
++					EclGetButton ( bname )->SetTooltip ( "empty CPU slot" );
+@@ 175 0 1 GatewayInterface::Create
++		delete coolers;
+@@ 176 1 1 GatewayInterface::Create
++		LList <char const *> *rams = gateway->GetRAMs ();
+@@ 178 1 1 GatewayInterface::Create
++		for ( size_t ir = 0; ir < gatewaydef->maxrams; ir++ ) {
+@@ 180 1 2 GatewayInterface::Create
++			GatewayDefLocation *gdl = gatewaydef->rams->get (ir);
++			UplinkAssert (gdl);
+@@ 182 1 25 GatewayInterface::Create
++			char bname [64];
++			sprintf ( bname, "gateway_ram %lu", ir );
++			EclRegisterButton ( gatewayX + gdl->x, gatewayY + gdl->y, SIZE_GATEWAY_MEM_W, SIZE_GATEWAY_MEM_H, " ", " ", bname );
++
++			if ( ir < rams->size () ) {
++				EclGetButton ( bname )->SetTooltip ( rams->get (ir) );
++				button_assignbitmap ( bname, "gateway/ram.png" );
++				EclRegisterButtonCallbacks ( bname, DrawPopulatedItem, NULL, button_click, button_highlight );
++			}
++			else {
++				EclGetButton ( bname )->SetTooltip ( "empty RAM Slot" );
++				EclRegisterButtonCallbacks ( bname, DrawUnPopulatedItem, NULL, button_click, button_highlight );
++			}
++
++		}
++
++		delete rams;
++
++		int numchips = (int) ( gateway->databank.GetSize () / 8 );
++
++		for ( size_t im = 0; im < gatewaydef->maxmemory; im++ ) {
++
++			if ( gatewaydef->memory->valid (im) ) {
++
++				GatewayDefLocation *gdl = gatewaydef->memory->get (im);
+@@ 186 1 2 GatewayInterface::Create
++				UplinkSnprintf ( bname, sizeof ( bname ), "gateway_memory %lu", im );
++				EclRegisterButton ( gatewayX + gdl->x, gatewayY + gdl->y, SIZE_GATEWAY_MEM_W, SIZE_GATEWAY_MEM_H, " ", bname );
+@@ 188 4 1 GatewayInterface::Create
++				if ( im < (size_t) numchips ) {
+@@ 193 1 1 GatewayInterface::Create
++					button_assignbitmap ( bname, "gateway/memory.png" );
+@@ 197 1 1 GatewayInterface::Create
++					EclGetButton ( bname )->SetTooltip ( "empty memory slot" );
+@@ 205 1 1 GatewayInterface::Create
++		LList <char const *> *security = gateway->GetSecurity ();
+@@ 207 1 1 GatewayInterface::Create
++		for ( size_t is = 0; is < gatewaydef->maxsecurity; is++ ) {
+@@ 209 1 1 GatewayInterface::Create
++			if ( gatewaydef->security->valid (is) ) {
+@@ 211 3 1 GatewayInterface::Create
++				GatewayDefLocation *gdl = gatewaydef->security->get (is);
+@@ 217 1 2 GatewayInterface::Create
++				UplinkSnprintf ( bname, sizeof ( bname ), "gateway_security %lu", is );
++				EclRegisterButton ( gatewayX + gdl->x, gatewayY + gdl->y, SIZE_GATEWAY_SEC_W, SIZE_GATEWAY_SEC_H, " ", bname );
+@@ 219 6 3 GatewayInterface::Create
++				if ( is < security->size () ) {
++					EclGetButton ( bname )->SetTooltip ( security->get (is) );
++					button_assignbitmap ( bname, "gateway/security.png" );
+@@ 228 1 1 GatewayInterface::Create
++					EclGetButton ( bname )->SetTooltip ( "empty security slot" );
+@@ 238 1 1 GatewayInterface::Create
++		LList <char const *> *upgrades = gateway->GetUpgrades ();
+@@ 240 2 31 GatewayInterface::Create
++		for ( size_t iu = 0; iu < gatewaydef->maxupgrades; iu++ ) {
++
++			if ( gatewaydef->upgrades->valid (iu) ) {
++
++				GatewayDefLocation *gdl = gatewaydef->upgrades->get (iu);
++				UplinkAssert (gdl);
++
++				char bname [64];
++				UplinkSnprintf ( bname, sizeof ( bname ), "gateway_upgrade %lu", iu );
++				EclRegisterButton ( gatewayX + gdl->x, gatewayY + gdl->y, SIZE_GATEWAY_SEC_W, SIZE_GATEWAY_SEC_H, " ", bname );
++
++				if ( iu < upgrades->size () ) {
++					EclGetButton ( bname )->SetTooltip ( upgrades->get (iu) );
++					button_assignbitmap ( bname, "gateway/sata.png" );
++					EclRegisterButtonCallbacks ( bname, DrawPopulatedItem, NULL, button_click, button_highlight );
++				}
++				else {
++					EclGetButton ( bname )->SetTooltip ( "empty SATA II slot" );
++					EclRegisterButtonCallbacks ( bname, DrawUnPopulatedItem, NULL, button_click, button_highlight );
++				}
++
++			}
++
++		}
++
++		delete upgrades;
++
++		// Modem and power supply
++
++		char modemtooltip [64];
++		snprintf ( modemtooltip, sizeof ( modemtooltip ), "%s", gateway->modemtype );
+@@ 244 1 1 GatewayInterface::Create
++		button_assignbitmap ( "gateway_modem", "gateway/modem.png" );
+@@ 246 4 0 GatewayInterface::Create
+@@ 253 1 1 GatewayInterface::Create
++		button_assignbitmap ( "gateway_power", "gateway/power.png" );
+@@ 265 1 1 GatewayInterface::Remove
++        SgPlaySound ( "sounds/close.wav", false );
+@@ 275 3 0 GatewayInterface::Remove
+@@ 281 1 1 GatewayInterface::Remove
++		for ( size_t i = 0; i < gatewaydef->maxcpus; i++ ) {
+@@ 283 1 1 GatewayInterface::Remove
++			UplinkSnprintf ( bname, sizeof ( bname ), "gateway_cpu %lu", i );
+@@ 285 1 1 GatewayInterface::Remove
++			UplinkSnprintf ( bname, sizeof ( bname ), "gateway_cpu_caption %lu", i );
+@@ 289 1 1 GatewayInterface::Remove
++		for ( size_t i = 0; i < gatewaydef->maxrams; i++ ) {
+@@ 291 1 3 GatewayInterface::Remove
++			sprintf ( bname, "gateway_ram %lu", i );
++			EclRemoveButton ( bname );
++			sprintf ( bname, "gateway_ram_caption %lu", i );
+@@ 295 1 1 GatewayInterface::Remove
++		for ( size_t i = 0; i < gatewaydef->maxmemory; i++ ) {
+@@ 297 1 13 GatewayInterface::Remove
++			UplinkSnprintf ( bname, sizeof ( bname ), "gateway_memory %lu", i );
++			EclRemoveButton ( bname );
++		}
++
++		for ( size_t i = 0; i < gatewaydef->maxsecurity; i++ ) {
++			char bname [64];
++			UplinkSnprintf ( bname, sizeof ( bname ), "gateway_security %lu", i );
++			EclRemoveButton ( bname );
++		}
++
++		for ( size_t i = 0; i < gatewaydef->maxupgrades; i++ ) {
++			char bname [64];
++			UplinkSnprintf ( bname, sizeof ( bname ), "gateway_upgrade %lu", i );
+@@ 303 0 2 GatewayInterface::Remove
++
++		currentGatewayInterface = NULL;
+@@ 314 0 8 -
++
++	if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_DISPLAY ) != gateway ) {
++
++		Remove ();
++		Create ();
++
++	}
++
+@@ 316 1 1 GatewayInterface::IsVisible
++bool GatewayInterface::IsVisible () const
+@@ 323 1 1 GatewayInterface::ScreenID
++int GatewayInterface::ScreenID () const

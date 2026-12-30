@@ -1,0 +1,124 @@
+uplink-patch 1
+file uplink/src/world/scheduler/eventscheduler.cpp
+base-sha256 fbdbd831446c76c6b6fe73dc57ba0f2fa9bbf0f0f5672a9a64c5128e1d12560f
+result-sha256 37e1c44d07b653cbb90388a72e2d7cc1c413ccc07b8d20a467df7d30d2ba570a
+@@ 13 1 0 -
+@@ 27 1 8 EventScheduler::~EventScheduler
++	DeleteLListData ( (LList <UplinkObject *> *) &events, deleteme );
++
++}
++
++int EventScheduler::GetOBJECTID () const
++{
++
++	return OID_EVENTSCHEDULER;
+@@ 36 0 1 EventScheduler::ScheduleEvent
++	// Insert this event into the list of events
+@@ 37 3 1 EventScheduler::ScheduleEvent
++	for ( size_t i = 0; i < events.size (); ++i ) {
+@@ 41 3 1 EventScheduler::ScheduleEvent
++		UplinkEvent *ue = events.get (i);
+@@ 47 0 3 EventScheduler::ScheduleEvent
++			InsertItem ( (LList <UplinkObject *> *) &events, i, event, this );
++			return;
++		}
+@@ 48 6 0 EventScheduler::ScheduleEvent
+@@ 56 1 1 EventScheduler::ScheduleEvent
++	// Put it at the back of the queue
+@@ 58 4 1 EventScheduler::ScheduleEvent
++	InsertItem ( (LList <UplinkObject *> *) &events, events.size (), event, this );
+@@ 71 5 1 EventScheduler::ScheduleWarning
++	event->SetWarningDate ( date );
+@@ 79 1 1 EventScheduler::GetDateOfNextEvent
++void EventScheduler::GatewayRemoved ( int index )
+@@ 82 4 3 EventScheduler::GetDateOfNextEvent
++	for ( size_t i = 0; i < events.size (); ++i )
++		if ( events.get (i) )
++			events.get (i)->GatewayRemoved ( index );
+@@ 87 3 10 EventScheduler::GetDateOfNextEvent
++}
++
++Date *EventScheduler::GetDateOfNextEvent () const
++{
++
++	UplinkEvent *event = events.get (0);
++	UplinkAssert (event);
++
++	return &(event->rundate);
++
+@@ 93 1 1 EventScheduler::Load
++void EventScheduler::Load ( DataFormat *data )
+@@ 96 1 2 EventScheduler::Load
++	LList <UplinkEvent *> loaded;
++	LoadLList ( (LList <UplinkObject *> *) &loaded, this, OID_EVENT );
+@@ 98 1 1 EventScheduler::Load
++	for ( size_t i = 0; i < loaded.size (); ++i ) {
+@@ 100 1 2 EventScheduler::Load
++		UplinkEvent *event = loaded.get (i);
++		bool inserted = false;
+@@ 102 1 1 EventScheduler::Load
++		for ( size_t j = 0; j < events.size (); ++j ) {
+@@ 104 1 2 -
++			UplinkEvent *ue = events.get (j);
++			UplinkAssert ( ue );
+@@ 106 2 5 EventScheduler::Save
++			if ( event->rundate.Before ( &(ue->rundate) ) ) {
++				events.insert_at ( event, j );
++				inserted = true;
++				break;
++			}
+@@ 109 1 1 EventScheduler::Save
++		}
+@@ 111 1 2 EventScheduler::Save
++		if ( !inserted )
++			events.insert_back ( event );
+@@ 113 9 1 EventScheduler::Save
++	}
+@@ 128 1 2 EventScheduler::Update
++	LList <UplinkEvent *> eventsToRun;
++	bool ran;
+@@ 130 1 1 EventScheduler::Update
++	do {
+@@ 132 1 1 EventScheduler::Update
++		ran = false;
+@@ 134 1 1 EventScheduler::Update
++		// Collect every event that should have been run so far
+@@ 136 1 8 EventScheduler::Update
++		if ( events.size () > 0 ) {
++			UplinkEvent *event = events.get (0);
++			while ( event && game->GetWorld ()->date.After ( &(event->rundate) ) ) {
++				eventsToRun.insert_back ( event );
++				events.remove (0);
++				event = events.get (0);
++			}
++		}
+@@ 138 1 1 EventScheduler::Update
++		// They can schedule new ones, so look again afterwards
+@@ 140 1 1 EventScheduler::Update
++		if ( eventsToRun.size () > 0 ) {
+@@ 142 4 22 EventScheduler::Update
++			UpdateLListIndexes ( (LList <UplinkObject *> *) &events, this, 0 );
++
++			UplinkEvent *nextevent = eventsToRun.get (0);
++			while ( nextevent ) {
++
++				ran = true;
++				eventsToRun.remove (0);
++
++				CrissCross::System::MutexHolder lock ( &eventmutex );
++
++				if ( nextevent->truedate ) {
++					nextevent->RunWarning ();
++					ScheduleEvent ( nextevent );
++				}
++				else {
++					nextevent->Run ();
++					nextevent->Deleteme ( true );
++				}
++
++				nextevent = eventsToRun.get (0);
++
++			}
+@@ 149 26 1 EventScheduler::Update
++	} while ( ran );
+@@ 178 7 0 EventScheduler::GetID

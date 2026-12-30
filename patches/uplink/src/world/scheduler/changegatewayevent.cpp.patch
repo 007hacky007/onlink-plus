@@ -1,0 +1,81 @@
+uplink-patch 1
+file uplink/src/world/scheduler/changegatewayevent.cpp
+base-sha256 68b77f46fce4327fec90eb1ee4e30aa5f3fed0bf308f3339231c7826de843eeb
+result-sha256 401bbd109cc9da910d05d1c00b58eb75e8f8f1f0d5033fb95d799b452b8605fb
+@@ 2 0 1 -
++#include "app/app.h"
+@@ 19 0 1 ChangeGatewayEvent::ChangeGatewayEvent
++	gatewayaffected = 0;
+@@ 25 2 1 ChangeGatewayEvent::~ChangeGatewayEvent
++	newgatewaydef = NULL;
+@@ 30 1 1 ChangeGatewayEvent::SetNewGateway
++void ChangeGatewayEvent::SetNewGateway ( GatewayDef *value, int gatewayindex )
+@@ 35 4 2 ChangeGatewayEvent::SetNewGateway
++	newgatewaydef = value;
++	gatewayaffected = gatewayindex;
+@@ 45 0 21 ChangeGatewayEvent::Run
++	// Nothing is left to exchange
++
++	if ( gatewayaffected < 0 ) {
++
++		if ( !newgatewaydef ) return;
++
++		game->GetWorld ()->GetPlayer ()->ChangeBalance ( newgatewaydef->cost, "Refund for a gateway" );
++
++		Message *msg = new Message ();
++		msg->SetTo ( "PLAYER" );
++		msg->SetFrom ( "Uplink Corporation" );
++		msg->SetSubject ( "Gateway order cancelled" );
++		msg->SetBody ( "Our engineers have found nothing at the place of the gateway that you wanted to replace. "
++					   "We have cancelled your order and returned your payment.\n\n"
++					   "Regards\n"
++					   "[END]" );
++		msg->Send ();
++		return;
++
++	}
++
+@@ 48 1 1 ChangeGatewayEvent::Run
++		game->GetWorld ()->GetPlayer ()->gateways.get ( gatewayaffected )->ExchangeGateway ( newgatewaydef );
+@@ 57 1 1 ChangeGatewayEvent::Run
++	msg->SetBody ( "We have finished preparing your new gateway machine. We have installed "
+@@ 60 3 3 ChangeGatewayEvent::Run
++				   "In order to complete the upgrade, you must now log out from Uplink. When "
++				   "you next log back in to the system, your subnetwork settings will be updated "
++				   "to automatically redirected to your new gateway system.\n\n"
+@@ 71 1 1 ChangeGatewayEvent::RunWarning
++void ChangeGatewayEvent::GatewayRemoved ( int index )
+@@ 73 0 6 ChangeGatewayEvent::RunWarning
++
++	if ( gatewayaffected == index ) gatewayaffected = -1;
++	else if ( gatewayaffected > index ) --gatewayaffected;
++	else return;
++
++	Dirty ();
+@@ 76 1 1 ChangeGatewayEvent::GetShortString
++void ChangeGatewayEvent::Load ( DataFormat *data )
+@@ 79 18 1 ChangeGatewayEvent::GetShortString
++	UplinkEvent::Load ( data );
+@@ 100 1 2 ChangeGatewayEvent::Load
++	char const *text = data->getData ( "gatewaydef" );
++	if ( text ) newgatewaydef = game->GetWorld ()->GetGatewayDef ( text );
+@@ 102 57 2 ChangeGatewayEvent::Load
++	gatewayaffected = data->getInt ( "gatewayaffected" );
++	if ( gatewayaffected != -1 && !game->GetWorld ()->GetPlayer ()->gateways.valid ( gatewayaffected ) ) gatewayaffected = 0;
+@@ 162 1 16 ChangeGatewayEvent::GetOBJECTID
++DataFormat *ChangeGatewayEvent::Save ( bool &children, bool &removed )
++{
++
++	CrissCross::System::MutexHolder lock ( &eventmutex );
++	DataFormat *data = UplinkEvent::Save ( children, removed );
++
++	data->insert ( "gatewaydef", newgatewaydef ? newgatewaydef->name : NULL, DataFormat::TYPE_STRING );
++	data->insert ( "gatewayaffected", gatewayaffected );
++
++	return data;
++
++}
++
++	
++
++int ChangeGatewayEvent::GetOBJECTID () const

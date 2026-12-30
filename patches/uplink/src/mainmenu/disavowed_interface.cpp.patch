@@ -1,0 +1,52 @@
+uplink-patch 1
+file uplink/src/mainmenu/disavowed_interface.cpp
+base-sha256 f69f9eeedeb688e3b97da2bf15cc627a39c0a65cb45d773f9784767e88ff147d
+result-sha256 e223a78a0bea6e5441d7c5beea3f3577b5a81d3371740d81423a3c4aef40cb21
+@@ 8 0 1 -
++#include "app/globals.h"
+@@ 15 0 6 -
++
++#include "game/game.h"
++
++#include "world/world.h"
++#include "world/darwinia.h"
++#include "world/generator/plotgenerator.h"
+@@ 28 1 1 DisavowedInterface::ReturnToMainMenuClick
++void DisavowedInterface::ReturnToMainMenuClick ( EclButton *button )
+@@ 31 1 1 DisavowedInterface::ReturnToMainMenuClick
++	app->CloseGame ();
+@@ 42 1 3 DisavowedInterface::Create
++				int screenh = app->GetOptions ()->GetOptionValue ("graphics_screenheight");
++
++		EclRegisterButton ( 120, 130, 450, screenh - 200, " ", "", "disavowed" );
+@@ 73 0 19 DisavowedInterface::Update
++				if ( game->GetWorld ()->plotgenerator.miahalerted )
++					EclRegisterCaptionChange ( "disavowed", "You went too far and too deep.\n\n"
++															"We have been forced to disavow all knowledge of your actions and strike you off the active agents list "
++															"to keep Clayton off our tracks.\n\n"
++															"Your gateway and accounts have already been seized.\n\n"
++															"You should have been more careful." );
++
++				else if ( game->GetWorld ()->plotgenerator.darwinia->deleted )
++					EclRegisterCaptionChange ( "disavowed", "We have heard recently that you had been a bit reckless on one of your more recent hacks and decided "
++															"to audit your system to determine if we should be getting ready to expect certain visitors.\n\n"
++															"We were, however, saddened to find evidence on your gateway that you are personally responsible for the "
++															"destruction of Darwinia and thus the subsequent death of Dr. Sepulveda.\n\n"
++															"Dr. Sepulveda was a major contributor to Uplink and Uplink Labortories' research, and we cannot turn a "
++															"blind eye to this abhorent action.\n\n"
++															"Your gateway and accounts have already been siezed and we have turned over your personal details to "
++															"federal agents. We hope your trial and certain incarceration is pleasant." );
++
++			else {
++
+@@ 79 1 4 DisavowedInterface::Update
++
++		starttime = time(NULL);
++
++				}
+@@ 91 1 1 DisavowedInterface::Update
++				button_assignbitmaps ( "disavowed_mainmenu", "mainmenu/exitgame.png", "mainmenu/exitgame_h.png", "mainmenu/exitgame_c.png" );
+@@ 103 1 1 DisavowedInterface::IsVisible
++bool DisavowedInterface::IsVisible () const
+@@ 111 1 1 DisavowedInterface::ScreenID
++int  DisavowedInterface::ScreenID () const

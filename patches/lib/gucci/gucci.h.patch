@@ -1,0 +1,49 @@
+uplink-patch 1
+file lib/gucci/gucci.h
+base-sha256 9bb0693da79027747e08f26ecdfae7ffcf9a5ed6ddb740e57961d980ca13d002
+result-sha256 e99e8313f4be8008f2d882d624dd1c3484d7366b92757f83d35391faff93d60a
+@@ 30 0 1 GciSetScreenSize
++bool GciSetScreenSize ( int width, int height, int bpp, bool fullscreen );			// Also draws the main menu again
+@@ 46 0 3 GciSetScreenSize
++int  GciGetDefaultFont ();
++void GciSetDefaultSize ( int size );
++int  GciGetDefaultSize ();
+@@ 47 2 1 GciDrawText
++void GciDrawText ( int x, int y, char const *text, int STYLE = -1 );					// STYLE can be a ttf index if ttf is enabled
+@@ 50 2 3 GciDrawText
++int GciTextWidth ( char const *text, int STYLE = -1 );
++size_t GciTextFitLimit ( int STYLE, char const *text, size_t width );		// The number of characters that fit
++int  GciFontHeight ( int STYLE = -1 );
+@@ 61 1 1 GciDrawText
++bool GciLoadTrueTypeFont ( int index, char const *fontname, char const *filename, int size );
+@@ 71 0 1 GciDrawText
++#define GCI_VSYNC      0x10
+@@ 76 2 8 GciInitGraphics
++		      int screenDepth );
++
++void GciSetVSync ( bool enabled );
++void GciShowCursor ( bool show );
++bool GciIsFullscreen ();
++void GciToggleFullscreen ();
++int GciGetStartupScreenHeight ();									// Always 0
++void GciNotifySparkleUpdateAvailable ();
+@@ 83 1 1 GciInitGraphics
++typedef void GciKeyboardFuncT(unsigned short key, int x, int y);
+@@ 89 0 1 GciInitGraphics
++typedef void GciReleaseFuncT(int key, int x, int y);
+@@ 104 0 1 GCI_GLUT_FUNC
++GCI_GLUT_FUNC(Release);				// Special keys that are let go
+@@ 124 0 6 GCI_GLUT_FUNC
++#define GCI_KEY_CTRL  13
++#define GCI_KEY_ALT   14
++#define GCI_KEY_SHIFT 15
++#define GCI_KEY_SUPER 16
++#define GCI_KEY_HELP  17
++
+@@ 134 0 2 GCI_GLUT_FUNC
++#define GCI_WHEEL_UP 4
++#define GCI_WHEEL_DOWN 5
+@@ 151 0 1 -
++GciScreenMode *GciGetCurrentScreenMode ();									// Do not delete
+@@ 152 1 1 -
++void GciSaveScreenshot ();												// Finds a free filename

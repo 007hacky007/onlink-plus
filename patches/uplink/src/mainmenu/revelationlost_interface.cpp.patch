@@ -1,0 +1,14 @@
+uplink-patch 1
+file uplink/src/mainmenu/revelationlost_interface.cpp
+base-sha256 f0b9f9865c3e9edf3769dda3a8f1ffdae9cbb7ad56942ad7b9710edfd36c1fdb
+result-sha256 73769801c308b472c8c885c48c45a0969f04034b2693274b9b1f2d776fc41104
+@@ 28 1 1 RevelationLostInterface::ReturnToMainMenuClick
++void RevelationLostInterface::ReturnToMainMenuClick ( EclButton *button )
+@@ 31 1 1 RevelationLostInterface::ReturnToMainMenuClick
++	app->CloseGame ();
+@@ 94 1 1 RevelationLostInterface::Update
++				button_assignbitmaps ( "revelationlost_mainmenu", "mainmenu/exitgame.png", "mainmenu/exitgame_h.png", "mainmenu/exitgame_c.png" );
+@@ 106 1 1 RevelationLostInterface::IsVisible
++bool RevelationLostInterface::IsVisible () const
+@@ 114 1 1 RevelationLostInterface::ScreenID
++int  RevelationLostInterface::ScreenID () const

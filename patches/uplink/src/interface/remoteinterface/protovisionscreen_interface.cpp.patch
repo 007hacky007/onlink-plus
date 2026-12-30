@@ -1,0 +1,32 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/protovisionscreen_interface.cpp
+base-sha256 4b5bae261c4d75538259b0bab4338f7e42d96d6484c0d22150f799ed1e24a281
+result-sha256 27786bacfc61d76055c5b9276c113f2df935d9cb77b88385eaf2d379c2b62e25
+@@ 32 1 1 ProtovisionScreenInterface::Close
++void ProtovisionScreenInterface::Close ( EclButton *button )
+@@ 36 10 2 ProtovisionScreenInterface::Close
++	sscanf ( button->name, "%*s %d", &nextpage );
++	if ( nextpage != -1 ) game->GetInterface ()->GetRemoteInterface ()->RunScreen ( nextpage );
+@@ 53 1 1 ProtovisionScreenInterface::ReturnKeyPressed
++		game->GetInterface ()->GetRemoteInterface ()->RunScreen ( GetComputerScreen ()->nextpage );
+@@ 59 1 1 ProtovisionScreenInterface::NuclearWarDraw
++void ProtovisionScreenInterface::NuclearWarDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 66 1 1 ProtovisionScreenInterface::NuclearWar
++void ProtovisionScreenInterface::NuclearWar ( EclButton *button )
+@@ 69 18 1 ProtovisionScreenInterface::NuclearWar
++    game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 4 );
+@@ 94 1 1 ProtovisionScreenInterface::Create
++	else app->Output ( "ProtovisionScreenInterface::Create, tried to create when GenericScreen==NULL\n" );
+@@ 137 4 2 ProtovisionScreenInterface::Create
++        EclRegisterButton ( 50, 340, 300, 20, "", "", "protovisionscreen_nuclearwar" );
++        EclRegisterButtonCallbacks ( "protovisionscreen_nuclearwar", NuclearWarDraw, NuclearWar, button_click, button_highlight );
+@@ 144 1 1 ProtovisionScreenInterface::Create
++		UplinkSnprintf ( name, sizeof ( name ), "protovisionscreen_close %d", GetComputerScreen ()->nextpage );
+@@ 162 3 1 ProtovisionScreenInterface::Remove
++		EclRemoveButton ( "protovisionscreen_nuclearwar" );
+@@ 167 1 1 ProtovisionScreenInterface::Remove
++		UplinkSnprintf ( name, sizeof ( name ), "protovisionscreen_close %d", GetComputerScreen ()->nextpage );
+@@ 179 1 1 ProtovisionScreenInterface::IsVisible
++bool ProtovisionScreenInterface::IsVisible () const
+@@ 194 1 1 ProtovisionScreenInterface::ScreenID
++int ProtovisionScreenInterface::ScreenID () const

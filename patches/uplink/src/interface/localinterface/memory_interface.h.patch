@@ -1,0 +1,27 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/memory_interface.h
+base-sha256 6d5e5e2b4c86f0594260cd26e1ea34de54eede9bc4e352c6195585a10c7993fa
+result-sha256 622a6085b51cc067dd23b68ae67d24f7d80ce9b2bca26767b63a7293c063e5f2
+@@ 12 0 3 -
++class DataBank;
++
++
+@@ 17 1 1 -
++	static size_t previousnumfiles;
+@@ 20 1 1 -
++	static size_t currentprogramindex;				// Currently highlighted program
+@@ 22 1 3 -
++    static size_t specialHighlight;
++
++	static DataBank *displayeddatabank;				// Of the file server of the player
+@@ 26 3 3 -
++	static void MemoryBlockDraw      ( EclButton *button, bool highlighted, bool clicked );
++	static void MemoryBlockHighlight ( EclButton *button );
++	static void MemoryBlockClick	 ( EclButton *button );
+@@ 30 2 2 -
++	static void TitleClick ( EclButton *button );
++    static void ScrollChange ( char const *scrollname, int newValue );
+@@ 41 1 1 -
++	bool IsVisible () const;
+@@ 43 1 1 -
++	int ScreenID () const;

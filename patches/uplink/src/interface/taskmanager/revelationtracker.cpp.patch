@@ -1,0 +1,61 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/revelationtracker.cpp
+base-sha256 1b02cff02025e6bfe13df99e654acb92ebaca0d7c30491a37499c9578ece04dd
+result-sha256 4caf4de3eb8feb54862a71d1d14bbe46e7d20701d0e2de90bcffab5565e9028a
+@@ 6 1 1 -
++#include <sstream>
+@@ 46 4 0 RevelationTracker::Initialise
+@@ 53 2 0 RevelationTracker::Tick
+@@ 57 1 1 RevelationTracker::Tick
++		int pid = SvbLookupPID ( this );
+@@ 59 3 3 RevelationTracker::Tick
++		UplinkSnprintf ( boxname, sizeof ( boxname ), "revelationtracker_box %d", pid );
++			EclButton *button = EclGetButton ( boxname );
++		if ( !button ) return;
+@@ 63 1 1 RevelationTracker::Tick
++		//
+@@ 66 1 1 RevelationTracker::Tick
++		int numinfected = game->GetWorld ()->plotgenerator.infected.size ();
+@@ 75 1 1 RevelationTracker::Tick
++		}
+@@ 77 1 1 RevelationTracker::Tick
++		//
+@@ 82 1 1 RevelationTracker::Tick
++			button->SetCaption ( "No infected systems" );
+@@ 84 1 1 RevelationTracker::Tick
++		}
+@@ 87 1 1 RevelationTracker::Tick
++			std::ostringstream newcaption;
+@@ 89 1 1 RevelationTracker::Tick
++			newcaption << "Infected systems" << std::endl;
+@@ 91 1 1 RevelationTracker::Tick
++			for ( size_t i = 0; i < game->GetWorld ()->plotgenerator.infected.size (); ++i ) {
+@@ 93 2 2 RevelationTracker::Tick
++				char *ip = game->GetWorld ()->plotgenerator.infected.get (i);
++				UplinkAssert (ip);
+@@ 97 1 1 RevelationTracker::Tick
++				UplinkAssert (vl);
+@@ 100 1 1 RevelationTracker::Tick
++				UplinkAssert (comp);
+@@ 105 5 3 RevelationTracker::Tick
++					newcaption << " at ";
++					newcaption << comp->infectiondate.GetHour () << ":" << comp->infectiondate.GetMinute ();
++					newcaption << std::endl;
+@@ 113 1 1 RevelationTracker::Tick
++			}
+@@ 115 1 0 RevelationTracker::Tick
+@@ 117 2 1 RevelationTracker::Tick
++			button->SetCaption ( newcaption.str ().c_str () );
+@@ 120 1 0 RevelationTracker::Tick
+@@ 128 26 1 -
++void RevelationTracker::MainBoxDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 183 1 1 RevelationTracker::CreateInterface
++        UplinkSnprintf ( closename, sizeof ( closename ), "revelationtracker_close %d", pid );
+@@ 189 1 1 RevelationTracker::CreateInterface
++        button_assignbitmaps ( closename, "close.png", "close_h.png", "close_c.png" );
+@@ 215 1 1 RevelationTracker::RemoveInterface
++        UplinkSnprintf ( closename, sizeof ( closename ), "revelationtracker_close %d", pid );
+@@ 238 1 1 RevelationTracker::ShowInterface
++        UplinkSnprintf ( closename, sizeof ( closename ), "revelationtracker_close %d", pid );
+@@ 261 1 1 RevelationTracker::MoveTo
++        UplinkSnprintf ( closename, sizeof ( closename ), "revelationtracker_close %d", pid );

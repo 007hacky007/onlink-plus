@@ -1,0 +1,24 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/contactscreen_interface.h
+base-sha256 f70f480485987e885d243ef9f6e576acdd5969e3db52fe3c15f995ad0fa56d88
+result-sha256 d15ef7afb6fe01de6671c95bd6b929627b095519aea4c245cf4e52807c9288e1
+@@ 37 1 1 -
++	LList <char const *> users;						// 0 is system, 1 is player, 2+ are NPC's
+@@ 51 1 1 -
++	static void PutMessage ( int userid, char const *message );
+@@ 55 2 2 -
++	static void TypeHereDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void PostClick ( EclButton *button );
+@@ 58 2 2 -
++	static void BorderDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void MessageDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 61 2 2 -
++	static void QuestionDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void QuestionClick ( EclButton *button );
+@@ 72 2 2 -
++	void AddUser ( char const *name );
++	void AddQuestion ( char const *question, int index = -1 );
+@@ 80 1 1 -
++	bool IsVisible () const;
+@@ 82 1 1 -
++	int ScreenID () const;

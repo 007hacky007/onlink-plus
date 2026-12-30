@@ -1,0 +1,85 @@
+uplink-patch 1
+file uplink/src/world/generator/missiongenerator.h
+base-sha256 d61e9cb7945cd99ae6147f1d9287b8666422bb4e026201ad7320f4f64277b0ab
+result-sha256 a6df74514fb1ff48d332f8523d62be267a3ac8ac9ac9acb1c912f88d7f43388b
+@@ 35 0 2 -
++#define		MISSION_CLOSEACCOUNT		11
++#define		MISSION_PLANTFILE			12
+@@ 37 0 2 -
++#define		MISSION_CHANGEDNS			21
++#define		MISSION_FREEAGENT			22
+@@ 47 0 3 -
++	static DArray <int> missionpertier;
++	static bool newgenerator;								// Missions by tier, not by rating
++	static BTree <Mission *> rejectedips;					// Targets that a tier has used already
+@@ 50 0 2 -
++	static Mission *Generate_Tutorial_Mission ();									// The first one, without risk
++
+@@ 51 0 6 -
++	static void InitialiseTiering ();								// Counts the missions of every tier
++	static void Adjust ();											// Makes missions until every tier has some
++	static void UpdateMissions ();
++	static void GenerateSimpleStartingMission ();
++	static void RemoveFromTierList ( Mission *mis );
++	static bool IsIPTargetOfMissions ( char const *ip );		// Was it used for a mission lately?
+@@ 61 2 19 -
++	static Mission *GenerateMission ( int type, Company *employer = NULL );		// NULL = any company
++
++	static void SetFilteredMissions ( LList <Mission *> *missions, int const *types, int num );
++	static void SetFilteredMissions ( int const *types, int num );				// The next computer is not one of these missions'
++
++	static DArray <int> *GetMissionTypeCount ( int tier, int &total );
++	static int GenerateTierMissionType ( int tier, int *types, int *chances, int num );
++
++	static Mission *GenerateTierMission ( int tier, Company *employer = NULL );
++	static Mission *GenerateTier1Mission ( Company *employer );
++	static Mission *GenerateTier2Mission ( Company *employer );
++	static Mission *GenerateTier3Mission ( Company *employer );
++	static Mission *GenerateTier4Mission ( Company *employer );
++	static Mission *GenerateTier5Mission ( Company *employer );
++	static Mission *GenerateTier6Mission ( Company *employer );
++	static Mission *GenerateTier7Mission ( Company *employer );
++	static Mission *GenerateTier8Mission ( Company *employer );
++	static Mission *GenerateTier9Mission ( Company *employer );
++	static Mission *GenerateTier10Mission ( Company *employer );
+@@ 66 2 2 -
++	static Mission *Generate_StealSingleFile	( Company *employer, Computer *target, int mindifficulty );
++	static Mission *Generate_StealAllFiles		( Company *employer, Computer *target, int mindifficulty );
+@@ 69 2 2 -
++	static Mission *Generate_DestroySingleFile  ( Company *employer, Computer *target, int mindifficulty );
++	static Mission *Generate_DestroyAllFiles    ( Company *employer, Computer *target, int mindifficulty );
+@@ 74 5 2 -
++	static Mission *Generate_RemoveComputer ( Company *employer, Computer *target, int mindifficulty );
++	static Mission *Generate_RemoveCompany  ( Company *employer, int mindifficulty );
+@@ 85 0 5 -
++	static Mission *Generate_ChangeData_DNSRecord	   ( Company *employer );
++	static Mission *Generate_ChangeData_MedicalRecord ( Company *employer );
++	static Mission *Generate_PlantFile ( Company *employer, Computer *target, int mindifficulty );
++	static void SendFileToPlant ( Mission *mission, Person *person );		// By mail, when the mission is accepted
++
+@@ 86 0 7 -
++	static Mission *Generate_FindData_PersonalComputer ( Company *employer );
++	static Mission *Generate_FindData_BankAccount	   ( Company *employer );
++
++	static Mission *Generate_RemoveRecord	( Company *employer );
++	static Mission *Generate_RemoveRecord_CloseAccount ( Company *employer );
++	static Mission *Generate_TransferMoney			   ( Company *employer, Computer *source, Computer *target );
++	static Mission *Generate_FrameUser				   ( Company const *employer, int mindifficulty, Computer const *target, Person const *person );
+@@ 92 6 5 -
++	static Mission *Generate_PayFine				 ( Person const *person, Company const *company, int amount, Date const *duedate, char const *reason );	
++	static Mission *Generate_TraceHacker			 ( Computer *hacked, Person const *hacker, Date const *date, int mindifficulty );
++	static Mission *Generate_FreeAgent				 ( Person *person );
++	static Mission *Generate_TraceUser_MoneyTransfer ( Company const *employer, BankComputer const *source, BankComputer const *target, 
++													   BankAccount const *sacc, BankAccount const *tacc, int amount, Person const *hacker );	
+@@ 113 0 7 -
++	static bool IsMissionComplete_FindPersonalComputer ( Mission *mission, Person *person, Message *message );
++	static bool IsMissionComplete_FindBankAccount ( Mission *mission, Person *person, Message *message );
++	static bool IsMissionComplete_FindAccount ( Mission *mission, Person *person, Message *message );
++	static bool IsMissionComplete_ChangeDNS ( Mission *mission, Person *person, Message *message );
++	static bool IsMissionComplete_PlantFile ( Mission *mission, Person *person, Message *message );
++	static bool IsMissionComplete_CloseAccount ( Mission *mission, Person *person, Message *message );
++	static bool IsMissionComplete_FreeAgent ( Mission *mission, Person *person, Message *message );
+@@ 124 1 1 -
++	static void MissionNotCompleted ( Mission *mission, Person *person, Message *message, char const *reason );
+@@ 132 1 1 -
++	static void MissionFailed ( Mission *mission, Person *person, char const *reason );

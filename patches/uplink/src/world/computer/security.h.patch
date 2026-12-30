@@ -1,0 +1,39 @@
+uplink-patch 1
+file uplink/src/world/computer/security.h
+base-sha256 622201bb6e77fe02cb1190573b2b0a4ca1d17f58a3dfd68d37bfa53b1ac8ffea
+result-sha256 a7db121011cb2bba647fdb913d61d0a476811a4fe87760b89929f3dc478d889e
+@@ 41 1 1 -
++	void AddSystem ( int TYPE, float level, int index = -1 );
+@@ 45 3 5 -
++	SecuritySystem *GetSystem (int index) const;
++	SecuritySystem *GetSystemType ( int TYPE ) const;				// The first one of that type, or NULL
++
++	int NumSystems () const;
++	int NumRunningSystems () const;
+@@ 51 5 2 -
++	bool IsRunning			  ( int TYPE ) const;
++	bool IsInstalled		  ( int TYPE ) const;
+@@ 57 2 17 -
++	bool IsRunning_Proxy	  () const;
++	bool IsRunning_Firewall   () const;
++	bool IsRunning_Encryption () const;
++	bool IsRunning_Monitor	  () const;
++	bool IsRunning_BandwidthMonitor () const;
++	bool IsRunning_Sentry () const;
++	bool IsRunning_EBS () const;
++	bool IsRunning_Gateway () const;
++	bool IsRunning_SessionKey () const;
++	bool IsRunning_Stonewall () const;
++	bool IsRunning_Lifter () const;
++	bool IsRunning_SAN () const;
++	bool IsRunning_AccessControl () const;
++	bool IsRunning_Audit () const;
++
++	bool IsAnythingEnabled    () const;
++	bool IsAnythingDisabled   () const;							// Returns true if any system is disabled
+@@ 62 6 5 -
++	void Deleteme ( bool children );
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	void Update ();
++	int  GetOBJECTID () const;

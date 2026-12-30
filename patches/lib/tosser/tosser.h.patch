@@ -1,0 +1,14 @@
+uplink-patch 1
+file lib/tosser/tosser.h
+base-sha256 9ac9d48424fec11dd166de97bc352ce6c15e45542a7611149a7b458ead40f7a7
+result-sha256 7e1057157c2ab8ee08f43237dcfb5f33ec46a48b7ff2b34e90201db58ae12740
+@@ 24 7 4 -
++#include <crisscross/universal_include.h>
++#include <crisscross/darray.h>
++#include <crisscross/llist.h>
++#include <crisscross/rbtree.h>
+@@ 32 3 2 -
++using CrissCross::Data::DArray;
++using CrissCross::Data::LList;
+@@ 36 162 1 -
++template <class T> using BTree = CrissCross::Data::RedBlackTree<char const *, T>;

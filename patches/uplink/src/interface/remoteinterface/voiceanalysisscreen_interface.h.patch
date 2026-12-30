@@ -1,0 +1,13 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/voiceanalysisscreen_interface.h
+base-sha256 7d3ee7ff71e013a6492b3fc9e8f59ccbc2f441bd56e7e4444b3a955104c4bb55
+result-sha256 b9ef793859848471fcaa3bdb7f62bb5d9e0a47280786982d5e9ed7dd29de056c
+@@ 40 2 2 -
++	static void DrawBackground ( EclButton *button, bool highlighted, bool clicked );
++	static void DrawAnalysis ( EclButton *button, bool highlighted, bool clicked );
+@@ 43 1 1 -
++	static void ClickAccess ( EclButton *button );
+@@ 64 1 1 -
++	bool IsVisible () const;
+@@ 66 1 1 -
++	int ScreenID () const;

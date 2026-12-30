@@ -1,0 +1,256 @@
+uplink-patch 3
+file uplink/src/interface/taskmanager/decompressor.cpp
+base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+result-sha256 2f0eee49e6cdd5b932b835a5f735807c6a112b5fbb6546cffd47c79490d43291
+@@ 1 0 251 -
+=1 23 uplink/src/interface/taskmanager/decrypter.cpp
++#include "interface/remoteinterface/remoteinterface.h"
++#include "interface/taskmanager/taskmanager.h"
++#include "interface/taskmanager/decompressor.h"
++
++#include "world/world.h"
++#include "world/player.h"
++#include "world/vlocation.h"
++#include "world/computer/computer.h"
++#include "world/computer/gateway.h"
++#include "world/computer/databank.h"
++
++#include "mmgr.h"
++
++
++Decompressor::Decompressor () : UplinkTask ()
+=35 4 uplink/src/interface/taskmanager/decrypter.cpp
++
++}
++
++Decompressor::~Decompressor ()
++{
++}
++
++void Decompressor::MoveTo ( int x, int y, int time_ms )
+=50 4 uplink/src/interface/taskmanager/decrypter.cpp
++	int mypid = SvbLookupPID ( this );
++
++	char titlename    [128];
++	char bordername   [128];
+=58 1 uplink/src/interface/taskmanager/decrypter.cpp
++	char closename    [128];
++
++	UplinkSnprintf ( titlename, sizeof titlename, "decompressor_title %d", mypid );
++	UplinkSnprintf ( bordername, sizeof bordername, "decompressor_border %d", mypid );
++	UplinkSnprintf ( sprogress, sizeof sprogress, "decompressor_progress %d", mypid );
++	UplinkSnprintf ( closename, sizeof closename, "decompressor_close %d", mypid );	
++
++	EclRegisterMovement ( titlename, x, y, time_ms);
++	EclRegisterMovement ( bordername, x + 20, y, time_ms );
+=68 1 uplink/src/interface/taskmanager/decrypter.cpp
++	EclRegisterMovement ( closename, x + 140, y + 1, time_ms );
++
++	EclButtonBringToFront ( titlename );
++	EclButtonBringToFront ( bordername );
+=73 1 uplink/src/interface/taskmanager/decrypter.cpp
++	EclButtonBringToFront ( closename );
++
++}
++
++void Decompressor::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
++{
++
++	/*
++
++		uo  : DataBank containing data to work on
+=84 5 uplink/src/interface/taskmanager/decrypter.cpp
++	if ( status == DECOMPRESSOR_WAITING ) {
+=90 5 uplink/src/interface/taskmanager/decrypter.cpp
++			if ( ((DataBank *) uo)->get (uoi) ) {
+=96 4 uplink/src/interface/taskmanager/decrypter.cpp
++				Data *data = source->get (sourceindex);
+=101 2 uplink/src/interface/taskmanager/decrypter.cpp
++				numticksrequired = (float) ( data->compressed + data->size ) * TICKSREQUIRED_DECOMPRESS;
+=104 4 uplink/src/interface/taskmanager/decrypter.cpp
++				EclButton *button = EclGetButton ( uos );
+=109 12 uplink/src/interface/taskmanager/decrypter.cpp
++void Decompressor::Tick ( int n )
+=254 4 uplink/src/interface/taskmanager/decrypter.cpp
++		int mypid = SvbLookupPID ( this );
+=223 1 uplink/src/interface/taskmanager/decrypter.cpp
++		UplinkSnprintf ( sprogress, sizeof sprogress, "decompressor_progress %d", mypid );
++
++		if ( status == DECOMPRESSOR_WAITING ) {
+=263 6 uplink/src/interface/taskmanager/decrypter.cpp
++				status = DECOMPRESSOR_WORKING;
++
++				EclRegisterCaptionChange ( sprogress, "Decompressing...", 0 );
+=272 4 uplink/src/interface/taskmanager/decrypter.cpp
++				ResetTargetProgram ( mypid );
++
++			}
++
++		}
++		else if ( status == DECOMPRESSOR_WORKING ) {
+=282 5 uplink/src/interface/taskmanager/decrypter.cpp
++                SvbRemoveTask (mypid);
+=288 3 uplink/src/interface/taskmanager/decrypter.cpp
++			Computer *comp = game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->GetComputer ();
++
++			// The files of an encrypted computer are only noise
++
++			if ( remotefile && comp->security.IsRunning_Encryption () ) {
++
++				status = DECOMPRESSOR_DONE;
++				EclRegisterCaptionChange ( sprogress, "Error." );
+=288 1 uplink/src/interface/taskmanager/decrypter.cpp
++
++			}
++
++
++			Data *data = source->get (sourceindex);
++
+=295 2 uplink/src/interface/taskmanager/decrypter.cpp
++				status = DECOMPRESSOR_DONE;
+=301 1 uplink/src/interface/taskmanager/decrypter.cpp
++				ResetTargetProgram ( mypid );
++				return;
++
++			}
+=307 3 uplink/src/interface/taskmanager/decrypter.cpp
++				progress += (int) version;
++
++				UplinkAssert ( EclGetButton(sprogress) );
+=315 1 uplink/src/interface/taskmanager/decrypter.cpp
+=298 1 uplink/src/interface/taskmanager/decrypter.cpp
+=317 3 uplink/src/interface/taskmanager/decrypter.cpp
++					status = DECOMPRESSOR_DONE;
++
++					if ( data->compressed > version )
+=331 2 uplink/src/interface/taskmanager/decrypter.cpp
+=274 2 uplink/src/interface/taskmanager/decrypter.cpp
++						DataBank *playerDatabank = &game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_FILES )->databank;
++						UplinkAssert (playerDatabank);
++
++						// A sentry keeps the files on its server as they are
++
++						if ( playerDatabank == source || !comp->security.IsRunning_Sentry () ) {
++
++							int newsize = data->size + data->compressed;
++
++							Data *result = new Data ( data );
++							result->SetSize ( newsize );
++							result->SetCompression ( 0 );
++
++							if ( source->FindValidPlacement ( result ) == (size_t) -1 )
++								EclRegisterCaptionChange ( sprogress, "Error: Out of memory" );
++
+=274 2 uplink/src/interface/taskmanager/decrypter.cpp
++								source->remove (sourceindex);
++								source->insert ( result );
+=325 1 uplink/src/interface/taskmanager/decrypter.cpp
++
++					}
++
++						}
++
++					}
++
++					ResetTargetProgram ( mypid );
+=337 2 uplink/src/interface/taskmanager/decrypter.cpp
++				}
++
++			}
++
++		}
++		else if ( status == DECOMPRESSOR_DONE ) {
+=347 5 uplink/src/interface/taskmanager/decrypter.cpp
++			status = DECOMPRESSOR_WAITING;
++
++		}
++
++	}
++
++}
++
++void Decompressor::CreateInterface ()
+=363 4 uplink/src/interface/taskmanager/decrypter.cpp
++		int mypid = SvbLookupPID ( this );
++		
++		char titlename    [128];
++		char bordername   [128];
+=223 1 uplink/src/interface/taskmanager/decrypter.cpp
++		char closename    [128];
++
++		UplinkSnprintf ( titlename, sizeof titlename, "decompressor_title %d", mypid );
++		UplinkSnprintf ( bordername, sizeof bordername, "decompressor_border %d", mypid );
++		UplinkSnprintf ( sprogress, sizeof sprogress, "decompressor_progress %d", mypid );
++		UplinkSnprintf ( closename, sizeof closename, "decompressor_close %d", mypid );	
++
++		EclRegisterButton ( 265, 450, 20, 15, "", "Decompressor", titlename );
++		button_assignbitmap ( titlename, "software/dec.png" );
++
++		EclRegisterButton ( 285, 450, 120, 15, "", "", bordername );
++		EclRegisterButtonCallbacks ( bordername, BorderDraw, BorderClick, button_click, button_highlight );
++
++		EclRegisterButton ( 285, 450, 120, 13, "Select Target", "", sprogress );
+=386 2 uplink/src/interface/taskmanager/decrypter.cpp
++		EclRegisterButton ( 405, 450, 13, 13, "", "Close", closename );		
++		button_assignbitmaps ( closename, "close.png", "close_h.png", "close_c.png" );
++		EclRegisterButtonCallback ( closename, CloseClick );
++		
++	}
++
++}
++
++void Decompressor::RemoveInterface ()
+=254 4 uplink/src/interface/taskmanager/decrypter.cpp
++		int mypid = SvbLookupPID ( this );
++
++		char titlename    [128];
++		char bordername   [128];
+=223 1 uplink/src/interface/taskmanager/decrypter.cpp
++		char closename    [128];
++
++		UplinkSnprintf ( titlename, sizeof titlename, "decompressor_title %d", mypid );
++		UplinkSnprintf ( bordername, sizeof bordername, "decompressor_border %d", mypid );
++		UplinkSnprintf ( sprogress, sizeof sprogress, "decompressor_progress %d", mypid );
++		UplinkSnprintf ( closename, sizeof closename, "decompressor_close %d", mypid );	
++
++		EclRemoveButton ( titlename );
++		EclRemoveButton ( bordername );
+=415 1 uplink/src/interface/taskmanager/decrypter.cpp
++		EclRemoveButton ( closename );
++
++	}
++
++}
++
++void Decompressor::ShowInterface ()
+=423 4 uplink/src/interface/taskmanager/decrypter.cpp
++	int mypid = SvbLookupPID ( this );
++
++	char titlename    [128];
++	char bordername   [128];
+=58 1 uplink/src/interface/taskmanager/decrypter.cpp
++	char closename    [128];
++
++	UplinkSnprintf ( titlename, sizeof titlename, "decompressor_title %d", mypid );
++	UplinkSnprintf ( bordername, sizeof bordername, "decompressor_border %d", mypid );
++	UplinkSnprintf ( sprogress, sizeof sprogress, "decompressor_progress %d", mypid );
++	UplinkSnprintf ( closename, sizeof closename, "decompressor_close %d", mypid );	
++
++	EclButtonBringToFront ( titlename );
++	EclButtonBringToFront ( bordername );
+=73 1 uplink/src/interface/taskmanager/decrypter.cpp
++	EclButtonBringToFront ( closename );
++
++}
++
++bool Decompressor::IsInterfaceVisible ()
++{
++
++	int mypid = SvbLookupPID ( this );
++
++	char titlename [128];
++	UplinkSnprintf ( titlename, sizeof titlename, "decompressor_border %d", mypid );
++	
++	return ( EclGetButton (titlename) != NULL );
++
++}

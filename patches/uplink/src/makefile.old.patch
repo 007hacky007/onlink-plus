@@ -1,0 +1,5 @@
+uplink-patch 1
+file uplink/src/makefile.old
+base-sha256 d0a28901b0e95604e9aaeae3b674455b332556cf072b5c1ad7baeb61fe7a5f69
+result-sha256 1bd150c7628ebe43f41ad578fb8fda10ddc96462f1a6f4ef41387983f50e3d95
+@@ 187 2 0 -

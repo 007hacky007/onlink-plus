@@ -1,0 +1,146 @@
+uplink-patch 1
+file uplink/src/world/message.cpp
+base-sha256 f4919d455400c153fb165a9b1dc79ea2eb7592e4b94cd45824e27aacba8ad89a
+result-sha256 ef2697973cbc93896db39c9e83147e18cd2ea948397d812835fe3c6579b91407
+@@ 19 0 2 -
++static CrissCross::System::Mutex m;
++
+@@ 25 3 0 Message::Message
+@@ 29 4 5 Message::Message
++	UplinkStrncpy ( to, "", sizeof ( to ) );
++	UplinkStrncpy ( from, "", sizeof ( from ) );
++
++	subject = cc_newstr ( "" );
++	body = cc_newstr ( "" );
+@@ 35 0 15 Message::Message
++
++}
++
++void Message::Deleteme ( bool children )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	DeleteLListData ( &links, "links", this );
++	DeleteBTreeData ( &codes, this, "codes" );
++
++	if ( data ) data->Deleteme ( true );
++	data = NULL;
++
++	UplinkObject::Deleteme ( true );
+@@ 50 1 1 Message::SetTo
++void Message::SetTo	( char const *newto )
+@@ 53 1 3 Message::SetTo
++	UplinkAssert ( strlen(newto) < 128 );
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 55 0 1 Message::SetTo
++	Dirty ();
+@@ 58 1 1 Message::SetFrom
++void Message::SetFrom ( char const *newfrom )
+@@ 61 1 3 Message::SetFrom
++	UplinkAssert ( strlen(newfrom) < SIZE_PERSON_NAME );
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 63 0 1 Message::SetFrom
++	Dirty ();
+@@ 66 1 1 Message::SetSubject
++void Message::SetSubject ( char const *newsubject )
+@@ 70 0 2 Message::SetSubject
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 72 0 1 Message::SetSubject
++	Dirty ();
+@@ 75 1 1 Message::SetBody
++void Message::SetBody ( char const *newbody )
+@@ 79 0 2 Message::SetBody
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 81 0 1 Message::SetBody
++	Dirty ();
+@@ 84 1 1 Message::SetDate
++void Message::SetDate ( Date const *newdate )
+@@ 87 0 1 Message::SetDate
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 88 0 1 Message::SetDate
++	Dirty ();
+@@ 91 1 1 Message::GiveLink
++void Message::GiveLink ( char const *ip )
+@@ 94 5 3 Message::GiveLink
++	UplinkAssert ( strlen(ip) < SIZE_VLOCATION_IP );
++
++	InsertItem ( &links, links.size (), cc_newstr ( ip ), this, "links" );
+@@ 102 1 1 Message::GiveCode
++void Message::GiveCode ( char const *ip, char const *code )
+@@ 105 3 1 Message::GiveCode
++	InsertItem ( &codes, ip, cc_newstr ( code ), this, "codes" );
+@@ 114 4 2 Message::AttachData
++	if ( data ) data->Deleteme ( true );
++	data = newdata;
+@@ 121 1 1 Message::GetData
++Data *Message::get () const
+@@ 128 1 1 Message::GetSubject
++char *Message::GetSubject () const
+@@ 136 1 1 Message::GetBody
++char *Message::GetBody () const
+@@ 144 1 1 Message::Send
++void Message::Send ( Date *newdate )
+@@ 147 1 2 Message::Send
++	if ( !newdate ) newdate = &(game->GetWorld ()->date);
++	SetDate ( newdate );
+@@ 149 1 1 Message::Send
++	Person *person = game->GetWorld ()->GetMailTarget ( to );
+@@ 170 1 1 Message::Load
++void Message::Load ( DataFormat *object )
+@@ 173 1 1 Message::Load
++	UplinkObject::Load ( object );
+@@ 175 2 3 Message::Load
++	char const *text = object->getData ( "to" );
++	if ( !text ) to [0] = '\0';
++	else UplinkStrncpy ( to, text, sizeof ( to ) );
+@@ 178 3 26 Message::Load
++	text = object->getData ( "from" );
++	if ( !text ) from [0] = '\0';
++	else UplinkStrncpy ( from, text, sizeof ( from ) );
++
++	text = object->getData ( "subject" );
++	subject = text ? cc_newstr ( text ) : NULL;
++
++	text = object->getData ( "body" );
++	body = text ? cc_newstr ( text ) : NULL;
++
++	date.SetDate ( object->getData ( "date" ) );
++
++	LoadLList ( &links, this, "links" );
++	LoadBTree ( &codes, this, "codes" );
++
++	text = object->getData ( "data" );
++
++	if ( *text != '0' ) {
++
++		DataFormat *object = app->sync.loadObject ( app->savegameid, "data", atoi ( text ) );
++		UplinkAssert ( object );
++
++		data = new Data ();
++		data->Load ( object );
++		delete object;
++
+@@ 182 15 0 Message::Load
+@@ 200 1 1 Message::Save
++DataFormat *Message::Save ( bool &children, bool &removed )
+@@ 203 1 2 Message::Save
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *object = UplinkObject::Save ( children, removed );
+@@ 205 2 6 Message::Save
++	object->insert ( "to", to, DataFormat::TYPE_STRING );
++	object->insert ( "from", from, DataFormat::TYPE_STRING );
++	object->insert ( "subject", subject, DataFormat::TYPE_STRING );
++	object->insert ( "body", body, DataFormat::TYPE_STRING );
++	object->insert ( "date", date.GetSaveString (), DataFormat::TYPE_STRING );
++	object->insert ( "data", data ? data->saveid : 0 );
+@@ 208 9 1 Message::Save
++	return object;
+@@ 220 2 1 Message::Print
++	
+@@ 223 21 1 Message::Print
++int Message::GetOBJECTID () const

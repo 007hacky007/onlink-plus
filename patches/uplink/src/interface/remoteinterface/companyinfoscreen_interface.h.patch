@@ -1,0 +1,12 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/companyinfoscreen_interface.h
+base-sha256 3d8e2033c0b88020fb2d6f1abfc1730db7146b454d9f62a8c7d1e116599dc463
+result-sha256 2a436dc436c72f50e35b928c488484880fbb1299fd79008247591828794d5223
+@@ 29 3 3 -
++	static void MdAddClick ( EclButton *button );
++	static void AdminAddClick ( EclButton *button );
++    static void BackClick ( EclButton *button );
+@@ 44 1 1 -
++	bool IsVisible () const;
+@@ 46 1 1 -
++	int ScreenID () const;

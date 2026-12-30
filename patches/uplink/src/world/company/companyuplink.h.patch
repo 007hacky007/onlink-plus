@@ -1,0 +1,25 @@
+uplink-patch 1
+file uplink/src/world/company/companyuplink.h
+base-sha256 7466d1a34a2529bd3a562f48900e243d14fd1752d895faf58ff5eaca8d76503c
+result-sha256 7ce731b0327aa7dec4ce3156c1e48ebf9e3d391bd6f640e955df74dc6022fbb9
+@@ 24 1 1 -
++class CompanyUplink : public CompanySales
+@@ 31 1 0 -
+@@ 37 0 1 -
++	CompanyUplink ( char const *newname );
+@@ 43 2 0 -
+@@ 47 4 10 -
++	Mission *RemoveMission ( int index );				// Hands it over
++	void DeleteMission     ( int index );
++	void DeleteNews        ( int index );
++
++	void GenerateSales ();
++	void ExpireOldStuff ();								// Old news and missions
++
++	Mission   *GetMission  ( int index ) const;
++	Sale	  *GetHWSale   ( int index ) const;
++	News	  *GetNews	   ( int index ) const;
+@@ 54 3 1 -
++	void Load ( DataFormat *data );
+@@ 58 3 1 -
++	int   GetOBJECTID () const;

@@ -1,0 +1,38 @@
+uplink-patch 1
+file uplink/src/world/scheduler/shotbyfedsevent.cpp
+base-sha256 5ca4194e8af3f57230d8b8ab32be4a32dd3c8b427cb368dadc1a9c4c397e8103
+result-sha256 68197d7733f62ff61c8a4a3900e435fbbc6e7367ccfebfe46e65bf169c8f9f1c
+@@ 32 1 1 ShotByFedsEvent::~ShotByFedsEvent
++	delete [] reason;
+@@ 36 1 1 ShotByFedsEvent::SetName
++void ShotByFedsEvent::SetName ( char const *newname )
+@@ 39 1 1 ShotByFedsEvent::SetName
++	UplinkAssert ( strlen(newname) < SIZE_PERSON_NAME );
+@@ 44 1 1 ShotByFedsEvent::SetReason
++void ShotByFedsEvent::SetReason ( char const *newreason )
+@@ 47 4 2 ShotByFedsEvent::SetReason
++	delete [] reason;
++	reason = cc_newstr ( newreason );
+@@ 66 1 1 ShotByFedsEvent::GetShortString
++void ShotByFedsEvent::Load ( DataFormat *data )
+@@ 69 4 8 ShotByFedsEvent::GetShortString
++	UplinkEvent::Load ( data );
++
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
++
++	text = data->getData ( "reason" );
++	reason = text ? cc_newstr ( text ) : NULL;
+@@ 76 1 1 ShotByFedsEvent::GetLongString
++DataFormat *ShotByFedsEvent::Save ( bool &children, bool &removed )
+@@ 79 6 7 ShotByFedsEvent::GetLongString
++	CrissCross::System::MutexHolder lock ( &eventmutex );
++	DataFormat *data = UplinkEvent::Save ( children, removed );
++
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "reason", reason, DataFormat::TYPE_STRING );
++
++	return data;
+@@ 88 56 1 ShotByFedsEvent::Load
++int   ShotByFedsEvent::GetOBJECTID () const

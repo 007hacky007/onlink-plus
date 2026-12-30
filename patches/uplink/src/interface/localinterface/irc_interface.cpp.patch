@@ -1,0 +1,1048 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/irc_interface.cpp
+base-sha256 1fafeeaafe2cfea0d33faeb1120719818e08b49215092112b871d04dbe0af98c
+result-sha256 eaf073ecdbaeda1e2a28701f79186dae1f753913723c12f83a0ee7da720f344a
+@@ 13 0 5 -
++#include <irc.h>
++
++#include "eclipse.h"
++#include "gucci.h"
++#include "soundgarden.h"
+@@ 19 0 1 -
++#include "app/version.h"
+@@ 23 3 0 -
+@@ 34 2 0 -
+@@ 40 1 2 -
++BTree <Image *> IRCInterface::smileys;
++char *IRCInterface::channelName = NULL;
+@@ 42 8 4 -
++WinsockInit *IRC::winSockInit = NULL;
++CIrcSession *IRC::cIrcSession = NULL;
++UplinkIRCMonitor *IRC::uplinkIRCMonitor = NULL;
++CIrcSessionInfo *IRC::cIrcSessionInfo = NULL;
+@@ 60 0 2 -
++#define COLOUR_NOTICE       1.0f, 0.0f, 0.0f
++#define COLOUR_PRIVATE      1.0f, 1.0f, 0.0f
+@@ 62 1 1 IRCInterface::MainTextDraw
++void IRCInterface::MainTextDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 77 3 2 IRCInterface::MainTextDraw
++	int mainHeight = (int) ( screenh * 0.8 );
++	int numRows = mainHeight / 15 - 1;
+@@ 81 1 0 IRCInterface::MainTextDraw
+@@ 85 2 0 IRCInterface::MainTextDraw
+@@ 92 1 1 IRCInterface::MainTextDraw
++		if ( buffer.valid (thisRow) ) {
+@@ 94 1 1 IRCInterface::MainTextDraw
++			UplinkIRCMessage *msg = buffer.get (thisRow);
+@@ 103 3 2 IRCInterface::MainTextDraw
++				xpos += GciTextWidth ( msg->user ) + 10;
++			}
+@@ 109 7 0 IRCInterface::MainTextDraw
+@@ 125 1 5 IRCInterface::AddEmoticons
++void IRCInterface::AddEmoticons ( int row )
++{
++}
++
++Image *IRCInterface::DetectEmoticons ( char **text, int &width )
+@@ 128 39 1 IRCInterface::AddEmoticons
++    return NULL;
+@@ 170 1 1 IRCInterface::ConnectDraw
++void IRCInterface::ConnectDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 183 1 1 IRCInterface::BackBlackoutDraw
++void IRCInterface::BackBlackoutDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 190 1 1 IRCInterface::UserListDraw
++void IRCInterface::UserListDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 208 1 1 IRCInterface::UserListDraw
++	for ( int i = 0; i < numRows; ++i ) {
+@@ 210 1 1 IRCInterface::UserListDraw
++			if ( users.valid( i + baseOffset ) ) {
+@@ 213 4 2 IRCInterface::UserListDraw
++
++				if ( users.get (i + baseOffset)->status == 1 )
+@@ 218 0 6 IRCInterface::UserListDraw
++				else if ( users.get (i + baseOffset)->status == 2 )
++					glColor3f ( 1.0f, 0.7f, 0.3f );
++				else if ( users.get (i + baseOffset)->status == 3 )
++					glColor3f ( 0.5f, 0.5f, 1.0f );
++	else
++	glColor3f( 1.0f, 1.0f, 1.0f );
+@@ 219 1 1 IRCInterface::UserListDraw
++				GciDrawText ( xpos, ypos, users.get (i + baseOffset)->name );
+@@ 221 1 1 IRCInterface::UserListDraw
++			}
+@@ 223 1 1 IRCInterface::UserListDraw
++		}
+@@ 225 1 1 IRCInterface::UserListDraw
++	}
+@@ 231 1 1 IRCInterface::ConnectClick
++void IRCInterface::ConnectClick ( EclButton *button )
+@@ 238 10 13 IRCInterface::ConnectClick
++
++		IRC::cIrcSession->Disconnect( "User Disconnected" );
++        IRC::cIrcSession->RemoveSessionMonitor( IRC::uplinkIRCMonitor );
++        delete IRC::uplinkIRCMonitor;
++        delete IRC::cIrcSession;
++        delete IRC::winSockInit;
++        IRC::uplinkIRCMonitor = NULL;
++        IRC::cIrcSession = NULL;
++        IRC::winSockInit = NULL;
++
++		delete [] channelName;
++		channelName = NULL;
++
+@@ 251 9 1 IRCInterface::ConnectClick
++	}
+@@ 263 5 1 IRCInterface::ConnectClick
++        ResetUsers();
+@@ 269 6 4 IRCInterface::ConnectClick
++		IRC::winSockInit = new WinsockInit();
++        IRC::cIrcSession = new CIrcSession();
++        IRC::uplinkIRCMonitor = new UplinkIRCMonitor( *IRC::cIrcSession );
++        IRC::cIrcSession->AddSessionMonitor( IRC::uplinkIRCMonitor );
+@@ 279 1 4 IRCInterface::ConnectClick
++		char *channel = EclGetButton("irc_channel")->caption;
++		int channelsize = strlen ( channel ) + 1;
++		channelName = new char [channelsize];
++		UplinkSnprintf ( channelName, channelsize, "%s", channel );
+@@ 281 10 2 IRCInterface::ConnectClick
++		char *space = strchr ( channelName, ' ' );
++		if ( space ) *space = '\0';
+@@ 292 2 12 IRCInterface::ConnectClick
++		IRC::cIrcSessionInfo = new CIrcSessionInfo ();
++		IRC::cIrcSessionInfo->Reset();
++		IRC::cIrcSessionInfo->sServer			= EclGetButton("irc_server")->caption;
++		IRC::cIrcSessionInfo->sServerName		= EclGetButton("irc_server")->caption;
++		IRC::cIrcSessionInfo->iPort				= port;
++		IRC::cIrcSessionInfo->sChannel			= String( channelName );
++		IRC::cIrcSessionInfo->sNick				= String( EclGetButton("irc_nickname")->caption );
++		IRC::cIrcSessionInfo->sFullName			= EclGetButton("irc_fullname")->caption;
++		IRC::cIrcSessionInfo->sUserID			= EclGetButton("irc_fullname")->caption;
++		IRC::cIrcSessionInfo->bIdentServer		= true;
++		IRC::cIrcSessionInfo->iIdentServerPort	= 113;
++		IRC::cIrcSessionInfo->sIdentServerType	= "UNIX";
+@@ 295 1 1 IRCInterface::ConnectClick
++		IRC::cIrcSession->Connect( *IRC::cIrcSessionInfo );
+@@ 297 2 1 IRCInterface::ConnectClick
++	}
+@@ 300 1 1 IRCInterface::ConnectClick
++	connected = !connected;
+@@ 304 1 1 IRCInterface::PostClick
++void IRCInterface::PostClick ( EclButton *button )
+@@ 308 1 1 IRCInterface::PostClick
++    if ( !IRC::cIrcSession ) return;
+@@ 310 1 1 IRCInterface::PostClick
++	EclButton *textButton = EclGetButton ( "irc_inputbox" );
+@@ 313 0 3 IRCInterface::PostClick
++	char nick [256];
++	strcpy ( nick, IRC::cIrcSessionInfo->sNick.c_str() );
++
+@@ 314 0 2 IRCInterface::PostClick
++	char text [512];
++	strcpy ( text, textButton->caption );
+@@ 315 1 1 IRCInterface::PostClick
++	char *firstword = strtok ( text, " " );
+@@ 317 2 5 IRCInterface::PostClick
++	if ( !firstword ) {
++    textButton->SetCaption( "" );
++    EclDirtyButton ( "irc_inputbox" );
++            return;
++	}
+@@ 320 2 2 IRCInterface::PostClick
++	char *command = LowerCaseString ( firstword );
++	char localMessage [256];
+@@ 323 5 1 IRCInterface::PostClick
++	if ( textButton->caption [0] == '/' ) {
+@@ 329 4 112 IRCInterface::PostClick
++		if ( strcmp ( command, "/nick" ) == 0 ) {
++
++			char *newnick = strtok ( NULL, " " );
++
++			if ( !newnick ) {
++				AddText ( NULL, "Please specify a nick.", COLOUR_ACTION );
++    textButton->SetCaption( "" );
++    EclDirtyButton ( "irc_inputbox" );
++				delete [] command;
++            return;
++			}
++
++			UplinkSnprintf ( newMessage, sizeof ( newMessage ), "NICK NICK %s", newnick );
++			IRC::cIrcSessionInfo->sNick = String( newnick );
++
++		}
++		else if ( strcmp ( command, "/me" ) == 0 ) {
++
++			if ( strlen ( textButton->caption ) <= 4 ) {
++				AddText ( NULL, "Please specify an action.", COLOUR_ACTION );
++    textButton->SetCaption( "" );
++    EclDirtyButton ( "irc_inputbox" );
++				delete [] command;
++            return;
++			}
++
++			UplinkSnprintf ( newMessage, sizeof ( newMessage ), "PRIVMSG PRIVMSG %s :%cACTION %s%c", channelName, '\x1', textButton->caption + 4, '\x1' );
++			UplinkSnprintf ( localMessage, sizeof ( localMessage ), "* %s %s", IRC::cIrcSessionInfo->sNick.c_str(), textButton->caption + 4 );
++			AddText ( NULL, localMessage, COLOUR_ACTION );
++
++		}
++		else if ( strcmp ( command, "/msg" ) == 0 ) {
++
++			char *name = strtok ( NULL, " " );
++
++			if ( !name ) {
++				AddText ( NULL, "Please specify some text to send.", COLOUR_ACTION );
++    textButton->SetCaption( "" );
++    EclDirtyButton ( "irc_inputbox" );
++				delete [] command;
++            return;
++			}
++
++			if ( strlen ( textButton->caption ) < strlen ( name ) + 7 ) {
++				AddText ( NULL, "Please specify some text to send.", COLOUR_ACTION );
++    textButton->SetCaption( "" );
++    EclDirtyButton ( "irc_inputbox" );
++				delete [] command;
++            return;
++			}
++
++			UplinkSnprintf ( newMessage, sizeof ( newMessage ), "PRIVMSG PRIVMSG %s :%s", name, textButton->caption + strlen ( name ) + 6 );
++			UplinkSnprintf ( localMessage, sizeof ( localMessage ), "-> *%s*", name );
++			AddText ( localMessage, textButton->caption + strlen ( localMessage ) + 1, COLOUR_PRIVATE );
++
++		}
++		else if ( strcmp ( command, "/notice" ) == 0 ) {
++
++			char *name = strtok ( NULL, " " );
++
++			if ( !name ) {
++				AddText ( NULL, "Please specify some text to send.", COLOUR_ACTION );
++    textButton->SetCaption( "" );
++    EclDirtyButton ( "irc_inputbox" );
++				delete [] command;
++            return;
++			}
++
++			if ( strlen ( textButton->caption ) < strlen ( name ) + 10 ) {
++				AddText ( NULL, "Please specify some text to send.", COLOUR_ACTION );
++    textButton->SetCaption( "" );
++    EclDirtyButton ( "irc_inputbox" );
++				delete [] command;
++            return;
++			}
++
++			UplinkSnprintf ( newMessage, sizeof ( newMessage ), "NOTICE NOTICE %s :%s", name, textButton->caption + strlen ( name ) + 9 );
++			UplinkSnprintf ( localMessage, sizeof ( localMessage ), "-> -%s-", name );
++			AddText ( localMessage, textButton->caption + strlen ( localMessage ) + 4, COLOUR_NOTICE );
++
++		}
++		else if ( strcmp ( command, "/quit" ) == 0 ) {
++			AddText ( NULL, "Please use the Disconnect button.", COLOUR_NOTICE );
++    textButton->SetCaption( "" );
++    EclDirtyButton ( "irc_inputbox" );
++			delete [] command;
++            return;
++		}
++		else if ( strcmp ( command, "/part" ) == 0 ||
++				  strcmp ( command, "/join" ) == 0 ||
++				  strcmp ( command, "/query" ) == 0 ) {
++			AddText ( NULL, "Command Not Implemented", COLOUR_NOTICE );
++    textButton->SetCaption( "" );
++    EclDirtyButton ( "irc_inputbox" );
++			delete [] command;
++            return;
++		}
++		else if ( strcmp ( command, "/help" ) == 0 ) {
++			AddText ( NULL, "uIRC Commands", COLOUR_TEXT );
++			AddText ( NULL, "--------------------------------", COLOUR_TEXT );
++			AddText ( NULL, "/nick - Change your nickname", COLOUR_TEXT );
++			AddText ( NULL, "/me - Do an action", COLOUR_TEXT );
++			AddText ( NULL, "/msg - Send a private message", COLOUR_TEXT );
++			AddText ( NULL, "/notice - Send a notice", COLOUR_TEXT );
++			AddText ( NULL, "/<anything> - Send raw text", COLOUR_TEXT );
++			AddText ( NULL, "/help - This listing", COLOUR_TEXT );
++			AddText ( NULL, "", COLOUR_TEXT );
++    textButton->SetCaption( "" );
++    EclDirtyButton ( "irc_inputbox" );
++			delete [] command;
++            return;
++		}
+@@ 334 4 0 IRCInterface::PostClick
+@@ 339 3 3 IRCInterface::PostClick
++			if ( strlen ( textButton->caption ) == 1 ) {
++				AddText ( NULL, "Please enter a command.", COLOUR_ACTION );
++    textButton->SetCaption( "" );
+@@ 343 0 22 IRCInterface::PostClick
++				delete [] command;
++            return;
++			}
++
++			UplinkSnprintf ( newMessage, sizeof ( newMessage ), "%s %s", command + 1, textButton->caption + 1 );
++
++		}
++
++	}
++    else {
++
++		UplinkSnprintf ( newMessage, sizeof ( newMessage ), "PRIVMSG PRIVMSG %s :%s", channelName, textButton->caption );
++		AddText ( nick, textButton->caption, COLOUR_TEXT );
++
++	}
++
++    (*IRC::cIrcSession) << newMessage;
++
++    textButton->SetCaption( "" );
++    EclDirtyButton ( "irc_inputbox" );
++
++	delete [] command;
+@@ 346 1 1 IRCInterface::TextScrollChange
++void IRCInterface::TextScrollChange ( char const *name, int newValue )
+@@ 353 1 1 IRCInterface::UserScrollChange
++void IRCInterface::UserScrollChange ( char const *name, int newValue )
+@@ 356 0 1 IRCInterface::UserScrollChange
++	if ( EclGetButton ( "irc_userlist" ) )
+@@ 360 1 1 IRCInterface::AddText
++void IRCInterface::AddText ( char const *user, const char *text, float r, float g, float b )
+@@ 364 1 3 IRCInterface::AddText
++
++	int userwidth = 0;
++	if ( user ) userwidth = GciTextWidth ( user ) + 10;
+@@ 367 1 1 IRCInterface::AddText
++
+@@ 369 4 3 IRCInterface::AddText
++	int mainWidth = (int) ( screenw * 0.65 );
++	LList <char *> *wrapped = wordwraptext( text, mainWidth - userwidth );
++	size_t numLines = wrapped->size ();
+@@ 374 2 1 IRCInterface::AddText
++		// Add those lines into the buffer
+@@ 377 9 2 IRCInterface::AddText
++	for ( size_t i = 0; i < numLines; ++i ) {
++		char *theLine = wrapped->get (i);
+@@ 389 1 1 IRCInterface::AddText
++			char const *thisuser = ( i == 0 ? user : NULL );
+@@ 391 2 1 IRCInterface::AddText
++			buffer.insert( msg );
+@@ 394 0 1 IRCInterface::AddText
++	}
+@@ 397 2 1 IRCInterface::AddText
++	delete [] wrapped->get (0);					// Only delete first entry - since there is only one string really
+@@ 400 2 1 IRCInterface::AddText
++
+@@ 404 2 2 IRCInterface::AddText
++	while ( buffer.valid( IRCBUFFERSIZE ) ) {
++		UplinkIRCMessage *msg = buffer.get( 0 );
+@@ 407 1 1 IRCInterface::AddText
++		buffer.remove( 0 );
+@@ 414 10 3 IRCInterface::AddText
++		if ( scrollBox->currentIndex == scrollBox->numItems - scrollBox->windowSize ) {
++			scrollBox->SetNumItems( buffer.size() );
++			scrollBox->SetCurrentIndex( buffer.size() - scrollBox->windowSize );
+@@ 425 1 3 IRCInterface::AddText
++	else
++			scrollBox->SetNumItems( buffer.size() );
++	}
+@@ 433 0 13 IRCInterface::ResetUsers
++void IRCInterface::AlertPlayer ( int speed )
++{
++
++	if ( !EclGetButton ( "irc_title" ) ) {
++
++		SgPlaySound ( "sounds/woo.wav", true );
++		EclSuperUnHighlight ( "hud_ircclient" );
++		EclSuperHighlight ( "hud_ircclient", speed );
++
++	}
++
++}
++
+@@ 436 2 2 IRCInterface::ResetUsers
++	while ( users.valid (0) ) {
++		UplinkIRCUser *user = users.get (0);
+@@ 439 2 2 IRCInterface::ResetUsers
++		users.remove (0);
++	}
+@@ 443 1 3 IRCInterface::ResetUsers
++	if ( scrollBox ) scrollBox->SetNumItems( users.size() );
++
++	if ( EclGetButton ( "irc_userlist" ) )
+@@ 448 1 1 IRCInterface::AddUser
++void IRCInterface::AddUser ( char const *name )
+@@ 453 5 1 IRCInterface::AddUser
++	if ( GetUser (name) ) return;
+@@ 464 1 1 IRCInterface::AddUser
++	// Is he a channel op, a half op or does he have voice?
+@@ 469 2 10 IRCInterface::AddUser
++	}
++	else if ( name[0] == '%' ) {
++        user->Set (name+1);
++		user->status = 2;
++	}
++	else if ( name[0] == '+' ) {
++        user->Set (name+1);
++		user->status = 3;
++	}
++	else
+@@ 478 2 2 IRCInterface::AddUser
++	for ( size_t i = 0; i < users.size(); ++i ) {
++		UplinkIRCUser *thisUser = users.get (i);
+@@ 484 0 6 IRCInterface::AddUser
++			 ( user->status == 0 && thisUser->status == 0 && strcmp ( lowerCaseName, lowerCaseThisUser ) < 0 ) ||
++			 ( user->status == 2 && thisUser->status == 0 ) ||
++			 ( user->status == 2 && thisUser->status == 2 && strcmp ( lowerCaseName, lowerCaseThisUser ) < 0 ) ||
++			 ( user->status == 0 && thisUser->status == 0 && strcmp ( lowerCaseName, lowerCaseThisUser ) < 0 ) ||
++			 ( user->status == 3 && thisUser->status == 0 ) ||
++			 ( user->status == 3 && thisUser->status == 3 && strcmp ( lowerCaseName, lowerCaseThisUser ) < 0 ) ||
+@@ 486 1 1 IRCInterface::AddUser
++			users.insert_at ( user, i );
+@@ 490 2 2 IRCInterface::AddUser
++		}
++            delete [] lowerCaseThisUser;
+@@ 493 1 1 IRCInterface::AddUser
++	}
+@@ 495 1 1 IRCInterface::AddUser
++	if ( !inserted ) users.insert_back ( user );
+@@ 502 1 1 IRCInterface::AddUser
++	if ( scrollBox ) scrollBox->SetNumItems( users.size() );
+@@ 506 0 1 IRCInterface::AddUser
++	if ( EclGetButton ( "irc_userlist" ) )
+@@ 510 1 1 IRCInterface::RemoveUser
++void IRCInterface::RemoveUser ( char const *name )
+@@ 513 2 2 IRCInterface::RemoveUser
++    for ( size_t i = 0; i < users.size(); ++i ) {
++        UplinkIRCUser *user = users.get (i);
+@@ 517 1 1 IRCInterface::RemoveUser
++            users.remove (i);
+@@ 519 1 1 IRCInterface::RemoveUser
++            if ( scrollBox ) scrollBox->SetNumItems( users.size() );
+@@ 526 1 1 IRCInterface::GetUser
++UplinkIRCUser *IRCInterface::GetUser ( char const *name )
+@@ 529 2 2 IRCInterface::GetUser
++    for ( size_t i = 0; i < users.size(); ++i ) {
++        UplinkIRCUser *user = users.get (i);
+@@ 552 1 1 UplinkIRCMessage::Set
++void UplinkIRCMessage::Set ( char const *newuser, char const *newtext, float r, float g, float b )
+@@ 554 3 0 UplinkIRCMessage::Set
+@@ 558 5 3 UplinkIRCMessage::Set
++	if ( user ) delete [] user;
++	user = cc_newstr ( newuser );
++
+@@ 564 6 1 UplinkIRCMessage::Set
++	text = cc_newstr ( newtext );
+@@ 589 1 1 UplinkIRCUser::Set
++void UplinkIRCUser::Set ( char const *newname )
+@@ 593 6 1 UplinkIRCUser::Set
++	name = cc_newstr ( newname );
+@@ 618 5 2 IRCInterface::CreateTalkWindow
++	int mainWidth = (int) ( screenw * 0.65 );
++	int mainHeight = (int) ( screenh * 0.8 );
+@@ 627 1 1 IRCInterface::CreateTalkWindow
++	//
+@@ 630 1 0 IRCInterface::CreateTalkWindow
+@@ 632 2 2 IRCInterface::CreateTalkWindow
++								30 + mainWidth - 15, 30, 15, mainHeight,
++								buffer.size(), mainHeight / 15, buffer.size() - mainHeight / 15,
+@@ 639 2 2 IRCInterface::CreateTalkWindow
++	EclRegisterButton ( 30, 30 + mainHeight, mainWidth - 50, 15, "", "Enter your text here", "irc_inputbox" );
++	EclRegisterButtonCallbacks ( "irc_inputbox", textbutton_draw, PostClick, button_click, button_highlight );
+@@ 642 1 1 IRCInterface::CreateTalkWindow
++
+@@ 646 1 1 IRCInterface::CreateTalkWindow
++	EclRegisterButton ( 30 + mainWidth - 50, 30 + mainHeight, 50, 15, "Post", "Click to post your message", "irc_postbutton" );
+@@ 653 4 4 IRCInterface::RemoveTalkWindow
++
++	if ( EclGetButton ( "irc_maintext" ) ) EclRemoveButton ( "irc_maintext" );
++	if ( EclGetButton ( "irc_inputbox" ) ) EclRemoveButton ( "irc_inputbox" );
++	if ( EclGetButton ( "irc_postbutton" ) ) EclRemoveButton ( "irc_postbutton" );
+@@ 659 0 27 IRCInterface::RemoveTalkWindow
++
++}
++
++void IRCInterface::CloseConnection ()
++{
++
++	if ( IRC::winSockInit && IRC::cIrcSession && IRC::uplinkIRCMonitor ) {
++
++		IRC::cIrcSession->Disconnect( "User Quit" );
++        IRC::cIrcSession->RemoveSessionMonitor( IRC::uplinkIRCMonitor );
++        delete IRC::uplinkIRCMonitor;
++        delete IRC::cIrcSession;
++        delete IRC::winSockInit;
++        IRC::uplinkIRCMonitor = NULL;
++        IRC::cIrcSession = NULL;
++        IRC::winSockInit = NULL;
++
++        ResetUsers();
++        RemoveTalkWindow ();
++
++		delete [] channelName;
++		channelName = NULL;
++
++		buffer.empty();
++		connected = false;
++
++	}
+@@ 678 4 1 IRCInterface::Create
++		EclRegisterButton ( screenw - panelwidth - 3, paneltop, panelwidth, 15, "Internet Relay Chat", "Remove the IRC screen", "irc_title" );
+@@ 683 6 1 IRCInterface::Create
++		//
+@@ 691 6 3 IRCInterface::Create
++		int mainWidth = (int) ( screenw * 0.65 );
++		int mainHeight = (int) ( screenh * 0.8 );
++
+@@ 700 1 1 IRCInterface::Create
++		//
+@@ 703 4 1 IRCInterface::Create
++		EclRegisterButton ( screenw - panelwidth - 3, paneltop + 20, panelwidth - 15, 370, "Users", " ", "irc_userlist" );
+@@ 709 5 5 IRCInterface::Create
++		int numUsers = 350 / 17;
++        ScrollBox::CreateScrollBox( "irc_userscroll", 
++									screenw - 18, paneltop + 20, 15, 370,
++									users.size(), numUsers, 0,
++                                    UserScrollChange );
+@@ 715 6 0 IRCInterface::Create
+@@ 724 2 1 IRCInterface::Create
++		EclRegisterButton ( screenw - panelwidth - 3, paneltop + SY(300) + 15, panelwidth, 15, "Connect", "Click to Connect/Disconnect", "irc_connect" );
+@@ 727 1 0 IRCInterface::Create
+@@ 736 1 1 IRCInterface::Create
++		EclRegisterButton ( 30, 230, 100, 15, "Realname", "Your real name", "irc_fullnametitle" );
+@@ 738 7 13 IRCInterface::Create
++		// The texts are kept in the tooltips of these options
++
++		Option *server = app->GetOptions ()->GetOption ( "irc_server" );
++		Option *port = app->GetOptions ()->GetOption ( "irc_port" );
++		Option *channel = app->GetOptions ()->GetOption ( "irc_channel" );
++		Option *nickname = app->GetOptions ()->GetOption ( "irc_nickname" );
++		Option *fullname = app->GetOptions ()->GetOption ( "irc_realname" );
++
++		EclRegisterButton ( 130, 150, 300, 15, server->tooltip, "Enter the server name here", "irc_server" );
++		EclRegisterButton ( 130, 170, 300, 15, port->tooltip, "Enter the port number here", "irc_port" );
++		EclRegisterButton ( 130, 190, 300, 15, channel->tooltip, "Enter the channel name here", "irc_channel" );
++		EclRegisterButton ( 130, 210, 300, 15, nickname->tooltip, "Enter your nickname here", "irc_nickname" );
++		EclRegisterButton ( 130, 230, 300, 15, fullname->tooltip, "Enter your real name here", "irc_fullname" );
+@@ 760 1 1 IRCInterface::Create
++		//
+@@ 763 19 14 IRCInterface::Create
++		if ( smileys.size () == 0 ) {
++			smileys.insert ( "Happy", LoadTIF ( "irc/smileyhappy.png" ) );
++			smileys.insert ( "Sad", LoadTIF ( "irc/smileysad.png" ) );
++			smileys.insert ( "Wink", LoadTIF ( "irc/smileywink.png" ) );
++			smileys.insert ( "Worried", LoadTIF ( "irc/smileyworried.png" ) );
++			smileys.insert ( "Winktongue", LoadTIF ( "irc/smileywinktongue.png" ) );
++			smileys.insert ( "Unknown", LoadTIF ( "irc/smileyunknown.png" ) );
++			smileys.insert ( "Tongue", LoadTIF ( "irc/smileytongue.png" ) );
++			smileys.insert ( "Kawaii", LoadTIF ( "irc/smileykawaii.png" ) );
++			smileys.insert ( "Cat", LoadTIF ( "irc/smileygravy.png" ) );
++			smileys.insert ( "Rage", LoadTIF ( "irc/smileyrage.png" ) );
++			smileys.insert ( "Slant", LoadTIF ( "irc/smileyslant.png" ) );
++			smileys.insert ( "Surprised", LoadTIF ( "irc/smileysurprised.png" ) );
++		}
+@@ 791 2 0 IRCInterface::Remove
+@@ 816 1 1 IRCInterface::Remove
++		//
+@@ 819 3 9 IRCInterface::Remove
++		smileys.empty ();
++
++		DArray <Image *> *images = smileys.ConvertToDArray ();
++		for ( size_t i = 0; i < images->size (); ++i )
++			if ( images->valid (i) && images->get (i) )
++				delete images->get (i);
++		delete images;
++
++		smileys.empty ();
+@@ 824 1 1 IRCInterface::Remove
++
+@@ 834 0 8 IRCInterface::IsVisible
++void IRCInterface::UpdateMessages ()
++{
++
++	if ( IRC::winSockInit && IRC::cIrcSession && IRC::uplinkIRCMonitor )
++		CCrossThreadsMessagingDevice::ProcessMessages ();
++
++}
++
+@@ 841 1 1 IRCInterface::ScreenID
++int  IRCInterface::ScreenID () const
+@@ 853 1 1 UplinkIRCMonitor::OnIrcDefault
++{
+@@ 855 5 3 UplinkIRCMonitor::OnIrcDefault
++	char command [256];
++	UplinkSnprintf ( command, sizeof ( command ), "%s : %s", pmsg->sCommand.c_str(), pmsg->AsString().c_str() );
++	IRCInterface::AddText( NULL, command, COLOUR_TEXT );
+@@ 861 1 1 UplinkIRCMonitor::OnIrcDefault
++	size_t i = 0;
+@@ 863 5 3 UplinkIRCMonitor::OnIrcDefault
++		char thisParam [256];
++		UplinkSnprintf ( thisParam, sizeof ( thisParam ), "Param%lu: %s", i, pmsg->parameters[i].c_str() );
++		IRCInterface::AddText( NULL, thisParam, COLOUR_DEFAULT );
+@@ 869 1 1 UplinkIRCMonitor::OnIrcDefault
++	}
+@@ 879 4 3 UplinkIRCMonitor::Received_RPL_WELCOME
++	char joinCommand [256];
++	UplinkSnprintf ( joinCommand, sizeof ( joinCommand ), "join %s: %s", IRC::cIrcSessionInfo->sNick.c_str(), IRC::cIrcSessionInfo->sChannel.c_str() );
++    (*IRC::cIrcSession) << joinCommand;
+@@ 890 6 13 UplinkIRCMonitor::Received_PRIVMSG
++
++	if ( !pmsg->m_bIncoming ) return true;
++
++	if ( strstr ( GETIRCPARAM(1), "\x01""ACTION" ) ) {
++
++		char parsedMessage [512];
++		char copy [512];
++		strcpy ( copy, GETIRCPARAM(1) );
++		char *words = strtok ( copy, "\x01" );
++
++		UplinkSnprintf ( parsedMessage, sizeof ( parsedMessage ), "* %s %s", pmsg->prefix.sNick.c_str(), words + 7 );
++		    IRCInterface::AddText( NULL, parsedMessage, COLOUR_ACTION );
++
+@@ 897 3 1 UplinkIRCMonitor::Received_PRIVMSG
++	else if ( strstr ( GETIRCPARAM(1), "\x01""VERSION\x01" ) ) {
+@@ 901 4 3 UplinkIRCMonitor::Received_PRIVMSG
++            char reply[512];
++		UplinkSnprintf ( reply, sizeof ( reply ), "NOTICE NOTICE %s :%cVERSION running %s, github.com/007hacky007/uplink-reconnected%c", pmsg->prefix.sNick.c_str(), '\x1', Reconnected::Version::Name (), '\x1' );
++            (*IRC::cIrcSession) << reply;
+@@ 906 1 2 UplinkIRCMonitor::Received_PRIVMSG
++	}
++	else if ( strstr ( GETIRCPARAM(1), "\x01""PING" ) ) {
+@@ 908 9 0 UplinkIRCMonitor::Received_PRIVMSG
+@@ 918 7 10 UplinkIRCMonitor::Received_PRIVMSG
++		char copy [512];
++		strcpy ( copy, GETIRCPARAM(1) );
++		char *words = strtok ( copy, "\x01" );
++
++		UplinkSnprintf ( reply, sizeof ( reply ), "NOTICE NOTICE %s :\x01""PING %s\x01", pmsg->prefix.sNick.c_str(), words + 5 );
++            (*IRC::cIrcSession) << reply;
++
++	}
++	else if ( strstr ( GETIRCPARAM(1), "\x01""FINGER\x01" ) ) {
++
+@@ 926 15 2 UplinkIRCMonitor::Received_PRIVMSG
++		UplinkSnprintf ( reply, sizeof ( reply ), "NOTICE NOTICE %s :%cFINGER %s running %s, www.introversion.co.uk%c", pmsg->prefix.sNick.c_str(), '\x1', IRC::cIrcSessionInfo->sNick.c_str(), Reconnected::Version::Name (), '\x1' );
++            (*IRC::cIrcSession) << reply;
+@@ 942 1 2 UplinkIRCMonitor::Received_PRIVMSG
++	}
++    else {
+@@ 944 1 24 UplinkIRCMonitor::Received_PRIVMSG
++		// To the channel or only to the player?
++
++		char target [256];
++		strcpy ( target, GETIRCPARAM(0) );
++
++		if ( strchr ( strtok ( target, " " ), '#' ) ) {
++
++			if ( strstr ( GETIRCPARAM(1), IRC::cIrcSessionInfo->sNick.c_str() ) )
++				IRCInterface::AlertPlayer ( 1 );
++			else
++				IRCInterface::AlertPlayer ( 0 );
++
++			IRCInterface::AddText( pmsg->prefix.sNick.c_str(), GETIRCPARAM(1), COLOUR_TEXT );
++
++		}
++    else {
++
++			IRCInterface::AlertPlayer ( 4 );
++
++			char user [256];
++			UplinkSnprintf ( user, sizeof ( user ), "*%s*", pmsg->prefix.sNick.c_str() );
++			IRCInterface::AddText( user, GETIRCPARAM(1), COLOUR_PRIVATE );
++
++		}
+@@ 955 5 2 UplinkIRCMonitor::Received_JOIN
++	char *ownnick = LowerCaseString ( IRC::cIrcSessionInfo->sNick.c_str() );
++	char *nick = LowerCaseString ( pmsg->prefix.sNick.c_str() );
+@@ 961 2 7 UplinkIRCMonitor::Received_JOIN
++	if ( strcmp ( nick, ownnick ) != 0 ) {
++
++		char parsedMessage [256];
++		UplinkSnprintf ( parsedMessage, sizeof ( parsedMessage ), "%s has joined this channel from %s", pmsg->prefix.sNick.c_str(), pmsg->prefix.sHost.c_str() );
++		IRCInterface::AddText( NULL, parsedMessage, COLOUR_JOINPART );
++		IRCInterface::AddUser( pmsg->prefix.sNick.c_str() );
++
+@@ 966 0 1 -
++
+@@ 971 8 4 UplinkIRCMonitor::Received_PART
++	char parsedMessage [256];
++	UplinkSnprintf ( parsedMessage, sizeof ( parsedMessage ), "%s has left this channel", pmsg->prefix.sNick.c_str() );
++    IRCInterface::AddText( NULL, parsedMessage, COLOUR_JOINPART );
++	IRCInterface::RemoveUser( pmsg->prefix.sNick.c_str() );
+@@ 981 0 1 -
++
+@@ 986 3 2 UplinkIRCMonitor::Received_RPL_TOPIC
++		    char parsedMessage[512];
++	UplinkSnprintf ( parsedMessage, sizeof ( parsedMessage ), "The topic is '%s'", GETIRCPARAM(2) );
+@@ 998 4 2 UplinkIRCMonitor::Received_TOPIC
++		    char parsedMessage[512];
++	UplinkSnprintf ( parsedMessage, sizeof ( parsedMessage ), "%s has changed the topic to '%s'", pmsg->prefix.sNick.c_str(), GETIRCPARAM(1) );
+@@ 1011 2 3 UplinkIRCMonitor::Received_RPL_NAMREPLY
++	char *names = cc_newstr ( GETIRCPARAM(3) );
++	char *name = names;
++	char *space = strchr ( names, ' ' );
+@@ 1014 21 5 UplinkIRCMonitor::Received_RPL_NAMREPLY
++	while ( space ) {
++		*space = '\0';
++		if ( strlen ( name ) > 1 ) IRCInterface::AddUser( name );
++		name = space + 1;
++		space = strchr ( name, ' ' );
+@@ 1037 1 2 UplinkIRCMonitor::Received_RPL_NAMREPLY
++	IRCInterface::AddUser( name );
++	delete [] names;
+@@ 1046 2 2 UplinkIRCMonitor::Received_RPL_ENDOFNAMES
++	IRCInterface::AddText( NULL, GETIRCPARAM(2), COLOUR_JOINPART );
++
+@@ 1055 1 2 UplinkIRCMonitor::Received_MOTD
++	IRCInterface::AddText( "====", GETIRCPARAM(1), COLOUR_MOTD );
++
+@@ 1063 1 160 UplinkIRCMonitor::Received_RPL_LUSER
++		    char parsedMessage[512];
++	UplinkSnprintf ( parsedMessage, sizeof ( parsedMessage ), "%s %s %s %s %s %s %s %s %s", GETIRCPARAM(1), GETIRCPARAM(2), GETIRCPARAM(3),
++					 GETIRCPARAM(4), GETIRCPARAM(5), GETIRCPARAM(6), GETIRCPARAM(7),
++					 GETIRCPARAM(8), GETIRCPARAM(9) );
++	IRCInterface::AddText( NULL, parsedMessage, COLOUR_MOTD );
++
++    return true;
++
++}
++
++bool UplinkIRCMonitor::Received_OTHER (const CIrcMessage* pmsg)
++{
++
++		    char parsedMessage[512];
++
++	// The first one is mostly our own name
++
++	if ( strcmp ( GETIRCPARAM(0), IRC::cIrcSessionInfo->sNick.c_str() ) == 0 )
++		UplinkSnprintf ( parsedMessage, sizeof ( parsedMessage ), "%s %s %s %s %s %s %s %s %s",
++					 GETIRCPARAM(1), GETIRCPARAM(2), GETIRCPARAM(3),
++					 GETIRCPARAM(4), GETIRCPARAM(5), GETIRCPARAM(6), GETIRCPARAM(7),
++					 GETIRCPARAM(8), GETIRCPARAM(9) );
++	else
++		UplinkSnprintf ( parsedMessage, sizeof ( parsedMessage ), "%s %s %s %s %s %s %s %s %s %s",
++					 GETIRCPARAM(0), GETIRCPARAM(1), GETIRCPARAM(2), GETIRCPARAM(3),
++					 GETIRCPARAM(4), GETIRCPARAM(5), GETIRCPARAM(6), GETIRCPARAM(7),
++					 GETIRCPARAM(8), GETIRCPARAM(9) );
++
++	IRCInterface::AddText( NULL, parsedMessage, COLOUR_MOTD );
++
++    return true;
++
++}
++
++bool UplinkIRCMonitor::Received_AWAY (const CIrcMessage* pmsg)
++{
++
++	char parsedMessage [256];
++	UplinkSnprintf ( parsedMessage, sizeof ( parsedMessage ), "%s is away: %s", GETIRCPARAM(1), GETIRCPARAM(2) );
++    IRCInterface::AddText( NULL, parsedMessage, COLOUR_TOPIC );   
++
++    return true;
++
++}
++
++bool UplinkIRCMonitor::Received_NICKINUSE (const CIrcMessage* pmsg)
++{
++
++	char reply [256];
++	char nick [256];
++	strcpy ( nick, IRC::cIrcSessionInfo->sNick.c_str() );
++	UplinkSnprintf ( nick, sizeof ( nick ), "%s`", nick );
++
++	UplinkSnprintf ( reply, sizeof ( reply ), "NICK NICK %s", nick );
++	IRC::cIrcSessionInfo->sNick = String( nick );
++            (*IRC::cIrcSession) << reply;
++
++    return true;
++
++}
++
++bool UplinkIRCMonitor::Received_NOTICE (const CIrcMessage* pmsg)
++{
++
++	if ( !pmsg->m_bIncoming ) return true;
++
++	char *target = GETIRCPARAM(0);
++	char *space = strchr ( target, ' ' );
++	if ( space ) *space = '\0';
++
++	char user [256];
++
++	if ( strchr ( target, '#' ) ) {
++		if ( strstr ( GETIRCPARAM(1), IRC::cIrcSessionInfo->sNick.c_str() ) ) IRCInterface::AlertPlayer ( 1 );
++		UplinkSnprintf ( user, sizeof ( user ), "-#/%s-", pmsg->prefix.sNick.c_str() );
++	}
++    else {
++		if ( strstr ( GETIRCPARAM(1), IRC::cIrcSessionInfo->sNick.c_str() ) ) IRCInterface::AlertPlayer ( 4 );
++		UplinkSnprintf ( user, sizeof ( user ), "-%s-", pmsg->prefix.sNick.c_str() );
++	}
++
++	IRCInterface::AddText( user, GETIRCPARAM(1), COLOUR_NOTICE );
++
++    return true;
++
++}
++
++bool UplinkIRCMonitor::Received_PING (const CIrcMessage* pmsg)
++{
++
++	char reply [100];
++	UplinkSnprintf ( reply, sizeof ( reply ), "PONG PONG %s", pmsg->parameters[0].c_str() );
++            (*IRC::cIrcSession) << reply;
++
++    return true;
++
++}
++
++bool UplinkIRCMonitor::Received_PONG (const CIrcMessage* pmsg)
++{
++
++
++
++    return true;
++
++}
++
++bool UplinkIRCMonitor::Received_KICK (const CIrcMessage* pmsg)
++{
++
++	char *channel = LowerCaseString ( GETIRCPARAM(0) );
++
++	if ( strcmp ( channel, "kick" ) != 0 ) {
++
++		char parsedMessage [512];
++		UplinkSnprintf ( parsedMessage, sizeof ( parsedMessage ), "%s has kicked %s from %s (%s)", pmsg->prefix.sNick.c_str(), GETIRCPARAM(1), GETIRCPARAM(0), GETIRCPARAM(2) );
++		IRCInterface::AddText( NULL, parsedMessage, COLOUR_JOINPART );
++
++		// If it was us then join again
++
++		if ( strcmp ( GETIRCPARAM(1), IRC::cIrcSessionInfo->sNick.c_str() ) == 0 ) {
++
++			IRCInterface::ResetUsers ();
++
++			char joinCommand [256];
++			UplinkSnprintf ( joinCommand, sizeof ( joinCommand ), "join %s: %s", IRC::cIrcSessionInfo->sNick.c_str(), IRC::cIrcSessionInfo->sChannel.c_str() );
++    (*IRC::cIrcSession) << joinCommand;
++
++		}
++
++	}
++
++    return true;
++
++}
++
++bool UplinkIRCMonitor::ResetUsers (char *name, char *mode)
++{
++
++	IRCInterface::RemoveUser( name );
++
++	char newname [256];
++
++	if ( strstr ( mode, "+v" ) )
++		UplinkSnprintf ( newname, sizeof ( newname ), "+%s", name );
++	else if ( strstr ( mode, "+h" ) )
++		UplinkSnprintf ( newname, sizeof ( newname ), "%%%s", name );
++	else if ( strstr ( mode, "+o" ) )
++		UplinkSnprintf ( newname, sizeof ( newname ), "@%s", name );
++	else
++		UplinkSnprintf ( newname, sizeof ( newname ), "%s", name );
++
++	IRCInterface::AddUser( newname );
++
++    ScrollBox *scrollBox = ScrollBox::GetScrollBox( "irc_userscroll" );
++	if ( scrollBox ) scrollBox->SetNumItems( IRCInterface::users.size() );
++
++	if ( EclGetButton ( "irc_userlist" ) )
++    EclDirtyButton ( "irc_userlist" );
++
+@@ 1071 5 1 UplinkIRCMonitor::Received_MODE
++	if ( strcmp ( GETIRCPARAM(0), "MODE" ) != 0 ) {
+@@ 1077 0 2 UplinkIRCMonitor::Received_MODE
++		char parsedMessage [256];
++		UplinkSnprintf ( parsedMessage, sizeof ( parsedMessage ), "%s sets mode %s to %s", pmsg->prefix.sNick.c_str(), GETIRCPARAM(1), GETIRCPARAM(2) );
+@@ 1079 5 4 UplinkIRCMonitor::Received_MODE
++		if ( IRCInterface::GetUser( GETIRCPARAM(2) ) )
++			ResetUsers ( GETIRCPARAM(2), GETIRCPARAM(1) );
++
++	}
+@@ 1092 1 1 UplinkIRCMonitor::Received_NICK
++	if ( strcmp ( GETIRCPARAM(0), "NICK" ) != 0 ) {
+@@ 1094 8 5 UplinkIRCMonitor::Received_NICK
++		char parsedMessage [256];
++		UplinkSnprintf ( parsedMessage, sizeof ( parsedMessage ), "%s is now known as %s", pmsg->prefix.sNick.c_str(), GETIRCPARAM(0) );
++		IRCInterface::AddText( NULL, parsedMessage, COLOUR_JOINPART );
++
++		UplinkIRCUser *user = IRCInterface::GetUser( pmsg->prefix.sNick.c_str() );
+@@ 1104 3 1 UplinkIRCMonitor::Received_NICK
++	}
+@@ 1115 10 4 UplinkIRCMonitor::Received_QUIT
++		    char parsedMessage[512];
++	UplinkSnprintf ( parsedMessage, sizeof ( parsedMessage ), "%s has quit (%s)", pmsg->prefix.sNick.c_str(), GETIRCPARAM(0) );
++    IRCInterface::AddText( NULL, parsedMessage, COLOUR_JOINPART );
++	IRCInterface::RemoveUser( pmsg->prefix.sNick.c_str() );
+@@ 1130 2 0 UplinkIRCMonitor::Received_ERROR
+@@ 1133 1 0 UplinkIRCMonitor::Received_ERROR
+@@ 1135 1 0 UplinkIRCMonitor::Received_ERROR
+@@ 1137 23 0 UplinkIRCMonitor::Received_ERROR
+@@ 1163 1 1 UplinkIRCMonitor::UplinkIRCMonitor
++{
+@@ 1168 1 1 UplinkIRCMonitor::UplinkIRCMonitor
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "002", Received_RPL_LUSER )
+@@ 1170 0 35 UplinkIRCMonitor::UplinkIRCMonitor
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "004", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "005", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "200", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "201", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "202", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "203", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "204", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "205", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "206", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "207", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "208", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "209", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "210", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "211", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "212", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "213", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "214", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "215", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "216", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "217", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "218", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "219", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "221", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "231", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "232", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "233", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "234", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "235", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "240", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "241", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "242", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "243", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "244", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "246", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "247", Received_OTHER )
+@@ 1176 0 7 UplinkIRCMonitor::UplinkIRCMonitor
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "256", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "257", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "258", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "259", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "261", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "262", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "263", Received_OTHER )
+@@ 1178 0 23 UplinkIRCMonitor::UplinkIRCMonitor
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "300", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "301", Received_AWAY )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "302", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "303", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "305", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "306", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "308", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "309", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "311", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "312", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "313", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "314", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "315", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "316", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "317", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "318", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "319", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "321", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "322", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "323", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "324", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "325", Received_OTHER )
++    IRC_MAP_ENTRY(UplinkIRCMonitor, "331", Received_RPL_TOPIC )
+@@ 1179 1 9 UplinkIRCMonitor::UplinkIRCMonitor
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "333", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "341", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "342", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "346", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "347", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "348", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "349", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "351", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "352", Received_OTHER )
+@@ 1181 0 5 UplinkIRCMonitor::UplinkIRCMonitor
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "361", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "362", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "363", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "364", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "365", Received_OTHER )
+@@ 1182 0 4 UplinkIRCMonitor::UplinkIRCMonitor
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "367", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "368", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "369", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "371", Received_OTHER )
+@@ 1183 0 2 UplinkIRCMonitor::UplinkIRCMonitor
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "373", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "374", Received_OTHER )
+@@ 1185 0 62 UplinkIRCMonitor::UplinkIRCMonitor
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "381", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "382", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "383", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "384", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "391", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "392", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "393", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "394", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "395", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "401", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "402", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "403", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "404", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "405", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "406", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "407", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "408", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "409", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "411", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "412", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "413", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "414", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "415", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "421", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "422", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "423", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "424", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "431", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "432", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "433", Received_NICKINUSE )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "436", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "437", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "441", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "442", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "443", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "444", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "445", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "446", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "451", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "461", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "462", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "463", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "464", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "465", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "466", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "467", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "471", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "472", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "473", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "474", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "475", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "476", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "477", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "478", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "481", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "482", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "483", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "484", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "485", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "491", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "501", Received_OTHER )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "502", Received_OTHER )
+@@ 1187 1 1 UplinkIRCMonitor::UplinkIRCMonitor
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "NOTICE", Received_NOTICE )
+@@ 1192 0 1 UplinkIRCMonitor::UplinkIRCMonitor
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "KICK", Received_KICK )
+@@ 1193 0 2 UplinkIRCMonitor::UplinkIRCMonitor
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "PING", Received_PING )
++	IRC_MAP_ENTRY(UplinkIRCMonitor, "PONG", Received_PONG )
+@@ 1195 6 0 UplinkIRCMonitor::UplinkIRCMonitor

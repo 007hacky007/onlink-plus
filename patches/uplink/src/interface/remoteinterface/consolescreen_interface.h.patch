@@ -1,0 +1,39 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/consolescreen_interface.h
+base-sha256 60180fb371ee63b8ecaded9e2cd4f1bcae0e5524f99f1066eb07627708a93ea7
+result-sha256 d5c0c2a3c88e8fa9f85614119ce82ddb56785548b43e19c57f382a6de94f9593
+@@ 37 1 1 -
++	float timesync;									// Used to syncronise things
+@@ 45 0 1 -
++	int NumLines ();										// Lines of text that fit on the screen
+@@ 48 2 2 -
++	static void TypeHereDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void PostClick ( EclButton *button );
+@@ 51 2 2 -
++	static void BorderDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void MessageDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 59 1 1 -
++	void AddUser ( char const *name );
+@@ 61 1 1 -
++	void SetCurrentDir ( char const *currentdir );
+@@ 63 2 2 -
++	void PutText ( int userid, char const *text );					// Adds text to end of queue
++	void PutTextAtStart ( int userid, char const *text );
+@@ 66 1 1 -
++	void RunCommand				( char const *command );				// Parses command into ConsoleCommand object
+@@ 69 1 1 -
++	void RunCommand_TEXT		( char const *text );
+@@ 73 2 3 -
++	void RunCommand_DELETEALL	( char const *dir );
++	void RunCommand_RUN			( char const *program, bool actuallyrun );				// If true, the command itself is run
++	void RunCommand_VALIDATE	( char const *dir );					// Repairs broken files.  Only the access control server knows it
+@@ 81 1 1 -
++	bool IsVisible () const;
+@@ 85 1 1 -
++	int ScreenID () const;
+@@ 106 0 1 -
++#define CMDTYPE_VALIDATE	10				// Data1 = directory or NULL to use current
+@@ 115 1 1 -
++	float time;
+@@ 120 1 1 -
++	ConsoleCommand ( int newTYPE, char const *newdata1, float newtime );

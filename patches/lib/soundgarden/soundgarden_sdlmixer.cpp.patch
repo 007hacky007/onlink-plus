@@ -1,0 +1,103 @@
+uplink-patch 1
+file lib/soundgarden/soundgarden_sdlmixer.cpp
+base-sha256 1a92fae5d3b23c974ee3dae1c8760db694232b577c432a96efbaa5d991fc5d7c
+result-sha256 dbe0e97c8a2840e9e274654a6e696b25d05460231657f324d68c2bd81283116d
+@@ 23 0 4 -
++#include "app/app.h"
++#include "app/globals.h"
++#include "app/resource.h"
++
+@@ 26 1 1 -
++static CrissCross::Data::RedBlackTree <char const *, Mix_Chunk *> cache;					// Stores sounds already loaded
+@@ 41 0 1 -
++static bool stfu = false;
+@@ 73 1 1 SgInitialise
++    app->Output ("SDL_Init error: %s\n", SDL_GetError());
+@@ 81 1 1 SgInitialise
++    app->Output ("Mix_OpenAudio error: %s\n", Mix_GetError());
+@@ 108 1 1 SgPrintSDLMixerVersionInfo
++  app->Output ("Compiled with SDL_mixer version: %d.%d.%d\n", 
+@@ 113 1 1 SgPrintSDLMixerVersionInfo
++  app->Output ("Running with SDL_mixer version: %d.%d.%d\n", 
+@@ 141 1 1 SgPrintActualSoundSettings
++    app->Output ("SDL_Mixer audio configuration: opened %d times, %dHz (%s) %d channels\n", 
+@@ 152 1 3 SgShutdown
++  if (currentmod)
++    SgStopMod();
++  Mix_HaltChannel(-1); /* Stop playback on all channels */
+@@ 154 1 9 SgShutdown
++  DArray <Mix_Chunk *> *samples = cache.ConvertToDArray ();
++
++  for ( size_t i = 0; i < samples->size (); i++ )
++    if ( samples->valid ( i ) )
++      Mix_FreeChunk ( samples->get ( i ) );
++
++  delete samples;
++  cache.empty ();
++
+@@ 156 0 1 -
++  SgPlaylist_Shutdown ();
+@@ 158 1 1 SgPlaySound
++void SgPlaySound ( char const *filename, bool synchronised )
+@@ 160 1 1 SgPlaySound
++  if (!SgInitialised || stfu)
+@@ 163 2 1 SgPlaySound
++  Mix_Chunk *sample = cache.find ( filename );
+@@ 166 16 1 SgPlaySound
++  if ( !sample ) {
+@@ 185 5 2 SgPlaySound
++    sample = app->resource.GetSound ( filename );
++    if ( !sample ) return;
+@@ 191 1 1 SgPlaySound
++    cache.insert ( filename, sample );
+@@ 196 4 1 SgPlaySound
++  Mix_PlayChannel(-1 /* First free unreserved channel */, sample, 0 /* number of loops */);
+@@ 208 34 1 SgPlayMod
++void SgPlayMod ( char const *filename )
+@@ 246 4 46 SgSetModVolume
++  if (currentmod)
++    SgStopMod ();
++
++  currentmod = app->resource.GetMusic ( filename );
++  if (!currentmod)
++    return;
++
++  /*  start playing the module: */
++  if ( Mix_PlayMusic(currentmod, 0 /* loops */) == -1 )
++    return;
++
++  Mix_VolumeMusic(musicVol());
++}
++
++void SgSetModVolume ( int newvolume, bool store )
++{
++  if (!SgInitialised)
++    return;
++
++  if ( newvolume > 60 ) newvolume = 60;
++  if ( newvolume < 0 ) newvolume = 0;
++
++  if ( store ) {
++
++    playerVolume = newvolume;
++    Mix_VolumeMusic( musicVol() );
++
++  }
++  else {
++
++    int oldvolume = playerVolume;
++    playerVolume = newvolume;
++    Mix_VolumeMusic( musicVol() );
++    playerVolume = oldvolume;
++
++  }
++}
++
++int SgGetModVolume ()
++{
++  return playerVolume;
++}
++
++void SgStfu ( bool silent )
++{
++  stfu = silent;

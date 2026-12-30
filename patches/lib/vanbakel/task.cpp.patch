@@ -1,0 +1,33 @@
+uplink-patch 1
+file lib/vanbakel/task.cpp
+base-sha256 c420595db8e8dcd9319cac84392f8f98fa7b175115570fc15689bd4f1b45226e
+result-sha256 9ee02d61a51e579af5e65fe081e091520ddffa979069143ad83525d20a412bbe
+@@ 10 0 8 -
++
++#include "interface/interface.h"
++#include "interface/taskmanager/taskmanager.h"
++
++#include "app/app.h"
++#include "app/globals.h"
++
++#include "game/game.h"
+@@ 47 0 19 Task::CreateInterface
++void Task::NullTick ( bool wait )
++{
++
++}
++
++bool Task::ResetTargetProgram ( int pid )
++{
++
++	TaskManager *tm = game->GetInterface ()->GetTaskManager ();
++
++	if ( tm->IsTargetProgramLast ( pid ) ) {
++		tm->SetTargetProgram ( pid );
++		return true;
++	}
++
++	return false;
++
++}
++

@@ -1,0 +1,11 @@
+uplink-patch 1
+file uplink/src/network/interfaces/networkscreen.cpp
+base-sha256 b21fe066d6a64742ed0b28aab8f99885108cf41f864462517645183330ce81d1
+result-sha256 0f9a4bc4ca1ddbd904ac7655830cd1f9c8cf3331bb16272f88e5551e0630cc6f
+@@ 5 0 2 -
++#include <iostream>
++
+@@ 36 1 1 NetworkScreen::IsVisible
++bool NetworkScreen::IsVisible () const
+@@ 41 1 1 NetworkScreen::ScreenID
++int NetworkScreen::ScreenID () const

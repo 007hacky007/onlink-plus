@@ -1,0 +1,15 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/sharesviewscreen_interface.h
+base-sha256 9fa7453350016ed931b25137ceba4cb902aae5f8e0780e1fd56f57c1906f9d7a
+result-sha256 8f299cec36764240d6bce2a77824ede62498450db09886db1189afdd81dd9728
+@@ 34 2 2 -
++	static void DrawPriceGraph ( EclButton *button, bool highlighted, bool clicked );
++    static void DrawProfit ( EclButton *button, bool highlighted, bool clicked );
+@@ 37 3 3 -
++	static void BuyClick ( EclButton *button );
++	static void SellClick ( EclButton *button );
++	static void CloseClick ( EclButton *button );
+@@ 56 1 1 -
++	bool IsVisible () const;
+@@ 58 1 1 -
++	int ScreenID () const;

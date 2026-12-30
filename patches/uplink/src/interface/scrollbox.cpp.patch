@@ -1,0 +1,163 @@
+uplink-patch 2
+file uplink/src/interface/scrollbox.cpp
+base-sha256 209b6a7ae19f06a14f47fd633554c5922cfaf47722876012d2b5dbf724db8802
+result-sha256 deffaf711eb9c4aecba241915c579dd2eafdbc8b72016594782a5bc69e3ea834
+@@ 43 1 1 ScrollBox::SetName
++void ScrollBox::SetName ( char const *newname )
+@@ 48 0 14 ScrollBox::SetName
++
++}
++
++void ScrollBox::SetDimensions ( int newx, int newy, int neww, int newh, int steps )
++{
++
++	// Only a part of the way
++
++	if ( steps == 0 ) steps = 1;
++
++	x += ( newx - x ) / steps;
++	y += ( newy - y ) / steps;
++	w = neww;
++	h = newh;
+@@ 86 1 1 ScrollBox::SetCallback
++void ScrollBox::SetCallback ( void (*newcallback) (char const *, int) )
+@@ 91 1 1 ScrollBox::DrawScrollBar
++void ScrollBox::DrawScrollBar ( EclButton *button, bool highlighted, bool clicked )
+@@ 107 1 0 ScrollBox::DrawScrollBar
+@@ 109 1 1 ScrollBox::DrawScrollBar
++    sscanf ( button->name, "%*s %127s", name );
+@@ 137 1 1 ScrollBox::ScrollUp
++void ScrollBox::ScrollUp ( int distance )
+@@ 140 7 1 ScrollBox::ScrollUp
++    int change = min ( distance, currentIndex );
+@@ 148 5 2 ScrollBox::ScrollDown
++    if ( change > 0 ) {
++        currentIndex -= change;
+@@ 159 1 14 ScrollBox::ClickScrollUp
++void ScrollBox::ScrollDown ( int distance )
++{
++
++    int change = min ( numItems - windowSize - currentIndex, distance );
++
++    if ( change > 0 ) {
++        currentIndex += change;
++        UpdateInterface ();
++        if ( callback ) callback(name, currentIndex);
++    }
++
++}
++
++void ScrollBox::ClickScrollUp   ( EclButton *button )
+@@ 165 1 0 ScrollBox::ClickScrollUp
+@@ 167 1 1 ScrollBox::ClickScrollUp
++    sscanf ( button->name, "%*s %127s", name );
+@@ 170 1 1 ScrollBox::ClickScrollUp
++    if ( thisBox ) thisBox->ScrollUp ( 1 );
+@@ 174 1 1 ScrollBox::ClickScrollDown
++void ScrollBox::ClickScrollDown ( EclButton *button )
+@@ 180 1 0 ScrollBox::ClickScrollDown
+@@ 182 1 1 ScrollBox::ClickScrollDown
++    sscanf ( button->name, "%*s %127s", name );
+@@ 185 1 1 ScrollBox::ClickScrollDown
++    if ( thisBox ) thisBox->ScrollDown ( 1 );
+@@ 189 1 1 ScrollBox::ClickScrollBar
++void ScrollBox::ClickScrollBar ( EclButton *button )
+@@ 195 1 0 ScrollBox::ClickScrollBar
+@@ 197 1 1 ScrollBox::ClickScrollBar
++    sscanf ( button->name, "%*s %127s", name );
+@@ 232 1 1 ScrollBox::MouseDownScrollBar
++void ScrollBox::MouseDownScrollBar ( EclButton *button )
+@@ 236 1 0 ScrollBox::MouseDownScrollBar
+@@ 238 1 1 ScrollBox::MouseDownScrollBar
++    sscanf ( button->name, "%*s %127s", name );
+@@ 243 1 1 ScrollBox::MouseMoveScrollBar
++void ScrollBox::MouseMoveScrollBar ( EclButton *button )
+@@ 250 1 0 ScrollBox::GrabScrollBar
+@@ 312 0 2 ScrollBox::CreateInterface
++    if ( interfaceCreated ) return;
++
+@@ 324 2 2 ScrollBox::CreateInterface
++    button_assignbitmaps ( scrollUpName, "up.png", "up_h.png", "up_c.png" );
++    button_assignbitmaps ( scrollDownName, "down.png", "down_h.png", "down_c.png" );
+@@ 357 0 24 ScrollBox::UpdateInterface
++void ScrollBox::ShowInterface ()
++{
++
++	if (!interfaceCreated) CreateInterface ();
+=311 9
++    EclButtonBringToFront ( scrollUpName );
++    EclButtonBringToFront ( scrollBarName );
++    EclButtonBringToFront ( scrollDownName );
++
++}
++
++void ScrollBox::MoveTo ( int newx, int newy, int time_ms )
+=310 10
++    EclRegisterMovement ( scrollUpName, newx, newy, time_ms );
++    EclRegisterMovement ( scrollBarName, newx, newy + 15, time_ms );
++    EclRegisterMovement ( scrollDownName, newx, newy + h - 15, time_ms );
++
++	if ( time_ms == 0 ) time_ms = 1;
++
++	x += ( newx - x ) / time_ms;
++	y += ( newy - y ) / time_ms;
++
++}
++
+@@ 359 7 0 ScrollBox::UpdateInterface
+@@ 370 1 1 ScrollBox::IsInterfaceVisible
++    return interfaceCreated;
+@@ 373 1 1 ScrollBox::CreateScrollBox
++void ScrollBox::CreateScrollBox ( char const *name, 
+@@ 376 1 1 ScrollBox::CreateScrollBox
++                       void (*callback)(char const *, int) )
+@@ 392 1 1 ScrollBox::RemoveScrollBox
++void ScrollBox::UpdateScrollBox ( char const *name, int numItems )
+@@ 395 1 35 ScrollBox::RemoveScrollBox
++    size_t size = scrollBoxes.size ();
++
++    for ( size_t i = 0; i < size; ++i ) {
++
++        ScrollBox *sb = scrollBoxes.get (i);
++
++        if ( strcmp ( sb->name, name ) == 0 ) {
++
++            int oldNumItems = sb->numItems;
++            sb->SetNumItems ( numItems );
++
++            if ( numItems - sb->windowSize > sb->currentIndex && oldNumItems != numItems ) {
++
++                if ( strcmp ( currentGrab, sb->name ) == 0 )
++                    UnGrabScrollBar ();
++
++                if ( numItems > oldNumItems && sb->callback ) {
++                    ++sb->currentIndex;
++                    sb->callback ( sb->name, sb->currentIndex );
++                }
++
++            }
++
++            return;
++
++        }
++
++    }
++
++}
++
++void ScrollBox::RemoveScrollBox ( char const *name )
++{
++
++    for ( size_t i = 0; i < scrollBoxes.size (); i++ ) {
+@@ 410 1 1 ScrollBox::GetScrollBox
++void ScrollBox::ShowScrollBox ( char const *name )
+@@ 413 1 9 ScrollBox::GetScrollBox
++	ScrollBox *sb = GetScrollBox ( name );
++	if ( sb ) sb->ShowInterface ();
++
++}
++
++ScrollBox *ScrollBox::GetScrollBox ( char const *name )
++{
++
++    for ( size_t i = 0; i < scrollBoxes.size (); i++ )

@@ -1,0 +1,117 @@
+uplink-patch 1
+file uplink/src/world/scheduler/seizegatewayevent.cpp
+base-sha256 4f174bf34f015b4060ed24d65f488d034a3cdc9bbb969aec475298da0fe53493
+result-sha256 f9ed67629069c72a2d3cd2c04f6c7590a0b6030fc80010e2d4fbfd74976397da
+@@ 2 1 1 -
++#include <sstream>
+@@ 13 0 4 -
++
++#include "interface/interface.h"
++#include "interface/localinterface/localinterface.h"
++#include "interface/remoteinterface/remoteinterface.h"
+@@ 35 0 1 SeizeGatewayEvent::SeizeGatewayEvent
++	certain = false;
+@@ 41 1 1 SeizeGatewayEvent::~SeizeGatewayEvent
++	delete [] reason;
+@@ 45 1 1 SeizeGatewayEvent::SetName
++void SeizeGatewayEvent::SetName ( char const *newname )
+@@ 53 1 1 SeizeGatewayEvent::SetReason
++void SeizeGatewayEvent::SetReason ( char const *newreason, bool newcertain )
+@@ 56 2 1 SeizeGatewayEvent::SetReason
++	delete [] reason;
+@@ 59 1 2 SeizeGatewayEvent::SetReason
++	strcpy ( reason, newreason );
++	certain = newcertain;
+@@ 82 1 1 SeizeGatewayEvent::Run
++	if ( strcmp ( person->name, "PLAYER" ) == 0 ) {
+@@ 84 1 5 SeizeGatewayEvent::Run
++		int gatewayFound = -1;
++		int numgateways = game->GetWorld ()->GetPlayer ()->gateways.size ();
++		for ( int i = 0; i < numgateways; ++i )
++			if ( gateway_id == game->GetWorld ()->GetPlayer ()->gateways.get (i)->gwid )
++				gatewayFound = i;
+@@ 86 1 1 SeizeGatewayEvent::Run
++		if ( gatewayFound != -1 ) {
+@@ 88 3 1 SeizeGatewayEvent::Run
++			if ( !certain && game->GetWorld ()->GetPlayer ()->gateways.get ( gatewayFound )->IsHWInstalled ( "Wireless Router" ) ) {
+@@ 92 1 1 SeizeGatewayEvent::Run
++				// They take the router and leave the gateway where it is
+@@ 94 2 23 SeizeGatewayEvent::Run
++			Message *m = new Message ();
++			m->SetTo ( "PLAYER" );
++			m->SetFrom ( "Uplink Corporation" );
++				m->SetSubject ( "Router seizure" );
++				m->SetBody ( "Your wireless router was recently seized by federal agents.\n"
++							 "It seems that no evidence was found of the crime that you didn't commit.\n\n"
++						 "A very lucky escape, if you ask us.\n" );
++			m->Send ();
++
++				game->GetWorld ()->GetPlayer ()->gateways.get ( gatewayFound )->RemoveHardware ( "Wireless Router" );
++				game->GetWorld ()->GetPlayer ()->gateways.get ( gatewayFound )->DecrementProximity ( 2 );
++
++			game->GetWorld ()->GetPlayer ()->rating.ChangeNeuromancerScore ( NEUROMANCERCHANGE_GATEWAYNEARMISS );
++			game->GetWorld ()->GetPlayer ()->rating.ChangeUplinkScore ( UPLINKCHANGE_GATEWAYNEARMISS );
++
++				if ( game->GetWorld ()->GetPlayer ()->IsConnected () ) {
++					game->GetWorld ()->GetPlayer ()->connection.Disconnect ();
++					game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++					game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 12 );
++				}
++				return;
++
++			}
+@@ 98 1 1 SeizeGatewayEvent::Run
++		else if ( !certain ) {
+@@ 118 0 1 SeizeGatewayEvent::Run
++			return;
+@@ 120 0 7 SeizeGatewayEvent::Run
++
++		std::ostringstream deathmsg;
++
++		deathmsg << "Disavowed by Uplink Corporation at " << game->GetWorld ()->date.GetLongString () << std::endl
++				 << "For " << reason << std::endl;
++
++		game->GameOver ( deathmsg.str ().c_str () );
+@@ 128 0 2 SeizeGatewayEvent::RunWarning
++	UplinkEvent::RunWarning ();
++
+@@ 132 1 11 SeizeGatewayEvent::RunWarning
++	int gatewayFound = -1;
++	int numgateways = game->GetWorld ()->GetPlayer ()->gateways.size ();
++	for ( int i = 0; i < numgateways; ++i )
++		if ( gateway_id == game->GetWorld ()->GetPlayer ()->gateways.get (i)->gwid )
++			gatewayFound = i;
++
++	// The player can have destroyed it by now
++
++	if ( gatewayFound == -1 ) return;
++
++	game->GetWorld ()->GetPlayer ()->gateways.get ( gatewayFound )->IncrementProximity ( 2 );
+@@ 136 1 1 SeizeGatewayEvent::GetShortString
++void SeizeGatewayEvent::Load ( DataFormat *data )
+@@ 139 4 11 SeizeGatewayEvent::GetShortString
++	UplinkEvent::Load ( data );
++
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
++
++	text = data->getData ( "reason" );
++	reason = text ? cc_newstr ( text ) : NULL;
++
++	gateway_id = data->getInt ( "gateway_id" );
++	certain = ( data->getInt ( "certain" ) != 0 );
+@@ 146 1 1 SeizeGatewayEvent::GetLongString
++DataFormat *SeizeGatewayEvent::Save ( bool &children, bool &removed )
+@@ 149 7 9 SeizeGatewayEvent::GetLongString
++	CrissCross::System::MutexHolder lock ( &eventmutex );
++	DataFormat *data = UplinkEvent::Save ( children, removed );
++
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "reason", reason, DataFormat::TYPE_STRING );
++	data->insert ( "gateway_id", gateway_id );
++	data->insert ( "certain", certain );
++
++	return data;
+@@ 159 60 1 -
++int   SeizeGatewayEvent::GetOBJECTID () const

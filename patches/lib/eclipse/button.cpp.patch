@@ -1,0 +1,69 @@
+uplink-patch 1
+file lib/eclipse/button.cpp
+base-sha256 16a4bfd5a782c7966adf6aa351f5460d35bf5c8c0aeec281728724939d234a4d
+result-sha256 81ad395eae1f433d03ea619158be97ec3d1da5c1a067db2d069bfff3d2f9b9fa
+@@ 14 0 3 -
++#include "app/app.h"
++#include "app/globals.h"
++
+@@ 17 1 2 Button::Button
++EclButton::EclButton ()
++	: userinfo ( 0 )
+@@ 26 1 5 Button::Button
++	nameend = 0;
++	returntrigger = false;
++	clearcaption = false;
++	editable = NOT_EDITABLE;
++	maxlength = 0;
+@@ 30 2 2 Button::Button
++EclButton::EclButton ( int newx, int newy, int newwidth, int newheight,
++				 char const *newcaption, char const *newname )
+@@ 40 0 1 Button::Button
++	nameend = 0;
+@@ 41 0 4 Button::Button
++	returntrigger = false;
++	clearcaption = false;
++	editable = NOT_EDITABLE;
++	maxlength = 0;
+@@ 44 1 1 Button::~Button
++EclButton::~EclButton ()
+@@ 46 0 2 Button::~Button
++
++	// Does not own its images
+@@ 51 13 0 Button::~Button
+@@ 66 2 2 Button::SetProperties
++void EclButton::SetProperties ( int newx, int newy, int newwidth, int newheight,
++			   				 char const *newcaption, char const *newname )
+@@ 82 1 1 Button::SetCaption
++void EclButton::SetCaption ( char const *newcaption )
+@@ 94 1 1 Button::SetTooltip
++void EclButton::SetTooltip ( char const *newtooltip )
+@@ 104 1 1 Button::SetStandardImage
++void EclButton::SetStandardImage ( Image *newimage )
+@@ 107 1 0 Button::SetStandardImage
+@@ 112 1 1 Button::SetImages
++void EclButton::SetImages ( Image *newstandard, Image *newhighlighted, Image *newclicked )
+@@ 114 4 0 Button::SetImages
+@@ 125 1 1 Button::RegisterDrawFunction
++void EclButton::RegisterDrawFunction ( void (*newdraw) ( EclButton *, bool, bool ) )
+@@ 132 1 1 Button::RegisterMouseUpFunction
++void EclButton::RegisterMouseUpFunction ( void (*newmouseup) ( EclButton * ) )
+@@ 139 1 1 Button::RegisterMouseDownFunction
++void EclButton::RegisterMouseDownFunction ( void (*newmousedown) ( EclButton * ) )
+@@ 146 1 1 Button::RegisterMouseMoveFunction
++void EclButton::RegisterMouseMoveFunction  ( void (*newmousemove) ( EclButton * ) )
+@@ 153 1 1 Button::Dirty
++void EclButton::Dirty ()
+@@ 160 1 1 Button::Draw
++void EclButton::Draw ( bool highlighted, bool clicked )
+@@ 167 1 1 Button::MouseUp
++void EclButton::MouseUp ()
+@@ 174 1 1 Button::MouseDown
++void EclButton::MouseDown ()
+@@ 181 1 1 Button::MouseMove
++void EclButton::MouseMove ()
+@@ 188 1 1 Button::DebugPrint
++void EclButton::DebugPrint ()
+@@ 191 2 2 Button::DebugPrint
++	app->Output ( "BUTTON : name:'%s', x:%d, y:%d, width:%d, height:%d\n", name, x, y, width, height );
++	app->Output ( "         caption:'%s', tooltip:'%s'\n", caption, tooltip );

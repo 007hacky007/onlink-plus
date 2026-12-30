@@ -1,0 +1,195 @@
+uplink-patch 1
+file lib/gucci/gucci.cpp
+base-sha256 723bb667945096e873aa4f43d206cee4be1a41bedd72b0fd094d80423014747c
+result-sha256 397ad83865aca7913611141253f95fd8a0b0d79930dc320cb800627df736620c
+@@ 1 3 0 -
+@@ 5 0 3 -
++#include <crisscross/universal_include.h>
++
++#include <math.h>
+@@ 9 2 1 -
++#include <FTGL/ftgl.h>
+@@ 12 1 2 -
++#include "structure/tarray.h"
++#include "utility/tstring.h"
+@@ 16 1 0 -
+@@ 18 32 4 -
++#include "app/app.h"
++#include "app/globals.h"
++#include "app/resource.h"
++#include "unrar.h"
+@@ 53 1 24 -
++// The slash of Uplink's font has less than half of the room it needs, the next letter was drawn over it.
++class RoomyFont : public FTBitmapFont
++{
++
++public:
++
++	RoomyFont ( unsigned char const *data, size_t size ) : FTBitmapFont ( data, size ) {}
++
++protected:
++
++	virtual FTGlyph *MakeGlyph ( FT_GlyphSlot slot )
++	{
++
++		FT_Pos const end = slot->metrics.horiBearingX + slot->metrics.width;
++		if ( end >= 2 * slot->advance.x ) slot->advance.x = end;
++
++		return FTBitmapFont::MakeGlyph ( slot );
++
++	}
++
++};
++
++// The fonts, one for each style. A style without a font uses the default one.
++static TArray fonts;
+@@ 56 0 1 -
++int  gci_defaultsize = 11;
+@@ 65 1 1 GciDrawText
++int GciGetDefaultFont ()
+@@ 68 1 1 GciDrawText
++	return gci_defaultfont;
+@@ 72 1 1 GciTextWidth
++void GciSetDefaultSize ( int size )
+@@ 74 2 23 GciTextWidth
++
++	FTFont *font = (FTFont *) TArrayGet ( &fonts, gci_defaultfont );
++	if ( font ) font->FaceSize ( size, 72 );
++
++	gci_defaultsize = size;
++
++}
++
++FTFont *GciSelectStyle ( int STYLE )
++{
++
++	FTFont *font = (FTFont *) TArrayGet ( &fonts, STYLE );
++	if ( !font ) font = (FTFont *) TArrayGet ( &fonts, gci_defaultfont );
++	if ( !font ) UplinkAbort ( "Missing default font" );
++
++	return font;
++
++}
++
++int GciGetDefaultSize ()
++{
++
++	return gci_defaultsize;
+@@ 103 1 1 RegisterFace
++void GciDrawText ( int x, int y, char const *text, int STYLE )
+@@ 105 20 6 RegisterFace
++
++	FTFont *font = GciSelectStyle ( STYLE );
++
++	glRasterPos2i ( x, y );
++	font->Render ( text );
++
+@@ 127 1 1 UnregisterFace
++int GciTextWidth ( char const *text, int STYLE )
+@@ 129 5 6 UnregisterFace
++
++	FTFont *font = GciSelectStyle ( STYLE );
++	FTBBox bbox = font->BBox ( text );
++
++	return (int) ( fabs ( bbox.Lower ().Xf () - bbox.Upper ().Xf () ) + 0.5 );
++
+@@ 136 2 1 -
++int GciFontHeight ( int STYLE )
+@@ 140 13 2 GciDrawText
++	FTFont *font = GciSelectStyle ( STYLE );
++	return (int) font->LineHeight ();
+@@ 154 4 0 GciDrawText
+@@ 160 1 2 GciTextWidth
++// The width of a text up to a character in it, or of the whole text.
++int ECLFontTextLWidth ( FTFont *font, char const *text, char *limit )
+@@ 162 12 14 GciTextWidth
++
++	FTBBox bbox;
++
++	if ( limit ) {
++		char old = *limit;
++		*limit = '\0';
++		bbox = font->BBox ( text );
++		*limit = old;
++	}
++	else
++		bbox = font->BBox ( text );
++
++	return (int) ( fabs ( bbox.Lower ().X () - bbox.Upper ().X () ) + 0.5 );
++
+@@ 176 1 2 GciLoadTrueTypeFont
++// How many characters of a text fit into a width.
++size_t GciTextFitLimit ( int STYLE, char const *text, size_t width )
+@@ 179 10 2 GciLoadTrueTypeFont
++	FTFont *font = GciSelectStyle ( STYLE );
++	if ( !text || !width ) return 0;
+@@ 190 18 3 GciLoadTrueTypeFont
++	unsigned char *data = (unsigned char *) text;
++	size_t start = 0;
++	size_t end = TStringLen ( text );
+@@ 209 6 18 GciLoadTrueTypeFont
++	while ( start < end ) {
++
++		size_t index = floor ( ( end - start ) * 0.5 ) + start;
++		size_t last = index;
++		unsigned char *limit = data + index;
++		while ( *limit > 0x80 ) { last++; limit = data + last; }
++
++		if ( ECLFontTextLWidth ( font, text, (char *) limit ) + 1 > width ) {
++			while ( ( data [index] & 0xC0 ) == 0x80 ) index--;
++			end = index;
++		}
++		else
++			start = last + 1;
++
++	}
++
++	return start - 1;
++
+@@ 219 4 0 GciDeleteTrueTypeFont
+@@ 224 5 3 GciDeleteTrueTypeFont
++	FTFont *font = (FTFont *) TArrayRemoveClear ( &fonts, index );
++	delete font;
++
+@@ 233 10 0 GciDeleteAllTrueTypeFonts
+@@ 244 4 3 GciDeleteAllTrueTypeFonts
++	size_t len = fonts.len;
++	for ( size_t i = 0; i < len; ++i )
++		GciDeleteTrueTypeFont ( i );
+@@ 249 16 1 GciDeleteAllTrueTypeFonts
++	TArrayEmpty ( &fonts, NULL );
+@@ 267 0 34 -
++
++bool GciLoadTrueTypeFont ( int index, char const *fontname, char const *filename, int size )
++{
++
++	if ( gci_truetypeenabled ) {
++
++		MemMappedFile *file = app->resource.GetUncompressedFile ( filename );
++
++		FTFont *font = new RoomyFont ( file->m_data, file->m_size );
++
++		if ( font->Error () != 0 ) {
++			delete font;
++			return false;
++		}
++
++		if ( !font->FaceSize ( 144, 72 ) ) {
++			delete font;
++			return false;
++		}
++
++		font->Depth ( 20 );
++		font->FaceSize ( size, 72 );
++
++		GciDeleteTrueTypeFont ( index );
++		TArrayReplace ( &fonts, font, index );
++
++		return true;
++
++	}
++
++	App::Output ( "GciLoadTrueTypeFont called, but truetypes are not enabled\n" );
++	return false;
++
++}

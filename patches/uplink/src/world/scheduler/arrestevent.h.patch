@@ -1,0 +1,13 @@
+uplink-patch 1
+file uplink/src/world/scheduler/arrestevent.h
+base-sha256 fa67d882d0dd1bf8e8acb55e1223773f8ab521fa16f5cddb7beb3a5aedfcd083
+result-sha256 7bde0881185ffb69750e5645c9ce6d9baeef649aefe36787c92724c482b592c6
+@@ 36 3 3 -
++	void SetName	( char const *newname );
++	void SetReason	( char const *newreason );
++	void SetIP		( char const *newip );
+@@ 42 3 0 -
+@@ 47 6 3 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int   GetOBJECTID () const;		

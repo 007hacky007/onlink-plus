@@ -1,0 +1,438 @@
+uplink-patch 1
+file uplink/src/app/app.cpp
+base-sha256 778ecfa7b731d06eba985205819f27e1886030b4eb7497ff59a942686b1c197f
+result-sha256 e45fbbb2c6066e02b94ecfa085d85ddb819733c19620a022774b1119c04ed61e
+@@ 18 0 5 -
++#include <stdarg.h>
++
++#include <crisscross/stopwatch.h>
++#include <crisscross/string_utils.h>
++
+@@ 19 0 1 -
++#include "filesys.h"
+@@ 27 0 1 -
++#include "app/text_stream_readers.h"
+@@ 44 1 2 -
++#include "interface/localinterface/connection_interface.h"
++#include "interface/localinterface/irc_interface.h"
+@@ 48 0 3 App::App
++FILE *App::logfile = NULL;
++
++
+@@ 50 8 0 App::App
+@@ 70 9 2 App::App
++	optionsaveid = -1;
++	savegameid = -1;
+@@ 89 0 10 App::~App
++
++	delete [] userpath;
++	userpath = NULL;
++	delete [] resourcepath;
++	resourcepath = NULL;
++	delete [] path;
++	path = NULL;
++
++	fclose ( logfile );
++	logfile = NULL;
+@@ 106 1 1 App::Set
++void App :: Set ( char const *newpath, char const *newuserpath )
+@@ 108 6 0 App::Set
+@@ 115 6 1 App::Set
++	UplinkAssert ( strlen(newpath) < SIZE_APP_PATH );
+@@ 122 13 5 App::Set
++	path = cc_newstr ( newpath );
++	resourcepath = cc_newstr ( path );
++
++	if ( newuserpath ) {
++		userpath = cc_newstr ( newuserpath );
+@@ 137 3 5 App::Set
++		char *homePath = getenv ( "HOME" );
++		UplinkAssert ( homePath );
++		char newpath [512];
++		sprintf ( newpath, "%s/.uplink-reconnected/", homePath );
++		userpath = cc_newstr ( newpath );
+@@ 141 1 29 App::Set
++
++	TFileSysCreateDirectory ( userpath );
++
++	char filename [4096];
++	snprintf ( filename, sizeof ( filename ), "%slog", app->GetApplicationSupportPath () );
++	logfile = freopen ( filename, "w", stderr );
++	setvbuf ( logfile, NULL, _IONBF, 0 );
++
++}
++
++char const *App::GetApplicationPath () const
++{
++
++	return path;
++
++}
++
++char const *App::GetApplicationSupportPath () const
++{
++
++	return userpath;
++
++}
++
++char const *App::GetResourcePath () const
++{
++
++	return resourcepath;
++
+@@ 168 1 1 App::RegisterPhoneDialler
++void App::RegisterPhoneDialler ( ConnectionInterface *phoneDiallerScreen )
+@@ 175 1 1 App::RegisterPhoneDialler
++		UnRegisterPhoneDialler ();
+@@ 181 1 1 App::UnRegisterPhoneDialler
++void App::UnRegisterPhoneDialler ()
+@@ 184 1 1 App::UnRegisterPhoneDialler
++	if ( phoneDial ) {
+@@ 186 0 1 App::UnRegisterPhoneDialler
++		phoneDial->StopDialling ();
+@@ 191 15 0 App::UnRegisterPhoneDialler
+@@ 218 1 1 App::SetNextLoadGame
++	strcpy ( nextLoadGame, username );
+@@ 222 1 1 App::LoadGame
++bool App::LoadGame ()
+@@ 227 1 1 App::LoadGame
++	bool success = LoadGame ( nextLoadGame );
+@@ 232 0 2 -
++	return success;
++
+@@ 234 1 1 App::LoadGame
++bool App::LoadGame ( char const *username )
+@@ 237 3 1 App::LoadGame
++	UplinkAssert ( username );
+@@ 242 1 1 App::LoadGame
++	UplinkSnprintf ( filename, sizeof ( filename ), "%susers/%s", GetApplicationSupportPath (), username );
+@@ 244 6 6 App::LoadGame
++	savegameid = sync.open ( filename, false, PLUGIN_SQLITE );
++
++	if ( savegameid == (size_t) -1 ) {
++		g_console->WriteLine ( "Failed to load user profile %s", username );
++		GetMainMenu ()->RunScreen ( MAINMENU_LOGIN );
++		return false;
+@@ 252 1 1 App::LoadGame
++	GetMainMenu ()->Remove ();
+@@ 254 3 2 App::LoadGame
++	CrissCross::System::Stopwatch stopwatch;
++	stopwatch.Start ();
+@@ 258 1 1 App::LoadGame
++	if ( !game ) game = new Game ();
+@@ 260 1 3 App::LoadGame
++	sync.startLoad ( savegameid );
++	DataFormat *data = sync.loadObject ( savegameid, SAVEGAME_ROOT, 1 );
++	UplinkAssert ( data );
+@@ 262 2 1 App::LoadGame
++	game->LoadVersion ( data );
+@@ 265 3 2 App::LoadGame
++	size_t version = game->GetLoadedSavefileVer ();
++	if ( version > SAVEGAME_VERSION ) version = SAVEGAME_VERSION;
+@@ 269 2 1 App::LoadGame
++	int patched = PatchCheck ( filename, version, SAVEGAME_VERSION, false );
+@@ 272 2 2 App::LoadGame
++	if ( patched == 0 )
++		game->Load ( data );
+@@ 275 1 7 App::LoadGame
++	else if ( patched == 1 ) {
++		delete data;
++		sync.startLoad ( savegameid );									// The patch has opened it again
++		data = sync.loadObject ( savegameid, SAVEGAME_ROOT, 1 );
++		UplinkAssert ( data );
++		game->Load ( data );
++	}
+@@ 277 0 9 App::LoadGame
++	delete data;
++	sync.clearLoad ( savegameid );
++
++	stopwatch.Stop ();
++	g_console->WriteLine ( "%.3lfs", stopwatch.Elapsed () );
++
++	if ( patched == 2 ) {
++		app->GetMainMenu ()->RunScreen ( MAINMENU_LOGIN );
++		return false;
+@@ 278 1 0 App::LoadGame
+@@ 280 3 1 App::LoadGame
++	if ( game->IsRunning () ) {
+@@ 284 14 1 App::LoadGame
++		WorldGenerator::LoadDynamics ();
+@@ 300 1 0 App::LoadGame
+@@ 302 1 1 App::LoadGame
++		// "Welcome back to your gateway"
+@@ 304 2 2 App::LoadGame
++		game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++		game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 3 );
+@@ 307 3 1 App::LoadGame
++		int numgateways = game->GetWorld ()->GetPlayer ()->gateways.size ();
+@@ 311 3 1 App::LoadGame
++		for ( int i = 0; i < numgateways; ++i ) {
+@@ 315 2 2 App::LoadGame
++			Gateway *gateway = game->GetWorld ()->GetPlayer ()->gateways.get (i);
++			UplinkAssert ( gateway );
+@@ 318 3 2 App::LoadGame
++			if ( gateway->iTSR & 2 )
++				gateway->SetiTSR ( gateway->iTSR - 2 );
+@@ 322 2 1 App::LoadGame
++			else if ( gateway->newgatewaydef ) {
+@@ 325 5 2 App::LoadGame
++				// The player has upgraded this gateway and now wishes to
++				// log into the new system
+@@ 331 4 1 App::LoadGame
++				gateway->ExchangeGatewayComplete ();
+@@ 336 2 31 App::LoadGame
++				// "Welcome to your new gateway"
++
++				game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++
++				if ( i == 0 ) game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 10 );
++				else		  game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 21 );
++
++			}
++			else if ( i == 0 && gateway->nuked ) {
++
++				// The player has nuked his gateway, so set him up
++				// with a new one
++
++				VLocation *tvl = game->GetWorld ()->GetVLocation ( IP_UPLINKPUBLICACCESSSERVER );
++				UplinkAssert ( tvl );
++				Computer *comp = tvl->GetComputer ();
++				UplinkAssert ( comp );
++				generateUplinkPublicAccessServerGatewayLostScreen ( comp, gateway );
++
++				gateway->setNuked ( false );
++
++				game->GetWorld ()->GetPlayer ()->GetConnection ()->AddVLocation ( IP_UPLINKPUBLICACCESSSERVER );
++				game->GetWorld ()->GetPlayer ()->GetConnection ()->Connect ();
++
++				game->GetInterface ()->GetLocalInterface ()->Remove ();
++				EclReset ( app->GetOptions ()->GetOptionValue ("graphics_screenwidth"),
++						   app->GetOptions ()->GetOptionValue ("graphics_screenheight") );
++				game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++				game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 10 );
++
++			}
+@@ 344 2 1 App::LoadGame
++		EclReset ( app->GetOptions ()->GetOptionValue ("graphics_screenwidth"),
+@@ 351 53 1 -
++	return true;
+@@ 407 1 1 App::RetireGame
++void App::CloseGame ()
+@@ 410 4 2 App::RetireGame
++	IRCInterface::CloseConnection ();
++	game->Reset ();
+@@ 415 17 3 App::RetireGame
++	EclReset ( app->GetOptions ()->GetOptionValue ("graphics_screenwidth"),
++			   app->GetOptions ()->GetOptionValue ("graphics_screenheight") );
++	app->GetMainMenu ()->RunScreen ( MAINMENU_LOGIN );
+@@ 435 1 3 App::ListExistingGames
++// With what a stopped game has left behind, or it would get into the next file of that name
++
++static int DeleteDatabase ( char const *filename )
+@@ 438 1 2 App::ListExistingGames
++	std::string const journal = std::string ( filename ) + "-journal";
++	if ( TFileSysFileExists ( journal.c_str () ) ) TFileSysDelete ( journal.c_str () );
+@@ 440 1 1 App::ListExistingGames
++	return TFileSysDelete ( filename );
+@@ 442 2 1 App::ListExistingGames
++}
+@@ 445 2 2 App::ListExistingGames
++void App::RetireGame ( char const *username )
++{
+@@ 448 1 1 App::ListExistingGames
++	Output ( "Retire profile %s ... ", username );
+@@ 450 1 3 App::ListExistingGames
++	char filename [256];
++	snprintf ( filename, sizeof ( filename ), "%susers/%s%s", GetApplicationSupportPath (), username, sync.getExtension ( PLUGIN_SQLITE ) );
++	Output ( DeleteDatabase ( filename ) ? "failed\n" : "success\n" );
+@@ 452 5 1 App::ListExistingGames
++}
+@@ 458 2 2 App::ListExistingGames
++void App::SetSaveFile ( char const *username )
++{
+@@ 461 0 49 App::ListExistingGames
++	UplinkAssert ( username );
++
++	char filename [256];
++	snprintf ( filename, sizeof ( filename ), "%susers/newsave%s", GetApplicationSupportPath (), sync.getExtension ( PLUGIN_SQLITE ) );
++	DeleteDatabase ( filename );
++
++	snprintf ( filename, sizeof ( filename ), "%susers/", GetApplicationSupportPath () );
++	TFileSysCreateDirectory ( filename );
++
++	snprintf ( filename, sizeof ( filename ), "%susers/%s", GetApplicationSupportPath (), username );
++	savegameid = sync.open ( filename, true, PLUGIN_SQLITE );
++
++}
++
++void App::RenameSaveFile ( char const *newname )
++{
++
++	UplinkAssert ( newname );
++
++	char filename [256];
++	snprintf ( filename, sizeof ( filename ), "%susers/%s%s", GetApplicationSupportPath (), newname, sync.getExtension ( PLUGIN_SQLITE ) );
++	DeleteDatabase ( filename );
++
++	snprintf ( filename, sizeof ( filename ), "%susers/%s", GetApplicationSupportPath (), newname );
++	sync.renameFile ( savegameid, filename );
++
++}
++
++int App::PatchCheck ( char const *filename, size_t &version, size_t wanted, bool isoptions )
++{
++
++	if ( version >= wanted ) return 0;
++
++	g_console->WriteLine ( "Version does not match with the current one. Attempting to patch..." );
++
++	size_t id;
++	char const *type;
++
++	if ( isoptions ) {
++		app->sync.close ( optionsaveid, true );
++		id = app->sync.open ( filename, true, PLUGIN_SQLITE );
++		optionsaveid = id;
++		type = "option";
++	}
++	else {
++		app->sync.close ( savegameid, true );
++		id = app->sync.open ( filename, true, PLUGIN_SQLITE );
++		savegameid = id;
++		type = "save";
+@@ 463 2 3 App::ListExistingGames
++	char patchname [64];
++	snprintf ( patchname, sizeof ( patchname ), "patches/%s.txt", type );
++	TextReader *patch = resource.GetTextReader ( patchname );
+@@ 466 6 4 App::ListExistingGames
++	if ( !patch ) {
++		g_console->WriteLine ( "No patch found, please check github.com/007hacky007/uplink-reconnected for more information." );
++		return 2;
++	}
+@@ 473 17 18 App::ListExistingGames
++	g_console->Write ( "Backuping... " );
++
++	char realname [256];
++	char backupname [256];
++	snprintf ( realname, sizeof ( realname ), "%s%s", filename, sync.getExtension ( PLUGIN_SQLITE ) );
++	snprintf ( backupname, sizeof ( backupname ), "%s.bak", realname );
++	CopyFilePlain ( realname, backupname );
++
++	g_console->WriteLine ( "done." );
++	g_console->WriteLine ( "File backup is located at %s.", backupname );
++
++	size_t reached = app->sync.patch ( id, patch, version );
++	delete patch;
++	version = reached;
++
++	if ( reached < wanted ) {
++		g_console->WriteLine ( "Patch missing, please check github.com/007hacky007/uplink-reconnected for more information." );
++		return 2;
+@@ 491 1 0 App::ListExistingGames
+@@ 493 1 2 App::ListExistingGames
++	g_console->WriteLine ( "Patch applied. Resuming load." );
++	return 1;
+@@ 502 1 1 App::Close
++	closed = true;
+@@ 504 1 3 App::Close
++	app->CloseGame ();
++
++	EclReset ( app->GetOptions ()->GetOptionValue ("graphics_screenwidth"),
+@@ 509 6 2 App::Close
++	SvbReset ();
++	GciDeleteAllTrueTypeFonts ();
+@@ 516 0 2 App::Close
++
++	sync.close ( optionsaveid, true );
+@@ 523 21 6 App::Close
++	delete game;
++	game = NULL;
++	delete phoneDial;
++	phoneDial = NULL;
++	delete [] nextLoadGame;
++	nextLoadGame = NULL;
+@@ 554 1 1 App::Load
++void App::Load ( DataFormat *data )
+@@ 556 1 0 App::Load
+@@ 559 1 1 App::Save
++DataFormat *App::Save ( bool &children, bool &removed )
+@@ 561 0 1 -
++	return NULL;
+@@ 566 12 1 App::CoreDump
++	CrissCross::Debug::PrintStackTrace ( g_stderr );
+@@ 581 1 1 App::Print
++void App::Output ( char const *format, ... )
+@@ 583 2 0 App::Print
+@@ 586 4 1 App::Print
++	va_list args;
+@@ 591 1 9 App::Print
++	va_start ( args, format );
++	vfprintf ( stdout, format, args );
++	va_end ( args );
++
++	if ( stderr ) {
++		va_start ( args, format );
++		vfprintf ( stderr, format, args );
++		va_end ( args );
++	}
+@@ 600 3 1 App::Update
++	if ( game->GameSpeed () == GAMESPEED_GAMEOVER || game->GameSpeed () == GAMESPEED_ARRESTED ) {
+@@ 605 1 1 App::Update
++			UnRegisterPhoneDialler ();
+@@ 608 2 2 App::Update
++
++		int speed = game->GameSpeed ();
+@@ 612 1 1 App::Update
++		EclReset ( app->GetOptions ()->GetOptionValue ("graphics_screenwidth"),
+@@ 615 2 2 App::Update
++		if ( speed == GAMESPEED_ARRESTED )
++			mainmenu->RunScreen ( MAINMENU_ARRESTED );
+@@ 618 2 2 App::Update
++		else if ( game->GetWorld ()->plotgenerator.revelation_releaseuncontrolled )
++			mainmenu->RunScreen ( MAINMENU_REVELATIONWON );
+@@ 621 8 2 App::Update
++		else if ( game->GetWorld ()->plotgenerator.revelation_releasefailed )
++			mainmenu->RunScreen ( MAINMENU_REVELATIONLOST );
+@@ 634 0 1 App::Update
++	else if ( game->IsRunning () ) {
+@@ 635 2 20 App::Update
++		Gateway *gateway = game->GetWorld ()->GetPlayer ()->gateways.get (0);
++		UplinkAssert ( gateway );
++
++		if ( gateway->nuked || ( gateway->iTSR & 2 ) ) {
++
++			if ( phoneDial )
++				UnRegisterPhoneDialler ();
++
++			game->SetGameSpeed ( GAMESPEED_PAUSED );
++
++			EclReset ( app->GetOptions ()->GetOptionValue ("graphics_screenwidth"),
++					   app->GetOptions ()->GetOptionValue ("graphics_screenheight") );
++
++			if ( game->GetWorld ()->plotgenerator.revelation_releaseuncontrolled )
++				mainmenu->RunScreen ( MAINMENU_REVELATIONWON );
++			else
++				mainmenu->RunScreen ( MAINMENU_CONNECTIONLOST );
++
++		}
++
+@@ 639 1 4 App::Update
++	if ( !closed && game->IsRunning () )
++		game->Update ();
++
++	if ( !closed && mainmenu->IsVisible () )
+@@ 641 1 0 App::Update
+@@ 643 1 7 App::Update
++	if ( !closed && network->IsActive () )
++		network->Update ();
++
++	if ( !closed )
++		IRCInterface::UpdateMessages ();
++
++	if ( !closed && ( game->IsRunning () || mainmenu->InScreen () == MAINMENU_FIRSTLOAD ) )
+@@ 646 5 1 App::Update
++				UnRegisterPhoneDialler ();
+@@ 654 8 0 App::GetID
+@@ 663 0 1 -
++bool askCodeCard = false;

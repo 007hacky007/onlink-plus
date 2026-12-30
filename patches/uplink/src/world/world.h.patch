@@ -1,0 +1,97 @@
+uplink-patch 1
+file uplink/src/world/world.h
+base-sha256 a05179399448dcbc7005f90b9b0803c40eca0dc7b582d4c0336d9cc20643338e
+result-sha256 953d76349603ff45aa8e32d1decf2f1e0ee009663b4a762acfbb30261208b412
+@@ 25 1 0 -
+@@ 34 0 1 -
++class Gateway;
+@@ 37 0 26 -
++
++
++class Tech : public UplinkObject						// How good a type of security system is
++{
++
++public:
++
++	int techlevel;
++	bool disabler;								// Sold for this level
++	bool bypasser;
++	Date date;									// Not improved before this
++
++public:
++
++	Tech ();
++	~Tech ();
++
++	// Common functions
++
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++
++};
++
++
++// ============================================================================
+@@ 45 0 4 -
++	Tech tech [6];								// By type of security system, from SECURITY_TYPE_PROXY
++
++	void LoadTech ();
++	void AddUpgrade ( int type, float version, bool bypasser, bool both );
+@@ 48 0 2 -
++	DArray <CrissCross::Data::RedBlackTree <Computer *, Computer *> *> computerindex;	// By bit of their type
++
+@@ 49 0 1 -
++	int numMachines;							// Number of the next computer
+@@ 51 1 1 -
++	void *unknown_1656;							// Never used
+@@ 57 0 2 -
++	BTree <Person *>	 mailtargets;				// Who reads the mail for an address.  No need to serialise
++	Person				*mailperson;				// Reads the mail nobody else does
+@@ 60 0 1 -
++	LList <Gateway *> gateways;							// All of them, those of other agents too
+@@ 64 0 1 -
++	void GenerateWorld ();								// For a new game
+@@ 68 6 5 -
++	VLocation *CreateVLocation ( char const *ip, int phys_x, int phys_y );
++	Company   *CreateCompany   ( char const *name );
++	Computer  *CreateComputer  ( char const *name, char const *companyname, char const *ip );
++	Person    *CreatePerson	   ( char const *name, char const *localhost );
++	void	   CreatePassword  ( char const *password );
+@@ 81 6 7 -
++	VLocation  *GetVLocation  ( char const *ip ) const;				//  These all return NULL  
++	Company    *GetCompany	  ( char const *name ) const;			//  if the specified object
++	Computer   *GetComputer   ( char const *name ) const;			//  is not found in the database
++	Person     *GetPerson     ( char const *name ) const;			//  (check before dereferencing) 
++	char	   *GetPassword   ( size_t index ) const;					
++	GatewayDef *GetGatewayDef ( size_t index );
++	GatewayDef *GetGatewayDef ( char const *name ) const;
+@@ 88 1 23 -
++	Person     *GetMailTarget ( char const *address ) const;
++
++	Player    *GetPlayer     () const;						//  Asserts that player exists
++
++	// Computers by type
++
++	void UpdateComputerIndex ( Computer *computer );
++	void UpdateAllComputerIndices ();
++
++	// Security improves with time, and so does the software against it
++
++	void UpgradeTechLevel ( Computer *computer, int type );
++	void UpgradeSoftware ( int type, float version, bool bypasser, bool both );
++
++	// Mail addresses
++
++	void LoadMailAddress	 ( char const *address, Person *person );	// NULL = mailperson
++	void LoadMailAddress	 ( Person *person );
++	void LoadMailAddress	 ( Company *company );
++	void EraseMailAddress	 ( char const *address );
++	void EraseMailAddress	 ( Person *person );
++	void EraseMailAddress	 ( Company *company );
++	void UpdateMailAddresses ( Person *person );						// Takes over from mailperson
+@@ 92 3 2 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
+@@ 96 2 2 -
++
++	int   GetOBJECTID () const;

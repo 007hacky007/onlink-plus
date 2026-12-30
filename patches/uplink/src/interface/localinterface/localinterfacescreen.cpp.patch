@@ -1,0 +1,43 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/localinterfacescreen.cpp
+base-sha256 4232c459a32acd325cf10dd5ddb1852225217e38912d887f52953dae7deecb51
+result-sha256 9ebc838e81cbb2bcb4172feb1c9e50b091aa7693940e4d63c0faeef41b0a3511
+@@ 30 0 4 -
++double LocalInterfaceScreen::panelsize;
++int LocalInterfaceScreen::paneltop;
++int LocalInterfaceScreen::panelwidth;
++
+@@ 33 15 0 -
+@@ 62 23 1 LocalInterfaceScreen::Create
++	CreateBackground ( screenw - panelwidth - 3, paneltop, panelwidth, SY(300) );
+@@ 91 1 1 LocalInterfaceScreen::Remove
++	InterfaceScreen::Remove ();
+@@ 93 1 1 LocalInterfaceScreen::Remove
++}
+@@ 95 1 4 LocalInterfaceScreen::Remove
++bool LocalInterfaceScreen::UseRemoteSpace () const
++{
++
++	return false;
+@@ 104 1 1 LocalInterfaceScreen::IsVisible
++bool LocalInterfaceScreen::IsVisible () const
+@@ 109 1 1 LocalInterfaceScreen::ScreenID
++int LocalInterfaceScreen::ScreenID () const
+@@ 121 1 1 LocalInterfaceScreen::GetInterfaceScreen
++	UplinkAssert ( result->ScreenID() == screenID );
+@@ 125 0 15 -
++void LocalInterfaceScreen::InitPanelVariables ()
++{
++
++	panelsize = PANELSIZE;
++
++	// Narrower on a wide window
++
++	if ( screenh < screenw / 4 * 3 )
++		panelsize = (double) screenh / (double) screenw * PANELSIZE;
++
++	paneltop = (int) ( screenw * panelsize / 188.0 * 100.0 + 30.0 );
++	panelwidth = (int) ( screenw * panelsize );
++
++}
++

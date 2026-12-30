@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.o
+*.deb
+*.egg-info/
+.pytest_cache/
+.superpowers/
+.DS_Store
+/work/
+/game

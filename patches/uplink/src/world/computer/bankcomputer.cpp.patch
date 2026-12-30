@@ -1,0 +1,131 @@
+uplink-patch 1
+file uplink/src/world/computer/bankcomputer.cpp
+base-sha256 7ca9347ecbca1278b1a45f8e4c6e6b470ebf750fe7335633fa0339acbfb8256d
+result-sha256 1fc78af25dbcc4ae7d5e6a6494df6bcedc1e90fd52ec588700e7a7c6345be92a
+@@ 10 0 4 -
++#include "world/generator/worldgenerator.h"
++#include "world/player.h"
++#include "world/world.h"
++#include "game/game.h"
+@@ 13 0 1 -
++static CrissCross::System::Mutex m;
+@@ 14 1 2 BankComputer::BankComputer
++
++BankComputer::BankComputer ( bool dirtychildren ) : Computer ( dirtychildren )
+@@ 24 1 1 BankComputer::~BankComputer
++	DeleteBTreeData ( (BTree <UplinkObject *> *) &accounts, deleteme );
+@@ 36 1 1 BankComputer::GenerateUniqueAccountNumber
++	while ( accounts.find ( previousaccno_s ) ) {
+@@ 53 1 1 BankComputer::CreateBankAccount
++		App::Output ( "BankComputer::CreateBankAccount WARNING : AccountNumber = 0\n" );
+@@ 58 1 1 BankComputer::CreateBankAccount
++	UplinkAssert ( !(accounts.find(s_account)) );
+@@ 60 1 5 BankComputer::CreateBankAccount
++	{
++		CrissCross::System::MutexHolder lock ( &m );
++		InsertItem ( (BTree <UplinkObject *> *) &accounts, s_account, newaccount, this );
++		Dirty ();
++	}
+@@ 62 1 1 BankComputer::CreateBankAccount
++	// Create the access record, its name is the account number
+@@ 64 7 8 BankComputer::CreateBankAccount
++	LogInRecord *rec = new LogInRecord ();
++
++	char s_accno [12];
++	UplinkSnprintf ( s_accno, sizeof ( s_accno ), "%d", newaccount->accountnumber );
++
++	rec->setName ( s_accno );
++	rec->setPassword ( newaccount->password );
++	rec->setSecurity ( newaccount->security );
+@@ 77 1 1 BankComputer::CreateBankAccount
++int BankComputer::CreateBankAccount ( char const *name, char const *password, int security,
+@@ 81 1 1 BankComputer::CreateBankAccount
++	BankAccount *ba = new BankAccount ( true );
+@@ 84 0 1 BankComputer::CreateBankAccount
++	ba->ChangeBalance ( balance - loan, "Starting Balance" );
+@@ 94 2 2 BankComputer::CloseAccount
++	char s_accno [64];
++	UplinkSnprintf ( s_accno, sizeof ( s_accno ), "%d", accno );
+@@ 97 1 36 BankComputer::CloseAccount
++	BankAccount *account = accounts.find ( s_accno );
++	UplinkAssert ( account );
++
++	recordbank.RemoveRecord ( s_accno );
++
++	char recordnum [128];
++	sprintf ( recordnum, "%s %s", ip, s_accno );
++
++	Person *owner = account->GetPerson ();
++	UplinkAssert ( owner );
++	UplinkAssert ( owner->RemoveAccount(recordnum) );
++
++	{
++		CrissCross::System::MutexHolder lock ( &m );
++		account->Deleteme ( true );
++		accounts.erase ( s_accno );
++	}
++
++	// Everybody else needs an account
++
++	if ( owner != game->GetWorld ()->GetPlayer () && owner->accounts.size () == 0 )
++		WorldGenerator::GenerateBankAccount ( owner );
++
++}
++
++void BankComputer::UpdateRecentBankHacks ()
++{
++
++	DArray <BankAccount *> *tempaccounts = accounts.ConvertToDArray ();
++
++	for ( size_t i = 0; i < tempaccounts->size (); ++i )
++		if ( tempaccounts->valid (i) )
++			if ( tempaccounts->get (i) )
++				tempaccounts->get (i)->CheckBalance ( ip );
++
++	delete tempaccounts;
+@@ 102 1 1 BankComputer::GetRandomAccount
++BankAccount *BankComputer::GetRandomAccount () const
+@@ 106 0 1 BankComputer::GetRandomAccount
++
+@@ 108 4 4 BankComputer::GetRandomAccount
++	if ( tempaccounts->used () == 0 ) {
++		delete tempaccounts;
++		return NULL;
++	}
+@@ 113 3 9 BankComputer::GetRandomAccount
++	int index = NumberGenerator::RandomNumber ( tempaccounts->used () ) + 1;
++
++	BankAccount *account = NULL;
++	int found = 0;
++
++	for ( size_t i = 0; i < tempaccounts->size () && !account; ++i )
++		if ( tempaccounts->valid (i) )
++			if ( ++found == index )
++				account = tempaccounts->get (i);
+@@ 122 1 1 BankComputer::Load
++BankAccount *BankComputer::GetAccountWithName ( char const *name ) const
+@@ 125 1 1 BankComputer::Load
++	DArray <BankAccount *> *tempaccounts = accounts.ConvertToDArray ();
+@@ 127 1 4 BankComputer::Load
++	if ( tempaccounts->used () == 0 ) {
++		delete tempaccounts;
++		return NULL;
++	}
+@@ 129 1 1 BankComputer::Load
++	BankAccount *account = NULL;
+@@ 131 1 4 BankComputer::Load
++	for ( size_t i = 0; i < tempaccounts->size () && !account; ++i )
++		if ( tempaccounts->valid (i) )
++			if ( strcmp ( tempaccounts->get (i)->name, name ) == 0 )
++				account = tempaccounts->get (i);
+@@ 133 3 2 BankComputer::Load
++	delete tempaccounts;
++	return account;
+@@ 139 1 1 BankComputer::Save
++void BankComputer::Load ( DataFormat *data )
+@@ 142 1 1 BankComputer::Save
++	Computer::Load ( data );
+@@ 144 17 1 BankComputer::Save
++	LoadBTree ( (BTree <UplinkObject *> *) &accounts, this, OID_BANKACCOUNT );
+@@ 171 8 1 BankComputer::GetID
++int BankComputer::GetOBJECTID () const

@@ -1,0 +1,635 @@
+uplink-patch 1
+file uplink/src/world/person.cpp
+base-sha256 fad1674b40b6a76a79382288d86dca14c1bf97bad122c6e0ac68a6198b23e653
+result-sha256 54fc6fcb41383896e30966773e723afa36112d619f2d658309c342d607a0acf1
+@@ 6 0 3 -
++
++#include <sstream>
++#include <string>
+@@ 18 0 3 -
++#include "world/computer/computer.h"
++#include "interface/remoteinterface/remoteinterface.h"
++#include "interface/interface.h"
+@@ 24 0 1 -
++#include "world/generator/contracts.h"
+@@ 30 0 1 -
++char const *SAVE_NAME_ACCOUNTS = "accounts";
+@@ 31 1 4 Person::Person
++static CrissCross::System::Mutex m;
++
++
++Person::Person ( bool dirtychildren )
+@@ 35 0 1 Person::Person
++
+@@ 36 0 12 Person::Person
++	birthyear = 0;
++	birthmonth = 0;
++	birthday = 0;
++
++	female = false;
++	eyecolour = 0;
++	haircolour = 0;
++	size = 0;
++	location = 0;
++	firstlocation = 0;
++	bloodtype = 0;
++
+@@ 37 1 3 Person::Person
++	voiceindex = 0;
++	eyeindex = 0;
++
+@@ 47 0 8 -
++	connection.SetOwner ( this );
++	rating.SetOwner ( this );
++
++	if ( dirtychildren ) {
++		connection.Dirty ();
++		rating.Dirty ();
++	}
++
+@@ 52 2 2 Person::~Person
++	DeleteLListData ( (LList <UplinkObject *> *) &messages, deleteme );
++	DeleteLListData ( &accounts, deleteme ? SAVE_NAME_ACCOUNTS : NULL, this );
+@@ 57 1 1 Person::SetName
++void Person::Deleteme ( bool children )
+@@ 60 2 1 Person::SetName
++	DeleteLListData ( &accounts, SAVE_NAME_ACCOUNTS, this );
+@@ 63 2 5 Person::SetName
++	CrissCross::System::MutexHolder lock ( &m );
++
++	connection.Deleteme ( false );
++	rating.Deleteme ( false );
++	UplinkObject::Deleteme ( true );
+@@ 68 1 1 Person::SetAge
++void Person::SetName ( char const *newname )
+@@ 71 0 12 Person::SetAge
++	UplinkAssert ( strlen(newname) < SIZE_PERSON_NAME );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	UplinkStrncpy ( name, newname, sizeof ( name ) );
++	Dirty ();
++
++}
++
++void Person::SetAge ( int newage )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 72 0 10 Person::SetAge
++	Dirty ();
++
++}
++
++void Person::SetGender ( bool newfemale )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	female = newfemale;
++	Dirty ();
+@@ 78 0 2 Person::SetPhotoIndex
++	CrissCross::System::MutexHolder lock ( &m );
++
+@@ 79 0 5 Person::SetPhotoIndex
++
++	if ( photoindex > 0 && photoindex <= 25 && female )
++		photoindex += 25;								// The second half are women
++
++	Dirty ();
+@@ 82 1 1 Person::SetVoiceIndex
++void Person::SetVoiceIndex ( int newindex )
+@@ 85 1 8 Person::SetVoiceIndex
++	CrissCross::System::MutexHolder lock ( &m );
++
++	voiceindex = newindex;
++
++	if ( voiceindex > 0 && voiceindex <= 4 && female )
++		voiceindex += 4;
++
++	Dirty ();
+@@ 89 1 1 Person::SetLocalHost
++void Person::SetEyeIndex ( int newindex )
+@@ 92 4 3 Person::SetLocalHost
++	CrissCross::System::MutexHolder lock ( &m );
++	eyeindex = newindex;
++	Dirty ();
+@@ 99 1 1 Person::SetRemoteHost
++void Person::SetEyeColour ( int newcolour )
+@@ 102 4 3 Person::SetRemoteHost
++	CrissCross::System::MutexHolder lock ( &m );
++	eyecolour = newcolour;
++	Dirty ();
+@@ 109 1 123 Person::SetPhoneNumber
++void Person::SetHairColour ( int newcolour )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	haircolour = newcolour;
++	Dirty ();
++
++}
++
++void Person::SetSize ( int newsize )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	size = newsize;
++	Dirty ();
++
++}
++
++void Person::SetPhysicalLocation ( int newlocation )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	location = newlocation;
++	Dirty ();
++
++}
++
++void Person::SetOriginLocation ( int newlocation )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	firstlocation = newlocation;
++	Dirty ();
++
++}
++
++void Person::SetVitals ( bool newfemale )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	female = newfemale;
++	age = (int) NumberGenerator::RandomNormalNumber ( 30.0, 20.0 );
++
++	photoindex = NumberGenerator::RandomNumber ( 26 );
++	if ( photoindex != 0 ) photoindex += female ? 25 : 0;
++
++	voiceindex = female ? 5 : 1;
++	voiceindex += NumberGenerator::RandomNumber ( 4 );
++
++	eyeindex = NumberGenerator::RandomNumber ( 10 ) + 1;
++
++	firstlocation = NumberGenerator::RandomNumber ( 7 );
++	location = NumberGenerator::RandomNumber ( 10 );
++
++	birthyear = 2020 - age;
++	birthmonth = NumberGenerator::RandomNumber ( 12 ) + 1;
++
++	switch ( birthmonth ) {
++
++		case 4:
++		case 6:
++		case 9:
++		case 11:
++			birthday = NumberGenerator::RandomNumber ( 30 ) + 1;
++			break;
++
++		case 2:
++			if ( birthyear % 4 == 0 && birthyear % 100 != 0 )
++				birthday = NumberGenerator::RandomNumber ( 29 ) + 1;
++			birthday = NumberGenerator::RandomNumber ( 28 ) + 1;
++			break;
++
++		default:
++			birthday = NumberGenerator::RandomNumber ( 31 ) + 1;
++			break;
++
++	}
++
++	eyecolour = NumberGenerator::RandomNumber ( 8 );
++	haircolour = NumberGenerator::RandomNumber ( 4 );
++	size = (int) NumberGenerator::RandomNormalNumber ( 175.0, 25.0 );
++
++	int blood = NumberGenerator::RandomNumber ( 1000 );
++
++	if		( blood < 374 ) bloodtype = 1;
++	else if ( blood < 731 ) bloodtype = 5;
++	else if ( blood < 816 ) bloodtype = 3;
++	else if ( blood < 850 ) bloodtype = 7;
++	else if ( blood < 916 ) bloodtype = 0;
++	else if ( blood < 979 ) bloodtype = 4;
++	else if ( blood < 994 ) bloodtype = 2;
++	else					bloodtype = 6;
++
++	Dirty ();
++
++}
++
++void Person::SetLocalHost ( char const *newip )
++{
++
++	UplinkAssert ( strlen(newip) < SIZE_VLOCATION_IP );
++	UplinkAssert ( game->GetWorld()->GetVLocation(newip) );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	UplinkStrncpy ( localhost, newip, sizeof ( localhost ) );
++	Dirty ();
++
++}
++
++void Person::SetRemoteHost ( char const *newip )
++{
++
++	UplinkAssert ( strlen(newip) < SIZE_VLOCATION_IP );
++	UplinkAssert ( game->GetWorld()->GetVLocation(newip) );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	UplinkStrncpy ( remotehost, newip, sizeof ( remotehost ) );
++	Dirty ();
++
++}
++
++void Person::SetPhoneNumber ( char const *newphone )
+@@ 113 0 3 Person::SetPhoneNumber
++	UplinkAssert ( game->GetWorld()->GetVLocation(newphone) );
++
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 114 2 1 Person::SetPhoneNumber
++	Dirty ();
+@@ 122 1 5 Person::SetStatus
++	{
++		CrissCross::System::MutexHolder lock ( &m );
++		STATUS = newSTATUS;
++		Dirty ();
++	}
+@@ 127 1 1 Person::SetStatus
++	if ( !strstr ( name, "Miah" ) && !strstr ( name, "Noonan" ) && STATUS != PERSON_STATUS_NONE )
+@@ 132 1 55 Person::GetStatus
++char const *Person::GetInfo () const
++{
++
++	std::ostringstream details;
++
++	details << "Eye Colour: ";
++	switch ( eyecolour ) {
++		case 0: details << "Brown"; break;
++		case 1: details << "Hazel"; break;
++		case 2: details << "Amber"; break;
++		case 3: details << "Green"; break;
++		case 4: details << "Blue"; break;
++		case 5: details << "Gray"; break;
++		case 6: details << "Violet"; break;
++		case 7: details << "Red"; break;
++		default: UplinkAbort ( "Invalid Vital" );
++	}
++	details << std::endl << "Hair Colour: ";
++	switch ( haircolour ) {
++		case 0: details << "Black"; break;
++		case 1: details << "Brown"; break;
++		case 2: details << "Blond"; break;
++		case 3: details << "Red"; break;
++		default: UplinkAbort ( "Invalid Vital" );
++	}
++	details << std::endl << "Height: " << size << " centimetres" << std::endl << "Origin: ";
++	switch ( firstlocation ) {
++		case 0: details << "U.S.A."; break;
++		case 1: details << "U.K."; break;
++		case 2: details << "Australia"; break;
++		case 3: details << "European Union"; break;
++		case 4: details << "South America"; break;
++		case 5: details << "China"; break;
++		case 6: details << "Egypt"; break;
++		default: details << "Unknown";
++	}
++	details << std::endl << "Last Known Location: ";
++	switch ( location ) {
++		case 0: details << "U.S.A."; break;
++		case 1: details << "U.K."; break;
++		case 2: details << "Australia"; break;
++		case 3: details << "European Union"; break;
++		case 4: details << "South America"; break;
++		case 5: details << "China"; break;
++		case 6: details << "Egypt"; break;
++		default: details << "Unknown";
++	}
++
++	static std::string details_str;
++	details_str = details.str ();
++	return details_str.c_str ();
++
++}
++
++int Person::GetStatus ( ) const
+@@ 142 1 2 Person::GiveMessage
++	CrissCross::System::MutexHolder lock ( &m );
++	InsertItem ( (LList <UplinkObject *> *) &messages, messages.size (), message, this );
+@@ 146 1 14 Person::IsConnected
++void Person::RemoveMessage ( int index )
++{
++
++	if ( messages.get (index) ) {
++
++		messages.get (index)->Deleteme ( true );
++		messages.remove (index);
++		UpdateLListIndexes ( (LList <UplinkObject *> *) &messages, this, index );
++
++	}
++
++}
++
++bool Person::IsConnected () const
+@@ 153 1 1 Person::GetConnection
++Connection *Person::GetConnection () const
+@@ 156 1 1 Person::GetConnection
++	return const_cast<Connection *> ( &connection );
+@@ 160 1 1 Person::GetLocalHost
++VLocation *Person::GetLocalHost () const
+@@ 169 1 1 Person::GetRemoteHost
++VLocation *Person::GetRemoteHost () const
+@@ 181 0 1 Person::SetCurrentAccount
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 182 0 1 Person::SetCurrentAccount
++	Dirty ();
+@@ 185 1 1 Person::ChangeBalance
++void Person::ChangeBalance ( int amount, char const *description )
+@@ 188 1 1 Person::ChangeBalance
++	if ( accounts.size () > 0 ) {
+@@ 192 1 1 Person::ChangeBalance
++		char *fullcurrentaccount = accounts.get (currentaccount);
+@@ 197 1 1 Person::ChangeBalance
++		sscanf ( fullcurrentaccount, "%23s %15s", ip, accno );
+@@ 200 3 1 Person::ChangeBalance
++		UplinkAssert (ba);
+@@ 218 6 6 Person::ChangeBalance
++                std::ostringstream reason;
++                reason << "It has come to our attention that your bank account below has gone overdrawn, "
++                	   "without authorisation." << std::endl
++                	<< std::endl
++                	<< comp->name << std::endl
++                	<< "AccNo: " << accno << std::endl;
+@@ 230 1 1 Person::ChangeBalance
++                Mission *payfine = MissionGenerator::Generate_PayFine ( this, company, 500, date, reason.str ().c_str () );
+@@ 235 2 0 Person::ChangeBalance
+@@ 245 1 1 Person::CreateNewAccount
++int Person::CreateNewAccount ( BankComputer *bank, char const *accname, char const *password, int balance, int loan )
+@@ 247 8 0 Person::CreateNewAccount
+@@ 262 4 3 Person::CreateNewAccount
++	char *newaccount = new char [32];
++	UplinkSnprintf ( newaccount, 32, "%s %d", bank->ip, accountnumber );
++	InsertItem ( &accounts, accounts.size (), newaccount, this, SAVE_NAME_ACCOUNTS );
+@@ 273 1 46 Person::GetBalance
++bool Person::RemoveAccount ( char const *account )
++{
++
++	for ( size_t i = 0; i < accounts.size (); ++i ) {
++		if ( strcmp ( accounts.get (i), account ) == 0 ) {
++			if ( currentaccount == i ) currentaccount = 0;
++
++			delete [] accounts.get (i);
++			RemoveItem ( &accounts, i, this, SAVE_NAME_ACCOUNTS );
++			return true;
++		}
++	}
++
++	return false;
++
++}
++
++void Person::RemoveAccount ( size_t index )
++{
++
++	if ( accounts.valid (index) ) {
++
++		if ( currentaccount == index ) currentaccount = 0;
++
++		delete [] accounts.get (index);
++		RemoveItem ( &accounts, index, this, SAVE_NAME_ACCOUNTS );
++
++	}
++
++}
++
++bool Person::IsPersonAccount ( char *bankip, char *accno ) const
++{
++
++	char searchstring [64];
++	UplinkSnprintf ( searchstring, sizeof ( searchstring ), "%s %s", bankip, accno );
++
++	for ( size_t i = 0; i < accounts.size (); ++i )
++		if ( strcmp ( accounts.get (i), searchstring ) == 0 )
++			return true;
++
++	return false;
++
++}
++
++int Person::GetBalance () const
+@@ 278 1 1 Person::GetBalance
++	for ( size_t i = 0; i < accounts.size (); ++i ) {
+@@ 282 1 1 Person::GetBalance
++		sscanf ( accounts.get (i), "%23s %15s", ip, accno );
+@@ 294 0 18 Person::SetIsTargetable
++int Person::GetCurrentBalance () const
++{
++
++	if ( accounts.get (currentaccount) ) {
++
++		char ip [SIZE_VLOCATION_IP];
++		char accno [16];
++		sscanf ( accounts.get (currentaccount), "%23s %15s", ip, accno );
++
++		BankAccount *ba = BankAccount::GetAccount ( ip, accno );
++		if ( ba ) return ba->balance;
++
++	}
++
++	return 0;
++
++}
++
+@@ 297 0 1 Person::SetIsTargetable
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 298 0 1 Person::SetIsTargetable
++	Dirty ();
+@@ 301 1 1 Person::HasMessageLink
++bool Person::HasMessageLink ( const char *newip ) const
+@@ 304 8 6 Person::HasMessageLink
++	for ( size_t ii = 0; ii < messages.size (); ii++ ) {
++		LList <char *> *links = &(messages.get ( ii )->links);
++		for ( size_t i = 0; i < links->size (); i++ )
++			if ( strcmp ( newip, links->get ( i ) ) == 0 )
++				return true;
++	}
+@@ 317 1 1 Person::Load
++void Person::Load ( DataFormat *data )
+@@ 320 1 1 Person::Load
++	UplinkObject::Load ( data );
+@@ 322 4 3 Person::Load
++	char const *text = data->getData ( "key" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
+@@ 327 3 49 Person::Load
++	text = data->getData ( "localhost" );
++	if ( !text ) localhost [0] = '\0';
++	else UplinkStrncpy ( localhost, text, sizeof ( localhost ) );
++
++	text = data->getData ( "remotehost" );
++	if ( !text ) remotehost [0] = '\0';
++	else UplinkStrncpy ( remotehost, text, sizeof ( remotehost ) );
++
++	text = data->getData ( "phonenumber" );
++	if ( !text ) phonenumber [0] = '\0';
++	else UplinkStrncpy ( phonenumber, text, sizeof ( phonenumber ) );
++
++	if ( !game->GetWorld ()->locations.find ( localhost ) ) UplinkStrncpy ( localhost, IP_LOCALHOST, sizeof ( localhost ) );
++	if ( !game->GetWorld ()->locations.find ( remotehost ) ) UplinkStrncpy ( remotehost, localhost, sizeof ( remotehost ) );
++
++	age = data->getInt ( "age" );
++	birthyear = data->getInt ( "birthyear" );
++	birthmonth = data->getInt ( "birthmonth" );
++	birthday = data->getInt ( "birthday" );
++	photoindex = data->getInt ( "photoindex" );
++	voiceindex = data->getInt ( "voiceindex" );
++	eyeindex = data->getInt ( "eyeindex" );
++	female = ( data->getInt ( "female" ) == 1 );
++	eyecolour = data->getInt ( "eyecolour" );
++	haircolour = data->getInt ( "haircolour" );
++	size = data->getInt ( "size" );
++	bloodtype = data->getInt ( "bloodtype" );
++	firstlocation = data->getInt ( "firstlocation" );
++	location = data->getInt ( "location" );
++	currentaccount = data->getInt ( "currentaccount" );
++	istargetable = ( data->getInt ( "istargetable" ) == 1 );
++	STATUS = data->getInt ( "status" );
++
++	LoadLList ( (LList <UplinkObject *> *) &messages, this, OID_MESSAGE );
++	LoadLList ( &accounts, this, SAVE_NAME_ACCOUNTS );
++
++	// Forget accounts that are gone
++
++	for ( size_t i = 0, numaccounts = accounts.size (); i < numaccounts; ++i ) {
++
++		char ip [SIZE_VLOCATION_IP] = "";
++		char accno [16] = "";
++		sscanf ( accounts.get (i), "%23s %15s", ip, accno );
++
++		if ( !BankAccount::GetAccount ( ip, accno ) ) {
++			--numaccounts;
++			RemoveAccount ( i-- );
++		}
++
+@@ 332 3 15 Person::Load
++	if ( !accounts.valid ( currentaccount ) ) currentaccount = 0;
++
++	if ( accounts.size () == 0 && strcmp ( name, "PLAYER" ) == 0 )
++		WorldGenerator::GenerateBankAccount ( this );
++
++	if ( data->getInt ( "connection" ) != 0 ) {
++
++		DataFormat *object = app->sync.loadObject ( app->savegameid, "connection", data->getInt ( "connection" ) );
++		if ( object ) connection.Load ( object );
++		delete object;
++
++		object = app->sync.loadObject ( app->savegameid, "rating", data->getInt ( "rating" ) );
++		if ( object ) rating.Load ( object );
++		delete object;
++
+@@ 337 16 1 Person::Load
++	game->GetWorld ()->LoadMailAddress ( this );
+@@ 356 1 1 Person::Save
++DataFormat *Person::Save ( bool &children, bool &removed )
+@@ 359 1 2 Person::Save
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
+@@ 361 4 22 Person::Save
++	data->insert ( "localhost", localhost, DataFormat::TYPE_STRING );
++	data->insert ( "remotehost", remotehost, DataFormat::TYPE_STRING );
++	data->insert ( "phonenumber", phonenumber, DataFormat::TYPE_STRING );
++	data->insert ( "age", age );
++	data->insert ( "birthyear", birthyear );
++	data->insert ( "birthmonth", birthmonth );
++	data->insert ( "birthday", birthday );
++	data->insert ( "photoindex", photoindex );
++	data->insert ( "voiceindex", voiceindex );
++	data->insert ( "eyeindex", eyeindex );
++	data->insert ( "female", female );
++	data->insert ( "eyecolour", eyecolour );
++	data->insert ( "haircolour", haircolour );
++	data->insert ( "size", size );
++	data->insert ( "bloodtype", bloodtype );
++	data->insert ( "firstlocation", firstlocation );
++	data->insert ( "location", location );
++	data->insert ( "currentaccount", currentaccount );
++	data->insert ( "istargetable", istargetable );
++	data->insert ( "status", STATUS );
++	data->insert ( "connection", connection.saveid );
++	data->insert ( "rating", rating.saveid );
+@@ 366 34 1 Person::Save
++	return data;
+@@ 406 1 1 Person::Update
++	if ( strcmp ( name, "Clair Patterson" ) == 0 ) {
+@@ 409 1 1 Person::Update
++		// This person reads all the mail
+@@ 412 1 1 Person::Update
++		if ( messages.size () > 0 ) {
+@@ 414 1 1 Person::Update
++			Message *msg = messages.get (0);
+@@ 418 3 1 Person::Update
++				// Mail from the player. The plot looks at it first, then the missions
+@@ 422 1 1 Person::Update
++				bool handled = game->GetWorld ()->plotgenerator.nagi.PlayerWrites ( msg );
+@@ 424 4 2 Person::Update
++				if ( handled ) ;
++				else if ( strcmp ( msg->to, "internal@arc.net" ) == 0 )
+@@ 429 1 0 Person::Update
+@@ 431 1 1 Person::Update
++				else if ( strcmp ( msg->to, "internal@arunmor.net" ) == 0 )
+@@ 433 0 6 Person::Update
++
++				else if ( strcmp ( msg->to, "internal@uplinkcorp.net" ) == 0 )
++					handled = game->GetWorld ()->plotgenerator.PlayerContactsUPLINK ( msg );
++
++				if ( !handled ) handled = game->GetWorld ()->plotgenerator.sidestory.PlayerWrites ( msg );
++				if ( !handled ) handled = ContractGenerator::PlayerWrites ( msg );
+@@ 436 1 1 Person::Update
++					for ( size_t i = 0; i < game->GetWorld ()->GetPlayer ()->missions.size (); ++i ) {
+@@ 438 3 1 Person::Update
++						Mission *mis = game->GetWorld ()->GetPlayer ()->missions.get (i);
+@@ 443 3 2 Person::Update
++						if ( strcmp ( mis->contact, msg->to ) == 0 && strstr ( msg->GetBody (), mis->description ) != NULL &&
++							 MissionGenerator::IsMissionComplete ( mis, this, msg ) ) {
+@@ 447 2 1 Person::Update
++							// The codes that came with it are not valid any more
+@@ 450 1 35 Person::Update
++							int numcodes = mis->codes.size ();
++
++							if ( numcodes != 0 ) {
++
++								DArray <char const *> *darray = (DArray <char const *> *) mis->codes.ConvertToDArray ();
++								DArray <char const *> *darray_index = mis->codes.ConvertIndexToDArray ();
++								UplinkAssert (darray);
++								UplinkAssert (darray_index);
++
++								for ( size_t ci = 0; ci < numcodes; ++ci ) {
++									if ( darray->valid (ci) && darray_index->valid (ci) ) {
++
++										Computer *server = game->GetWorld ()->GetVLocation ( darray_index->get (ci) )->GetComputer ();
++										UplinkAssert (server);
++
++										char username [64] = "";
++										sscanf ( darray->get (ci), "NAME:'%63s %*s", username );
++										size_t length = strlen ( username );
++										username [length > 2 ? length - 2 : 0] = '\0';			// Without the quote and the comma
++										server->recordbank.RemoveRecord ( username );
++
++										if ( strcmp ( game->GetWorld ()->GetPlayer ()->connection.GetTarget (), server->ip ) == 0 ) {
++											game->GetWorld ()->GetPlayer ()->connection.Disconnect ();
++											game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++											game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 2 );
++										}
++
++									}
++								}
++
++							}
++
++							game->GetWorld ()->GetPlayer ()->RemoveMission (i);
++
++						}
+@@ 457 5 0 Person::Update
+@@ 464 2 1 Person::Update
++			RemoveMessage (0);
+@@ 473 8 1 Person::GetID
++int Person::GetOBJECTID () const

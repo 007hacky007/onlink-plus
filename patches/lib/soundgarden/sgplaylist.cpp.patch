@@ -1,0 +1,53 @@
+uplink-patch 1
+file lib/soundgarden/sgplaylist.cpp
+base-sha256 3349ebef2b81c7f0ab14719a093252067f70ac421cf58f2915b2197b2bd2805e
+result-sha256 1636ad344df0f7cb6591dedff8e7fd2abcea14ded2fcbe3728c7d99b805f3589
+@@ 20 5 11 SgPlaylist::~SgPlaylist
++	Clear ();
++
++}
++
++void SgPlaylist::Clear ()
++{
++
++	while ( songs.size () > 0 ) {
++		delete [] songs.get (0);
++		songs.remove (0);
++	}
+@@ 29 1 1 SgPlaylist::SetName
++void SgPlaylist::SetName ( char const *newname )
+@@ 36 1 1 SgPlaylist::AddSong
++void SgPlaylist::AddSong ( char const *name, bool atstart )
+@@ 40 2 24 SgPlaylist::AddSong
++    strcpy ( namecopy, name );
++
++	if ( atstart )
++		songs.insert_front ( namecopy );
++	else
++		songs.insert_back ( namecopy );
++
++}
++
++bool SgPlaylist::RemSong ( char const *name )
++{
++
++	int count = NumSongs ();
++
++	for ( int i = 0; i < count; ++i ) {
++		char *song = songs.get (i);
++		if ( strcmp ( name, song ) == 0 ) {
++			delete [] song;
++			songs.remove (i);
++			return true;
++		}
++	}
++
++	return false;
+@@ 48 1 1 SgPlaylist::NumSongs
++    return songs.size ();
+@@ 56 1 1 SgPlaylist::GetRandomSong
++    return songs.get (songindex);
+@@ 60 1 1 SgPlaylist::GetRandomSong
++char *SgPlaylist::GetRandomSong ( char const *oldsong )
+@@ 70 1 1 SgPlaylist::GetRandomSong
++        return songs.get (0);

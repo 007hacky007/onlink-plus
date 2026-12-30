@@ -1,0 +1,18 @@
+uplink-patch 1
+file uplink/src/world/scheduler/installhardwareevent.h
+base-sha256 346d293e67ba1d4d8369c5a238ec7de00c9068b2c24ba1ac3e30752cda6b0a28
+result-sha256 2a51cf3b22415d9eb90441f6e45f569ad221e4598fdd2d82e65f509044c858b3
+@@ 20 0 1 -
++struct ComputerUpgrade;
+@@ 29 2 2 -
++	const ComputerUpgrade *cu;
++	int gatewayindex;						// In the gateways of the player
+@@ 37 1 1 -
++	void SetHWSale ( Sale *newsale );
+@@ 40 0 1 -
++	void GatewayRemoved ( int index );
+@@ 41 3 0 -
+@@ 47 6 3 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int   GetOBJECTID () const;		

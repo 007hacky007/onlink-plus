@@ -1,0 +1,226 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/analyser_interface.cpp
+base-sha256 d3c00dad5248922a3f174800963fae8e4b65ec6c63cb1226355e65c5a5daf2d8
+result-sha256 f8ed914895c95c99e5ad6eb5cb3ec060fe73687063075f455d194f2fb7f1d747
+@@ 65 1 1 AnalyserInterface::TitleClick
++void AnalyserInterface::TitleClick ( EclButton *button )
+@@ 72 1 1 AnalyserInterface::SystemClick
++void AnalyserInterface::SystemClick ( EclButton *button )
+@@ 76 1 1 AnalyserInterface::SystemClick
++	sscanf ( button->name, "%*s %d", &systemindex );
+@@ 87 1 1 AnalyserInterface::ConnectionDraw
++void AnalyserInterface::ConnectionDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 89 5 0 AnalyserInterface::ConnectionDraw
+@@ 153 1 1 AnalyserInterface::ConnectionDraw
++			EclButton *b = EclGetButton (name);
+@@ 197 1 1 AnalyserInterface::Create
++		EclRegisterButtonCallbacks ( "int_background", ConnectionDraw, NULL, NULL, NULL );
+@@ 200 5 0 AnalyserInterface::Create
+@@ 212 1 1 AnalyserInterface::Create
++		button_assignbitmaps ( "analyser_localhost", "analyser/localhost.png", "analyser/localhost_h.png", "analyser/localhost_c.png" );
+@@ 214 1 1 AnalyserInterface::Create
++		EclRegisterButton ( screenw - panelwidth + 6, paneltop + 20, 70, 30, "Localhost", "", "analyser_localhost_t" );
+@@ 300 5 0 AnalyserInterface::Update
+@@ 319 1 1 AnalyserInterface::Update
++				button_assignbitmaps ( "analyser_remotehost", "analyser/remotehost.png", "analyser/remotehost_h.png", "analyser/remotehost_c.png" );
+@@ 321 1 1 AnalyserInterface::Update
++				EclRegisterButton ( screenw - 78, paneltop + 279, 75, 30, "Remotehost", "", "analyser_remotehost_t" );
+@@ 324 1 1 AnalyserInterface::Update
++				EclRegisterButton ( screenw - panelwidth + 5, paneltop + 240, 110, 120, "", "", "analyser_remotehost_title" );
+@@ 335 1 14 AnalyserInterface::Update
++		// Those that run in software do not show
++
++		int numsystems = comp->security.NumSystems ();
++		if ( comp->security.IsInstalled ( SECURITY_TYPE_EBS ) ) --numsystems;
++		if ( comp->security.IsInstalled ( SECURITY_TYPE_GATEWAY ) ) --numsystems;
++		if ( comp->security.IsInstalled ( SECURITY_TYPE_STONEWALL ) ) --numsystems;
++		if ( comp->security.IsInstalled ( SECURITY_TYPE_AUDIT ) ) --numsystems;
++		if ( comp->security.IsInstalled ( SECURITY_TYPE_LIFTER ) ) --numsystems;
++		if ( comp->security.IsInstalled ( SECURITY_TYPE_LIFTER2 ) ) --numsystems;
++		if ( comp->security.IsInstalled ( SECURITY_TYPE_ACCESSCONTROL ) ) --numsystems;
++		if ( comp->security.IsInstalled ( SECURITY_TYPE_SESSIONKEY ) ) --numsystems;
++		if ( comp->security.IsInstalled ( SECURITY_TYPE_SAN ) ) --numsystems;
++
++		if ( numsystems == 1 ) {
+@@ 338 1 1 AnalyserInterface::Update
++			button_assignbitmaps_blend ( "analyser_system 0", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
+@@ 341 2 2 AnalyserInterface::Update
++			EclRegisterButton ( screenw - 120, paneltop + 180, 70, 30, "Analysing", "", "analyser_system_t 0" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 0", text_draw, NULL, NULL, NULL );
+@@ 345 1 1 AnalyserInterface::Update
++		else if ( numsystems == 2 ) {
+@@ 348 1 1 AnalyserInterface::Update
++			button_assignbitmaps_blend ( "analyser_system 0", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
+@@ 351 1 1 AnalyserInterface::Update
++			EclRegisterButton ( screenw - panelwidth + 15, paneltop + 180, 70, 30, "Analysing", "", "analyser_system_t 0" );
+@@ 355 1 1 AnalyserInterface::Update
++			button_assignbitmaps_blend ( "analyser_system 1", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
+@@ 358 1 1 AnalyserInterface::Update
++			EclRegisterButton ( screenw - 65, paneltop + 117, 70, 30, "Analysing", "", "analyser_system_t 1" );
+@@ 362 1 1 AnalyserInterface::Update
++		else if ( numsystems == 3 ) {
+@@ 365 1 1 AnalyserInterface::Update
++			button_assignbitmaps_blend ( "analyser_system 0", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
+@@ 368 1 1 AnalyserInterface::Update
++			EclRegisterButton ( screenw - panelwidth + 15, paneltop + 180, 70, 30, "Analysing", "", "analyser_system_t 0" );
+@@ 372 1 1 AnalyserInterface::Update
++			button_assignbitmaps_blend ( "analyser_system 1", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
+@@ 375 1 1 AnalyserInterface::Update
++			EclRegisterButton ( screenw - panelwidth / 2 - 26, paneltop + 180, 70, 30, "Analysing", "", "analyser_system_t 1" );
+@@ 379 1 1 AnalyserInterface::Update
++			button_assignbitmaps_blend ( "analyser_system 2", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
+@@ 381 2 2 AnalyserInterface::Update
++
++			EclRegisterButton ( screenw - 65, paneltop + 117, 70, 30, "Analysing", "", "analyser_system_t 2" );
+@@ 384 0 114 AnalyserInterface::Update
++
++		}
++		else if ( numsystems == 4 ) {
++
++			EclRegisterButton ( screenw - panelwidth + 25, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 0" );
++			button_assignbitmaps_blend ( "analyser_system 0", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 0", SystemClick );
++
++			EclRegisterButton ( screenw - panelwidth + 15, paneltop + 180, 70, 30, "Analysing", "", "analyser_system_t 0" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 0", text_draw, NULL, NULL, NULL );
++
++			EclRegisterButton ( screenw - panelwidth * 2 / 3, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 1" );
++			button_assignbitmaps_blend ( "analyser_system 1", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 1", SystemClick );
++
++			EclRegisterButton ( screenw - ( panelwidth * 2 + 32 ) / 3, paneltop + 117, 70, 30, "Analysing", "", "analyser_system_t 1" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 1", text_draw, NULL, NULL, NULL );
++
++			EclRegisterButton ( screenw - ( panelwidth + 80 ) / 3, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 2" );
++			button_assignbitmaps_blend ( "analyser_system 2", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 2", SystemClick );
++
++			EclRegisterButton ( screenw - ( panelwidth + 105 ) / 3, paneltop + 180, 70, 30, "Analysing", "", "analyser_system_t 2" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 2", text_draw, NULL, NULL, NULL );
++
++			EclRegisterButton ( screenw - 55, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 3" );
++			button_assignbitmaps_blend ( "analyser_system 3", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 3", SystemClick );
++
++			EclRegisterButton ( screenw - 65, paneltop + 117, 70, 30, "Analysing", "", "analyser_system_t 3" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 3", text_draw, NULL, NULL, NULL );
++
++		}
++		else if ( numsystems == 5 ) {
++
++			EclRegisterButton ( screenw - panelwidth + 25, paneltop + 95, 32, 32, "", "Shows a security system", "analyser_system 0" );
++			button_assignbitmaps_blend ( "analyser_system 0", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 0", SystemClick );
++
++			EclRegisterButton ( screenw - panelwidth + 50, paneltop + 92, 70, 30, "Analysing", "", "analyser_system_t 0" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 0", text_draw, NULL, NULL, NULL );
++
++			EclRegisterButton ( screenw - panelwidth + 25, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 1" );
++			button_assignbitmaps_blend ( "analyser_system 1", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 1", SystemClick );
++
++			EclRegisterButton ( screenw - panelwidth + 15, paneltop + 180, 70, 30, "Analysing", "", "analyser_system_t 1" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 1", text_draw, NULL, NULL, NULL );
++
++			EclRegisterButton ( screenw - panelwidth * 2 / 3, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 2" );
++			button_assignbitmaps_blend ( "analyser_system 2", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 2", SystemClick );
++
++			EclRegisterButton ( screenw - ( panelwidth * 2 + 32 ) / 3, paneltop + 117, 70, 30, "Analysing", "", "analyser_system_t 2" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 2", text_draw, NULL, NULL, NULL );
++
++			EclRegisterButton ( screenw - ( panelwidth + 80 ) / 3, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 3" );
++			button_assignbitmaps_blend ( "analyser_system 3", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 3", SystemClick );
++
++			EclRegisterButton ( screenw - ( panelwidth + 105 ) / 3, paneltop + 180, 70, 30, "Analysing", "", "analyser_system_t 3" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 3", text_draw, NULL, NULL, NULL );
++
++			EclRegisterButton ( screenw - 55, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 4" );
++			button_assignbitmaps_blend ( "analyser_system 4", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 4", SystemClick );
++
++			EclRegisterButton ( screenw - 65, paneltop + 117, 70, 30, "Analysing", "", "analyser_system_t 4" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 4", text_draw, NULL, NULL, NULL );
++
++		}
++		else if ( numsystems == 6 ) {
++
++			EclRegisterButton ( screenw - panelwidth + 25, paneltop + 95, 32, 32, "", "Shows a security system", "analyser_system 0" );
++			button_assignbitmaps_blend ( "analyser_system 0", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 0", SystemClick );
++
++			EclRegisterButton ( screenw - panelwidth + 50, paneltop + 92, 70, 30, "Analysing", "", "analyser_system_t 0" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 0", text_draw, NULL, NULL, NULL );
++
++			EclRegisterButton ( screenw - panelwidth + 25, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 1" );
++			button_assignbitmaps_blend ( "analyser_system 1", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 1", SystemClick );
++
++			EclRegisterButton ( screenw - panelwidth + 15, paneltop + 180, 70, 30, "Analysing", "", "analyser_system_t 1" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 1", text_draw, NULL, NULL, NULL );
++
++			EclRegisterButton ( screenw - panelwidth * 2 / 3, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 2" );
++			button_assignbitmaps_blend ( "analyser_system 2", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 2", SystemClick );
++
++			EclRegisterButton ( screenw - ( panelwidth * 2 + 32 ) / 3, paneltop + 117, 70, 30, "Analysing", "", "analyser_system_t 2" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 2", text_draw, NULL, NULL, NULL );
++
++			EclRegisterButton ( screenw - ( panelwidth + 80 ) / 3, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 3" );
++			button_assignbitmaps_blend ( "analyser_system 3", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 3", SystemClick );
++
++			EclRegisterButton ( screenw - ( panelwidth + 105 ) / 3, paneltop + 180, 70, 30, "Analysing", "", "analyser_system_t 3" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 3", text_draw, NULL, NULL, NULL );
++
++			EclRegisterButton ( screenw - 55, paneltop + 145, 32, 32, "", "Shows a security system", "analyser_system 4" );
++			button_assignbitmaps_blend ( "analyser_system 4", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 4", SystemClick );
++
++			EclRegisterButton ( screenw - 65, paneltop + 117, 70, 30, "Analysing", "", "analyser_system_t 4" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 4", text_draw, NULL, NULL, NULL );
++
++			EclRegisterButton ( screenw - 55, paneltop + 195, 32, 32, "", "Shows a security system", "analyser_system 5" );
++			button_assignbitmaps_blend ( "analyser_system 5", "analyser/unknown.png", "analyser/unknown.png", "analyser/unknown.png" );
++			EclRegisterButtonCallback ( "analyser_system 5", SystemClick );
++
++			EclRegisterButton ( screenw - ( panelwidth + 105 ) / 3, paneltop + 210, 70, 30, "Analysing", "", "analyser_system_t 5" );
++			EclRegisterButtonCallbacks ( "analyser_system_t 5", text_draw, NULL, NULL, NULL );
+@@ 422 2 4 AnalyserInterface::Update
++			UplinkAssert (ss);
++
++			if ( ss->enabled && !ss->bypassed ) 
++				button_assignbitmaps_blend ( name, "analyser/secure.png", "analyser/secure_h.png", "analyser/secure_c.png" );
+@@ 426 1 1 AnalyserInterface::Update
++				button_assignbitmaps_blend ( name, "analyser/nonsecure.png", "analyser/nonsecure_h.png", "analyser/nonsecure_c.png" );
+@@ 431 0 4 AnalyserInterface::Update
++
++			if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->SYSActive ( SYSUPGRADE_CONNECTIONANALYSIS ) )
++				EclGetButton ( name )->SetCaption ( ss->GetNameVersion () );
++			else
+@@ 435 0 18 AnalyserInterface::Update
++
++			if ( comp->security.IsRunning_Gateway () ) {
++				char caption [128];
++				UplinkSnprintf ( caption, sizeof ( caption ), "%s\n\n%s", comp->name, "Default Gateway Detected" );
++				EclGetButton ( "analyser_remotehost_title" )->SetCaption ( caption );
++			}
++
++			if ( comp->security.IsRunning_EBS () ) {
++				char caption [128];
++				UplinkSnprintf ( caption, sizeof ( caption ), "%s\n\n%s", comp->name, "Link to Backup Server Detected" );
++				EclGetButton ( "analyser_remotehost_title" )->SetCaption ( caption );
++			}
++
++			if ( comp->security.IsRunning_Stonewall () || comp->security.IsRunning_Audit () ) {
++				char caption [128];
++				UplinkSnprintf ( caption, sizeof ( caption ), "%s\n\n%s", comp->name, "WARNING: Unfamiliar Filesystem" );
++				EclGetButton ( "analyser_remotehost_title" )->SetCaption ( caption );
++			}
+@@ 449 1 1 AnalyserInterface::Update
++		EclDirtyButton ( "int_background" );
+@@ 456 1 1 AnalyserInterface::IsVisible
++bool AnalyserInterface::IsVisible () const
+@@ 463 1 1 AnalyserInterface::ScreenID
++int AnalyserInterface::ScreenID () const

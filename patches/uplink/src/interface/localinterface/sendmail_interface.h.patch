@@ -1,0 +1,29 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/sendmail_interface.h
+base-sha256 ebaec81295e47d420dd13ecf9742e47f997d25497297c3ac4f54b1f9fa9e773e
+result-sha256 b49249e72e99a8a11c0f9588cdb4ab3c5bcdc6b6ea74d38e27d44c57e0b616db
+@@ 17 0 3 -
++class Data;
++
++
+@@ 22 1 1 -
++	static void TitleClick ( EclButton *button );
+@@ 24 2 2 -
++	static void FileClick ( EclButton *button );			// Toggles file list
++	static void AttachFileClick ( EclButton *button );
+@@ 27 2 2 -
++	static void ClearClick ( EclButton *button );
++	static void SendClick ( EclButton *button );
+@@ 33 1 1 -
++	static void ToClick ( EclButton *button );				// Toggles address book
+@@ 36 1 1 -
++	static void AddressClick ( EclButton *button );
+@@ 48 0 2 -
++	static void Clear ();						// Forget the message
++
+@@ 49 0 1 -
++	void AttachFile ( Data *data );				// A copy of it
+@@ 53 1 1 -
++	bool IsVisible () const;
+@@ 55 1 1 -
++	int ScreenID () const;

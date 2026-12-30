@@ -1,0 +1,64 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/dialogscreen.cpp
+base-sha256 c97b9f728fd94cea8db58f64ab91a397b8bf7cefecf45209cd50d266c6c7d759
+result-sha256 a9b8a187571daae8d75cdce533cea2bac5c4e7da5286cea1830da0fd31b38ef3
+@@ 43 1 1 DialogScreen::AddWidget
++void DialogScreen::AddWidget ( char const *name, int WIDGETTYPE, int x, int y, int width, int height, char const *caption, char const *tooltip )
+@@ 51 1 1 DialogScreen::AddWidget
++	dsw->setSize ( width, height );
+@@ 59 2 2 DialogScreen::AddWidget
++void DialogScreen::AddWidget ( char const *name, int WIDGETTYPE, int x, int y, int width, int height, char const *caption, char const *tooltip, 
++							   int data1, int data2, char const *stringdata1, char const *stringdata2 )
+@@ 68 1 1 DialogScreen::AddWidget
++	dsw->setSize ( width, height );
+@@ 79 1 1 DialogScreen::RemoveWidget
++void DialogScreen::RemoveWidget ( char const *name )
+@@ 82 3 3 DialogScreen::RemoveWidget
++	for ( size_t i = 0; i < widgets.size (); i++ ) {
++
++		DialogScreenWidget *dsw = widgets.get (i);
+@@ 89 1 1 DialogScreen::RemoveWidget
++			RemoteInterface *ri = game->GetInterface ()->GetRemoteInterface ();
+@@ 91 1 1 DialogScreen::RemoveWidget
++			if ( ri->IsVisible () && ri->GetComputerScreen () == this )
+@@ 94 2 2 DialogScreen::RemoveWidget
++			delete dsw;
++			widgets.remove (i);
+@@ 97 0 1 DialogScreen::RemoveWidget
++
+@@ 103 1 1 DialogScreen::SetReturnKeyButton
++void DialogScreen::SetReturnKeyButton ( char const *name )
+@@ 112 1 1 DialogScreen::SetEscapeKeyButton
++void DialogScreen::SetEscapeKeyButton ( char const *name )
+@@ 121 4 0 DialogScreen::Load
+@@ 126 48 1 DialogScreen::Load
++int DialogScreen::GetOBJECTID () const
+@@ 209 1 1 DialogScreenWidget::SetName
++void DialogScreenWidget::SetName ( char const *newname )
+@@ 233 1 1 DialogScreenWidget::SetSize
++void DialogScreenWidget::setSize ( int newwidth, int newheight )
+@@ 241 1 1 DialogScreenWidget::SetTooltip
++void DialogScreenWidget::SetTooltip ( char const *newtooltip )
+@@ 250 1 1 DialogScreenWidget::SetCaption
++void DialogScreenWidget::SetCaption ( char const *newcaption )
+@@ 259 1 1 DialogScreenWidget::GetName
++char *DialogScreenWidget::GetName () const
+@@ 266 1 1 DialogScreenWidget::GetTooltip
++char *DialogScreenWidget::GetTooltip () const
+@@ 273 1 1 DialogScreenWidget::GetCaption
++char *DialogScreenWidget::GetCaption () const
+@@ 289 1 1 DialogScreenWidget::SetStringData
++void DialogScreenWidget::SetStringData ( char const *newstringdata1, char const *newstringdata2 )
+@@ 292 10 2 DialogScreenWidget::SetStringData
++	delete [] stringdata1;
++	stringdata1 = cc_newstr ( newstringdata1 );
+@@ 303 4 2 DialogScreenWidget::SetStringData
++	delete [] stringdata2;
++	stringdata2 = cc_newstr ( newstringdata2 );
+@@ 310 1 1 DialogScreenWidget::GetStringData1
++char *DialogScreenWidget::GetStringData1 () const
+@@ 317 1 1 DialogScreenWidget::GetStringData2
++char *DialogScreenWidget::GetStringData2 () const
+@@ 324 4 0 DialogScreenWidget::Load
+@@ 329 67 1 DialogScreenWidget::Load
++int DialogScreenWidget::GetOBJECTID () const

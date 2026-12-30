@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/lanprobe.h
+base-sha256 6010c9b55241206c7d357c38f4cc576d9632a6dca364529cdc1168f06e66ea27
+result-sha256 d9576eb545f36df9c105610257e5de4a553dde5a32848518c621ff36c21a4535
+@@ 33 3 0 -
+@@ 42 2 0 -
+@@ 45 2 0 -
+@@ 53 1 1 -
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );
+@@ 56 1 0 -

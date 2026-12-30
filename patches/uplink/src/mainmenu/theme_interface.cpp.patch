@@ -1,0 +1,74 @@
+uplink-patch 1
+file uplink/src/mainmenu/theme_interface.cpp
+base-sha256 dac48865d8f775dda1c67afff566fedba3827b97f1258aaf4636aea7f0d24be1
+result-sha256 c2c0fce9fa9c20df1d5cd55f003f872d477d560a9deaafe5e9f9f70a53d4bd42
+@@ 31 1 1 ThemeInterface::ReturnToMainMenuClick
++void ThemeInterface::ReturnToMainMenuClick ( EclButton *button )
+@@ 38 1 1 ThemeInterface::ApplyClick
++void ThemeInterface::ApplyClick ( EclButton *button )
+@@ 42 2 2 ThemeInterface::ApplyClick
++    if ( themes->valid (currentSelect) ) {
++        char *newThemeName = themes->get( currentSelect );
+@@ 54 1 1 ThemeInterface::DefaultClick
++void ThemeInterface::DefaultClick ( EclButton *button )
+@@ 80 1 3 ThemeInterface::ListAvailableThemes
++        char directory [512];
++        sprintf ( directory, "%s", app->GetApplicationSupportPath () );
++        themes = ListSubdirs ( directory );
+@@ 82 2 2 ThemeInterface::ListAvailableThemes
++		for ( int i = themes->size (); i >= 0; i-- ) {
++			if ( themes->valid (i) ) {
+@@ 88 1 1 ThemeInterface::ListAvailableThemes
++				UplinkSnprintf ( themeFilename, sizeof ( themeFilename ), "%s/theme.txt", themes->get(i) );
+@@ 90 3 3 ThemeInterface::ListAvailableThemes
++                if ( !app->resource.GetUncompressedFile ( themeFilename ) ) {
++					delete [] themes->get (i);
++					themes->remove (i);
+@@ 96 1 1 ThemeInterface::ListAvailableThemes
++                char *lowercaseThemename = LowerCaseString( themes->get(i) );
+@@ 98 2 2 ThemeInterface::ListAvailableThemes
++					delete [] themes->get (i);
++                    themes->remove (i);
+@@ 114 1 1 ThemeInterface::ThemeNameDraw
++void ThemeInterface::ThemeNameDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 119 1 0 ThemeInterface::ThemeNameDraw
+@@ 121 1 1 ThemeInterface::ThemeNameDraw
++    sscanf ( button->name, "%*s %d", &index );
+@@ 165 1 1 ThemeInterface::ThemeNameClick
++void ThemeInterface::ThemeNameClick ( EclButton *button )
+@@ 170 1 0 ThemeInterface::ThemeNameClick
+@@ 172 1 1 ThemeInterface::ThemeNameClick
++    sscanf ( button->name, "%*s %d", &index );
+@@ 177 2 2 ThemeInterface::ThemeNameClick
++    for ( size_t i = 0; i < themes->size (); i++ ) {
++        if ( themes->valid (i) ) {
+@@ 181 1 1 ThemeInterface::ThemeNameClick
++            UplinkSnprintf ( bname, sizeof ( bname ), "theme %lu", i );
+@@ 200 1 1 ThemeInterface::Create
++        int numThemes = themes->used ();
+@@ 218 2 2 ThemeInterface::Create
++        for ( size_t i = 0; i < themes->size (); i++ ) {
++            if ( themes->valid (i) ) {
+@@ 221 1 1 ThemeInterface::Create
++                char *themeName = themes->get(i);
+@@ 223 1 1 ThemeInterface::Create
++                UplinkSnprintf ( bname, sizeof ( bname ), "theme %lu", i );
+@@ 252 1 1 ThemeInterface::Create
++        button_assignbitmap ( "theme_userid", "userid.png" );
+@@ 256 1 1 ThemeInterface::Create
++        button_assignbitmaps ( "theme_email", "hud/email.png", "hud/email_h.png", "hud/email_c.png" );
+@@ 260 1 1 ThemeInterface::Create
++        button_assignbitmaps ( "theme_finance", "hud/finance.png", "hud/finance_h.png", "hud/finance_c.png" );
+@@ 264 1 1 ThemeInterface::Create
++        button_assignbitmaps ( "theme_hardware", "hud/hardware.png", "hud/hardware_h.png", "hud/hardware_c.png" );
+@@ 268 1 1 ThemeInterface::Create
++        button_assignbitmaps ( "theme_status", "hud/status.png", "hud/status_h.png", "hud/status_c.png" );
+@@ 289 2 2 ThemeInterface::Remove
++            for ( size_t i = 0; i < themes->size (); i++ ) {
++                if ( themes->valid(i) ) {
+@@ 293 1 1 ThemeInterface::Remove
++                    UplinkSnprintf ( bname, sizeof ( bname ), "theme %lu", i );
+@@ 318 1 1 ThemeInterface::IsVisible
++bool ThemeInterface::IsVisible () const
+@@ 326 1 1 ThemeInterface::ScreenID
++int  ThemeInterface::ScreenID () const

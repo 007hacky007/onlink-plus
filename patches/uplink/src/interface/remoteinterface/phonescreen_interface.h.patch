@@ -1,0 +1,42 @@
+uplink-patch 3
+file uplink/src/interface/remoteinterface/phonescreen_interface.h
+base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+result-sha256 7d722195f610e64d1487f50d5558cb54bcfb3cbbd70370b2ddf3c47b59f1dfad
+@@ 1 0 37 -
++
++/*
++
++  The International Telephone Database, which finds the number of a person.
++
++  */
++
++#ifndef _included_phonescreeninterface_h
++#define _included_phonescreeninterface_h
++
++#include "interface/remoteinterface/remoteinterfacescreen.h"
++
++class ComputerScreen;
+=16 2 uplink/src/interface/remoteinterface/socialsecurityscreen_interface.h
++
++class PhoneScreenInterface : public RemoteInterfaceScreen
+=23 5 uplink/src/interface/remoteinterface/socialsecurityscreen_interface.h
++	size_t recordindex;
+=29 4 uplink/src/interface/remoteinterface/socialsecurityscreen_interface.h
++	static void DetailsDraw ( EclButton *button, bool highlighted, bool clicked );
++
++	static void CommitClick ( EclButton *button );
++	static void CloseClick ( EclButton *button );
++
++	void UpdateScreen ();
+=39 3 uplink/src/interface/remoteinterface/socialsecurityscreen_interface.h
++	PhoneScreenInterface ();
++	~PhoneScreenInterface ();
+=44 3 uplink/src/interface/remoteinterface/socialsecurityscreen_interface.h
++	void Create ( ComputerScreen *newcs );
+=49 2 uplink/src/interface/remoteinterface/socialsecurityscreen_interface.h
++	bool IsVisible ();							// Not const, so the game never asks it
++
+=56 2 uplink/src/interface/remoteinterface/socialsecurityscreen_interface.h
++	int ScreenID () const;
+=57 6 uplink/src/interface/remoteinterface/socialsecurityscreen_interface.h
+=64 1 uplink/src/interface/remoteinterface/socialsecurityscreen_interface.h

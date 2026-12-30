@@ -1,0 +1,11 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/filedeleter.h
+base-sha256 f3ddd0ff104837bf24d6ca8b503fa19aa04f8574dae5a44c88bab516e4d78e3a
+result-sha256 7c8e23ec15e86e940e792fab92e7658aa4b5fab66efd80b4ff2016fdeb560da8
+@@ 27 1 0 -
+@@ 30 2 0 -
+@@ 35 2 0 -
+@@ 38 2 0 -
+@@ 46 1 1 -
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );
+@@ 49 1 0 -

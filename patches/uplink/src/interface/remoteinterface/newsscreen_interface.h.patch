@@ -1,0 +1,18 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/newsscreen_interface.h
+base-sha256 6922870f50611e92ec9db7e9aaeec99aaec90f3957b6205089355e040935b606
+result-sha256 e2229e7f9b476b3afd4f677374634676ce0d6473e28ae02d91aa788de2208013
+@@ 32 4 4 -
++	static void DrawNewsButton      ( EclButton *button, bool highlighted, bool clicked );
++	static void ClickNewsButton     ( EclButton *button );
++	static void MousedownNewsButton ( EclButton *button );
++	static void HighlightNewsButton ( EclButton *button );
+@@ 37 1 1 -
++	static void DrawDetails     ( EclButton *button, bool highlighted, bool clicked );
+@@ 39 2 2 -
++	static void ExitClick		( EclButton *button );
++    static void ScrollChange    ( char const *scrollname, int newValue );
+@@ 49 1 1 -
++	bool IsVisible () const;
+@@ 51 1 1 -
++	int ScreenID () const;

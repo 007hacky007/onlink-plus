@@ -1,0 +1,18 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/voiceanalyser.h
+base-sha256 503fa860349eab8bc6287a772d37ebff45befd5b3c87e8581e82ad2278f9f86a
+result-sha256 c3583be5f1707d00922c6657bd38193aeb68790dc640024b746209251cc2d6b9
+@@ 42 2 0 -
+@@ 45 2 2 -
++	static void MainTextDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void DrawAnalysis ( EclButton *button, bool highlighted, bool clicked );
+@@ 48 4 4 -
++	static void PlayDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void PlayClick ( EclButton *button );
++	static void PlayMouseMove ( EclButton *button );
++	static void PlayMouseDown ( EclButton *button );
+@@ 55 1 0 -
+@@ 65 2 0 -
+@@ 74 1 0 -
+@@ 77 1 1 -
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );

@@ -1,0 +1,772 @@
+uplink-patch 2
+file uplink/src/interface/remoteinterface/consolescreen_interface.cpp
+base-sha256 2f0135ffc145e2aaf8bdbcba0962730843da76ed3bb9c81064b4fbfd0410cd0d
+result-sha256 6e9d338facb8b89eeb5909cf8f13fedeedf5f3bc35716f9d86dd1d01d75dba37
+@@ 5 2 0 -
+@@ 23 0 1 -
++#include "world/darwinia.h"
+@@ 24 0 2 -
++#include "world/computer/gateway.h"
++#include "world/computer/securitysystem.h"
+@@ 26 0 1 -
++#include "world/generator/namegenerator.h"
+@@ 27 0 1 -
++#include "interface/asecrypt.h"
+@@ 33 1 0 -
+@@ 49 0 5 -
++	while ( queue.size () > 0 ) {
++		delete queue.get (0);
++		queue.remove (0);
++	}
++
+@@ 58 1 1 ConsoleScreenInterface::BorderDraw
++void ConsoleScreenInterface::BorderDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 66 1 1 ConsoleScreenInterface::MessageDraw
++void ConsoleScreenInterface::MessageDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 76 1 1 ConsoleScreenInterface::PostClick
++void ConsoleScreenInterface::PostClick ( EclButton *button )
+@@ 79 1 18 ConsoleScreenInterface::PostClick
++	EclButton *b = EclGetButton ( "console_typehere" );
++	UplinkAssert (b);
++
++	if ( b->caption [0] == 0 ) return;
++
++	ConsoleScreenInterface *thisint = (ConsoleScreenInterface *) GetInterfaceScreen ( SCREEN_CONSOLESCREEN );
++
++	thisint->PutText ( 1, b->caption );
++	thisint->RunCommand ( b->caption );
++
++	EclRegisterCaptionChange ( "console_typehere", "", 1 );
++
++}
++
++void ConsoleScreenInterface::TypeHereDraw ( EclButton *button, bool highlighted, bool clicked )
++{
++
++	EclButton *b = EclGetButton ( "console_typehere" );
+@@ 84 1 1 ConsoleScreenInterface::PostClick
++	// The directory is not a part of the caption, only the command is
+@@ 86 3 17 ConsoleScreenInterface::PostClick
++	char prompt [16];
++	UplinkSnprintf ( prompt, sizeof ( prompt ), "%s:>", thisint->currentdir );
++
++	SetColour ( "DefaultText" );
++	GciDrawText ( button->x + 10, button->y + 10, prompt );
++
++	int width = GciTextWidth ( prompt ) + 1;
++
++	button->x += width;
++	text_draw ( button, highlighted, clicked );
++	button->x -= width;
++
++	if ( highlighted || clicked ) {
++
++		SetColour ( "TextBorder" );
++		border_draw ( button );
++
+@@ 90 13 0 ConsoleScreenInterface::PostClick
+@@ 106 1 1 ConsoleScreenInterface::TypeHereDraw
++int ConsoleScreenInterface::NumLines ()
+@@ 109 1 1 ConsoleScreenInterface::TypeHereDraw
++	return NumItemsOnScreen ( height - 41, GciFontHeight () + 5, 0 );
+@@ 121 1 1 ConsoleScreenInterface::AddUser
++void ConsoleScreenInterface::AddUser ( char const *name )
+@@ 124 1 1 ConsoleScreenInterface::AddUser
++	users.PutDataAtEnd ( (char *) name );
+@@ 142 1 1 ConsoleScreenInterface::SetCurrentDir
++void ConsoleScreenInterface::SetCurrentDir ( char const *newcurrentdir )
+@@ 169 1 0 ConsoleScreenInterface::SetCurrentDir
+@@ 171 4 0 ConsoleScreenInterface::SetCurrentDir
+@@ 178 1 1 ConsoleScreenInterface::PutText
++void ConsoleScreenInterface::PutText ( int userid, char const *text )
+@@ 183 1 1 ConsoleScreenInterface::PutText
++		queue.insert_back ( new ConsoleCommand ( CMDTYPE_TEXT, AseCrypt ( text, 'm' ), 0 ) );
+@@ 189 2 2 ConsoleScreenInterface::PutText
++		UplinkSnprintf ( msg, sizeof ( msg ), ">%s", text );
++		queue.insert_back ( new ConsoleCommand ( CMDTYPE_TEXT, AseCrypt ( msg, 'm' ), 0 ) );
+@@ 196 1 1 ConsoleScreenInterface::PutTextAtStart
++void ConsoleScreenInterface::PutTextAtStart ( int userid, char const *text )
+@@ 201 1 1 ConsoleScreenInterface::PutTextAtStart
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, AseCrypt ( text, 'm' ), 0 ) );
+@@ 207 2 2 ConsoleScreenInterface::PutTextAtStart
++		UplinkSnprintf ( msg, sizeof ( msg ), ">%s", text );
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, AseCrypt ( msg, 'm' ), 0 ) );
+@@ 214 1 1 ConsoleScreenInterface::RunCommand
++void ConsoleScreenInterface::RunCommand ( char const *command )
+@@ 219 1 1 ConsoleScreenInterface::RunCommand
++	Computer *comp = GetComputerScreen ()->GetComputer ();
+@@ 221 9 1 ConsoleScreenInterface::RunCommand
++	// Only the beginning counts, what follows a command does not matter
+@@ 231 1 1 ConsoleScreenInterface::RunCommand
++	char const *lccommand = AseCrypt ( LowerCaseString ( command ), 'm' );
+@@ 233 1 29 ConsoleScreenInterface::RunCommand
++	if ( strncmp ( lccommand, "run ", 4 ) == 0 )
++		queue.insert_back ( new ConsoleCommand ( CMDTYPE_RUN, lccommand + 4, 0 ) );
++
++	else if ( strncmp ( lccommand, "help", 4 ) == 0 )
++		queue.insert_back ( new ConsoleCommand ( CMDTYPE_HELP, NULL, 0 ) );
++
++	else if ( strncmp ( lccommand, "dir", 3 ) == 0 || strncmp ( lccommand, "ls", 2 ) == 0 )
++		queue.insert_back ( new ConsoleCommand ( CMDTYPE_DIR, NULL, 0 ) );
++
++	else if ( strncmp ( lccommand, "cd ", 3 ) == 0 )
++		queue.insert_back ( new ConsoleCommand ( CMDTYPE_CD, lccommand + 3, 0 ) );
++
++	else if ( strncmp ( lccommand, "delete", 6 ) == 0 )
++		queue.insert_back ( new ConsoleCommand ( CMDTYPE_DELETEALL, NULL, 0 ) );
++
++	else if ( strncmp ( lccommand, "validate", 8 ) == 0 && ( comp->TYPE & COMPUTER_TYPE_ACCESSCONTROL ) )
++		queue.insert_back ( new ConsoleCommand ( CMDTYPE_VALIDATE, NULL, 0 ) );
++
++	else if ( strncmp ( lccommand, "exit", 4 ) == 0 )
++		queue.insert_back ( new ConsoleCommand ( CMDTYPE_EXIT, NULL, 0 ) );
++
++	else if ( strncmp ( lccommand, "shutdown", 8 ) == 0 )
++		queue.insert_back ( new ConsoleCommand ( CMDTYPE_SHUTDOWN, NULL, 0 ) );
++
++	else if ( strncmp ( lccommand, "disconnect", 10 ) == 0 )
++		queue.insert_back ( new ConsoleCommand ( CMDTYPE_DISCONNECT, NULL, 0 ) );
++
++	else
++		queue.insert_back ( new ConsoleCommand ( CMDTYPE_TEXT, AseCrypt ( "Unrecognised text", 'm' ), 0 ) );
+@@ 236 1 1 ConsoleScreenInterface::RunCommand
++	queue.insert_back ( new ConsoleCommand ( CMDTYPE_TEXT, " ", 0 ) );
+@@ 251 1 1 ConsoleScreenInterface::RunCommand
++		queue.insert_front ( cc );
+@@ 265 0 1 ConsoleScreenInterface::RunCommand
++			case CMDTYPE_VALIDATE:				RunCommand_VALIDATE ( cc->data1 );				break;
+@@ 280 1 1 ConsoleScreenInterface::RunCommand_TEXT
++void ConsoleScreenInterface::RunCommand_TEXT ( char const *text )
+@@ 283 1 3 ConsoleScreenInterface::RunCommand_TEXT
++	int lastline = NumLines () - 1;
++
++	for ( int i = 0; i < lastline; ++i ) {
+@@ 290 1 1 ConsoleScreenInterface::RunCommand_TEXT
++		EclButton *b1 = EclGetButton ( name1 );
+@@ 293 1 1 ConsoleScreenInterface::RunCommand_TEXT
++		EclButton *b2 = EclGetButton ( name2 );
+@@ 305 2 2 ConsoleScreenInterface::RunCommand_TEXT
++	char name1 [32];
++	UplinkSnprintf ( name1, sizeof ( name1 ), "console_text %d", lastline );
+@@ 308 2 1 ConsoleScreenInterface::RunCommand_TEXT
++	if ( *text == '>' ) {
+@@ 311 1 10 ConsoleScreenInterface::RunCommand_TEXT
++		// Something the player typed
++
++		char msg [256];
++		UplinkSnprintf ( msg, sizeof ( msg ), "%s%s", currentdir, text );
++		EclRegisterCaptionChange ( name1, msg, 200, WaitingCallback );
++
++	}
++	else
++		EclRegisterCaptionChange ( name1, text, 200, WaitingCallback );
++
+@@ 321 5 5 ConsoleScreenInterface::RunCommand_DIR
++		PutTextAtStart ( 0, "pub      directory" );
++		PutTextAtStart ( 0, "usr      directory" );
++		PutTextAtStart ( 0, "log      directory" );
++		PutTextAtStart ( 0, "rec      directory" );
++		PutTextAtStart ( 0, "sys      directory" );
+@@ 348 1 0 ConsoleScreenInterface::RunCommand_DIR
+@@ 350 1 7 ConsoleScreenInterface::RunCommand_DIR
++		DataBank *databank;
++		if ( strcmp ( comp->ip, IP_LOCALHOST ) == 0 )
++			databank = &game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
++		else
++			databank = &comp->databank;
++
++		if ( databank->GetDataSize () == 0 ) {
+@@ 357 1 1 ConsoleScreenInterface::RunCommand_DIR
++			for ( size_t i = 0; i < databank->GetDataSize (); ++i ) {
+@@ 359 1 1 ConsoleScreenInterface::RunCommand_DIR
++				Data *data = databank->GetDataFile ( i );
+@@ 364 1 1 ConsoleScreenInterface::RunCommand_DIR
++					UplinkSnprintf ( filesummary, sizeof ( filesummary ), "%s     %luGq", data->title, data->size );
+@@ 381 1 1 ConsoleScreenInterface::RunCommand_DIR
++		if ( comp->logbank.logs.used () == 0 ) {
+@@ 388 2 2 ConsoleScreenInterface::RunCommand_DIR
++			for ( size_t i = 0; i < comp->logbank.logs.size (); ++i ) {
++				if ( comp->logbank.logs.valid (i) ) {
+@@ 391 1 1 ConsoleScreenInterface::RunCommand_DIR
++					AccessLog *al = comp->logbank.logs.get (i);
+@@ 405 16 0 ConsoleScreenInterface::RunCommand_DIR
+@@ 441 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
++void ConsoleScreenInterface::RunCommand_DELETEALL ( char const *dir )
+@@ 449 0 6 ConsoleScreenInterface::RunCommand_DELETEALL
++
++	DataBank *databank;
++	if ( strcmp ( comp->ip, IP_LOCALHOST ) == 0 )
++		databank = &game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
++	else
++		databank = &comp->databank;
+@@ 459 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
++		if ( strcmp ( dir, "sys" ) == 0 && !comp->security.IsRunning_Sentry () ) {
+@@ 463 0 3 ConsoleScreenInterface::RunCommand_DELETEALL
++			if ( strcmp ( comp->ip, IP_LOCALHOST ) == 0 )
++				game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->Nuke ( true );
++
+@@ 464 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
++		else if ( strcmp ( dir, "log" ) == 0 && !comp->security.IsRunning_Sentry () ) {
+@@ 469 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
++			for ( size_t i = 0; i < comp->logbank.logs.size (); ++i ) {
+@@ 471 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
++				if ( comp->logbank.logs.valid ( i ) ) {
+@@ 473 2 1 ConsoleScreenInterface::RunCommand_DELETEALL
++					comp->logbank.RemoveLog ( i );
+@@ 480 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
++					comp->logbank.logs.insert ( al, i );
+@@ 486 0 2 ConsoleScreenInterface::RunCommand_DELETEALL
++			comp->logbank.formatted = true;
++
+@@ 487 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
++		else if ( strcmp ( dir, "usr" ) == 0 && !comp->security.IsRunning_Sentry () ) {
+@@ 489 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
++			databank->Format ();
+@@ 504 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Denied access by Proxy Server", 0 ) );
+@@ 512 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
++				queue.insert_front ( new ConsoleCommand ( CMDTYPE_DELETEALL, "usr", 0 ) );
+@@ 514 4 4 ConsoleScreenInterface::RunCommand_DELETEALL
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_DELETEALL, "sys", 5000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Deleting os.sys...", 5000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Deleting kernel.sys...", 5000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Deleting boot.sys...", 0 ) );
+@@ 522 2 2 ConsoleScreenInterface::RunCommand_DELETEALL
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_DELETEALL, "log", 0 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "All files deleted.", 100 ) );
+@@ 525 2 2 ConsoleScreenInterface::RunCommand_DELETEALL
++			for ( size_t i = 0; i < comp->logbank.logs.size (); ++i ) {
++				if ( comp->logbank.logs.valid ( i ) ) {
+@@ 528 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
++					AccessLog *al = comp->logbank.logs.get ( i );
+@@ 531 2 4 ConsoleScreenInterface::RunCommand_DELETEALL
++                        char *description = al->GetDescription ();
++                        UplinkSnprintf ( caption, sizeof ( caption ), "Deleting log %s...", description );
++                        delete [] description;
++					    queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, caption, TIMEREQUIRED_DELETEONELOG ) );
+@@ 538 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Deleting all files in LOG...", 0 ) );
+@@ 543 0 6 ConsoleScreenInterface::RunCommand_DELETEALL
++			DataBank *files;
++			if ( strcmp ( comp->ip, IP_LOCALHOST ) == 0 )
++				files = &game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
++			else
++				files = &comp->databank;
++
+@@ 544 2 2 ConsoleScreenInterface::RunCommand_DELETEALL
++				queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Denied access by Firewall", 0 ) );
++				queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Deleting all files in USR...", 0 ) );
+@@ 549 2 2 ConsoleScreenInterface::RunCommand_DELETEALL
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_DELETEALL, "usr", 0 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "All files deleted.", 100 ) );
+@@ 552 2 2 ConsoleScreenInterface::RunCommand_DELETEALL
++            for ( size_t i = 0; i < files->NumDataFiles (); ++i ) {
++                Data *file = files->GetDataFile ( i );
+@@ 557 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
++                    queue.insert_front( new ConsoleCommand ( CMDTYPE_TEXT, caption, (float) file->size * TIMEREQUIRED_DELETEONEGIGAQUAD ) );
+@@ 561 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Deleting all files in USR...", 0 ) );
+@@ 566 2 2 ConsoleScreenInterface::RunCommand_DELETEALL
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Not accessable from console.", 0 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Deleting all files in PUB...", 0 ) );
+@@ 572 2 2 ConsoleScreenInterface::RunCommand_DELETEALL
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Not accessable from console.", 0 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Deleting all files in REC...", 0 ) );
+@@ 587 1 79 ConsoleScreenInterface::RunCommand_RUN
++void ConsoleScreenInterface::RunCommand_VALIDATE ( char const *dir )
+=442 8
++	DataBank *databank = &comp->databank;
++
++	if ( dir ) {
++
++		// Really repair the files
++
++		if ( strcmp ( dir, "usr" ) == 0 && !comp->security.IsRunning_Sentry () ) {
++
++			size_t datasize = databank->GetDataSize ();
++
++			for ( size_t i = 0; i < datasize; ++i ) {
++
++				Data *file = databank->GetDataFile ( i );
++
++				if ( file && file->corrupt == -1 )
++					databank->GetDataFile ( i )->SetCorrupt ( 0 );
++
++			}
++
++		}
++
++	}
++	else {
++
++		// Only queue the commands that will do it
++
++		if ( comp->security.IsRunning_Proxy () ) {
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Denied access by Proxy Server", 0 ) );
++			return;
++		}
++
++		if ( strcmp ( currentdir, "usr" ) == 0 ) {
++
++			if ( strcmp ( comp->ip, IP_LOCALHOST ) == 0 )
++				databank = &game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
++
++			if ( comp->security.IsRunning_Firewall () ) {
++				queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Denied access by Firewall", 0 ) );
++				queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Checking all files...", 0 ) );
++				return;
++			}
++
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_VALIDATE, "usr", 0 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "All files validated.", 3000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Updating control list...", 100 ) );
++
++			size_t datasize = databank->GetDataSize ();
++
++			for ( size_t i = 0; i < datasize; ++i ) {
++
++				Data *file = databank->GetDataFile ( i );
++
++				if ( file && file->corrupt == -1 ) {
++
++					char caption [256];
++					UplinkSnprintf ( caption, sizeof ( caption ), "Checking %s...", file->title );
++					queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, caption, (float) file->size * TIMEREQUIRED_DELETEONEGIGAQUAD ) );
++
++				}
++
++			}
++
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Checking all files...", 0 ) );
++
++		}
++		else {
++
++			PutTextAtStart ( 0, "Invalid directory" );
++			SetCurrentDir ( "/" );
++
++		}
++
++	}
++
++}
++
++void ConsoleScreenInterface::RunCommand_RUN	( char const *program, bool actuallyrun )
+@@ 598 1 1 ConsoleScreenInterface::RunCommand_RUN
++		for ( size_t i = 0; i < comp->databank.GetDataSize (); ++i ) {
+@@ 615 1 8 ConsoleScreenInterface::RunCommand_RUN
++					if ( strcmp ( comp->name, "Darwin Research Associates Project Server" ) == 0 )
++						game->GetWorld ()->plotgenerator.darwinia->TriggerVirus ();
++
++					else if ( !comp->security.IsRunning_Sentry () )
++						game->GetWorld ()->plotgenerator.RunRevelation ( comp->ip, data->version, true );
++
++					else
++						queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Revelation has been unloaded", 0 ) );
+@@ 618 1 1 ConsoleScreenInterface::RunCommand_RUN
++				else if ( strcmp ( program, "denial" ) == 0 ) {
+@@ 620 1 1 ConsoleScreenInterface::RunCommand_RUN
++					// Waits for the next restart of the computer
+@@ 622 8 2 ConsoleScreenInterface::RunCommand_RUN
++					if ( !comp->security.IsRunning_Sentry () )
++						comp->RunTSR ( 1 );
+@@ 631 2 2 ConsoleScreenInterface::RunCommand_RUN
++					queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Denial has been loaded into the boot sector", 0 ) );
++					queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Success...", 0 ) );
+@@ 634 1 2 ConsoleScreenInterface::RunCommand_RUN
++				}
++				else if ( strcmp ( program, "faith" ) == 0 ) {
+@@ 636 4 2 ConsoleScreenInterface::RunCommand_RUN
++					if ( strcmp ( comp->name, "Darwin Research Associates Project Server" ) == 0 )
++						game->GetWorld ()->plotgenerator.darwinia->TriggerFaith ();
+@@ 641 1 1 ConsoleScreenInterface::RunCommand_RUN
++					else if ( !comp->security.IsRunning_Sentry () ) {
+@@ 643 7 1 ConsoleScreenInterface::RunCommand_RUN
++						game->GetWorld ()->plotgenerator.RunFaith ( comp->ip, data->version, true );
+@@ 651 1 70 ConsoleScreenInterface::RunCommand_RUN
++						if ( comp->isinfected_revelation > 0.0f ) {
++							queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Revelation is still running", 0 ) );
++							queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Failed", 0 ) );
++						}
++						else {
++							queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Revelation has been purged", 0 ) );
++							queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Success", 0 ) );
++						}
++
++					}
++					else
++						queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Faith has been unloaded", 0 ) );
++
++				}
++				else if ( strcmp ( program, "revelationtracer" ) == 0 ) {
++
++					if ( !comp->security.IsRunning_Sentry () ) {
++
++						game->GetWorld ()->plotgenerator.RunRevelationTracer ( comp->ip );
++
++						// Remove file
++
++						for ( size_t m = 0; m < comp->databank.NumDataFiles (); ++m ) {
++							Data *data = comp->databank.GetDataFile ( m );
++							if ( data && strcmp ( data->title, "RevelationTracer" ) == 0 ) {
++								comp->databank.RemoveDataFile ( m );
++								break;
++							}
++						}
++
++					}
++
++					queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Listening for Revelation activity on port 666...", 0 ) );
++					queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "RevelationTracer is now INVISIBLE to other users", 0 ) );
++					queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Done.", 0 ) );
++					queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Running StEaLtH routines...", 1000 ) );
++
++				}
++				else if ( strcmp ( program, "fi1e_c0pier" ) == 0 ||
++						  strcmp ( program, "file_de1eter" ) == 0 ||
++						  strcmp ( program, "encrypt0r" ) == 0 ||
++						  strcmp ( program, "decrypt0r" ) == 0 ||
++						  strcmp ( program, "c0mpress0r" ) == 0 ||
++						  strcmp ( program, "dec0mpress0r" ) == 0 ) {
++
++					// Trojans: they fill the computer with rubbish
++
++					Data *viewer = new Data ();
++					viewer->SetTitle ( "Porn_Viewer" );
++					viewer->SetDetails ( DATATYPE_PROGRAM, 2 );
++					comp->databank.insert ( viewer );
++
++					char *title = new char [64];
++					UplinkSafeStrcpy ( title, " " );
++
++					for ( int m = 0; m < 10; ++m ) {
++
++						sprintf ( title, "PornData%d", m );
++
++						Data *porn = new Data ();
++						porn->SetTitle ( title );
++						porn->SetDetails ( DATATYPE_DATA, 3 );
++						comp->databank.insert ( porn );
++
++					}
++
++					queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "T3h 1337 h4x0rz!!!", 0 ) );
++					queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "HAHAHAHAHA", 0 ) );
++
++				}
+@@ 666 1 1 ConsoleScreenInterface::RunCommand_RUN
++			for ( size_t i = 0; i < comp->databank.GetDataSize (); ++i ) {
+@@ 684 3 5 ConsoleScreenInterface::RunCommand_RUN
++						if ( data->corrupt == -1 ) data->SetCorrupt ( 0 );
++
++						queue.insert_front ( new ConsoleCommand ( CMDTYPE_RUNPROGRAM, program, 1000 ) );
++						queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Started.", 0 ) );
++						queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, text, 0 ) );
+@@ 691 1 1 ConsoleScreenInterface::RunCommand_RUN
++						queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "This data file is not executable.", 0 ) );
+@@ 703 1 1 ConsoleScreenInterface::RunCommand_RUN
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Program not found.", 0 ) );
+@@ 708 1 1 ConsoleScreenInterface::RunCommand_RUN
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Only programs in the usr dir may be run remotely.", 0 ) );
+@@ 723 1 1 ConsoleScreenInterface::RunCommand_SHUTDOWN
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Denied access by Proxy Server", 0 ) );
+@@ 729 1 115 ConsoleScreenInterface::RunCommand_SHUTDOWN
++		// A lifting server gives a computer its system back.  There can be two of them
++
++		bool primary = comp->security.IsInstalled ( SECURITY_TYPE_LIFTER );
++		bool secondary = comp->security.IsInstalled ( SECURITY_TYPE_LIFTER2 );
++
++		bool primaryrunning = false, secondaryrunning = false;
++		bool primaryok = true, secondaryok = true;
++
++		char primarytext [64];
++		char secondarytext [64];
++
++		if ( primary ) {
++
++			Computer *lifter = game->GetWorld ()->GetComputer ( NameGenerator::GenerateLiftingServerName ( comp->companyname ) );
++			primaryrunning = lifter->isrunning;
++
++			if ( !lifter->databank.get ( "boot.sys" ) ||
++				 !lifter->databank.get ( "os.sys" ) ||
++				 !lifter->databank.get ( "kernel.sys" ) ) {
++
++				// Without its files a lifting server gets a new set
++
++				lifter->databank.Format ();
++
++				Data *kernel = new Data ();
++				kernel->SetTitle ( "kernel.sys" );
++				kernel->SetDetails ( DATATYPE_NONE, 10 );
++				lifter->databank.insert ( kernel );
++
++				Data *os = new Data ();
++				os->SetTitle ( "os.sys" );
++				os->SetDetails ( DATATYPE_NONE, 10 );
++				lifter->databank.insert ( os );
++
++				Data *boot = new Data ();
++				boot->SetTitle ( "boot.sys" );
++				boot->SetDetails ( DATATYPE_NONE, 10 );
++				lifter->databank.insert ( boot );
++
++				primaryok = true;
++
++			}
++			else {
++
++				primaryok = lifter->databank.get ( "boot.sys" )->encrypted == 0 &&
++						lifter->databank.get ( "os.sys" )->encrypted == 0 &&
++						lifter->databank.get ( "kernel.sys" )->encrypted == 0 &&
++						lifter->databank.get ( "boot.sys" )->compressed == 0 &&
++						lifter->databank.get ( "os.sys" )->compressed == 0 &&
++						lifter->databank.get ( "kernel.sys" )->compressed == 0 &&
++						lifter->databank.get ( "boot.sys" )->corrupt == 0 &&
++						lifter->databank.get ( "os.sys" )->corrupt == 0 &&
++						lifter->databank.get ( "kernel.sys" )->corrupt == 0;
++
++			}
++
++			if ( secondary )
++				UplinkSnprintf ( primarytext, sizeof ( primarytext ), "Contacting Primary Lifting Server at %s...", lifter->ip );
++			else
++				UplinkSnprintf ( primarytext, sizeof ( primarytext ), "Contacting Lifting Server at %s...", lifter->ip );
++
++		}
++
++		if ( secondary ) {
++
++			Computer *lifter = game->GetWorld ()->GetComputer ( NameGenerator::GenerateSecondaryLiftingServerName ( comp->companyname ) );
++			secondaryrunning = lifter->isrunning;
++
++			if ( !lifter->databank.get ( "boot.sys" ) ||
++				 !lifter->databank.get ( "os.sys" ) ||
++				 !lifter->databank.get ( "kernel.sys" ) ) {
++
++				// Without its files a lifting server gets a new set
++
++				lifter->databank.Format ();
++
++				Data *kernel = new Data ();
++				kernel->SetTitle ( "kernel.sys" );
++				kernel->SetDetails ( DATATYPE_NONE, 10 );
++				lifter->databank.insert ( kernel );
++
++				Data *os = new Data ();
++				os->SetTitle ( "os.sys" );
++				os->SetDetails ( DATATYPE_NONE, 10 );
++				lifter->databank.insert ( os );
++
++				Data *boot = new Data ();
++				boot->SetTitle ( "boot.sys" );
++				boot->SetDetails ( DATATYPE_NONE, 10 );
++				lifter->databank.insert ( boot );
++
++				secondaryok = true;
++
++			}
++			else {
++
++				secondaryok = lifter->databank.get ( "boot.sys" )->encrypted == 0 &&
++						lifter->databank.get ( "os.sys" )->encrypted == 0 &&
++						lifter->databank.get ( "kernel.sys" )->encrypted == 0 &&
++						lifter->databank.get ( "boot.sys" )->compressed == 0 &&
++						lifter->databank.get ( "os.sys" )->compressed == 0 &&
++						lifter->databank.get ( "kernel.sys" )->compressed == 0 &&
++						lifter->databank.get ( "boot.sys" )->corrupt == 0 &&
++						lifter->databank.get ( "os.sys" )->corrupt == 0 &&
++						lifter->databank.get ( "kernel.sys" )->corrupt == 0;
++
++			}
++
++			lifter = game->GetWorld ()->GetComputer ( NameGenerator::GenerateSecondaryLiftingServerName ( comp->companyname ) );
++			UplinkSnprintf ( secondarytext, sizeof ( secondarytext ), "Contacting Secondary Lifting Server at %s...", lifter->ip );
++
++		}
++
++		if ( !( primaryrunning && primaryok ) && !( secondaryrunning && secondaryok ) ) {
++
+@@ 732 7 98 ConsoleScreenInterface::RunCommand_SHUTDOWN
++			if ( comp->TYPE & COMPUTER_TYPE_GATEWAY ) {
++
++				// The computer behind it lies open now
++
++				Security *security = &game->GetWorld ()->GetVLocation ( comp->serverip )->GetComputer ()->security;
++
++				for ( int i = 0; i < security->NumSystems (); ++i )
++					if ( SecuritySystem *system = security->GetSystem ( i ) )
++						if ( system->TYPE == SECURITY_TYPE_GATEWAY )
++							system->Disable ();
++
++			}
++
++		}
++
++		comp->iTSR = 0;
++		comp->iTSR_wait = 0;
++
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_DISCONNECT, NULL, 3000 ) );
++
++		if ( ( primaryrunning && primaryok ) || ( secondaryrunning && secondaryok ) ) {
++
++			deleted_sys = false;
++
++			comp->SetLockdown ( 0, 5, 0 );
++			comp->RunTSR ( 4 );
++			comp->LoadTSR ();
++
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Recovered from system failure - lockdown initiated...", 2000 ) );
++
++			if ( comp->databank.formatted ) {
++
++				comp->databank.Restore ();
++
++				queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Complete.", 7000 ) );
++				queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Running fsck --full --strict", 5000 ) );
++				queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Copying filesystem backup from Lifting Server...", 2000 ) );
++				queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "ERROR: Filesystem is corrupt, truncated or missing.", 7000 ) );
++
++			}
++			else
++				queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Complete.", 7000 ) );
++
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Running fsck --full --strict", 2000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Reboot completed.", 2000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Running Console Services...", 2000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Starting User Services...", 2000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Loading Operating System...", 2000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Loading Kernel...", 4000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Rebooting...", 2000 ) );
++
++		}
++		else
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "System failure - disconnecting remote users...", 2000 ) );
++
++		if ( !primaryrunning && secondaryrunning ) {
++
++			if ( secondaryok )
++				queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Done.", 4000 ) );
++			else
++				queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Error: System files corrupt.", 4000 ) );
++
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Verifying Checksums...", 2000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Copying kernel.sys...", 2000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Copying os.sys...", 2000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Copying boot.sys...", 2000 ) );
++
++		}
++		else if ( !primaryrunning && !secondaryrunning )
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "ERROR: Could not reach host.", 4000 ) );
++
++		if ( secondary && !primaryrunning )
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, secondarytext, 2000 ) );
++
++		if ( primaryrunning ) {
++
++			if ( primaryok )
++				queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Done.", 4000 ) );
++			else
++				queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Error: System files corrupt.", 4000 ) );
++
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Verifying Checksums...", 2000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Copying kernel.sys...", 2000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Copying os.sys...", 2000 ) );
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Copying boot.sys...", 2000 ) );
++
++		}
++		else
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "ERROR: Could not reach host.", 4000 ) );
++
++		if ( primary )
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, primarytext, 2000 ) );
++
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "[Failed]", 5000 ) );
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Loading Kernel...", 4000 ) );
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Rebooting...", 2000 ) );
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "System shut down complete.", 500 ) );
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Shutting down system...", 500 ) );
+@@ 743 8 14 ConsoleScreenInterface::RunCommand_SHUTDOWN
++		comp->LoadTSR ();
++
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Reboot completed.", 2000 ) );
++
++		if ( comp->iTSR & 1 )
++			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Running Denial Client...", 2000 ) );
++
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Running Console Services...", 2000 ) );
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Starting User Services...", 2000 ) );
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Loading Operating System...", 2000 ) );
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Loading Kernel...", 4000 ) );
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Rebooting...", 2000 ) );
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "System shut down complete.", 500 ) );
++		queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Shutting down system...", 500 ) );
+@@ 759 0 2 ConsoleScreenInterface::RunCommand_HELP
++	Computer *comp = GetComputerScreen ()->GetComputer ();
++
+@@ 763 2 6 ConsoleScreenInterface::RunCommand_HELP
++
++	if ( comp->TYPE & COMPUTER_TYPE_ACCESSCONTROL )
++		PutTextAtStart ( 0, "validate          -    validate all files in the current directory" );
++
++	PutTextAtStart ( 0, "run program     -    run a program on the system" );
++	PutTextAtStart ( 0, "cd 'dir'        -    change directory into 'dir'" );
+@@ 766 0 1 ConsoleScreenInterface::RunCommand_HELP
++	PutTextAtStart ( 0, "ls              -    list all files in current directory" );
+@@ 783 1 0 ConsoleScreenInterface::RunCommand_DISCONNECT
+@@ 798 1 2 ConsoleScreenInterface::Create
++		int panelwidth = width - 160;
++		int lineheight = GciFontHeight () + 5;
+@@ 800 1 5 ConsoleScreenInterface::Create
++		EclRegisterButton ( 20, 30, panelwidth, lineheight, "Console", "", "console_title" );
++
++		int numlines = NumLines ();
++
++		EclRegisterButton ( 20, 45, panelwidth, numlines * lineheight + 10, "", "", "console_border" );
+@@ 803 1 1 ConsoleScreenInterface::Create
++		for ( int i = 0; i < numlines; ++i ) {
+@@ 805 1 1 ConsoleScreenInterface::Create
++			int y = 50 + i * lineheight;
+@@ 809 1 1 ConsoleScreenInterface::Create
++			EclRegisterButton ( 22, y, panelwidth - 15, lineheight, "", "", name );
+@@ 816 2 1 ConsoleScreenInterface::Create
++		int ybottom = 50 + numlines * lineheight + 6;
+@@ 819 1 2 ConsoleScreenInterface::Create
++		EclRegisterButton ( 20, ybottom, panelwidth - 50, lineheight, "", "", "console_typehere" );
++		EclRegisterButtonCallbacks ( "console_typehere", TypeHereDraw, PostClick, button_click, button_highlight );
+@@ 821 4 1 ConsoleScreenInterface::Create
++		EclRegisterButton ( panelwidth - 30, ybottom, 50, lineheight, "Post", "Click here to enter your command", "console_post" );
+@@ 835 8 0 ConsoleScreenInterface::Create
+@@ 847 0 11 ConsoleScreenInterface::Create
++
++		// Log this access
++
++		AccessLog *log = new AccessLog ();
++		if ( strcmp ( comp->ip, IP_LOCALHOST ) == 0 )
++			log->SetProperties ( &(game->GetWorld ()->date), IP_LOCALHOST, "PLAYER", LOG_NOTSUSPICIOUS, LOG_TYPE_TEXT );
++		else
++			log->SetProperties ( &(game->GetWorld ()->date), game->GetWorld ()->GetPlayer ()->GetConnection ()->GetGhost (), "PLAYER", LOG_NOTSUSPICIOUS, LOG_TYPE_TEXT );
++
++		log->SetData1 ( "Accessed console" );
++
+@@ 861 1 3 ConsoleScreenInterface::Remove
++		int numlines = NumLines ();
++
++		for ( int ti = 0; ti < numlines; ++ti ) {
+@@ 876 1 1 ConsoleScreenInterface::IsVisible
++bool ConsoleScreenInterface::IsVisible () const
+@@ 894 1 1 ConsoleScreenInterface::Update
++	if ( !waiting && timesync == -1 && queue.size () > 0 ) {
+@@ 897 1 1 ConsoleScreenInterface::Update
++		ConsoleCommand *cc = queue.get (0);
+@@ 899 1 1 ConsoleScreenInterface::Update
++		queue.remove (0);
+@@ 911 1 1 ConsoleScreenInterface::Update
++			ConsoleCommand *cc = queue.get (0);
+@@ 913 1 1 ConsoleScreenInterface::Update
++			queue.remove (0);
+@@ 923 1 1 ConsoleScreenInterface::ScreenID
++int ConsoleScreenInterface::ScreenID () const
+@@ 951 1 1 ConsoleCommand::ConsoleCommand
++ConsoleCommand::ConsoleCommand ( int newTYPE, char const *newdata1, float newtime )
+@@ 956 7 1 ConsoleCommand::ConsoleCommand
++	data1 = cc_newstr ( newdata1 );

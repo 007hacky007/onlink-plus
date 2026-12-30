@@ -1,0 +1,202 @@
+uplink-patch 1
+file uplink/src/mainmenu/login_interface.cpp
+base-sha256 d312d2c30fb888e006a9b9da56e40914086731c8619939257579dcd7f2c3ceff
+result-sha256 926ede10cd435feb12d886bf35cd82d7392ce94cc383291b66c507df15fd06a2
+@@ 20 0 4 -
++#include "app/version.h"
++
++#include "talloc.h"
++#include "utility/tfilesys.h"
+@@ 39 0 2 -
++bool LoginInterface::bailout = false;
++
+@@ 53 0 10 LoginInterface::CreateExistingGames
++char **LoginInterface::ListExistingGames ()
++{
++
++	char userdir [257];
++	UplinkSnprintf ( userdir, sizeof ( userdir ), "%susers", app->GetApplicationSupportPath () );
++
++	return TFileSysListDirectory ( userdir, "*.db", 0 );
++
++}
++
+@@ 56 5 8 LoginInterface::CreateExistingGames
++	char **existing = ListExistingGames ();
++
++	if ( existing ) {
++
++		for ( size_t i = 0; existing [i]; i++ ) {
++			char *file = existing [i];
++
++			char *curAgent = TFileSysRemoveExtension ( file );
+@@ 63 1 1 LoginInterface::CreateExistingGames
++			UplinkSnprintf ( name, sizeof ( name ), "username %lu", i );
+@@ 67 1 3 LoginInterface::CreateExistingGames
++			TFree ( curAgent );
++			TFree ( file );
++
+@@ 69 0 3 LoginInterface::CreateExistingGames
++
++		TFree ( existing );
++
+@@ 70 2 0 LoginInterface::CreateExistingGames
+@@ 90 1 27 LoginInterface::NewGameClick
++void LoginInterface::BailOutClick ( EclButton *button )
++{
++
++	LoginInterface *thisint = (LoginInterface *) app->GetMainMenu ();
++	UplinkAssert (thisint);
++
++	if ( bailout ) {
++
++		app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", 800 );
++		app->GetOptions ()->SetOptionValue ( "graphics_screenheight", 600 );
++		app->GetOptions ()->SetOptionValue ( "graphics_fullscreen", 0 );
++
++	app->Close ();
++
++	}
++	else {
++
++		EclRegisterCaptionChange ( "bailoutinfo", "On occasion, we find our users setting their screen resolutions way too high, and finding "
++												  "themselves unable to reset them. As a result, we've made this bailout switch. Click this "
++												  "button again to reset your options to 800x600 windowed mode and forceably close the game." );
++		bailout = true;
++
++	}
++
++}
++
++void LoginInterface::NewGameClick ( EclButton *button )
+@@ 95 1 1 LoginInterface::NewGameClick
++	GciShowCursor ( false );
+@@ 99 2 0 LoginInterface::NewGameClick
+@@ 104 12 1 LoginInterface::NewGameClick
++	if ( app->GetOptions ()->IsOptionEqualTo ( "sound_musicenabled", 1 ) )
+@@ 117 1 0 LoginInterface::NewGameClick
+@@ 121 1 1 LoginInterface::RetireAgentMsgboxClick
++void LoginInterface::RetireAgentMsgboxClick ( EclButton *button )
+@@ 126 2 2 LoginInterface::RetireAgentMsgboxClick
++	EclButton *uid_name = EclGetButton ( "userid_name" );
++	UplinkAssert (uid_name);
+@@ 129 2 4 LoginInterface::RetireAgentMsgboxClick
++	if ( strlen ( uid_name->caption ) > 0 ) {
++
++		app->RetireGame ( uid_name->caption );
++
+@@ 133 0 1 LoginInterface::RetireAgentMsgboxClick
++
+@@ 134 0 3 LoginInterface::RetireAgentMsgboxClick
++
++	uid_name->SetCaption ( "" );
++	EclGetButton ( "userid_code" )->SetCaption ( "" );
+@@ 137 1 1 LoginInterface::RetireAgentClick
++void LoginInterface::RetireAgentClick ( EclButton *button )
+@@ 140 1 2 LoginInterface::RetireAgentClick
++	UplinkAssert (EclGetButton("userid_name"));
++
+@@ 145 0 11 LoginInterface::RetireAgentClick
++	size_t length = strlen ( agentfile );
++	char caption [384];
++
++	if ( length == 0 ) {
++
++		strcpy ( caption, "No agent specified. Either select an agent from the list on the left or type an agent name in the 'Name' field." );
++		create_msgbox ( "Retire", caption );
++		return;
++
++	}
++
+@@ 146 0 1 LoginInterface::RetireAgentClick
++
+@@ 147 1 0 LoginInterface::RetireAgentClick
+@@ 149 5 9 LoginInterface::RetireAgentClick
++		char **existing = ListExistingGames ();
++
++		if ( existing ) {
++
++			size_t i;
++
++			for ( i = 0; existing [i]; i++ ) {
++
++				if ( memcmp ( existing [i], agentfile, length ) == 0 ) {
+@@ 155 0 2 LoginInterface::RetireAgentClick
++					break;
++				}
+@@ 156 1 2 LoginInterface::RetireAgentClick
++				TFree ( existing [i] );
++
+@@ 159 1 7 LoginInterface::RetireAgentClick
++			for ( ; existing [i]; i++ )
++				TFree ( existing [i] );
++
++			TFree ( existing );
++
++		}
++
+@@ 162 1 0 LoginInterface::RetireAgentClick
+@@ 174 1 1 LoginInterface::ProceedClick
++void LoginInterface::ProceedClick ( EclButton *button )
+@@ 177 1 1 LoginInterface::ProceedClick
++	UplinkAssert (EclGetButton("userid_name"));
+@@ 194 1 1 LoginInterface::OptionsClick
++void LoginInterface::OptionsClick ( EclButton *button )
+@@ 202 1 1 LoginInterface::ExitGameClick
++void LoginInterface::ExitGameClick ( EclButton *button )
+@@ 217 1 1 LoginInterface::LargeTextBoxDraw
++void LoginInterface::LargeTextBoxDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 227 1 1 LoginInterface::UserIDButtonDraw
++void LoginInterface::UserIDButtonDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 263 1 1 LoginInterface::CodeButtonDraw
++void LoginInterface::CodeButtonDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 307 1 1 LoginInterface::UserNameClick
++void LoginInterface::UserNameClick ( EclButton *button )
+@@ 315 1 1 LoginInterface::CommsClick
++void LoginInterface::CommsClick ( EclButton *button )
+@@ 318 1 1 LoginInterface::CommsClick
++	UplinkAssert (app->GetNetwork()->STATUS == NETWORK_CLIENT);
+@@ 327 1 1 LoginInterface::StatusClick
++void LoginInterface::StatusClick	( EclButton *button )
+@@ 330 1 1 LoginInterface::StatusClick
++	UplinkAssert (app->GetNetwork()->STATUS == NETWORK_CLIENT);
+@@ 381 2 2 LoginInterface::Create
++		button_assignbitmaps ( "newgame", "mainmenu/newgame.png", "mainmenu/newgame_h.png", "mainmenu/newgame_c.png" );	
++		EclRegisterButton ( buttonsX - 95, buttonsY + 5, 85, 20, "New User", "Create a new user's account", "newgame_text" );
+@@ 388 2 2 LoginInterface::Create
++		button_assignbitmaps ( "retireagent", "mainmenu/loadgame.png", "mainmenu/loadgame_h.png", "mainmenu/loadgame_c.png" );
++		EclRegisterButton ( buttonsX - 68, buttonsY + 45, 60, 20, "Retire", "Remove an agent from the roster", "retireagent_text" );
+@@ 407 1 1 LoginInterface::Create
++		button_assignbitmaps ( "options", "mainmenu/options.png", "mainmenu/options_h.png", "mainmenu/options_c.png" );
+@@ 416 1 1 LoginInterface::Create
++		button_assignbitmaps ( "exitgame", "mainmenu/exitgame.png", "mainmenu/exitgame_h.png", "mainmenu/exitgame_c.png" );
+@@ 419 1 1 LoginInterface::Create
++		EclRegisterButton ( buttonsX - 45, buttonsY + 125, 35, 20, "Exit", "Exit Uplink", "exitgame_text" );
+@@ 428 1 1 LoginInterface::Create
++		button_assignbitmap ( "userid_image", "userid.png" );		
+@@ 440 1 1 LoginInterface::Create
++		button_assignbitmaps ( "userid_proceed", "proceed.png", "proceed_h.png", "proceed_c.png" );
+@@ 443 0 9 LoginInterface::Create
++		// For those that can not see the options any more
++
++		EclRegisterButton ( 20, 20, 13, 13, "", "", "bailout" );
++		EclRegisterButtonCallback ( "bailout", BailOutClick );
++		button_assignbitmaps ( "bailout", "link.png", "link_h.png", "link_c.png" );
++
++		EclRegisterButton ( 20, 40, 200, 400, "", "", "bailoutinfo" );
++		EclRegisterButtonCallbacks ( "bailoutinfo", textbutton_draw, NULL, NULL, NULL );
++
+@@ 463 1 4 LoginInterface::Create
++		char const *version = Reconnected::Version::Name ();
++		size_t length = strlen ( version );
++
++		EclRegisterButton ( screenw - length * 6.25f, screenh - 15, length * 7, 15, version, "", "login_int_version" );
+@@ 484 0 4 LoginInterface::Remove
++
++		EclRemoveButton ( "bailout" );
++		EclRemoveButton ( "bailoutinfo" );
++
+@@ 516 1 1 LoginInterface::IsVisible
++bool LoginInterface::IsVisible () const
+@@ 523 1 1 LoginInterface::ScreenID
++int LoginInterface::ScreenID () const

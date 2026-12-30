@@ -1,0 +1,45 @@
+uplink-patch 1
+file uplink/src/world/player.h
+base-sha256 cb2e3657cc4fbb67a5f7ae30566e8e46f8be9760f313e24748913d898b483c3f
+result-sha256 099021a2359e687d5aaa3eb28f5becdacce9900c43b4396cc418ecc101dedb10
+@@ 22 0 2 -
++class Note;
++
+@@ 25 1 1 -
++public:
+@@ 28 0 5 -
++	LList <Note *> notes;
++	LList <char *> bounce;															// Addresses of the connection to restore
++
++	char *realname;
++
+@@ 31 1 0 -
+@@ 37 0 4 -
++protected:
++
++	char *notedata;																	// Text of the notepad
++
+@@ 39 1 1 -
++	Player ( bool dirtychildren = true );
+@@ 42 3 13 -
++	void SetRealName ( char const *newname );
++	char const *GetRealName () const { return realname; }
++
++	void GiveNote   ( Note *note );
++	void RemoveNote ( int index );
++	char const *GetNoteData () const;
++	void SetNoteData ( char const *newdata );
++
++	void RemoveMission ( size_t index );
++
++	void SaveConnection ();
++	char LoadConnection ();															// 0 = nothing saved, 1 = complete, 2 = some computers are down
++
+@@ 47 2 2 -
++	int NumSharesOwned	( char *companyname ) const;
++	int SharesPricePaid ( char *companyname ) const;
+@@ 56 3 2 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
+@@ 61 2 1 -
++	int   GetOBJECTID () const;

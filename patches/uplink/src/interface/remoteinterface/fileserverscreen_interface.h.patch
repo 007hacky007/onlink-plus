@@ -1,0 +1,15 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/fileserverscreen_interface.h
+base-sha256 cb8ff3b9adfe36e6516033a7318c85b8acd6c3c9a3d0751352d073dd8c726cb8
+result-sha256 19a69bb34f8291ef20ff01e41f4f8c16100fc59795f0e0aa611a65ed687d47bd
+@@ 28 1 1 -
++	static void FileDraw		( EclButton *button, bool highlighted, bool clicked );
+@@ 40 1 1 -
++    static void ScrollChange ( char const *scrollname, int newValue );
+@@ 42 2 2 -
++	static void FileClick		( EclButton *button );
++	static void CloseClick		( EclButton *button );
+@@ 53 1 1 -
++	bool IsVisible () const;
+@@ 55 1 1 -
++	int ScreenID () const;

@@ -1,0 +1,81 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/academicscreen_interface.cpp
+base-sha256 5577b7af53a87c3165b8d17e71592488f09d57e6ccc8258c6581b0b8a43a13f0
+result-sha256 1827e06f0d44c4852d02653e987744015fb12ea4667747ef8de50105b54fc31f
+@@ 8 0 1 -
++#include "app/serialise.h"
+@@ 53 1 1 AcademicScreenInterface::CommitClick
++void AcademicScreenInterface::CommitClick ( EclButton *button )
+@@ 69 1 1 AcademicScreenInterface::CommitClick
++		AcademicRecord *rec = (AcademicRecord *) comp->recordbank.GetRecord ( asi->recordindex );
+@@ 72 3 3 AcademicScreenInterface::CommitClick
++		rec->setCollege ( EclGetButton ( "academic_collegequals" )->caption );
++		rec->setUniversity ( EclGetButton ( "academic_uniquals" )->caption );
++		rec->setOther ( EclGetButton ( "academic_otherquals" )->caption );
+@@ 82 1 1 AcademicScreenInterface::CloseClick
++void AcademicScreenInterface::CloseClick ( EclButton *button )
+@@ 92 1 1 AcademicScreenInterface::DetailsDraw
++void AcademicScreenInterface::DetailsDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 117 1 1 AcademicScreenInterface::Create
++		button_assignbitmap ( "academic_photo", "records/photo0.png" );
+@@ 148 3 3 AcademicScreenInterface::Create
++		EclMakeButtonEditable ( "academic_collegequals", EclButton::EDITABLE_LINES );
++		EclMakeButtonEditable ( "academic_uniquals", EclButton::EDITABLE_LINES );
++		EclMakeButtonEditable ( "academic_otherquals", EclButton::EDITABLE_LINES );
+@@ 187 1 1 AcademicScreenInterface::SetSearchName
++				recordindex = comp->recordbank.FindNextRecord ( OID_ACADEMICRECORD, recordindex );
+@@ 191 4 1 AcademicScreenInterface::SetSearchName
++	searchname = ( recordindex != -1 ) ? LowerCaseString (newsearchname) : NULL;
+@@ 203 2 1 AcademicScreenInterface::UpdateScreen
++		if ( recordindex < 0 ) {
+@@ 206 2 16 AcademicScreenInterface::UpdateScreen
++			EclGetButton ( "academic_name" )->SetCaption ( "Record Not Found" );
++			EclGetButton ( "academic_collegequals" )->SetCaption ( "" );
++			EclGetButton ( "academic_uniquals" )->SetCaption ( "" );
++			EclGetButton ( "academic_otherquals" )->SetCaption ( "" );
++
++			EclRemoveButton ( "academic_commit" );
++			button_assignbitmap ( "academic_photo", "records/photo0.png" );
++
++		}
++		else {
++
++			Computer *comp = game->GetWorld ()->GetComputer ( "International Academic Database" );
++			UplinkAssert (comp);
++
++			AcademicRecord *rec = (AcademicRecord *) comp->recordbank.GetRecord ( recordindex );
++			char const *thisname = rec->getName ();
+@@ 216 9 2 AcademicScreenInterface::UpdateScreen
++				UplinkSnprintf ( filename, sizeof ( filename ), "records/photo%d.png", person->photoindex );
++				button_assignbitmap ( "academic_photo", filename );
+@@ 228 1 3 AcademicScreenInterface::UpdateScreen
++				char const *collegequals = rec->getCollege ();
++				char const *uniquals     = rec->getUniversity ();
++				char const *otherquals   = rec->getOther ();
+@@ 230 3 4 AcademicScreenInterface::UpdateScreen
++				EclGetButton ( "academic_name" )->SetCaption ( thisname );
++				EclGetButton ( "academic_collegequals" )->SetCaption ( collegequals ? collegequals : "" );
++				EclGetButton ( "academic_uniquals" )->SetCaption ( uniquals ? uniquals : "" );
++				EclGetButton ( "academic_otherquals" )->SetCaption ( otherquals ? otherquals : "" );
+@@ 234 13 6 AcademicScreenInterface::UpdateScreen
++			}
++			else {
++
++				button_assignbitmap ( "academic_photo", "records/photo0.png" );
++
++			}
+@@ 261 1 1 AcademicScreenInterface::Update
++		if ( timems > 50 ) {
+@@ 272 1 0 AcademicScreenInterface::Update
+@@ 275 1 1 AcademicScreenInterface::Update
++				if ( searchname ) delete [] searchname;
+@@ 277 1 1 AcademicScreenInterface::Update
++			UpdateScreen ();
+@@ 283 1 1 AcademicScreenInterface::Update
++			char const *thisname = rec->getName ();
+@@ 304 2 1 AcademicScreenInterface::Update
++				recordindex = comp->recordbank.FindNextRecord ( OID_ACADEMICRECORD, recordindex );
+@@ 318 1 1 AcademicScreenInterface::IsVisible
++bool AcademicScreenInterface::IsVisible () const
+@@ 326 1 1 AcademicScreenInterface::ScreenID
++int AcademicScreenInterface::ScreenID () const

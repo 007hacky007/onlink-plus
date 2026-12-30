@@ -1,0 +1,82 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/securitybypass.cpp
+base-sha256 64d092f93a4d7a03d70e23da4d84918ffe22ac31b9973450169e2bbffc510276
+result-sha256 09d0fba7b732c1b85a6c56c695de79e845023be728f3d7b81eab176da05e0cdf
+@@ 8 0 1 -
++#include "app/serialise.h"
+@@ 27 1 1 SecurityBypass::PauseClick
++void SecurityBypass::PauseClick ( EclButton *button )
+@@ 32 1 0 SecurityBypass::PauseClick
+@@ 34 1 1 SecurityBypass::PauseClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 44 1 1 SecurityBypass::CloseClick
++void SecurityBypass::BypassClick ( EclButton *button )
+@@ 49 1 0 SecurityBypass::CloseClick
+@@ 51 18 1 SecurityBypass::CloseClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 74 1 1 SecurityBypass::StatusLightDraw
++void SecurityBypass::StatusLightDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 77 1 0 SecurityBypass::StatusLightDraw
+@@ 79 1 1 SecurityBypass::StatusLightDraw
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 109 1 1 SecurityBypass::ImageButtonDraw
++void SecurityBypass::ImageButtonDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 112 1 0 SecurityBypass::ImageButtonDraw
+@@ 114 1 1 SecurityBypass::ImageButtonDraw
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 132 1 2 SecurityBypass::ShouldDraw
++	UplinkTask *ut = game->GetInterface()->GetTaskManager()->GetTargetProgram();
++
+@@ 134 2 1 SecurityBypass::ShouldDraw
++	     ( game->IsRunning() && ut && ut->GetPID() == pid ) ) {
+@@ 177 1 1 SecurityBypass::PauseCurrentBypass
++		UplinkAssert ( ((Security *)targetobject)->GetSystem(targetint) );
+@@ 185 1 1 SecurityBypass::PauseCurrentBypass
++		app->Output ( "WARNING : SecurityBypass::PauseCurrentBypass, no bypass in existence!\n" );
+@@ 197 1 1 SecurityBypass::ResumeCurrentBypass
++		UplinkAssert ( ((Security *)targetobject)->GetSystem(targetint) );
+@@ 205 1 1 SecurityBypass::ResumeCurrentBypass
++		app->Output ( "WARNING : SecurityBypass::ResumeCurrentBypass, not paused to begin with!\n" );
+@@ 217 1 1 SecurityBypass::EndCurrentBypass
++		UplinkAssert ( ((Security *)targetobject)->GetSystem(targetint) );
+@@ 228 1 1 SecurityBypass::SetTarget
++void SecurityBypass::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+@@ 240 1 1 SecurityBypass::SetTarget
++	if ( uo->GetOBJECTID () == OID_SECURITY ) {
+@@ 242 1 2 SecurityBypass::SetTarget
++		SecuritySystem *ss = ((Security *) uo)->GetSystem (uoi);
++		UplinkAssert (ss);
+@@ 244 1 1 SecurityBypass::SetTarget
++		if ( ss->TYPE == TYPE ) {
+@@ 256 1 1 SecurityBypass::SetTarget
++			EclButton *b = EclGetButton ( uos );
+@@ 274 1 1 SecurityBypass::SetTarget
++			if ( version >= ss->level ) {
+@@ 276 1 1 SecurityBypass::SetTarget
++				ss->Bypass ();
+@@ 335 4 0 SecurityBypass::Initialise
+@@ 357 0 5 SecurityBypass::Tick
++
++	// Somebody may have switched the system on again
++
++	if ( status == 1 )
++		((Security *) targetobject)->GetSystem (targetint)->Bypass ();
+@@ 412 1 1 SecurityBypass::CreateInterface
++		button_assignbitmaps ( main, "software/proxybypass.png", "software/proxybypass.png", "software/proxybypass.png" );
+@@ 417 1 1 SecurityBypass::CreateInterface
++		button_assignbitmaps ( pause, "software/pause.png", "software/pause_h.png", "software/pause_c.png" );
+@@ 422 1 1 SecurityBypass::CreateInterface
++		button_assignbitmaps ( close, "close.png", "close_h.png", "close_c.png" );
+@@ 430 1 1 SecurityBypass::CreateInterface
++		button_assignbitmap ( title, "software/proxy.png" );
+@@ 435 1 1 SecurityBypass::CreateInterface
++		button_assignbitmaps ( status, "software/greenlight.png", "software/redlight.png", "software/redlight.png" );
+@@ 521 0 8 -
++
++void SecurityBypass::NullTick ( bool )
++{
++
++	if ( status == 1 )
++		((Security *) targetobject)->GetSystem ( targetint )->EndBypass ();
++
++}

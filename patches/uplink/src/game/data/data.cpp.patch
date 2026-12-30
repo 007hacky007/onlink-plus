@@ -1,0 +1,866 @@
+uplink-patch 2
+file uplink/src/game/data/data.cpp
+base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
+result-sha256 f2dbd7090505f546edb216e6ac7120b0c761b23fd975390eabd031a66c5227d6
+@@ 39 1 1 -
++								"Veteran",			1000,  
+@@ 73 1 4 -
++							  -60,					// Remove user
++							   20,					// Close account
++								0,					// Plant file
++								0, 0, 0, 0, 0, 0, 0
+@@ 111 1 9 -
++									"Sydney",					"Australia",		545,		226,
++									"Buenos Aires",        "Argentina",         199,		229,
++									"Brasilia",            "Brazil",            217,		200,
++									"Cape Town",           "South Africa",      330,		225,
++									"Cairo",               "Egypt",             347,		115,
++									"Kuala Lumpur",        "Malaysia",          465,		158,
++									"Geneva",              "Switzerland",       311,		85,
++									"Lima",                "Peru",              172,		186,
++									"Beijing",             "China",             487,		99
+@@ 128 3 6 -
++		SOFTWARETYPE_DISABLER	6
++		SOFTWARETYPE_LANTOOL	9
++		SOFTWARETYPE_PCTOOL		10
++		SOFTWARETYPE_HUDUPGRADE	11
++		SOFTWARETYPE_SYSUPGRADE	13
++		SOFTWARETYPE_OTHER		15
+@@ 142 1 51 -
++							"B.Monitor_Bypass",			5,		8000,	1,		1,	"BANDWIDTH MONITOR BYPASS V1.0\n"
++                                                                                        "TYPE: software.Bypasser\n\n"
++                                                                                        "Actively bypasses bandwidth monitors with a security level of 1\n"
++                                                                                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
++
++							"B.Monitor_Bypass",			5,		11000,	1,		2,	"BANDWIDTH MONITOR BYPASS V2.0\n"
++                                                                                        "TYPE: software.Bypasser\n\n"
++                                                                                        "Actively bypasses bandwidth monitors with a security level of 2 or below\n"
++                                                                                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
++
++							"B.Monitor_Bypass",			5,		14000,	1,		3,	"BANDWIDTH MONITOR BYPASS V3.0\n"
++                                                                                        "TYPE: software.Bypasser\n\n"
++                                                                                        "Actively bypasses bandwidth monitors with a security level of 3 or below\n"
++                                                                                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
++
++							"B.Monitor_Bypass",			5,		17000,	1,		4,	"BANDWIDTH MONITOR BYPASS V4.0\n"
++                                                                                        "TYPE: software.Bypasser\n\n"
++                                                                                        "Actively bypasses bandwidth monitors with a security level of 4 or below\n"
++                                                                                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
++
++							"B.Monitor_Bypass",			5,		22000,	1,		5,	"BANDWIDTH MONITOR BYPASS V5.0\n"
++                                                                                        "TYPE: software.Bypasser\n\n"
++                                                                                        "Actively bypasses bandwidth monitors with a security level of 5 or below\n"
++                                                                                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
++
++							"B.Monitor_Disable",		6,		4000,	1,		1,	"BANDWIDTH MONITOR DISABLE V1.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables a bandwidth monitor with a security level of 1\n"
++                                                                                        "This action will be detected immediately",
++
++							"B.Monitor_Disable",		6,		5000,	1,		2,	"BANDWIDTH MONITOR DISABLE V2.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables a bandwidth monitor with a security level of 2 or below\n"
++                                                                                        "This action will be detected immediately",
++
++							"B.Monitor_Disable",		6,		6000,	1,		3,	"BANDWIDTH MONITOR DISABLE V3.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables a bandwidth monitor with a security level of 3 or below\n"
++                                                                                        "This action will be detected immediately",
++
++							"B.Monitor_Disable",		6,		7000,	2,		4,	"BANDWIDTH MONITOR DISABLE V4.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables a bandwidth monitor with a security level of 4 or below\n"
++                                                                                        "This action will be detected immediately",
++
++							"B.Monitor_Disable",		6,		8500,	3,		5,	"BANDWIDTH MONITOR DISABLE V5.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables a bandwidth monitor with a security level of 5 or below\n"
++                                                                                        "This action will be detected immediately",
++
++							"Backdoor",			4,		9000,	2,		1,	"BACKDOOR V1.0\n"
+@@ 144 0 63 -
++                                                                                        "Leaves an account with administrator rights on the system that you are logged in to\n"
++                                                                                        "Requires administrator access to install\n"
++                                                                                        "An attentive administrator will find it after 3 to 7 days",
++
++							"Backdoor",			4,		20000,	3,		2,	"BACKDOOR V2.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Leaves an account with administrator rights on the system that you are logged in to\n"
++                                                                                        "Requires administrator access to install\n"
++                                                                                        "An attentive administrator will find it after 1 to 2 weeks",
++
++							"Backdoor",			4,		45000,	4,		3,	"BACKDOOR V3.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Leaves an account with administrator rights on the system that you are logged in to\n"
++                                                                                        "Requires administrator access to install\n"
++                                                                                        "An attentive administrator will find it after 2 to 4 weeks",
++
++							"C++_Compiler",			15,		6000,	3,		1,	"C++ COMPILER V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Makes an object file of the source code of a program\n"
++                                                                                        "Source code is not sold. Software companies keep theirs on internal servers",
++
++							"C++_Linker",			15,		4000,	2,		1,	"C++ LINKER V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Makes a program of an object file",
++
++							"C++_PatchUtil",			15,		5000,	2,		1,	"C++ PATCH UTILITY V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Applies a patch to a program in your memory and raises its version",
++
++							"Compressor",				1,		600,	2,		1,	"COMPRESSOR V1.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Compresses any file as much as 1 Gigaquad",
++
++							"Compressor",				1,		900,	2,		2,	"COMPRESSOR V2.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Compresses any file as much as 2 Gigaquads",
++
++							"Compressor",				1,		1200,	2,		3,	"COMPRESSOR V3.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Compresses any file as much as 3 Gigaquads",
++
++							"Compressor",				1,		1600,	3,		4,	"COMPRESSOR V4.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Compresses any file as much as 4 Gigaquads",
++
++							"Decompressor",				1,		400,	2,		1,	"DECOMPRESSOR V1.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Decompresses any file compressed with a Compressor V1.0",
++
++							"Decompressor",				1,		600,	2,		2,	"DECOMPRESSOR V2.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Decompresses any file compressed with a Compressor V2.0 or V1.0",
++
++							"Decompressor",				1,		800,	2,		3,	"DECOMPRESSOR V3.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Decompresses any file compressed with a Compressor V3.0 or below",
++
++							"Decompressor",				1,		1100,	3,		4,	"DECOMPRESSOR V4.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Decompresses any file compressed with a Compressor V4.0 or below",
++
++							"Decrypter",				1,		800,	2,		1,	"DECRYPTER V1.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
+@@ 146 2 2 -
++							"Decrypter",				1,		1200,	2,		2,	"DECRYPTER V2.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
+@@ 150 2 2 -
++							"Decrypter",				1,		1600,	2,		3,	"DECRYPTER V3.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
+@@ 155 2 2 -
++							"Decrypter",				1,		2200,	2,		4,	"DECRYPTER V4.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
+@@ 160 2 2 -
++							"Decrypter",				1,		3000,	3,		5,	"DECRYPTER V5.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
+@@ 165 2 2 -
++							"Decrypter",				1,		7000,	4,		6,	"DECRYPTER V6.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
+@@ 170 2 2 -
++							"Decrypter",				1,		15000,	5,		7,	"DECRYPTER V7.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
+@@ 174 2 0 -
+@@ 192 0 5 -
+=233 5
++							"Dependency_Check",			15,		800,	1,		1,	"DEPENDENCY CHECK V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Tells what a source, object or patch file is for, and what is still missing",
++
+@@ 197 2 30 -
++
++							"Encrypter",				1,		1000,	2,		1,	"ENCRYPTER V1.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Encrypts any file to a level 1 encryption",
++
++							"Encrypter",				1,		1500,	2,		2,	"ENCRYPTER V2.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Encrypts any file to a level 2 encryption",
++
++							"Encrypter",				1,		2000,	2,		3,	"ENCRYPTER V3.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Encrypts any file to a level 3 encryption",
++
++							"Encrypter",				1,		4000,	2,		4,	"ENCRYPTER V4.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Encrypts any file to a level 4 encryption",
++
++							"Encrypter",				1,		7500,	3,		5,	"ENCRYPTER V5.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Encrypts any file to a level 5 encryption",
++
++							"Encrypter",				1,		10000,	4,		6,	"ENCRYPTER V6.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Encrypts any file to a level 6 encryption",
++
++							"Encrypter",				1,		20000,	5,		7,	"ENCRYPTER V7.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Encrypts any file to a level 7 encryption",
++
++							"Encryption_Bypass",		5,		6000,	1,		1,	"ACTIVE SERVER ENCRYPTION BYPASS V1.0\n"
+@@ 200 1 1 -
++                                                                                        "Actively bypasses an Active Server Encryption System with a security level of 1\n"
+@@ 203 1 1 -
++							"Encryption_Bypass",		5,		8000,	1,		2,	"ACTIVE SERVER ENCRYPTION BYPASS V2.0\n"
+@@ 205 1 1 -
++                                                                                        "Actively bypasses an Active Server Encryption System with a security level of 2 or below\n"
+@@ 208 1 1 -
++							"Encryption_Bypass",		5,		10000,	1,		3,	"ACTIVE SERVER ENCRYPTION BYPASS V3.0\n"
+@@ 210 1 1 -
++                                                                                        "Actively bypasses an Active Server Encryption System with a security level of 3 or below\n"
+@@ 213 1 1 -
++							"Encryption_Bypass",		5,		12000,	1,		4,	"ACTIVE SERVER ENCRYPTION BYPASS V4.0\n"
+@@ 215 1 1 -
++                                                                                        "Actively bypasses an Active Server Encryption System with a security level of 4 or below\n"
+@@ 218 1 1 -
++							"Encryption_Bypass",		5,		14000,	1,		5,	"ACTIVE SERVER ENCRYPTION BYPASS V5.0\n"
+@@ 220 1 1 -
++                                                                                        "Actively bypasses an Active Server Encryption System with a security level of 5 or below\n"
+@@ 222 1 26 -
++
++							"Encryption_Disable",		6,		3000,	1,		1,	"ACTIVE SERVER ENCRYPTION DISABLE V1.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables an Active Server Encryption System with a security level of 1\n"
++                                                                                        "This action will be detected immediately",
++
++							"Encryption_Disable",		6,		4500,	1,		2,	"ACTIVE SERVER ENCRYPTION DISABLE V2.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables an Active Server Encryption System with a security level of 2 or below\n"
++                                                                                        "This action will be detected immediately",
++
++							"Encryption_Disable",		6,		6000,	1,		3,	"ACTIVE SERVER ENCRYPTION DISABLE V3.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables an Active Server Encryption System with a security level of 3 or below\n"
++                                                                                        "This action will be detected immediately",
++
++							"Encryption_Disable",		6,		8000,	2,		4,	"ACTIVE SERVER ENCRYPTION DISABLE V4.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables an Active Server Encryption System with a security level of 4 or below\n"
++                                                                                        "This action will be detected immediately",
++
++							"Encryption_Disable",		6,		10000,	3,		5,	"ACTIVE SERVER ENCRYPTION DISABLE V5.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables an Active Server Encryption System with a security level of 5 or below\n"
++                                                                                        "This action will be detected immediately",
++
+@@ 228 0 4 -
++							"File_Copier",				1,		1000,	1,		2,	"FILE COPIER V2.0\n"
+=224 2
++                                                                                        "This version automatically places downloaded files into your databank.",
++
+@@ 232 5 0 -
+@@ 263 2 2 -
++							"Firewall_Disable",			6,		2000,	1,		1,	"FIREWALL DISABLE V1.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
+@@ 268 2 2 -
++							"Firewall_Disable",			6,		3000,	1,		2,	"FIREWALL DISABLE V2.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
+@@ 273 2 2 -
++							"Firewall_Disable",			6,		4000,	1,		3,	"FIREWALL DISABLE V3.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
+@@ 278 2 2 -
++							"Firewall_Disable",			6,		6000,	2,		4,	"FIREWALL DISABLE V4.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
+@@ 283 2 2 -
++							"Firewall_Disable",			6,		8000,	3,		5,	"FIREWALL DISABLE V5.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
+@@ 288 1 1 -
++							"HUD_AdministrationPanel",	11,		7500,	2,		1,	"ADMINISTRATION PANEL V1.0\n"
+@@ 290 2 1 -
++                                                                                        "Upgrades your HUD with a new administration panel, in which you may manage RAM use, auxilary gateways, and root capabilites.",
+@@ 293 1 5 -
++							"HUD_ConnectionAnalysis",	11,		20000,	3,		1,	"CONNECTION ANALYSIS V1.0\n"
++                                                                                        "TYPE: software.HUDUpgrade\n\n"
++                                                                                        "Upgrades your HUD so that you can see the security systems installed on your target computer, and launch Bypass software at them",
++
++                            "HUD_IRC-Client",           11,      4000,   2,      1,      "IRC CLIENT V1.0\n"
+@@ 299 6 1 -
++							"HUD_LANView",				11,		50000,	5,		1,	"LAN VIEW V1.0\n"
+@@ 309 1 6 -
++							"HUD_PcForce",				11,		60000,	5,		1,	"PC FORCE V1.0\n"
++                                                                                        "TYPE: software.HUDUpgrade\n\n"
++                                                                                        "Upgrades your HUD so that you can analyse and access PCs.\n"
++                                                                                        "This upgrade is required before you can install and run any PC software.",
++
++							"IP_Lookup",				15,		500,	1,		1,  	"IP LOOKUP V1.0\n"
+@@ 313 1 1 -
++							"IP_Probe",					15,		2000,	3,		1,	"IP PROBE V1.0\n"
+@@ 317 1 1 -
++							"IP_Probe",					15,		4000,	3,		2,	"IP PROBE V2.0\n"
+@@ 321 1 1 -
++							"IP_Probe",					15,		5000,	3,		3,	"IP PROBE V3.0\n"
+@@ 325 3 3 -
++							"LAN_Agent",				9,		25000,	3,		1,	"LAN AGENT V1.0\n"
++                                                                                        "TYPE: Software.LAN\n\n"
++                                                                                        "Allows handshaking of session VPN keys with LAN networks.",
+@@ 329 3 3 -
++							"LAN_Probe",				9,		15000,	3,		1,	"LAN PROBE V1.0\n"
++                                                                                        "TYPE: Software.LAN\n\n"
++                                                                                        "Scans a single system on a LAN, and the links running from it.",
+@@ 333 3 3 -
++							"LAN_Probe",				9,		20000,	3,		2,	"LAN PROBE V2.0\n"
++                                                                                        "TYPE: Software.LAN\n\n"
++                                                                                        "Scans a single system on a LAN, and the links running from it.",
+@@ 337 3 3 -
++							"LAN_Probe",				9,		30000,	4,		3,	"LAN PROBE V3.0\n"
++                                                                                        "TYPE: Software.LAN\n\n"
++                                                                                        "Scans a single system on a LAN, and the links running from it.",
+@@ 341 3 3 -
++							"LAN_Scan",					9,		10000,	2,		1,	"LAN SCAN V1.0\n"
++                                                                                        "TYPE: Software.LAN\n\n"
++                                                                                        "Scans an entire LAN, looking for systems",
+@@ 345 3 3 -
++							"LAN_Scan",					9,		15000,	2,		2,	"LAN SCAN V2.0\n"
++                                                                                        "TYPE: Software.LAN\n\n"
++                                                                                        "Scans an entire LAN, looking for systems",
+@@ 349 5 3 -
++							"LAN_Scan",					9,		25000,	2,		3,	"LAN SCAN V3.0\n"
++                                                                                        "TYPE: Software.LAN\n\n"
++                                                                                        "Scans an entire LAN, looking for systems",
+@@ 355 5 5 -
++							"LAN_Spoof",				9,		20000,	2,		1,	"LAN SPOOF V1.0\n"
++                                                                                        "TYPE: Software.LAN\n\n"
++                                                                                        "Spoofs a system on the network, fooling the network itself\n"
++                                                                                        "into believing you are that system.\n"
++                                                                                        "Works on level 1 systems only.",
+@@ 361 5 5 -
++							"LAN_Spoof",				9,		30000,	3,		2,	"LAN SPOOF V2.0\n"
++                                                                                        "TYPE: Software.LAN\n\n"
++                                                                                        "Spoofs a system on the network, fooling the network itself\n"
++                                                                                        "into believing you are that system.\n"
++                                                                                        "Works on level 1 and 2 systems.",
+@@ 367 1 1 -
++							"LAN_Spoof",				9,		45000,	5,		3,	"LAN SPOOF V3.0\n"
+@@ 369 1 7 -
++                                                                                        "Spoofs a system on the network, fooling the network itself\n"
++                                                                                        "into believing you are that system.\n"
++                                                                                        "Works on all LAN systems.",
++
++							"LAN_Force",				9,		15000,	2,		1,	"LAN FORCE V1.0\n"
++                                                                                        "TYPE: Software.LAN\n\n"
++                                                                                        "This tool will force open a low level lock system you might\n"
+@@ 371 1 1 -
++                                                                                        "The sysadmin will probably notice this.",
+@@ 373 1 1 -
++							"LAN_Force",				9,		20000,	3,		2,	"LAN FORCE V2.0\n"
+@@ 375 1 1 -
++                                                                                        "This tool will force open most lock system you might\n"
+@@ 377 1 1 -
++                                                                                        "The sysadmin will probably notice this.",
+@@ 379 1 1 -
++							"LAN_Force",				9,		25000,	4,		3,	"LAN FORCE V3.0\n"
+@@ 381 1 1 -
++                                                                                        "This tool will force open nearly any lock system you might\n"
+@@ 383 2 2 -
++                                                                                        "The sysadmin will probably notice this.",
++
+@@ 398 1 1 -
++                                                                                        "Very difficult to detect.",
+@@ 446 1 53 -
++                                                                                        "Not as fast as a Dictionary Hacker but is guaranteed to find the password eventually",
++
++							"Password_Breaker",			4,		9000,	3,		2,	"PASSWORD BREAKER V2.0\n"
+=444 2
++                                                                                        "Tries half as many passwords again in the same time as version 1.0",
++
++							"Password_Breaker",			4,		22000,	4,		3,	"PASSWORD BREAKER V3.0\n"
+=444 2
++                                                                                        "Twice as fast as version 1.0",
++
++							"PATCH_SystemProcessor",	13,		7500,	3,		1,	"NANO DRIVE SUPPORT\n"
++                                                                                        "TYPE: software.SystemUpgrade\n\n"
++                                                                                        "Upgrades your system so that you are able to use nano-drive CPUs",
++
++							"PATCH_SystemProcessor",	13,		12500,	5,		2,	"HYPER DRIVE SUPPORT\n"
++                                                                                        "TYPE: software.SystemUpgrade\n\n"
++                                                                                        "Upgrades your system so that you are able to use hyper-drive CPUs\n\n"
++                                                                                        "This patch requires nano drive support.",
++
++							"PC_AdminMenuInject",		0,		30000,	2,		1,	"ADMIN MENU INJECT V1.0\n"
++                                                                                        "TYPE: software.PCTool\n\n"
++                                                                                        "Searches the catalog B-tree of a personal system for the administration menu screen.\n\n"
++                                                                                        "You will require system access in order to use this tool properly.",
++
++							"PC_ConsoleEnable",			0,		50000,	4,		1,	"CONSOLE ENABLE V1.0\n"
++                                                                                        "TYPE: software.PCTool\n\n"
++                                                                                        "Enables the console system on a PC and places a flag for HUD_PCForce to access.\n\n"
++                                                                                        "You will need root access in order for this upgrade to function properly.",
++
++							"PC_LoginEnable",			0,		500,	1,		1,	"LOGIN SCREEN ENABLE V1.0\n"
++                                                                                        "TYPE: software.PCTool\n\n"
++                                                                                        "Forceably enables the login screen of any PC\n\n"
++                                                                                        "This program is included with the HUD_PCForce upgrade.",
++
++							"PC_MainMenuInject",		0,		5000,	1,		1,	"MAIN MENU INJECT V1.0\n"
++                                                                                        "TYPE: software.PCTool\n\n"
++                                                                                        "Searches the catalog B-tree of a personal system for the main menu screen.",
++
++							"PC_md2Crack",				10,		5000,	2,		1,	"MD2 CRACK V1.0\n"
++                                                                                        "TYPE: software.PCTool\n\n"
++                                                                                        "Brute forces an md2 hash, commonly used for read access",
++
++							"PC_md4Crack",				10,		7500,	2,		1,	"MD4 CRACK V1.0\n"
++                                                                                        "TYPE: software.PCTool\n\n"
++                                                                                        "Brute forces an md4 hash, commonly used for write access",
++
++							"PC_md5Crack",				10,		10000,	2,		1,	"MD5 CRACK V1.0\n"
++                                                                                        "TYPE: software.PCTool\n\n"
++                                                                                        "Brute forces an md5 hash, commonly used for administrator access",
++
++							"PC_SHA-512Crack",			10,		17000,	2,		1,	"SHA-512 CRACK V1.0\n"
++                                                                                        "TYPE: software.PCTool\n\n"
++                                                                                        "Brute forces an SHA-512 hash, commonly used for root access",
+@@ 473 2 2 -
++							"Proxy_Disable",			6,		3000,	1,		1,	"PROXY DISABLE V1.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
+@@ 478 2 2 -
++							"Proxy_Disable",			6,		4000,	1,		2,	"PROXY DISABLE V2.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
+@@ 483 2 2 -
++							"Proxy_Disable",			6,		6000,	1,		3,	"PROXY DISABLE V3.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
+@@ 488 2 2 -
++							"Proxy_Disable",			6,		8000,	2,		4,	"PROXY DISABLE V4.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
+@@ 493 2 2 -
++							"Proxy_Disable",			6,		10000,	3,		5,	"PROXY DISABLE V5.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
+@@ 497 1 75 -
++
++							"Sentry_Bypass",			5,		5000,	1,		1,	"SENTRY BYPASS V1.0\n"
++                                                                                        "TYPE: software.Bypasser\n\n"
++                                                                                        "Actively bypasses a sentry system with a security level of 1\n"
++                                                                                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
++
++							"Sentry_Bypass",			5,		6500,	1,		2,	"SENTRY BYPASS V2.0\n"
++                                                                                        "TYPE: software.Bypasser\n\n"
++                                                                                        "Actively bypasses a sentry system with a security level of 2 or below\n"
++                                                                                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
++
++							"Sentry_Bypass",			5,		8000,	1,		3,	"SENTRY BYPASS V3.0\n"
++                                                                                        "TYPE: software.Bypasser\n\n"
++                                                                                        "Actively bypasses a sentry system with a security level of 3 or below\n"
++                                                                                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
++
++							"Sentry_Bypass",			5,		13000,	1,		4,	"SENTRY BYPASS V4.0\n"
++                                                                                        "TYPE: software.Bypasser\n\n"
++                                                                                        "Actively bypasses a sentry system with a security level of 4 or below\n"
++                                                                                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
++
++							"Sentry_Bypass",			5,		15000,	1,		5,	"SENTRY BYPASS V5.0\n"
++                                                                                        "TYPE: software.Bypasser\n\n"
++                                                                                        "Actively bypasses a sentry system with a security level of 5 or below\n"
++                                                                                        "All bypassers require a 'HUD:ConnectionAnalysis' upgrade first",
++
++							"Sentry_Disable",			6,		2500,	1,		1,	"SENTRY DISABLE V1.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables a sentry with a security level of 1\n"
++                                                                                        "This action will be detected immediately",
++
++							"Sentry_Disable",			6,		4000,	1,		2,	"SENTRY DISABLE V2.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables a sentry with a security level of 2 or below\n"
++                                                                                        "This action will be detected immediately",
++
++							"Sentry_Disable",			6,		6000,	1,		3,	"SENTRY DISABLE V3.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables a sentry with a security level of 3 or below\n"
++                                                                                        "This action will be detected immediately",
++
++							"Sentry_Disable",			6,		8000,	2,		4,	"SENTRY DISABLE V4.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables a sentry with a security level of 4 or below\n"
++                                                                                        "This action will be detected immediately",
++
++							"Sentry_Disable",			6,		10000,	3,		5,	"SENTRY DISABLE V5.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Disables a sentry with a security level of 5 or below\n"
++                                                                                        "This action will be detected immediately",
++
++							"SYS_MapShowTrace",			13,		5000,	1,		1,	"MAP SHOW TRACE V1.0\n"
++                                                                                        "TYPE: software.SystemUpgrade\n\n"
++                                                                                        "Upgrades your system so that your map shows the progress of any trace on your connection.\n"
++                                                                                        "Replaces the Trace Tracker.",
++
++							"SYS_VDPINView",			13,		7500,	5,		1,	"VDPIN VIEW V1.0\n"
++                                                                                        "TYPE: software.SystemUpgrade\n\n"
++                                                                                        "Upgrades your system so that you are able to view the status of VDPIN and VSEC Systems\n",
++
++							"Trace_Jammer",			3,		8000,	2,		1,	"TRACE JAMMER V1.0\n"
++                                                                                        "TYPE: software.Security\n\n"
++                                                                                        "Holds up an active trace on your connection for 15 seconds\n"
++                                                                                        "Tracing systems adapt to it, so it works only once on every connection",
++
++							"Trace_Jammer",			3,		18000,	3,		2,	"TRACE JAMMER V2.0\n"
++                                                                                        "TYPE: software.Security\n\n"
++                                                                                        "Holds up an active trace on your connection for 25 seconds\n"
++                                                                                        "Tracing systems adapt to it, so it works only once on every connection",
++
++							"Trace_Jammer",			3,		35000,	4,		3,	"TRACE JAMMER V3.0\n"
++                                                                                        "TYPE: software.Security\n\n"
++                                                                                        "Holds up an active trace on your connection for 40 seconds\n"
++                                                                                        "Tracing systems adapt to it, so it works only once on every connection",
++
+@@ 519 1 21 -
++							"VDPIN_Cracker",			4,		20000,	3,		1,	"VDPIN CRACKER V1.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Attempts to bypass the VDPIN login screen\n\n"
++                                                                                        "Requires the VDPIN View kernel extension",
++
++							"VDPIN_Cracker",			4,		30000,	4,		2,	"VDPIN CRACKER V2.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Attempts to bypass the VDPIN login screen. This version works on all tri-state systems\n"
++                                                                                        "Requires the VDPIN View kernel extension",
++
++							"VDPIN_Cracker",			4,		50000,	6,		3,	"VDPIN CRACKER V3.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Attempts to bypass the VDPIN login screen. This version works on all tri-state and quad-state systems\n"
++                                                                                        "Requires the VDPIN View kernel extension",
++
++							"VSEC_Cracker",			4,		20000,	3,		1,	"VSEC CRACKER V1.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Attempts to bypass the VSEC login screen. Works on every version of VSEC, but not on a lock that is sealed\n"
++                                                                                        "Requires the VDPIN View kernel extension",
++
++							"Voice_Analyser",			15,		5000,	4,		1,	"VOICE ANALYSER V1.0\n"
+@@ 522 1 1 -
++                                                                                        "Can be used to simulate voice authorisations.",
+@@ 524 1 1 -
++							"Voice_Analyser",			15,		10000,	5,		2,	"VOICE ANALYSER V2.0\n"
+@@ 527 2 3 -
++                                                                                        "Can store and load voice data to and from gateway memory.\n"
++                                                                                        "Can be used to simulate voice authorisations."
++
+@@ 530 0 13 -
++
++
++// Sold by every company that sells software
++
++const ComputerUpgrade 
++GENERIC_UPGRADES [] = {
++
+=223 15
++                            "HUD_IRC-Client",           11,      4000,   2,      1,      "IRC CLIENT V1.0\n"
+=294 5
++							"IP_Lookup",				15,		500,	1,		1,  	"IP LOOKUP V1.0\n"
+=310 3
++};
+@@ 535 1 1 -
++			#define GATEWAYUPGRADETYPE_RAM				3
+@@ 538 1 2 -
++			#define GATEWAYUPGRADETYPE_UPGRADE			6
++			#define GATEWAYUPGRADETYPE_COOLER			7
+@@ 548 0 1 -
++
+@@ 551 0 1 -
++
+@@ 553 0 1 -
++
+@@ 555 0 1 -
++
+@@ 557 0 1 -
++
+@@ 559 0 1 -
++
+@@ 561 0 1 -
++
+@@ 563 1 13 -
++                                                                                        "for use in high-priority critical systems",
++
++							"CPU ( Nano 240 Ghz )",		1,		50000,	0,		240,	"CPU ( Nano 240 Ghz )\n\n"
++                                                                                        "A new processor from Darwin Research with nano-drive technology, allowing multiple processing components to fit in a single slot. All nano-driven CPUs require a 3 Gq patch found in software upgrades",
++
++							"CPU ( Nano 320 Ghz )",		1,		100000,	0,		320,	"CPU ( Nano 320 Ghz )\n\n"
++                                                                                        "A new processor from Darwin Research with nano-drive technology, allowing multiple processing components to fit in a single slot. All nano-driven CPUs require a 3 Gq patch found in software upgrades",
++
++							"CPU ( Nano 400 Ghz )",		1,		150000,	0,		400,	"CPU ( Nano 400 Ghz )\n\n"
++                                                                                        "A new processor from Darwin Research with nano-drive technology, allowing multiple processing components to fit in a single slot. All nano-driven CPUs require a 3 Gq patch found in software upgrades",
++
++							"CPU ( Hyper 500 Ghz )",	1,		250000,	0,		500,	"CPU ( Hyper 500 Ghz )\n\n"
++                                                                                        "A new prototypical processor with enhanced nano-drive technology. This CPU requires a 5 Gq patch to boot.sys in order to prevent it from overheating (found in software updates)",
+@@ 568 0 1 -
++
+@@ 570 0 1 -
++
+@@ 572 0 1 -
++
+@@ 574 0 1 -
++
+@@ 576 1 2 -
++
++							"Dual Channel Fibre Modem ( 10 Gq / s )",	2,		10000,	0,		10,	"Dual Channel Fibre Modem ( 10 Gq / s )\n\n"
+@@ 579 1 43 -
++							"Satellite Modem ( 12 Gq / s )",	2,		12000,	0,		12,	"Satellite Modem ( 12 Gq / s )\n\n"
++                                                                                        "A standard satellite modem",
++
++							"Satellite Modem ( 16 Gq / s )",	2,		16000,	0,		16,	"Satellite Modem ( 16 Gq / s )\n\n"
++                                                                                        "A very fast satellite modem developed for critical fileservers",
++
++							"Dual Channel Satellite Modem ( 20 Gq / s )",	2,		20000,	0,		20,	"Satellite Modem ( 20 Gq / s )\n\n"
++                                                                                        "A dual channel satellite modem that with maximize your connection speed to the satellite network",
++
++							"RAM ( 1 Gq )",				3,		300,	0,		1,	"RAM ( 1 Gq )\n\n"
++                                                                                        "1 Gq of RAM",
++
++							"RAM ( 2 Gq )",				3,		600,	0,		2,	"RAM ( 2 Gq )\n\n"
++                                                                                        "2 Gq of RAM",
++
++							"RAM ( 4 Gq )",				3,		1200,	0,		4,	"RAM ( 4 Gq )\n\n"
++                                                                                        "4 Gq of RAM",
++
++							"RAM ( 6 Gq )",				3,		1600,	0,		6,	"RAM ( 6 Gq )\n\n"
++                                                                                        "6 Gq of RAM",
++
++							"RAM ( 8 Gq )",				3,		2400,	0,		8,	"RAM ( 8 Gq )\n\n"
++                                                                                        "8 Gq of RAM",
++
++							"RAM ( 16 Gq )",			3,		4800,	0,		16,	"RAM ( 16 Gq )\n\n"
++                                                                                        "16 Gq of RAM",
++
++							"RAM ( 24 Gq )",			3,		7200,	0,		24,	"RAM ( 24 Gq )\n\n"
++                                                                                        "24 Gq of RAM",
++
++							"RAM ( 32 Gq )",			3,		9600,	0,		32,	"RAM ( 32 Gq )\n\n"
++                                                                                        "32 Gq of RAM",
++
++							"RAM ( 64 Gq )",			3,		19000,	0,		64,	"RAM ( 64 Gq )\n\n"
++                                                                                        "64 Gq of RAM",
++
++							"RAM ( 96 Gq )",			3,		25000,	0,		96,	"RAM ( 96 Gq )\n\n"
++                                                                                        "96 Gq of RAM",
++
++							"RAM ( 128 Gq )",			3,		35000,	0,		128,	"RAM ( 128 Gq )\n\n"
++                                                                                        "128 Gq of RAM",
++
++							"Memory ( 1x8 Gq )",		4,		3000,	0,		8,	"Memory ( 1x8 Gq )\n\n"
+@@ 581 1 2 -
++
++							"Memory ( 2x8 Gq )",		4,		5500,	0,		16,	"Memory ( 2x8 Gq )\n\n"
+@@ 583 1 2 -
++
++							"Memory ( 3x8 Gq )",		4,		8000,	0,		24,	"Memory ( 3x8 Gq )\n\n"
+@@ 585 1 2 -
++
++							"Memory ( 4x8 Gq )",		4,		11000,	0,		32,	"Memory ( 4x8 Gq )\n\n"
+@@ 587 0 12 -
++
++							"Memory ( 6x8 Gq )",		4,		15000,	0,		48,	"Memory ( 6x8 Gq )\n\n"
++                                                                                        "48 Gigaquads of storage space",
++
++							"Memory ( 8x8 Gq )",		4,		20000,	0,		64,	"Memory ( 8x8 Gq )\n\n"
++                                                                                        "64 Gigaquads of storage space",
++
++							"Memory ( 12x8 Gq )",		4,		27500,	0,		96,	"Memory ( 12x8 Gq )\n\n"
++                                                                                        "96 Gigaquads of storage space",
++
++							"Memory ( 16x8 Gq )",		4,		35000,	0,		128,	"Memory ( 16x8 Gq )\n\n"
++                                                                                        "128 Gigaquads of storage space",
+@@ 592 0 1 -
++
+@@ 594 1 8 -
++                                                                                        "Often used together with a Self Destruct device.",
++
++							"Wireless Router",			5,		60000,	1,		0,	"Wireless Router\n\n"
++                                                                                        "This wireless router diverts your modem connection, meaning that most attempts to trace your connection will end at the router, not your gateway.\n"
++                                                                                        "This device is considered better than the self-destruct since it leaves the gateway intact.",
++
++							"Satellite Receiver",		6,		45000,	0,		0,	"Satellite Uplink\n\n"
++                                                                                        "Allows you to connect to the satellite network, effectivly doubling your gateway's maximum bandwidth when used in conjunction with a satellite moden."
+@@ 600 1 173 GetSoftwareUpgrade
++/*	What Uplink Laboratories sells
++*/
++
++const ComputerUpgrade
++UPLINKLABS_SOFTWARE_UPGRADES [] = {
++
++							"B.Monitor_Killer",			6,		6500,	5,		1,	"BANDWIDTH MONITOR KILLER V1.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Guaranteed to eventually disable any bandwidth monitor\n"
++                                                                                        "This process may take a very long time.\n"
++                                                                                        "This action will be detected immediately",
++
++							"Compressor",				1,		6000,	5,		5,	"COMPRESSOR V5.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Compresses any file as much as 4 Gigaquads. This version comes with a new packing algorithm to allow packing of binary formats. Due to the natural of such formats, packing is not typically as efficient and executable binary files will be be able to be run while compressed.\n"
++                                                                                        "Market standard decompressors can be used to unpack files compressed with this version.",
++
++							"Denial",					15,		6500,	3,		1,	"DENIAL V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Infects iTSR components of most webservice operating systems, allowing enslavment of a system for use as part of a DDoS attack. License is granted only for testing use against the end user's system(s)",
++
++							"Encryption_Killer",		6,		7000,	5,		1,	"ACTIVE SERVER ENCRYPTION KILLER V1.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Guaranteed to eventually disable any Active Server Encryption system\n"
++                                                                                        "This process may take a very long time.\n"
++                                                                                        "This action will be detected immediately",
++
++							"File_Catalogue",			1,		100,	2,		1,	"FILE CATALOGUE V1.0\n"
++                                                                                        "TYPE: software.FileUtil\n\n"
++                                                                                        "Allows the creation and storage of file names.\n"
++                                                                                        "It can be used to upload or download a collection of data\n"
++                                                                                        "from a loaded list.",
++
++							"Firewall_Killer",			6,		5000,	4,		1,	"FIREWALL KILLER V1.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Guaranteed to eventually disable any Firewall system\n"
++                                                                                        "This process may take a very long time.\n"
++                                                                                        "This action will be detected immediately",
++
++							"LAN_Spike",				9,		30000,	3,		1,	"LAN SPIKE V1.0\n"
++                                                                                        "TYPE: software.LanTool\n\n"
++                                                                                        "This tool exposes a vulnerability in many LAN systems that maycause administrators to be unable to disconnect any attacking parties.\n\n"
++                                                                                        "This program will only work on the main server(s) of a LAN system.",
++
++							"PATCH_ConnectionAnalysis",	13,		7500,	2,		1,	"CONNECTION ANALYSIS V2.0 PATCH\n"
++                                                                                        "TYPE: software.HUDPatch\n\n"
++                                                                                        "This patch adds the ability to see the level of securityin the Connection Analysis HUD.\n\n"
++                                                                                        "This patch requires HUD_ConnectionAnalysis to be installed.",
++
++							"Proxy_Killer",				6,		7500,	4,		1,	"PROXY KILLER V1.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Guaranteed to eventually disable any Proxy system\n"
++                                                                                        "This process may take a very long time.\n"
++                                                                                        "This action will be detected immediately",
++
++							"Sentry_Killer",			6,		7500,	4,		1,	"SENTRY KILLER V1.0\n"
++                                                                                        "TYPE: software.Disabler\n\n"
++                                                                                        "Guaranteed to eventually disable any Sentry system\n"
++                                                                                        "This process may take a very long time.\n"
++                                                                                        "This action will be detected immediately",
++
++							"SYS_ChaosLib",				13,		12000,	6,		1,	"MUHARO'S CHAOS LIBRARY EXTENSION PACKTYPE: software.SystemUpgrade\n\n"
++                                                                                        "A kernel extension which allows very fast complex number calculation that would otherwise in a stand alone program be too slow to allow call-and-response systems.\n\n"
++                                                                                        "This extension also enables a random bounce point generator in your connection map.",
++
++							"SYS_Z+_FileSystem",		13,		3000,	4,		1,	"Z+FS FILESYSTEM UPGRADETYPE: software.SystemUpgrade\n\n"
++                                                                                        "A filesystem upgrade that permits reading of all files while compressed. Compressed programs take additional RAM to run, but file dependencies of programs read as if uncompressed, and with nearly zero additional overhead. This filesystem upgrade is done via lazy provisioning, so no downtime will result with this upgrade.",
++
++							"VDPIN_Cracker",			4,		20000,	3,		1,	"VDPIN CRACKER V1.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Attempts to bypass the VDPIN login screen\n\n"
++                                                                                        "Requires the VDPIN View kernel extension",
++
++							"VDPIN_Cracker",			4,		30000,	4,		2,	"VDPIN CRACKER V2.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Attempts to bypass the VDPIN login screen. This version works on all tri-state systems\n"
++                                                                                        "Requires the VDPIN View kernel extension",
++
++							"VDPIN_Cracker",			4,		50000,	6,		3,	"VDPIN CRACKER V3.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Attempts to bypass the VDPIN login screen. This version works on all tri-state and quad-state systems\n"
++                                                                                        "Requires the VDPIN View kernel extension"
++
++};
++
++
++const ComputerUpgrade
++UPLINKLABS_HARDWARE_UPGRADES [] = {
++
++							"CPU ( Async Nano 240 Ghz )",	1,		60000,	0,		288,	"ASYNCHRONOUS CPU ( Nano 240 Ghz )\n"
++                                                                                        "A new processor from Darwin Research with nano-drive technology, allowing multiple processing components to fit in a single slot. This processor has been fitted with Uplink Labs' prototype ASSE instruction set, offering up to a 20 percent improvement on processing time.",
++
++							"CPU ( Async Nano 320 Ghz )",	1,		120000,	0,		384,	"ASYNCHRONOUS CPU ( Nano 320 Ghz )\n"
++                                                                                        "A new processor from Darwin Research with nano-drive technology, allowing multiple processing components to fit in a single slot. This processor has been fitted with Uplink Labs' prototype ASSE instruction set, offering up to a 20 percent improvement on processing time.",
++
++							"CPU ( Async Nano 400 Ghz )",	1,		175000,	0,		475,	"ASYNCHRONOUS CPU ( Nano 400 Ghz )\n"
++                                                                                        "A new processor from Darwin Research with nano-drive technology, allowing multiple processing components to fit in a single slot. This processor has been fitted with Uplink Labs' prototype ASSE instruction set, offering up to a 20 percent improvement on processing time.",
++
++							"CPU ( Async Hyper 500 GHz )",	1,		300000,	0,		600,	"ASYNCHRONOUS CPU ( Hyper 500 Ghz )\n"
++                                                                                        "A new processor from Darwin Research with nano-drive technology, allowing multiple processing components to fit in a single slot. This processor has been fitted with Uplink Labs' prototype ASSE instruction set, offering up to a 20 percent improvement on processing time.\n\n",
++
++							"qBit Modem ( 16 Gq / s )",	2,		16000,	0,		16,	"q-BIT MODEM ( 16 Gq / s )\n\n"
++                                                                                        "The standard line qBit modem",
++
++							"qBit Modem ( 24 Gq / s )",	2,		24000,	0,		24,	"q-BIT MODEM ( 24 Gq / s )\n\n"
++                                                                                        "A faster qBit modem for that extra edge",
++
++							"qBit Modem ( 32 Gq / s )",	2,		32000,	0,		32,	"q-BIT MODEM ( 32 Gq / s )\n\n"
++                                                                                        "A super-fast model of qBit modem for the speedaholic",
++
++							"qBit Modem Z-12 ( 40 Gq / s )",	2,		50000,	0,		40,	"q-BIT MODEM Z-12 ( 40 Gq / s )\n\n"
++                                                                                        "The first qBit modem type to run at a resolution (z) of 12. This is a prototype model.",
++
++							"50,000 RPM CPU Fan",		7,		3000,	0,		105,	"HIGH VELOCITY CPU FAN\n\n"
++                                                                                        "Replaces one of your lesser CPU fans with a high velocity fan, allowing the attached CPU to experience up to a five (5) percent increase in speed with overclocking.",
++
++							"Water Cooling System",		7,		12000,	0,		115,	"WATER COOLING SYSTEM WITH NANOPUMP TECHNOLOGY\n\n"
++                                                                                        "With the use of nanopumps, it is now possible to add water cooling systems to computer systems without requiring a special slot for pumps. This system will allow up to a fifteen (15) percent speed increase via overclocking.",
++
++							"Processor Immersion System",	7,		30000,	0,		130,	"TOTAL IMMERSION COOLING SYSTEM\n\n"
++                                                                                        "Total immersion systems can immerse an entire processor into a cooling fluid, while pumps continue cycling the coolant. This system will allow up to a thirty (30) percent speed increase via overclocking.",
++
++							"Liquid Nitrogen Cooling System",	7,		110000,	0,		160,	"LIQUID NITROGEN COOLING SYSTEM\n\n"
++                                                                                        "This system will allow up to a sixty (60) percent speed increase via overclocking. Please refer to /hardware/liquidnitrogen.php in our research section for more information on this product.\n"
++                                                                                        "This upgrade requires a liquid N2 manager SATAII upgrade.",
++
++							"\"Frozen Hell\" Cooling System",	7,		250000,	0,		195,	"FROZEN HELL (R) COOLING SYSTEM\n\n"
++                                                                                        "This system will allow up to a whooping ninty-five (95) percent speed increase via overclocking. Please refer to /hardware/frozenhell.php in our research section for more information on this product.\n"
++                                                                                        "This upgrade requires an \"Ice Kami (R)\" SATAII upgrade",
++
++							"q-Bit Receiver",			6,		80000,	0,		0,	"q-BIT RECEIVER\n\n"
++                                                                                        "The most cutting edge technology for data transfer to date will allow you to quadruple your gateway's maximum bandwidth when used in conjunction with q-Bit modems.\n\n",
++
++							"Liquid Nitrogen Manager",	6,		50000,	0,		0,	"LIQUID NITROGEN MANAGER\n\n"
++                                                                                        "This device serves as a tank, manufacturer, and pressure manager for liquid nitrogen systems.\n\n"
++                                                                                        "Please refer to /hardware/liquidnitrogen.php in our research section for more information on this product.",
++
++							"Ice Kami",					6,		190000,	0,		0,	"FERROUS MOON ICE KAMI\n"
++                                                                                        "Centralized system for use in conjuction with Frozen Hell CPU cooling systems.\n\n"
++                                                                                        "Please refer to /hardware/frozenhell.php in our research section for more information on this product."
++
++};
++
++
++int getUplinkRating ( int score )
++{
++
++	if ( score >= UPLINKRATING [NUM_UPLINKRATINGS - 1].score ) return NUM_UPLINKRATINGS - 1;
++	if ( score < UPLINKRATING [2].score ) return 2;
++
++	for ( int i = 0; i < NUM_UPLINKRATINGS - 1; ++i )
++		if ( score >= UPLINKRATING [i].score && score < UPLINKRATING [i + 1].score )
++			return i;
++
++	return 0;
++
++}
++
++int getNeuromancerRating ( int score )
++{
++
++	if ( score < NEUROMANCERRATING [0].score ) return 0;
++	if ( score >= NEUROMANCERRATING [NUM_NEUROMANCERRATINGS - 1].score ) return NUM_NEUROMANCERRATINGS - 1;
++
++	for ( int i = 0; i < NUM_NEUROMANCERRATINGS - 1; ++i )
++		if ( score >= NEUROMANCERRATING [i].score && score < NEUROMANCERRATING [i + 1].score )
++			return i;
++
++	return 0;
++
++}
++
++const ComputerUpgrade *GetSoftwareUpgrade ( char const *name )
+@@ 614 1 1 GetHardwareUpgrade
++const ComputerUpgrade *GetHardwareUpgrade ( char const *name )
+@@ 616 0 2 GetHardwareUpgrade
++
++	if ( !name ) return NULL;
+@@ 624 0 7 GetHardwareUpgrade
++	for ( int i = 0; i < NUM_UPLINKLABSHARDWAREUPGRADES; ++i ) {
++		const ComputerUpgrade *cu = &(UPLINKLABS_HARDWARE_UPGRADES [i]);
++		UplinkAssert (cu);
++		if ( strcmp ( cu->name, name ) == 0 )
++			return cu;
++	}
++
+@@ 627 0 10 -
++
++const ComputerUpgrade *GetGenericUpgrade ( char const *name )
++{
++
++	for ( int i = 0; i < NUM_GENERICUPGRADES; ++i ) {
++		const ComputerUpgrade *cu = &(GENERIC_UPGRADES [i]);
+=605 9
++const char PERSONALSTATUS [5][16] = { "Employed", "Un-Employed", "Student", "Self-Employed", "Deceased" };
++
++const char MARITALSTATUS [5][16] = { "Single", "Married", "Seperated", "Divorced", "Widowed" };

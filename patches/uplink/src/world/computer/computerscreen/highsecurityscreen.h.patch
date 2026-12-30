@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/highsecurityscreen.h
+base-sha256 76dfd592243dd0a0cc2efb19cd12250588534a6413b4722ce372e1eaa9f45fbf
+result-sha256 8f5378fac5f930fcdbe33e088b08342154005f938b878c01f43dbba782914dc1
+@@ 27 1 0 -
+@@ 34 2 1 -
++	void AddSystem ( char const *name, int page );
+@@ 41 3 0 -
+@@ 45 2 1 -
++	int   GetOBJECTID () const;				

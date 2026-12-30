@@ -1,0 +1,7 @@
+uplink-patch 1
+file uplink/src/app/probability.h
+base-sha256 b94529f6a522cd9f1e87d2dec5fa176faf7d3cff1af0ae3f9b526177fe0403cb
+result-sha256 8df9a26560b89fcec2fea8f0b88b44d7bb1ba669e38efd29c52e84a561d730ab
+@@ 28 2 2 -
++	void InputProbability ( size_t value, int percentagechance );
++	void ChangeProbability ( size_t value, int percentagechance );

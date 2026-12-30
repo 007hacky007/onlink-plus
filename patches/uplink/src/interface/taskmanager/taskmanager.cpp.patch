@@ -1,0 +1,185 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/taskmanager.cpp
+base-sha256 3de4d4664de77019e52f34ea9080b2db7b132cc8778e4e553619420117c9ef26
+result-sha256 60b6fe846356a4dd9e5c8ec959435de853307f15d57c28d2d800c8caf791b5fb
+@@ 5 0 1 -
++#include "app/opengl_interface.h"
+@@ 10 0 4 -
++#include "world/vlocation.h"
++#include "world/computer/computer.h"
++#include "world/computer/gateway.h"
++#include "world/generator/namegenerator.h"
+@@ 24 0 5 -
++#include "interface/taskmanager/encrypter.h"
++#include "interface/taskmanager/compressor.h"
++#include "interface/taskmanager/decompressor.h"
++#include "interface/taskmanager/filecatalogue.h"
++#include "interface/taskmanager/virus.h"
+@@ 27 2 10 -
++#include "interface/taskmanager/noteviewer.h"
++#include "interface/taskmanager/securitydisable.h"
++#include "interface/taskmanager/securitykiller.h"
++#include "interface/taskmanager/denial.h"
++#include "interface/taskmanager/md5crack.h"
++#include "interface/taskmanager/vdpincrack.h"
++#include "interface/taskmanager/vseccrack.h"
++#include "interface/taskmanager/tracejammer.h"
++#include "interface/taskmanager/darwinmonitor.h"
++#include "interface/taskmanager/compiler.h"
+@@ 42 0 3 -
++#include "interface/taskmanager/lanagent.h"
++#include "interface/taskmanager/lanspike.h"
++#include "interface/taskmanager/backdoor.h"
+@@ 47 0 3 -
++#include "interface/localinterface/hud_interface.h"
++#include "interface/localinterface/keymapper_interface.h"
++#include "interface/localinterface/localinterface.h"
+@@ 56 1 0 TaskManager::TaskManager
+@@ 71 1 1 TaskManager::RunSoftware
++void TaskManager::RunSoftware ( char const *name, float version )
+@@ 73 0 53 TaskManager::RunSoftware
++
++	//
++	// While the player chooses a key, a program is only picked for that key
++
++	if ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->IsFrozen () ) {
++		((KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ())->SetMapping ( name );
++		return;
++	}
++
++	//
++	// Access control on the other computer lets only the programs run that its own server knows
++
++	if ( game->GetWorld ()->GetPlayer ()->IsConnected () && strcmp ( name, "Note_Viewer" ) != 0 ) {
++
++		Computer *comp = game->GetWorld ()->GetVLocation ( game->GetWorld ()->GetPlayer ()->GetConnection ()->GetTarget () )->GetComputer ();
++
++		if ( comp->security.IsRunning_AccessControl () ) {
++
++			Computer *aclserver = game->GetWorld ()->GetComputer ( NameGenerator::GenerateACLServerName ( comp->companyname ) );
++
++			if ( !aclserver->databank.ContainsData ( name, Sources::KnownVersion ( name, version ) ) || !aclserver->isrunning ) {
++				create_msgbox ( name, "Program execution not permitted. Contact your local administrator for assistance." );
++		return;
++			}
++
++		}
++
++	}
++
++	//
++	// The program needs room in the memory to run
++
++	Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
++	gateway->AdjustRAM ();
++
++	Data *program = gateway->databank.get ( name );
++
++	if ( program ) {
++
++		if ( program->encrypted || ( program->compressed && !gateway->SYSActive ( SYSUPGRADE_FILESYSTEM ) ) ) {
++			create_msgbox ( "Error", "Could not initialise: Unable to locate .code section of program." );
++		return;
++		}
++
++		if ( ( program->compressed && program->size + program->compressed > gateway->freeram ) ||
++			 ( !program->compressed && program->size / 2 + program->size % 2 > gateway->freeram ) ) {
++			create_msgbox ( "Error", "Could not initialise: Out of memory" );
++		return;
++		}
++
++		gateway->AllocateRAM ( program->compressed ? program->size + program->compressed : program->size / 2 + program->size % 2 );
++
++	}
+@@ 84 0 2 TaskManager::RunSoftware
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, FileCatalogue::GetName () ) == 0 ) { task = new FileCatalogue ();
+@@ 97 2 5 TaskManager::RunSoftware
++	else if ( strcmp ( name, "Proxy_Disable" ) == 0 ) {	task = new SecurityDisable ( SECURITY_TYPE_PROXY ); }
++	else if ( strcmp ( name, "Firewall_Disable" ) == 0 ) {	task = new SecurityDisable ( SECURITY_TYPE_FIREWALL ); }
++	else if ( strcmp ( name, "Encryption_Disable" ) == 0 ) {	task = new SecurityDisable ( SECURITY_TYPE_ENCRYPTION ); }
++	else if ( strcmp ( name, "B.Monitor_Disable" ) == 0 ) {	task = new SecurityDisable ( SECURITY_TYPE_BANDWIDTHMONITOR ); }
++	else if ( strcmp ( name, "Sentry_Disable" ) == 0 ) {	task = new SecurityDisable ( SECURITY_TYPE_SENTRY ); }
+@@ 107 0 4 TaskManager::RunSoftware
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "B.Monitor_Bypass" ) == 0 ) {	task = new SecurityBypass ( SECURITY_TYPE_BANDWIDTHMONITOR );
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "Sentry_Bypass" ) == 0 ) {	task = new SecurityBypass ( SECURITY_TYPE_SENTRY );
+@@ 122 0 2 TaskManager::RunSoftware
++	else if ( strcmp ( name, "LAN_Agent" ) == 0 ) {	task = new LanAgent ();
++																task->SetFollowMouse ( true ); }
+@@ 124 0 39 TaskManager::RunSoftware
++	else if ( strcmp ( name, "LAN_Spike" ) == 0 ) {	task = new LanSpike ();
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "Decompressor" ) == 0 ) {	task = new Decompressor ();
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "Compressor" ) == 0 ) {	task = new Compressor ();
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "Encrypter" ) == 0 ) {	task = new Encrypter ();
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "Darwin_Monitor" ) == 0 ) {	task = new DarwinMonitor (); }
++	else if ( strcmp ( name, "Denial" ) == 0 ) {	task = new Denial ();
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "Proxy_Killer" ) == 0 ) {	task = new SecurityKiller ( SECURITY_TYPE_PROXY ); }
++	else if ( strcmp ( name, "Firewall_Killer" ) == 0 ) {	task = new SecurityKiller ( SECURITY_TYPE_FIREWALL ); }
++	else if ( strcmp ( name, "Encryption_Killer" ) == 0 ) {	task = new SecurityKiller ( SECURITY_TYPE_ENCRYPTION ); }
++	else if ( strcmp ( name, "B.Monitor_Killer" ) == 0 ) {	task = new SecurityKiller ( SECURITY_TYPE_BANDWIDTHMONITOR ); }
++	else if ( strcmp ( name, "Sentry_Killer" ) == 0 ) {	task = new SecurityKiller ( SECURITY_TYPE_SENTRY ); }
++	else if ( strcmp ( name, "PC_md2Crack" ) == 0 ) {	task = new Md5Crack ( MD5CRACK_HASH_READ );
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "PC_md4Crack" ) == 0 ) {	task = new Md5Crack ( MD5CRACK_HASH_WRITE );
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "PC_md5Crack" ) == 0 ) {	task = new Md5Crack ( MD5CRACK_HASH_ADMIN );
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "PC_SHA-512Crack" ) == 0 ) {	task = new Md5Crack ( MD5CRACK_HASH_ROOT );
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "VDPIN_Cracker" ) == 0 ) {	task = new VdpinCrack (); }
++	else if ( strcmp ( name, "VSEC_Cracker" ) == 0 ) {	task = new VsecCrack (); }
++	else if ( strcmp ( name, "Trace_Jammer" ) == 0 ) {	task = new TraceJammer (); }
++	else if ( strcmp ( name, "Backdoor" ) == 0 ) {	task = new BackdoorTask (); }
++	else if ( strcmp ( name, "Note_Viewer" ) == 0 ) {			task = new NoteViewer (); }
++	else if ( strcmp ( name, "Library_Compiler" ) == 0 ) {	task = new Compiler ( COMPILER_LIBRARY );
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "Dependency_Check" ) == 0 ) {	task = new Compiler ( COMPILER_DEPENDENCY );
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "C++_Compiler" ) == 0 ) {	task = new Compiler ( COMPILER_CPP );
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "C++_Linker" ) == 0 ) {	task = new Compiler ( COMPILER_LINKER );
++																task->SetFollowMouse ( true ); }
++	else if ( strcmp ( name, "C++_PatchUtil" ) == 0 ) {	task = new Compiler ( COMPILER_PATCH );
++																task->SetFollowMouse ( true ); }
+@@ 125 1 8 TaskManager::RunSoftware
++	// Attachments of mails that only look like tools
++
++	else if ( strcmp ( name, "Fi1e_c0pier" ) == 0 )	task = new PornVirus ();
++	else if ( strcmp ( name, "File_de1eter" ) == 0 )	task = new FormatVirus ();
++	else if ( strcmp ( name, "Encrypt0r" ) == 0 )	task = new PornVirus ();
++	else if ( strcmp ( name, "Decrypt0r" ) == 0 )	task = new PornVirus ();
++	else if ( strcmp ( name, "C0mpress0r" ) == 0 )	task = new Virus ();
++	else if ( strcmp ( name, "Dec0mpress0r" ) == 0 )	task = new PornVirus ();
+@@ 127 1 1 TaskManager::RunSoftware
++		app->Output ( "Task Manager warning : Called RunSoftware, name not recognised '%s'\n", name );
+@@ 130 0 3 TaskManager::RunSoftware
++
++	if ( program )
++		task->memoryused = program->compressed ? program->size + program->compressed : program->size / 2 + program->size % 2;
+@@ 140 1 1 TaskManager::SetProgramTarget
++void TaskManager::SetProgramTarget ( UplinkObject *newprogramtarget, char const *targetstring, int targetint )
+@@ 207 24 0 TaskManager::Load
+@@ 235 2 0 TaskManager::Update
+@@ 238 1 1 TaskManager::Update
++	// Cycle ten times a second
+@@ 241 1 1 TaskManager::Update
++	if ( (int) ( EclGetAccurateTime () - lastcycle ) >= 100 ) {
+@@ 243 1 3 TaskManager::Update
++		Gateway *gw = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_PROCESSING );
++		UplinkAssert ( gw );
++		int cpuspeed = gw->GetCPUSpeed ();
+@@ 245 4 3 TaskManager::Update
++		// Without a CPU nothing goes on
++
++		if ( cpuspeed > 0 ) SvbCycle ( cpuspeed / 10 );
+@@ 253 1 1 TaskManager::Update
++
+@@ 264 2 0 TaskManager::GetID
+@@ 267 4 0 TaskManager::GetID

@@ -1,0 +1,37 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/logscreen.cpp
+base-sha256 00e015dc0ec39323fb41c231ee9793509c015120d161d0403f29371c16d25eca
+result-sha256 14b1af1cd3e6ee48b447f00f3f792e46078950c2828c2b8dd601ff7172a4b25f
+@@ 33 1 0 LogScreen::LogScreen
+@@ 43 8 1 LogScreen::SetNextPage
++void LogScreen::SetTarget ( int newTARGET )
+@@ 57 1 1 LogScreen::GetTargetLogBank
++LogBank *LogScreen::GetTargetLogBank () const
+@@ 59 3 0 LogScreen::GetTargetLogBank
+@@ 67 0 1 LogScreen::GetTargetLogBank
++
+@@ 69 3 6 LogScreen::GetTargetLogBank
++
++			LogBank *logbank = &(comp->logbank);
++			if ( logbank->generate ) generateRandomLogs ( logbank );
++			return logbank;
++
++		}
+@@ 75 2 0 LogScreen::GetTargetLogBank
+@@ 80 2 1 LogScreen::GetTargetLogBank
++			UplinkAssert ( comp->GetOBJECTID() == OID_BANKCOMPUTER );
+@@ 83 1 1 LogScreen::GetTargetLogBank
++			// People log in with the number of their account
+@@ 85 4 3 LogScreen::GetTargetLogBank
++			BankAccount *account = ((BankComputer *) comp)->accounts.find ( game->GetInterface ()->GetRemoteInterface ()->security_name );
++			UplinkAssert ( account );
++			return &(account->log);
+@@ 90 9 1 LogScreen::GetTargetLogBank
++		}
+@@ 101 1 0 LogScreen::GetTargetLogBank
+@@ 105 1 0 LogScreen::GetTargetLogBank
+@@ 112 2 1 LogScreen::GetTargetLogBank
++	return NULL;
+@@ 117 2 0 LogScreen::Load
+@@ 120 46 1 LogScreen::Load
++int LogScreen::GetOBJECTID () const

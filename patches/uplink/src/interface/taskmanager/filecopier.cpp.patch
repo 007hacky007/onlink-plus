@@ -1,0 +1,104 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/filecopier.cpp
+base-sha256 79eb6f89cc01d05bd13d5932da6b19cbfce6163e8623603d3c7adf00ddeee249
+result-sha256 5b1ab3f6118f79bf37a163f72788abfabca4328721f85c9a36b30760a10ade8c
+@@ 24 0 1 -
++#include "interface/asecrypt.h"
+@@ 29 0 3 -
++#include "world/vlocation.h"
++#include "world/computer/computer.h"
++#include "world/computer/gateway.h"
+@@ 40 1 0 FileCopier::FileCopier
+@@ 42 2 0 FileCopier::FileCopier
+@@ 55 1 1 FileCopier::GetState
++    return status;
+@@ 88 1 1 FileCopier::SetTarget
++void FileCopier::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+@@ 91 1 1 FileCopier::SetTarget
++	if ( status == FILECOPIER_NOTDOWNLOADING ) {
+@@ 104 1 1 FileCopier::SetTarget
++			if ( ((DataBank *) uo)->get (uoi) ) {
+@@ 109 1 1 FileCopier::SetTarget
++				Data *data = source->get (sourceindex);
+@@ 112 1 2 FileCopier::SetTarget
++				numticksrequired = TICKSREQUIRED_COPY * ((float) data->size / (float) game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GetBandwidth ());
++				if ( version >= 3.0f ) numticksrequired /= 2;
+@@ 117 1 1 FileCopier::SetTarget
++				EclButton *button = EclGetButton ( uos );
+@@ 127 1 1 FileCopier::SetTarget
++	else if ( status == FILECOPIER_WAITINGFORTARGET ) {
+@@ 132 1 1 FileCopier::SetTarget
++		Data *data = source->get (sourceindex);	
+@@ 151 4 18 FileCopier::SetTarget
++			if ( db->IsValidPlacement ( datacopy->size, memoryindex ) == 0 ) {
++
++				Computer *comp = game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->GetComputer ();
++				DataBank *playerDatabank = &game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_FILES )->databank;
++				UplinkAssert (playerDatabank);
++
++				if ( comp->security.IsRunning_Encryption () )
++					datacopy->SetTitle ( AseCrypt ( datacopy->title, 'm' ) );
++
++				if ( playerDatabank != db ) {
++
++					if ( comp->security.IsRunning_Audit () ) datacopy->corrupt = -1;
++					if ( comp->security.IsRunning_Sentry () ) return;
++
++				}
++
++				db->insert ( datacopy, memoryindex );
++				status = FILECOPIER_FINISHED;
+@@ 168 1 1 FileCopier::SetTarget
++			status = FILECOPIER_FINISHED;
+@@ 173 132 0 FileCopier::SetTarget
+@@ 317 1 1 FileCopier::Tick
++		if ( status == FILECOPIER_NOTDOWNLOADING ) {
+@@ 324 1 1 FileCopier::Tick
++				status = FILECOPIER_INPROGRESS;
+@@ 331 1 1 FileCopier::Tick
++				ResetTargetProgram ( pid );
+@@ 336 1 1 FileCopier::Tick
++		else if ( status == FILECOPIER_INPROGRESS ) {
+@@ 345 1 1 FileCopier::Tick
++			Data *data = source->get (sourceindex);	
+@@ 354 1 1 FileCopier::Tick
++				UplinkAssert ( EclGetButton(sprogress) );
+@@ 361 1 1 FileCopier::Tick
++					status = FILECOPIER_WAITINGFORTARGET;
+@@ 364 1 1 FileCopier::Tick
++					ResetTargetProgram ( pid );
+@@ 373 1 1 FileCopier::Tick
++		else if ( status == FILECOPIER_WAITINGFORTARGET ) {
+@@ 383 1 18 FileCopier::Tick
++			if ( !source->get (sourceindex) ) {
++				SvbRemoveTask (pid);
++				return;
++			}
++
++			if ( version > 1.0 && remotefile ) {
++
++				// Finds a place in the gateway by itself
++
++				DataBank *playerDatabank = &game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_FILES )->databank;
++				UplinkAssert (playerDatabank);
++
++				int memoryindex = playerDatabank->FindValidPlacement ( source->get (sourceindex) );
++				if ( memoryindex != -1 ) SetTarget ( playerDatabank, "", memoryindex );
++
++			}
++
++			ResetTargetProgram ( pid );
+@@ 386 1 1 FileCopier::Tick
++		else if ( status == FILECOPIER_FINISHED ) {
+@@ 388 1 1 FileCopier::Tick
++			//status = FILECOPIER_NOTDOWNLOADING;
+@@ 395 1 1 FileCopier::Tick
++			status = FILECOPIER_NOTDOWNLOADING;
+@@ 401 1 1 FileCopier::Tick
++			UplinkAssert ( EclGetButton(sprogress) );
+@@ 406 1 1 FileCopier::Tick
++			ResetTargetProgram ( pid );
+@@ 432 1 1 FileCopier::CreateInterface
++		button_assignbitmap ( stitle, "software/cpy.png" );
+@@ 441 1 1 FileCopier::CreateInterface
++		button_assignbitmaps ( sclose, "close.png", "close_h.png", "close_c.png" );

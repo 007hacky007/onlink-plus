@@ -1,0 +1,9 @@
+uplink-patch 1
+file uplink/src/world/scheduler/attemptmissionevent.h
+base-sha256 4298d937654d26ff33b5808f4384a9bb7ebc434b0f482cbfca55d2c4c7d7662f
+result-sha256 eff458f93c9c72e85f3d70b2f652d31d604a9c9a265e532cd710071cdf814cc5
+@@ 34 3 0 -
+@@ 39 6 3 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int   GetOBJECTID () const;		

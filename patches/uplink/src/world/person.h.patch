@@ -1,0 +1,72 @@
+uplink-patch 1
+file uplink/src/world/person.h
+base-sha256 697f70b27ea394e9e2033a4d0ec40bef6c800acc0aeabc57591321bc445f3966
+result-sha256 8f5996f2a93612989bad2bc89dd3ad95d36cc5e9a300ef63f291b43288bd9bc0
+@@ 35 0 3 -
++class BankComputer;
++
++extern char const *SAVE_NAME_ACCOUNTS;			// Name of the list of accounts in a saved game
+@@ 47 0 11 -
++	int birthyear;
++	int birthmonth;
++	int birthday;
++
++	bool female;
++	int eyecolour;							// 0 brown, hazel, amber, green, blue, gray, violet, 7 red
++	int haircolour;							// 0 black, brown, blond, 3 red
++	int size;								// Height in centimetres
++	int location;							// Last known country, see GetInfo
++	int firstlocation;						// Country of origin
++	int bloodtype;							// 0 to 3 negative, 4 to 7 positive
+@@ 50 0 1 -
++	int eyeindex;							// Which eye to use
+@@ 57 1 1 -
++	size_t currentaccount;						// Account for all current transfers
+@@ 70 1 1 -
++	Person ( bool dirtychildren = true );	// false when it is loaded afterwards
+@@ 73 1 3 -
++	void Deleteme ( bool children );
++
++	void SetName	    ( char const *newname );
+@@ 75 0 1 -
++	void SetGender      ( bool newfemale );
+@@ 77 3 10 -
++	void SetEyeIndex    ( int newindex );
++	void SetEyeColour   ( int newcolour );
++	void SetHairColour  ( int newcolour );
++	void SetSize        ( int newsize );
++	void SetPhysicalLocation ( int newlocation );
++	void SetOriginLocation   ( int newlocation );
++	void SetVitals      ( bool newfemale );		// Makes up everything about the body and origin
++	void SetLocalHost   ( char const *newip );
++	void SetRemoteHost  ( char const *newip );
++	void SetPhoneNumber ( char const *newphone );	
+@@ 81 1 3 -
++	int  GetStatus	    ( ) const;
++
++	char const *GetInfo () const;							// All vitals as text
+@@ 84 0 1 -
++	void RemoveMessage ( int index );
+@@ 85 4 4 -
++	bool IsConnected () const;								// true if localhost != remotehost
++	Connection *GetConnection () const;
++	VLocation *GetLocalHost () const;	
++	VLocation *GetRemoteHost () const;						
+@@ 90 1 1 -
++	virtual int  CreateNewAccount ( BankComputer *bank, char const *accname, char const *password, 
+@@ 92 0 3 -
++	bool RemoveAccount ( char const *account );												// "IP ACCNO"
++	void RemoveAccount ( size_t index );
++	bool IsPersonAccount ( char *bankip, char *accno ) const;
+@@ 93 2 3 -
++	int  GetBalance () const;																// Overall bank balance
++	int  GetCurrentBalance () const;														// Balance of the current account
++	void ChangeBalance ( int amount, char const *description );
+@@ 99 1 1 -
++	bool HasMessageLink ( const char *ip ) const;
+@@ 103 4 3 -
++	void Load  ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	void Update ();
+@@ 108 2 1 -
++	int   GetOBJECTID () const;

@@ -1,0 +1,9 @@
+uplink-patch 1
+file uplink/src/app/opengl.h
+base-sha256 30d03335d886520b161c6e5bb452723004e5a02ab749d571babf5bd7d3d8a98c
+result-sha256 0b6395d673c59958f932e62f623d5554b597889290bc987df0141e35a5a83701
+@@ 14 1 1 -
++void opengl_initialise ();
+@@ 18 4 2 -
++extern unsigned int sharedTexture;
++void opengl_setuptextures ();					// After every change of the window

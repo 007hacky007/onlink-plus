@@ -1,0 +1,12 @@
+uplink-patch 1
+file uplink/src/mainmenu/mainmenuscreen.h
+base-sha256 94656793ca84fa0e484de7928ec2bd414687576ad3c8ee067cd28c752dfe489d
+result-sha256 1e2a5a891937b76f28eb9bf0d14d0542d79804705549667ae19a96a6d19d62ad
+@@ 21 1 1 -
++								  char const *caption, char const *name );
+@@ 23 1 1 -
++								  char const *caption, char const *tooltip, char const *name );
+@@ 32 1 1 -
++	virtual bool IsVisible () const;
+@@ 34 1 1 -
++	virtual int  ScreenID () const;			

@@ -1,0 +1,263 @@
+uplink-patch 2
+file uplink/src/interface/remoteinterface/criminalscreen_interface.cpp
+base-sha256 5d377d999364ac8ed0d60099f582ef22f75c5e89000eed327d7b4d9e479ab841
+result-sha256 c4400734cd352fb5baf9f2ea563d93a76b0d8f89bbacce0d9cae66069c476963
+@@ 2 1 2 -
++#include <sstream>
++#include <string>
+@@ 8 0 1 -
++#include "app/serialise.h"
+@@ 34 0 1 CriminalScreenInterface::CriminalScreenInterface
++	currentrec = NULL;
+@@ 52 1 1 CriminalScreenInterface::HistoryDraw
++void CriminalScreenInterface::HistoryDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 59 1 1 CriminalScreenInterface::NameDraw
++void CriminalScreenInterface::NameDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 67 1 1 CriminalScreenInterface::NameBorderDraw
++void CriminalScreenInterface::NameBorderDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 74 1 1 CriminalScreenInterface::CloseClick
++void CriminalScreenInterface::CloseClick ( EclButton *button )
+@@ 84 1 1 CriminalScreenInterface::AddConvictionClick
++void CriminalScreenInterface::AddConvictionClick ( EclButton *button )
+@@ 102 2 1 CriminalScreenInterface::AddConvictionClick
++		UplinkAssert (csi->currentrec);
+@@ 105 3 2 CriminalScreenInterface::AddConvictionClick
++		char const *existing = csi->currentrec->getConviction ();
++
+@@ 110 1 14 CriminalScreenInterface::AddConvictionClick
++			std::ostringstream newconvictions;
++
++			if ( newconviction [0] == '\x0' ) {
++				create_msgbox ( "Error", "No conviction to be added." );
++				return;
++			}
++
++			std::string added = newconviction;
++
++			if ( added.find ( "\n" ) != std::string::npos ) {
++				create_msgbox ( "Error", "Please add only one conviction." );
++				EclGetButton ( "criminal_newconvictiontext" )->SetCaption ( "" );
++				return;
++			}
+@@ 113 1 1 CriminalScreenInterface::AddConvictionClick
++				newconvictions << existing << std::endl;
+@@ 115 2 1 CriminalScreenInterface::AddConvictionClick
++			newconvictions << newconviction;
+@@ 118 4 1 CriminalScreenInterface::AddConvictionClick
++			csi->currentrec->setConviction ( newconvictions.str ().c_str () );
+@@ 133 1 1 CriminalScreenInterface::ClearClick
++void CriminalScreenInterface::ClearClick ( EclButton *button )
+@@ 149 3 2 CriminalScreenInterface::ClearClick
++		UplinkAssert (csi->currentrec);
++		csi->currentrec->setConviction ( "None" );
+@@ 159 1 1 CriminalScreenInterface::ArrestClick
++void CriminalScreenInterface::ArrestClick ( EclButton *button )
+@@ 175 2 1 CriminalScreenInterface::ArrestClick
++		UplinkAssert (csi->currentrec);
+@@ 178 1 1 CriminalScreenInterface::ArrestClick
++		char const *name = csi->currentrec->getName ();
+@@ 181 2 1 CriminalScreenInterface::ArrestClick
++		char const *convictions = csi->currentrec->getConviction ();
+@@ 184 2 2 CriminalScreenInterface::ArrestClick
++		// An arrest needs at least 3 convictions and a broken parole,
++		// a release needs an empty record
+@@ 192 1 1 CriminalScreenInterface::ArrestClick
++			char const *current = strchr ( convictions, '\n' );
+@@ 194 1 1 CriminalScreenInterface::ArrestClick
++			while ( current && numconvictions < 3 ) {
+@@ 201 0 34 CriminalScreenInterface::ArrestClick
++
++		Person *person = game->GetWorld ()->GetPerson ( name );
++
++		if ( !person ) {
++			create_msgbox ( "Arrest Rejected", "Nobody knows where to find this person." );
++			return;
++		}
++
++		if ( person->GetStatus () == PERSON_STATUS_INJAIL ) {
++
++			if ( numconvictions > 0 ) {
++
++				create_msgbox ( "Release Rejected", "This person has a criminal record." );
++
++			}
++			else {
++
++				// This person comes out again
+=205 7
++				ae->SetReason ( "falsely accused" );
+=213 7
++				sprintf ( message, "Authorisation Accepted\nThis person will be released in %d hours.", TIME_LEGALACTION / 60 );
++
++				create_msgbox ( "Release Authorised", message );
++
++			}
++
++		}
++		else {
++
++			if ( person->GetStatus () == PERSON_STATUS_DEAD ) {
++				create_msgbox ( "Arrest Rejected", "This person is deceased." );
++				return;
++			}
+@@ 212 1 1 CriminalScreenInterface::ArrestClick
++				ae->SetReason ( "breaking parole after 2 previous convictions" );
+@@ 220 1 1 CriminalScreenInterface::ArrestClick
++				UplinkSnprintf ( message, sizeof ( message ), "Authorisation Accepted\nThis person will be arrested in %d hours.", TIME_LEGALACTION / 60 );
+@@ 222 1 1 CriminalScreenInterface::ArrestClick
++				create_msgbox ( "Arrest Authorised", message );
+@@ 224 2 2 CriminalScreenInterface::ArrestClick
++			}
++			else {
+@@ 227 2 4 CriminalScreenInterface::ArrestClick
++				create_msgbox ( "Arrest Not Authorised", "Authorisation rejected\nA suspect must have 2 prior convictions "
++														 "and must have broken parole before an arrest can be authorised remotely." );
++
++			}
+@@ 251 2 1 CriminalScreenInterface::Create
++		// Photo and name
+@@ 254 2 2 CriminalScreenInterface::Create
++		EclRegisterButton ( 30, 120, 128, 160, "", "Shows the person's photograph", "criminal_photo" );
++		button_assignbitmap ( "criminal_photo", "records/photo0.png" );
+@@ 257 2 2 CriminalScreenInterface::Create
++		EclRegisterButton ( 355, 120, 210, 15, "Name", " ", "criminal_nametitle" );
++		EclRegisterButtonCallbacks ( "criminal_nametitle", button_draw, NULL, NULL, NULL );
+@@ 260 2 33 CriminalScreenInterface::Create
++		EclRegisterButton ( 365, 136, 190, 38, " ", " ", "criminal_name" );
++		EclRegisterButtonCallbacks ( "criminal_name", NameDraw, NULL, NULL, NULL );
++
++		EclRegisterButton ( 355, 135, 210, 40, " ", " ", "criminal_nameborder" );
++		EclRegisterButtonCallbacks ( "criminal_nameborder", NameBorderDraw, NULL, NULL, NULL );
++
++		EclRegisterButton ( 30, 280, 128, 15, "File Photo", "", "criminal_subject" );
++		EclRegisterButtonCallbacks ( "criminal_subject", button_draw, NULL, NULL, NULL );
++
++		// Fingerprint
++
++		EclRegisterButton ( 162, 280, 65, 15, "PRINT", "", "criminal_finger" );
++		EclRegisterButtonCallbacks ( "criminal_finger", button_draw, NULL, NULL, NULL );
++		EclRegisterButton ( 162, 295, 65, 65, "", "", "criminal_printbox" );
++		EclRegisterButtonCallbacks ( "criminal_printbox", HistoryDraw, NULL, NULL, NULL );
++		EclRegisterButton ( 164, 297, 60, 60, " ", " ", "criminal_print" );
++		button_assignbitmap ( "criminal_print", "records/print1.png" );
++
++		// Warning
++
++		EclRegisterButton ( 226, 279, 122, 81, "", "", "criminal_warningbox" );
++		EclRegisterButtonCallbacks ( "criminal_warningbox", HistoryDraw, NULL, NULL, NULL );
++		EclRegisterButton ( 228, 281, 118, 76, "WARNING: All connections on this terminal are logged and checked daily for abuse.", " ", "criminal_warning" );
++		EclRegisterButtonCallbacks ( "criminal_warning", text_draw, NULL, NULL, NULL );
++
++		// Profile
++
++		EclRegisterButton ( 162, 120, 186, 160, "", "", "criminal_profilebox" );
++		EclRegisterButtonCallbacks ( "criminal_profilebox", HistoryDraw, NULL, NULL, NULL );
++		EclRegisterButton ( 164, 122, 182, 15, "PROFILE", " ", "criminal_profile_title" );
++		EclRegisterButtonCallbacks ( "criminal_profile_title", button_draw, NULL, NULL, NULL );
++		EclRegisterButton ( 164, 137, 180, 140, "", " ", "criminal_profile" );
++		EclRegisterButtonCallbacks ( "criminal_profile", text_draw, NULL, NULL, NULL );
+@@ 265 1 1 CriminalScreenInterface::Create
++		EclRegisterButton ( 355, 185, 210, 15, "Criminal History", "", "criminal_historytitle" );
+@@ 268 1 1 CriminalScreenInterface::Create
++		EclRegisterButton ( 355, 200, 210, 155, "", "", "criminal_history" );
+@@ 273 2 2 CriminalScreenInterface::Create
++			EclRegisterButton ( 355, 344, 180, 16, "", "Enter new convictions here", "criminal_newconvictiontext" );
++			EclRegisterButtonCallbacks ( "criminal_newconvictiontext", HistoryDraw, AddConvictionClick, NULL, button_highlight );
+@@ 276 1 1 CriminalScreenInterface::Create
++			EclRegisterButton ( 535, 345, 30, 15, "Add", "Click to add this conviction", "criminal_newconvictionadd" );
+@@ 281 1 1 CriminalScreenInterface::Create
++			EclRegisterButton ( 30, 305, 128, 15, "Clear history", "Click here to clear this record", "criminal_clear" );
+@@ 284 1 1 CriminalScreenInterface::Create
++			EclRegisterButton ( 30, 325, 128, 15, "Authorise Arrest", "Click here to authorise an arrest", "criminal_arrest" );
+@@ 289 1 1 CriminalScreenInterface::Create
++		EclRegisterButton ( 30, 345, 128, 15, "Done", "Close this screen", "criminal_close" );
+@@ 311 0 9 CriminalScreenInterface::Remove
++		EclRemoveButton ( "criminal_subject" );
++		EclRemoveButton ( "criminal_finger" );
++		EclRemoveButton ( "criminal_printbox" );
++		EclRemoveButton ( "criminal_print" );
++		EclRemoveButton ( "criminal_warningbox" );
++		EclRemoveButton ( "criminal_warning" );
++		EclRemoveButton ( "criminal_profilebox" );
++		EclRemoveButton ( "criminal_profile_title" );
++		EclRemoveButton ( "criminal_profile" );
+@@ 331 1 1 CriminalScreenInterface::SetSearchName
++				recordindex = comp->recordbank.FindNextRecord ( OID_CRIMINALRECORD, recordindex );
+@@ 335 4 1 CriminalScreenInterface::SetSearchName
++	searchname = ( recordindex != -1 ) ? LowerCaseString (newsearchname) : NULL;
+@@ 347 2 1 CriminalScreenInterface::UpdateScreen
++		if ( recordindex >= 0 ) {
+@@ 350 3 2 CriminalScreenInterface::UpdateScreen
++			Computer *comp = game->GetWorld ()->GetComputer ( "Global Criminal Database" );
++			UplinkAssert (comp);
+@@ 354 1 3 CriminalScreenInterface::UpdateScreen
++			currentrec = (CriminalRecord *) comp->recordbank.GetRecord ( recordindex );
++			char const *thisname = currentrec->getName ();
++			char const *history = currentrec->getConviction ();
+@@ 356 1 1 CriminalScreenInterface::UpdateScreen
++			// Not everybody with a record has to be known
+@@ 358 2 2 CriminalScreenInterface::UpdateScreen
++			Person *person = game->GetWorld ()->GetPerson ( thisname );
++			char const *profile = person ? person->GetInfo () : "";
+@@ 361 1 7 CriminalScreenInterface::UpdateScreen
++			// Update display with the current record
++
++			if ( thisname ) EclGetButton ( "criminal_name" )->SetCaption ( thisname );
++			if ( history ) EclGetButton ( "criminal_history" )->SetCaption ( history );
++			if ( profile ) EclGetButton ( "criminal_profile" )->SetCaption ( profile );
++
++			// Show a photo and a fingerprint
+@@ 366 2 26 CriminalScreenInterface::UpdateScreen
++				UplinkSnprintf ( filename, sizeof ( filename ), "records/photo%d.png", person->photoindex );
++				button_assignbitmap ( "criminal_photo", filename );
++
++				UplinkSnprintf ( filename, sizeof ( filename ), "records/print%d.png", person->photoindex % 25 + 1 );
++				if ( EclGetButton ( "criminal_print" ) )
++					button_assignbitmap ( "criminal_print", filename );
++
++				// Somebody in prison can be released
++
++				if ( !searchname && EclGetButton ( "criminal_arrest" ) ) {
++
++					if ( person->GetStatus () == PERSON_STATUS_INJAIL )
++						EclRegisterCaptionChange ( "criminal_arrest", "Authorise Release" );
++					else
++						EclRegisterCaptionChange ( "criminal_arrest", "Authorise Arrest" );
++
++				}
++
++			}
++			else {
++
++				button_assignbitmap ( "criminal_photo", "records/photo0.png" );
++				if ( EclGetButton ( "criminal_print" ) )
++					button_assignbitmap ( "criminal_print", "records/print1.png" );
++
++			}
+@@ 372 1 10 CriminalScreenInterface::UpdateScreen
++			EclGetButton ( "criminal_name" )->SetCaption ( "Record Not Found" );
++			EclGetButton ( "criminal_history" )->SetCaption ( "" );
++			EclGetButton ( "criminal_profile" )->SetCaption ( "" );
++
++			EclRemoveButton ( "criminal_print" );
++			EclRemoveButton ( "criminal_newconvictiontext" );
++			EclRemoveButton ( "criminal_newconvictionadd" );
++			EclRemoveButton ( "criminal_clear" );
++			EclRemoveButton ( "criminal_arrest" );
++			button_assignbitmap ( "criminal_photo", "records/photo0.png" );
+@@ 387 1 1 CriminalScreenInterface::Update
++		if ( timems > 50 ) {
+@@ 398 1 0 CriminalScreenInterface::Update
+@@ 401 1 1 CriminalScreenInterface::Update
++				if ( searchname ) delete [] searchname;
+@@ 403 1 1 CriminalScreenInterface::Update
++			UpdateScreen ();
+@@ 407 5 0 CriminalScreenInterface::Update
+@@ 417 0 1 CriminalScreenInterface::Update
++			char *lowercasethisname = LowerCaseString ( currentrec->getName () );
+@@ 430 2 1 CriminalScreenInterface::Update
++				recordindex = comp->recordbank.FindNextRecord ( OID_CRIMINALRECORD, recordindex );
+@@ 444 1 1 CriminalScreenInterface::IsVisible
++bool CriminalScreenInterface::IsVisible () const
+@@ 452 1 1 CriminalScreenInterface::ScreenID
++int CriminalScreenInterface::ScreenID () const

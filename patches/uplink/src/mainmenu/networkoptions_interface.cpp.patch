@@ -1,0 +1,35 @@
+uplink-patch 1
+file uplink/src/mainmenu/networkoptions_interface.cpp
+base-sha256 4654f31967ebc5135dba7078668d5917753183e2027caa7027a0c08122c5e956
+result-sha256 5797ad3498117dccb628481906e1e0b5f4d3299bf72e51abbfbe39653ea3503e
+@@ 41 1 1 NetworkOptionsInterface::CloseClick
++void NetworkOptionsInterface::CloseClick ( EclButton *button )
+@@ 48 1 1 NetworkOptionsInterface::ServerButtonClick
++void NetworkOptionsInterface::ServerButtonClick ( EclButton *button )
+@@ 63 1 1 NetworkOptionsInterface::ClientButtonClick
++void NetworkOptionsInterface::ClientButtonClick ( EclButton *button )
+@@ 68 1 1 NetworkOptionsInterface::ClientButtonClick
++		app->Output ( "NetworkOptionsInterface::ClientButtonClick, cannot connect to a server when already running as a server\n" );
+@@ 75 1 1 NetworkOptionsInterface::ClientButtonClick
++		UplinkAssert (EclGetButton("network_clienttarget"));
+@@ 84 1 1 NetworkOptionsInterface::StatusButtonDraw
++void NetworkOptionsInterface::StatusButtonDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 107 1 1 NetworkOptionsInterface::ServerButtonDraw
++void NetworkOptionsInterface::ServerButtonDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 130 1 1 NetworkOptionsInterface::ClientButtonDraw
++void NetworkOptionsInterface::ClientButtonDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 206 1 1 NetworkOptionsInterface::Create
++		EclMakeButtonEditable ( "network_clienttarget", EclButton::EDITABLE_LINES );
+@@ 285 1 2 NetworkOptionsInterface::Update
++		char cdetails [512];
++		UplinkSnprintf ( cdetails, sizeof ( cdetails ), "Active connections : %lu", app->GetNetwork ()->GetServer ()->clients.used () );
+@@ 287 5 2 NetworkOptionsInterface::Update
++		for ( size_t i = 0; i < app->GetNetwork ()->GetServer ()->clients.size (); i++ ) {
++			if ( app->GetNetwork ()->GetServer ()->clients.valid (i) ) {
+@@ 297 2 2 NetworkOptionsInterface::Update
++																			app->GetNetwork ()->GetServer ()->clients.get (i)->TimeActive () );
++				strncat ( cdetails, thisconnection, sizeof ( cdetails ) - strlen ( cdetails ) );
+@@ 309 1 1 NetworkOptionsInterface::IsVisible
++bool NetworkOptionsInterface::IsVisible () const
+@@ 316 1 1 NetworkOptionsInterface::ScreenID
++int NetworkOptionsInterface::ScreenID () const

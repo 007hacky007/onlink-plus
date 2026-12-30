@@ -1,0 +1,11 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/messagescreen_interface.h
+base-sha256 7ab98cd57071f4c1d90ddca9c67e1cda1c82bd10ab719a609beeed1703257ca1
+result-sha256 08c639ea01a463238395ab65c366bd3bac65f0821bb7e3a51a85ecf3ab1013de
+@@ 22 2 2 -
++	static void Click ( EclButton *button );
++	static void MailMeClick ( EclButton *button );
+@@ 32 1 1 -
++	bool IsVisible () const;
+@@ 34 1 1 -
++	int ScreenID () const;

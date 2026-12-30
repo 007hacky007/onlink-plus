@@ -1,0 +1,1328 @@
+uplink-patch 1
+file uplink/src/world/computer/recordbank.cpp
+base-sha256 e79f9a23c223389b8fce5e0a4d21b463a81f597acbda3121ec4dcea2b7ccbe5a
+result-sha256 2f6ebc5845677f137f8dac00a1123ba905b64f4374586a4b4c41c2f6f446aeb0
+@@ 12 0 1 -
++#include "world/scheduler/uplinkevent.h"
+@@ 13 0 1 -
++#include "world/generator/namegenerator.h"
+@@ 15 0 3 -
++
++static CrissCross::System::Mutex m;
++static char temp [32];					// Text of the last number asked for
+@@ 26 1 12 RecordBank::~RecordBank
++	DeleteLListData ( (LList <UplinkObject *> *) &records, false );
++
++}
++
++void RecordBank::Deleteme ( bool children )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++
++	DeleteLListData ( (LList <UplinkObject *> *) &records, true );
++
++	UplinkObject::Deleteme ( children );
+@@ 34 1 2 RecordBank::AddRecord
++
++	InsertItem ( (LList <UplinkObject *> *) &records, records.size (), newrecord, this );
+@@ 38 1 23 RecordBank::AddRecordSorted
++void RecordBank::RemoveRecord ( char const *name )
++{
++
++	for ( size_t i = 0; i < records.size (); ++i ) {
++
++		Record *rec = records.get (i);
++
++		if ( strcmp ( rec->getName (), name ) == 0 ) {
++
++			CrissCross::System::MutexHolder lock ( &m );
++
++			rec->Deleteme ( true );
++			records.remove (i);
++			UpdateLListIndexes ( (LList <UplinkObject *> *) &records, this, i );
++			return;
++
++		}
++
++	}
++
++}
++
++void RecordBank::AddRecordSorted ( Record *newrecord )
+@@ 42 1 0 RecordBank::AddRecordSorted
+@@ 44 2 1 RecordBank::AddRecordSorted
++	// Put it before the first one that comes after it
+@@ 47 1 1 RecordBank::AddRecordSorted
++	for ( size_t i = 0; i < records.size (); ++i ) {
+@@ 49 2 1 RecordBank::AddRecordSorted
++		if ( records.valid (i) ) {
+@@ 52 2 1 RecordBank::AddRecordSorted
++			Record *rec = records.get (i);
+@@ 55 4 3 RecordBank::AddRecordSorted
++			if ( rec && rec->greater_than ( newrecord ) ) {
++				InsertItem ( (LList <UplinkObject *> *) &records, i, newrecord, this );
++				return;
+@@ 62 0 1 RecordBank::AddRecordSorted
++
+@@ 63 2 2 RecordBank::AddRecordSorted
++
++	InsertItem ( (LList <UplinkObject *> *) &records, records.size (), newrecord, this );
+@@ 68 1 1 RecordBank::MakeSafeField
++char * RecordBank::MakeSafeField( char const *fieldval ) const
+@@ 78 1 1 RecordBank::GetRecord
++Record *RecordBank::GetRecord ( int index ) const
+@@ 89 1 1 RecordBank::GetRecord
++Record *RecordBank::GetRecord ( char const *query ) const
+@@ 94 1 1 RecordBank::GetRecord
++	if ( !result ) return NULL;
+@@ 96 1 2 RecordBank::GetRecord
++	if ( result->size () > 1 )
++		App::Output ( "RecordBank::GetRecord, found more than 1 match, returning the first\n" );
+@@ 98 2 2 RecordBank::GetRecord
++	UplinkAssert ( result->valid(0) );
++	Record *record = result->get (0);
+@@ 101 2 2 RecordBank::GetRecord
++	delete result;
++	return record;
+@@ 104 2 1 RecordBank::GetRecord
++}
+@@ 107 5 2 RecordBank::GetRecord
++int RecordBank::FindNextRecord ( int objectid, int curindex ) const
++{
+@@ 113 2 1 RecordBank::GetRecord
++	for ( size_t i = curindex + 1; i < records.size (); ++i ) {
+@@ 116 4 5 RecordBank::GetRecord
++		Record *rec = GetRecord ( i );
++		UplinkAssert (rec);
++
++		if ( rec->GetOBJECTID () == objectid )
++			return i;
+@@ 123 0 2 -
++	return -1;
++
+@@ 125 1 1 RecordBank::GetRecordFromName
++Record *RecordBank::GetRecordFromName( char const *name ) const
+@@ 130 1 1 RecordBank::GetRecordFromName
++	UplinkAssert ( (sizeof(" = ") + sizeof(RECORDBANK_NAME) + strlen(tempname) +1) < sizeof(query) );
+@@ 137 1 17 RecordBank::GetRecordFromNamePassword
++LogInRecord *RecordBank::GetScreenRecord ( char const *name )
++{
++
++	LogInRecord *login = (LogInRecord *) GetRecordFromName ( name );
++
++	if ( !login ) {
++		login = new LogInRecord ();
++		login->setName ( name );
++		login->setPassword ( NameGenerator::GeneratePassword () );
++		AddRecord ( login );
++	}
++
++	return login;
++
++}
++
++Record *RecordBank::GetRecordFromNamePassword ( char const *name, char const *password ) const
+@@ 143 2 1 RecordBank::GetRecordFromNamePassword
++	UplinkAssert ( (sizeof(" =  ;  = ") + sizeof(RECORDBANK_NAME) + strlen(tempname) + sizeof(RECORDBANK_PASSWORD) + strlen(passwd) + 1) < sizeof(query) );
+@@ 153 1 1 RecordBank::GetRecordFromAccountNumber
++Record *RecordBank::GetRecordFromAccountNumber ( char const *accNo ) const
+@@ 158 1 1 RecordBank::GetRecordFromAccountNumber
++	UplinkAssert ( (sizeof(" = ") + sizeof(RECORDBANK_ACCNO) + strlen(tempAccNo) +1) < sizeof(query) );
+@@ 165 1 1 RecordBank::GetRecords
++LList <Record *> *RecordBank::GetRecords ( char const *query ) const
+@@ 184 1 0 RecordBank::GetRecords
+@@ 186 1 1 RecordBank::GetRecords
++	for ( int i = 1; i < numconditions; ++i ) {
+@@ 188 2 2 RecordBank::GetRecords
++		UplinkAssert ( *(condition [i] - 1) == ' ' );			// Check the ';' is surrounded by spaces
++		UplinkAssert ( *(condition [i] + 1) == ' ' );
+@@ 200 1 1 RecordBank::GetRecords
++	for ( int i = 0; i < numconditions; ++i ) {
+@@ 227 2 1 RecordBank::GetRecords
++	for ( size_t ri = 0; ri < records.size (); ++ri ) {
+@@ 230 2 2 RecordBank::GetRecords
++		Record *rec = records.get (ri);
++		int nummatches = 0;
+@@ 233 1 1 RecordBank::GetRecords
++		for ( int i = 0; i < numconditions && nummatches == i; ++i ) {			// Until one fails
+@@ 235 5 5 RecordBank::GetRecords
++			char *reqfield = fields [i];							// Required field name
++			char *reqvalue = values [i];							// Required field value
++			char const *thisvalue = rec->getFieldValue ( reqfield );			// Actual field value
++			
++			if ( thisvalue ) {
+@@ 241 8 6 RecordBank::GetRecords
++				switch ( ops [i] ) {
++					case '=':	if ( strcmp ( thisvalue, reqvalue ) == 0 ) ++nummatches;		break;
++					case '!':   if ( strcmp ( thisvalue, reqvalue ) != 0 ) ++nummatches;		break;
++					case '+':	if ( strstr ( thisvalue, reqvalue ) )	   ++nummatches;		break;
++					case '-':	if ( !strstr ( thisvalue, reqvalue ) )	   ++nummatches;		break;
++					default:	UplinkAbort ( "RecordBank::GetRecord, unrecognised op code" );
+@@ 253 2 1 RecordBank::GetRecords
++		}
+@@ 256 1 3 RecordBank::GetRecords
++		if ( nummatches == numconditions )
++			results->insert_back ( rec );
++
+@@ 269 1 1 RecordBank::GetRecords
++	if ( results->size () > 0 ) 
+@@ 279 1 1 RecordBank::GetRandomRecord
++Record *RecordBank::GetRandomRecord ( char const *query ) const
+@@ 286 3 3 RecordBank::GetRandomRecord
++		int index = NumberGenerator::RandomNumber ( records->size () );
++		UplinkAssert ( records->valid(index) );
++        Record *result = records->get (index);
+@@ 298 1 1 RecordBank::Load
++void RecordBank::Load ( DataFormat *data )
+@@ 301 1 1 RecordBank::Load
++	UplinkObject::Load ( data );
+@@ 303 5 1 RecordBank::Load
++	LoadLList ( (LList <UplinkObject *> *) &records, this, OID_RECORD );
+@@ 311 1 1 RecordBank::Save
++DataFormat *RecordBank::Save ( bool &children, bool &removed )
+@@ 314 1 1 RecordBank::Save
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 316 11 1 RecordBank::Save
++	return UplinkObject::Save ( children, removed );
+@@ 335 2 0 RecordBank::GetID
+@@ 338 5 1 RecordBank::GetID
++int RecordBank::GetOBJECTID () const
+@@ 351 1 1 Record::Record
++Record::Record ()
+@@ 353 0 2 Record::Record
++
++	strcpy ( name, "" );
+@@ 356 1 5 Record::~Record
++Record::~Record ()
++{
++}
++
++char const *Record::getName () const
+@@ 359 1 1 Record::~Record
++	return name;
+@@ 363 1 1 Record::AddField
++void Record::setName ( char const *_name )
+@@ 366 3 5 Record::AddField
++	UplinkAssert ( _name );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	strncpy ( name, _name, sizeof ( name ) );
++	Dirty ();
+@@ 372 1 1 Record::AddField
++bool Record::greater_than ( Record const *rec ) const
+@@ 375 4 4 Record::AddField
++	if ( rec->GetOBJECTID () == GetOBJECTID () )
++		return strcmp ( name, rec->name ) > 0;
++
++	return GetOBJECTID () > rec->GetOBJECTID ();
+@@ 382 1 1 Record::ChangeField
++LogInRecord::LogInRecord ()
+@@ 385 16 2 Record::ChangeField
++	strcpy ( pass, "" );
++	security = 10;
+@@ 404 1 1 Record::ChangeField
++char const *LogInRecord::getPassword () const
+@@ 407 16 1 Record::ChangeField
++	return pass;
+@@ 426 1 1 Record::GetField
++int LogInRecord::getSecurity () const
+@@ 429 14 1 Record::GetField
++	return security;
+@@ 446 1 1 Record::DeleteField
++void LogInRecord::setPassword ( char const *_pass )
+@@ 449 1 5 Record::DeleteField
++	UplinkAssert ( _pass );
++
++	CrissCross::System::MutexHolder lock ( &m );
++	strncpy ( pass, _pass, sizeof ( pass ) );
++	Dirty ();
+@@ 453 1 1 RecordBank::FindNextRecordIndexNameNotSystemAccount
++void LogInRecord::setSecurity ( int newsecurity )
+@@ 456 23 3 RecordBank::FindNextRecordIndexNameNotSystemAccount
++	CrissCross::System::MutexHolder lock ( &m );
++	security = newsecurity;
++	Dirty ();
+@@ 482 1 1 Record::Load
++LList <char const *> *LogInRecord::getFields ()
+@@ 485 7 5 Record::Load
++	LList <char const *> *fields = new LList <char const *> ();
++	fields->insert_back ( RECORDBANK_NAME );
++	fields->insert_back ( RECORDBANK_PASSWORD );
++	fields->insert_back ( RECORDBANK_SECURITY );
++	return fields;
+@@ 495 1 1 Record::Save
++char const *LogInRecord::getFieldValue ( char const *field )
+@@ 498 5 7 Record::Save
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) return getName ();
++	if ( strcmp ( field, RECORDBANK_PASSWORD ) == 0 ) return getPassword ();
++	if ( strcmp ( field, RECORDBANK_SECURITY ) == 0 ) {
++		UplinkSnprintf ( temp, sizeof ( temp ), "%d", security );
++		return temp;
++	}
++	return NULL;
+@@ 506 1 1 Record::Print
++void LogInRecord::setFieldValue ( char const *field, char const *value )
+@@ 509 16 3 Record::Print
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) setName ( value );
++	else if ( strcmp ( field, RECORDBANK_PASSWORD ) == 0 ) setPassword ( value );
++	else if ( strcmp ( field, RECORDBANK_SECURITY ) == 0 ) setSecurity ( atoi ( value ) );
+@@ 528 5 1 Record::Update
++bool LogInRecord::greater_than ( Record const *rec ) const
+@@ 535 1 4 Record::GetID
++	if ( rec->GetOBJECTID () == GetOBJECTID () )
++		return security > ((LogInRecord const *) rec)->security;
++
++	return GetOBJECTID () > rec->GetOBJECTID ();
+@@ 539 1 1 Record::GetOBJECTID
++int LogInRecord::GetOBJECTID () const
+@@ 542 1 1 Record::GetOBJECTID
++	return OID_LOGINRECORD;
+@@ 546 0 1047 -
++AcademicRecord::AcademicRecord ()
++{
++
++	iq = 0;
++	college = NULL;
++	university = NULL;
++	other = NULL;
++
++}
++
++AcademicRecord::~AcademicRecord ()
++{
++
++	delete [] college;
++	delete [] university;
++	delete [] other;
++
++	college = NULL;
++	university = NULL;
++	other = NULL;
++
++}
++
++int AcademicRecord::getIQ () const
++{
++
++	return iq;
++
++}
++
++char const *AcademicRecord::getCollege () const
++{
++
++	return college ? college : "None";
++
++}
++
++char const *AcademicRecord::getUniversity () const
++{
++
++	return university ? university : "None";
++
++}
++
++char const *AcademicRecord::getOther () const
++{
++
++	return other ? other : "None";
++
++}
++
++void AcademicRecord::setIQ ( int newiq )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	iq = newiq;
++	Dirty ();
++
++}
++
++void AcademicRecord::setCollege ( char const *newcollege )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	delete [] college;
++	college = cc_newstr ( newcollege );
++	Dirty ();
++
++}
++
++void AcademicRecord::setUniversity ( char const *newuniversity )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	delete [] university;
++	university = cc_newstr ( newuniversity );
++	Dirty ();
++
++}
++
++void AcademicRecord::setOther ( char const *newother )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	delete [] other;
++	other = cc_newstr ( newother );
++	Dirty ();
++
++}
++
++LList <char const *> *AcademicRecord::getFields ()
++{
++
++	LList <char const *> *fields = new LList <char const *> ();
++	fields->insert_back ( RECORDBANK_NAME );
++	fields->insert_back ( "IQ" );
++	fields->insert_back ( "College" );
++	fields->insert_back ( "University" );
++	fields->insert_back ( "Other" );
++	return fields;
++
++}
++
++char const *AcademicRecord::getFieldValue ( char const *field )
++{
++
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) return getName ();
++	if ( strcmp ( field, "IQ" ) == 0 ) {
++		UplinkSnprintf ( temp, sizeof ( temp ), "%d", iq );
++		return temp;
++	}
++	if ( strcmp ( field, "College" ) == 0 ) return getCollege ();
++	if ( strcmp ( field, "Other" ) == 0 ) return getOther ();
++	if ( strcmp ( field, "University" ) == 0 ) return getUniversity ();
++	return NULL;
++
++}
++
++void AcademicRecord::setFieldValue ( char const *field, char const *value )
++{
++
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) setName ( value );
++	else if ( strcmp ( field, "IQ" ) == 0 ) setIQ ( atoi ( value ) );
++	else if ( strcmp ( field, "College" ) == 0 ) setCollege ( value );
++	else if ( strcmp ( field, "Other" ) == 0 ) setOther ( value );
++	else if ( strcmp ( field, "University" ) == 0 ) setUniversity ( value );
++
++}
++
++int AcademicRecord::GetOBJECTID () const
++{
++
++	return OID_ACADEMICRECORD;
++
++}
++
++CriminalRecord::CriminalRecord ()
++{
++
++	conviction = NULL;
++
++}
++
++CriminalRecord::~CriminalRecord ()
++{
++
++	delete [] conviction;
++
++}
++
++char const *CriminalRecord::getConviction () const
++{
++
++	return conviction ? conviction : "None";
++
++}
++
++void CriminalRecord::setConviction ( char const *newconviction )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	delete [] conviction;
++	conviction = cc_newstr ( newconviction );
++	Dirty ();
++
++}
++
++LList <char const *> *CriminalRecord::getFields ()
++{
++
++	LList <char const *> *fields = new LList <char const *> ();
++	fields->insert_back ( RECORDBANK_NAME );
++	fields->insert_back ( "Convictions" );
++	return fields;
++
++}
++
++char const *CriminalRecord::getFieldValue ( char const *field )
++{
++
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) return getName ();
++	if ( strcmp ( field, "Convictions" ) == 0 ) return getConviction ();
++	return NULL;
++
++}
++
++void CriminalRecord::setFieldValue ( char const *field, char const *value )
++{
++
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) setName ( value );
++	else if ( strcmp ( field, "Convictions" ) == 0 ) setConviction ( value );
++
++}
++
++int CriminalRecord::GetOBJECTID () const
++{
++
++	return OID_CRIMINALRECORD;
++
++}
++
++MedicalRecord::MedicalRecord ()
++{
++
++	psychology = NULL;
++	medical = NULL;
++	allergies = NULL;
++	medication = NULL;
++	strcpy ( policy, "" );
++	strcpy ( dob, "" );
++	bloodtype = -1;
++
++}
++
++MedicalRecord::~MedicalRecord ()
++{
++
++	delete [] psychology;
++	delete [] medical;
++	delete [] allergies;
++	delete [] medication;
++
++	psychology = NULL;
++	medical = NULL;
++	allergies = NULL;
++	medication = NULL;
++
++}
++
++char const *MedicalRecord::getPsychology () const
++{
++
++	return psychology ? psychology : "None";
++
++}
++
++char const *MedicalRecord::getMedical () const
++{
++
++	return medical ? medical : "None";
++
++}
++
++char const *MedicalRecord::getAllergies () const
++{
++
++	return allergies ? allergies : "None";
++
++}
++
++char const *MedicalRecord::getMedication () const
++{
++
++	return medication ? medication : "None";
++
++}
++
++char const *MedicalRecord::getPolicy () const
++{
++
++	return policy;
++
++}
++
++char const *MedicalRecord::getDOB () const
++{
++
++	return dob;
++
++}
++
++int MedicalRecord::getBloodType () const
++{
++
++	return bloodtype;
++
++}
++
++void MedicalRecord::setPsychology ( char const *newpsychology )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	if ( psychology ) delete [] psychology;
++	psychology = cc_newstr ( newpsychology );
++	Dirty ();
++
++}
++
++void MedicalRecord::setMedical ( char const *newmedical )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	if ( medical ) delete [] medical;
++	medical = cc_newstr ( newmedical );
++	Dirty ();
++
++}
++
++void MedicalRecord::setAllergies ( char const *newallergies )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	if ( allergies ) delete [] allergies;
++	allergies = cc_newstr ( newallergies );
++	Dirty ();
++
++}
++
++void MedicalRecord::setMedication ( char const *newmedication )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	if ( medication ) delete [] medication;
++	medication = cc_newstr ( newmedication );
++	Dirty ();
++
++}
++
++void MedicalRecord::setPolicy ( char const *newpolicy )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	strncpy ( policy, newpolicy, sizeof ( policy ) );
++	Dirty ();
++
++}
++
++void MedicalRecord::setDOB ( char const *newdob )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	strncpy ( dob, newdob, sizeof ( dob ) );
++	Dirty ();
++
++}
++
++void MedicalRecord::setBloodType ( int newbloodtype )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	bloodtype = newbloodtype;
++	Dirty ();
++
++}
++
++LList <char const *> *MedicalRecord::getFields ()
++{
++
++	LList <char const *> *fields = new LList <char const *> ();
++	fields->insert_back ( RECORDBANK_NAME );
++	fields->insert_back ( "Psychology" );
++	fields->insert_back ( "Medical" );
++	fields->insert_back ( "Allergies" );
++	fields->insert_back ( "Medications" );
++	fields->insert_back ( "Policy" );
++	fields->insert_back ( "BloodType" );
++	fields->insert_back ( "DOB" );
++	return fields;
++
++}
++
++char const *MedicalRecord::getFieldValue ( char const *field )
++{
++
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) return getName ();
++	if ( strcmp ( field, "DOB" ) == 0 ) return getDOB ();
++	if ( strcmp ( field, "Psychology" ) == 0 ) return getPsychology ();
++	if ( strcmp ( field, "Medical" ) == 0 ) return getMedical ();
++	if ( strcmp ( field, "Allergies" ) == 0 ) return getAllergies ();
++	if ( strcmp ( field, "Medications" ) == 0 ) return getMedication ();
++	if ( strcmp ( field, "Policy" ) == 0 ) return getPolicy ();
++	if ( strcmp ( field, "BloodType" ) == 0 ) {
++		UplinkSnprintf ( temp, sizeof ( temp ), "%d", bloodtype );
++		return temp;
++	}
++	return NULL;
++
++}
++
++void MedicalRecord::setFieldValue ( char const *field, char const *value )
++{
++
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) setName ( value );
++	else if ( strcmp ( field, "DOB" ) == 0 ) setDOB ( value );
++	else if ( strcmp ( field, "Psychology" ) == 0 ) setPsychology ( value );
++	else if ( strcmp ( field, "Medical" ) == 0 ) setMedical ( value );
++	else if ( strcmp ( field, "Allergies" ) == 0 ) setAllergies ( value );
++	else if ( strcmp ( field, "Medications" ) == 0 ) setMedication ( value );
++	else if ( strcmp ( field, "Policy" ) == 0 ) setPolicy ( value );
++	else if ( strcmp ( field, "BloodType" ) == 0 ) setBloodType ( atoi ( value ) );
++
++}
++
++int MedicalRecord::GetOBJECTID () const
++{
++
++	return OID_MEDICALRECORD;
++
++}
++
++DNSRecord::DNSRecord ()
++{
++
++	strcpy ( ip, "0.0.0.0" );
++	strcpy ( owner, "" );
++	strcpy ( admin, "" );
++	strcpy ( tech, "" );
++	strcpy ( ns1, "0.0.0.0" );
++	strcpy ( ns2, "0.0.0.0" );
++
++}
++
++char const *DNSRecord::getIP () const
++{
++
++	return ip;
++
++}
++
++char const *DNSRecord::getOwner () const
++{
++
++	return owner;
++
++}
++
++char const *DNSRecord::getAdmin () const
++{
++
++	return admin;
++
++}
++
++char const *DNSRecord::getTech () const
++{
++
++	return tech;
++
++}
++
++char const *DNSRecord::getNS1 () const
++{
++
++	return ns1;
++
++}
++
++char const *DNSRecord::getNS2 () const
++{
++
++	return ns2;
++
++}
++
++void DNSRecord::setIP ( char const *newip )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	strncpy ( ip, newip, sizeof ( ip ) );
++	Dirty ();
++
++}
++
++void DNSRecord::setOwner ( char const *newowner )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	strncpy ( owner, newowner, sizeof ( owner ) );
++	Dirty ();
++
++}
++
++void DNSRecord::setAdmin ( char const *newadmin )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	strncpy ( admin, newadmin, sizeof ( admin ) );
++	Dirty ();
++
++}
++
++void DNSRecord::setTech ( char const *newtech )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	strncpy ( tech, newtech, sizeof ( tech ) );
++	Dirty ();
++
++}
++
++void DNSRecord::setNS1 ( char const *newns1 )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	strncpy ( ns1, newns1, sizeof ( ns1 ) );
++	Dirty ();
++
++}
++
++void DNSRecord::setNS2 ( char const *newns2 )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	strncpy ( ns2, newns2, sizeof ( ns2 ) );
++	Dirty ();
++
++}
++
++LList <char const *> *DNSRecord::getFields ()
++{
++
++	LList <char const *> *fields = new LList <char const *> ();
++	fields->insert_back ( RECORDBANK_NAME );
++	fields->insert_back ( "IP" );
++	fields->insert_back ( "Owner" );
++	fields->insert_back ( "Admin" );
++	fields->insert_back ( "Tech" );
++	fields->insert_back ( "NS1" );
++	fields->insert_back ( "NS2" );
++	return fields;
++
++}
++
++char const *DNSRecord::getFieldValue ( char const *field )
++{
++
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) return getName ();
++	if ( strcmp ( field, "IP" ) == 0 ) return getIP ();
++	if ( strcmp ( field, "Owner" ) == 0 ) return getOwner ();
++	if ( strcmp ( field, "Admin" ) == 0 ) return getAdmin ();
++	if ( strcmp ( field, "Tech" ) == 0 ) return getTech ();
++	if ( strcmp ( field, "NS1" ) == 0 ) return getNS1 ();
++	if ( strcmp ( field, "NS2" ) == 0 ) return getNS2 ();
++	return NULL;
++
++}
++
++void DNSRecord::setFieldValue ( char const *field, char const *value )
++{
++
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) setName ( value );
++	else if ( strcmp ( field, "IP" ) == 0 ) setIP ( value );
++	else if ( strcmp ( field, "Owner" ) == 0 ) setOwner ( value );
++	else if ( strcmp ( field, "Admin" ) == 0 ) setAdmin ( value );
++	else if ( strcmp ( field, "Tech" ) == 0 ) setTech ( value );
++	else if ( strcmp ( field, "NS1" ) == 0 ) setNS1 ( value );
++	else if ( strcmp ( field, "NS2" ) == 0 ) setNS2 ( value );
++
++}
++
++bool DNSRecord::greater_than ( Record const *rec ) const
++{
++
++	if ( rec->GetOBJECTID () == GetOBJECTID () )
++		return strcmp ( ip, ((DNSRecord const *) rec)->ip ) > 0;
++
++	return GetOBJECTID () > rec->GetOBJECTID ();
++
++}
++
++int DNSRecord::GetOBJECTID () const
++{
++
++	return OID_DNSRECORD;
++
++}
++
++SocialRecord::SocialRecord ()
++{
++
++	ssn = -1;
++	strcpy ( dob, "" );
++	strcpy ( mstatus, "" );
++	strcpy ( pstatus, "" );
++
++}
++
++int SocialRecord::getSSN () const
++{
++
++	return ssn;
++
++}
++
++char const *SocialRecord::getDOB () const
++{
++
++	return dob;
++
++}
++
++char const *SocialRecord::getMaritalStatus () const
++{
++
++	return mstatus;
++
++}
++
++char const *SocialRecord::getPersonalStatus () const
++{
++
++	return pstatus;
++
++}
++
++void SocialRecord::setSSN ( int newssn )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	ssn = newssn;
++	Dirty ();
++
++}
++
++void SocialRecord::setDOB ( char const *newdob )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	strncpy ( dob, newdob, sizeof ( dob ) );
++	Dirty ();
++
++}
++
++void SocialRecord::setMaritalStatus ( char const *newmstatus )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	strncpy ( mstatus, newmstatus, sizeof ( mstatus ) );
++	Dirty ();
++
++}
++
++void SocialRecord::setPersonalStatus ( char const *newpstatus )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	strncpy ( pstatus, newpstatus, sizeof ( pstatus ) );
++	Dirty ();
++
++}
++
++LList <char const *> *SocialRecord::getFields ()
++{
++
++	LList <char const *> *fields = new LList <char const *> ();
++	fields->insert_back ( RECORDBANK_NAME );
++	fields->insert_back ( "SSN" );
++	fields->insert_back ( "DOB" );
++	fields->insert_back ( "Marital Status" );
++	fields->insert_back ( "Personal Status" );
++	return fields;
++
++}
++
++char const *SocialRecord::getFieldValue ( char const *field )
++{
++
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) return getName ();
++	if ( strcmp ( field, "SSN" ) == 0 ) {
++		UplinkSnprintf ( temp, sizeof ( temp ), "%d", ssn );
++		return temp;
++	}
++	if ( strcmp ( field, "DOB" ) == 0 ) return getDOB ();
++	if ( strcmp ( field, "Marital Status" ) == 0 ) return getMaritalStatus ();
++	if ( strcmp ( field, "Personal Status" ) == 0 ) return getPersonalStatus ();
++	return NULL;
++
++}
++
++void SocialRecord::setFieldValue ( char const *field, char const *value )
++{
++
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) setName ( value );
++	else if ( strcmp ( field, "SSN" ) == 0 ) setSSN ( atoi ( value ) );
++	else if ( strcmp ( field, "DOB" ) == 0 ) setDOB ( value );
++	else if ( strcmp ( field, "Marital Status" ) == 0 ) setMaritalStatus ( value );
++	else if ( strcmp ( field, "Personal Status" ) == 0 ) setPersonalStatus ( value );
++
++}
++
++bool SocialRecord::greater_than ( Record const *rec ) const
++{
++
++	if ( rec->GetOBJECTID () == GetOBJECTID () )
++		return ssn > ((SocialRecord const *) rec)->ssn;
++
++	return GetOBJECTID () > rec->GetOBJECTID ();
++
++}
++
++int SocialRecord::GetOBJECTID () const
++{
++
++	return OID_SOCIALRECORD;
++
++}
++
++ShortcutRecord::ShortcutRecord ()
++{
++
++	strcpy ( action, "" );
++
++}
++
++ShortcutRecord::ShortcutRecord ( char const *newname, char const *newaction )
++{
++
++	strncpy ( name, newname, sizeof ( name ) );
++	strncpy ( action, newaction, sizeof ( action ) );
++	Dirty ();
++
++}
++
++char const *ShortcutRecord::getAction () const
++{
++
++	return action;
++
++}
++
++void ShortcutRecord::setAction ( char const *newaction )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	strncpy ( action, newaction, sizeof ( action ) );
++	Dirty ();
++
++}
++
++LList <char const *> *ShortcutRecord::getFields ()
++{
++
++	LList <char const *> *fields = new LList <char const *> ();
++	fields->insert_back ( RECORDBANK_NAME );
++	fields->insert_back ( "Action" );
++	return fields;
++
++}
++
++char const *ShortcutRecord::getFieldValue ( char const *field )
++{
++
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) return getName ();
++	if ( strcmp ( field, "Action" ) == 0 ) return getAction ();
++	return NULL;
++
++}
++
++void ShortcutRecord::setFieldValue ( char const *field, char const *value )
++{
++
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) setName ( value );
++	else if ( strcmp ( field, "Action" ) == 0 ) setAction ( value );
++
++}
++
++bool ShortcutRecord::greater_than ( Record const *rec ) const
++{
++
++	if ( rec->GetOBJECTID () == OID_SHORTCUTRECORD ) {
++		if ( strlen ( rec->getName () ) == 3 ) return false;
++		return strcmp ( name, rec->getName () ) > 0;
++	}
++
++	return rec->GetOBJECTID () < OID_SHORTCUTRECORD;
++
++}
++
++int ShortcutRecord::GetOBJECTID () const
++{
++
++	return OID_SHORTCUTRECORD;
++
++}
++
++void LogInRecord::Load ( DataFormat *data )
++{
++
++	UplinkObject::Load ( data );
++
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
++
++	text = data->getData ( "pass" );
++	if ( !text ) pass [0] = '\0';
++	else UplinkStrncpy ( pass, text, sizeof ( pass ) );
++
++	security = data->getInt ( "security" );
++
++}
++
++DataFormat *LogInRecord::Save ( bool &children, bool &removed )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
++
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "pass", pass, DataFormat::TYPE_STRING );
++	data->insert ( "security", security );
++
++	return data;
++
++}
++
++void AcademicRecord::Load ( DataFormat *data )
++{
++
++	UplinkObject::Load ( data );
++
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
++
++	text = data->getData ( "college" );
++	college = text ? cc_newstr ( text ) : NULL;
++
++	text = data->getData ( "university" );
++	university = text ? cc_newstr ( text ) : NULL;
++
++	text = data->getData ( "other" );
++	other = text ? cc_newstr ( text ) : NULL;
++
++	iq = data->getInt ( "iq" );
++
++}
++
++DataFormat *AcademicRecord::Save ( bool &children, bool &removed )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
++
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "iq", iq );
++	data->insert ( "college", college, DataFormat::TYPE_STRING );
++	data->insert ( "university", university, DataFormat::TYPE_STRING );
++	data->insert ( "other", other, DataFormat::TYPE_STRING );
++
++	return data;
++
++}
++
++void CriminalRecord::Load ( DataFormat *data )
++{
++
++	UplinkObject::Load ( data );
++
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
++
++	text = data->getData ( "conviction" );
++	conviction = text ? cc_newstr ( text ) : NULL;
++
++}
++
++DataFormat *CriminalRecord::Save ( bool &children, bool &removed )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
++
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "conviction", conviction, DataFormat::TYPE_STRING );
++
++	return data;
++
++}
++
++void MedicalRecord::Load ( DataFormat *data )
++{
++
++	UplinkObject::Load ( data );
++
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
++
++	text = data->getData ( "dob" );
++	if ( !text ) dob [0] = '\0';
++	else UplinkStrncpy ( dob, text, sizeof ( dob ) );
++
++	text = data->getData ( "policy" );
++	if ( !text ) policy [0] = '\0';
++	else UplinkStrncpy ( policy, text, sizeof ( policy ) );
++
++	text = data->getData ( "psychology" );
++	psychology = text ? cc_newstr ( text ) : NULL;
++
++	text = data->getData ( "medical" );
++	medical = text ? cc_newstr ( text ) : NULL;
++
++	text = data->getData ( "allergies" );
++	allergies = text ? cc_newstr ( text ) : NULL;
++
++	text = data->getData ( "medication" );
++	medication = text ? cc_newstr ( text ) : NULL;
++
++	bloodtype = data->getInt ( "bloodtype" );
++
++}
++
++DataFormat *MedicalRecord::Save ( bool &children, bool &removed )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
++
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "psychology", psychology, DataFormat::TYPE_STRING );
++	data->insert ( "medical", medical, DataFormat::TYPE_STRING );
++	data->insert ( "allergies", allergies, DataFormat::TYPE_STRING );
++	data->insert ( "medication", medication, DataFormat::TYPE_STRING );
++	data->insert ( "policy", policy, DataFormat::TYPE_STRING );
++	data->insert ( "dob", dob, DataFormat::TYPE_STRING );
++	data->insert ( "bloodtype", bloodtype );
++
++	return data;
++
++}
++
++void DNSRecord::Load ( DataFormat *data )
++{
++
++	UplinkObject::Load ( data );
++
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
++
++	text = data->getData ( "ip" );
++	if ( !text ) ip [0] = '\0';
++	else UplinkStrncpy ( ip, text, sizeof ( ip ) );
++
++	text = data->getData ( "owner" );
++	if ( !text ) owner [0] = '\0';
++	else UplinkStrncpy ( owner, text, sizeof ( owner ) );
++
++	text = data->getData ( "admin" );
++	if ( !text ) admin [0] = '\0';
++	else UplinkStrncpy ( admin, text, sizeof ( admin ) );
++
++	text = data->getData ( "tech" );
++	if ( !text ) tech [0] = '\0';
++	else UplinkStrncpy ( tech, text, sizeof ( tech ) );
++
++	text = data->getData ( "ns1" );
++	if ( !text ) ns1 [0] = '\0';
++	else UplinkStrncpy ( ns1, text, sizeof ( ns1 ) );
++
++	text = data->getData ( "ns2" );
++	if ( !text ) ns2 [0] = '\0';
++	else UplinkStrncpy ( ns2, text, sizeof ( ns2 ) );
++
++}
++
++DataFormat *DNSRecord::Save ( bool &children, bool &removed )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
++
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "ip", ip, DataFormat::TYPE_STRING );
++	data->insert ( "owner", owner, DataFormat::TYPE_STRING );
++	data->insert ( "admin", admin, DataFormat::TYPE_STRING );
++	data->insert ( "tech", tech, DataFormat::TYPE_STRING );
++	data->insert ( "ns1", ns1, DataFormat::TYPE_STRING );
++	data->insert ( "ns2", ns2, DataFormat::TYPE_STRING );
++
++	return data;
++
++}
++
++void SocialRecord::Load ( DataFormat *data )
++{
++
++	UplinkObject::Load ( data );
++
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
++
++	text = data->getData ( "dob" );
++	if ( !text ) dob [0] = '\0';
++	else UplinkStrncpy ( dob, text, sizeof ( dob ) );
++
++	text = data->getData ( "mstatus" );
++	if ( !text ) mstatus [0] = '\0';
++	else UplinkStrncpy ( mstatus, text, sizeof ( mstatus ) );
++
++	text = data->getData ( "pstatus" );
++	if ( !text ) pstatus [0] = '\0';
++	else UplinkStrncpy ( pstatus, text, sizeof ( pstatus ) );
++
++	ssn = data->getInt ( "ssn" );
++
++}
++
++DataFormat *SocialRecord::Save ( bool &children, bool &removed )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
++
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "ssn", ssn );
++	data->insert ( "dob", dob, DataFormat::TYPE_STRING );
++	data->insert ( "mstatus", mstatus, DataFormat::TYPE_STRING );
++	data->insert ( "pstatus", pstatus, DataFormat::TYPE_STRING );
++
++	return data;
++
++}
++
++void ShortcutRecord::Load ( DataFormat *data )
++{
++
++	UplinkObject::Load ( data );
++
++	char const *text = data->getData ( "name" );
++	if ( !text ) name [0] = '\0';
++	else UplinkStrncpy ( name, text, sizeof ( name ) );
++
++	text = data->getData ( "action" );
++	if ( !text ) action [0] = '\0';
++	else UplinkStrncpy ( action, text, sizeof ( action ) );
++
++}
++
++DataFormat *ShortcutRecord::Save ( bool &children, bool &removed )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	DataFormat *data = UplinkObject::Save ( children, removed );
++
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "action", action, DataFormat::TYPE_STRING );
++
++	return data;
++
++}
++
++	
++

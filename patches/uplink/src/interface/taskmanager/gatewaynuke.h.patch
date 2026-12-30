@@ -1,0 +1,12 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/gatewaynuke.h
+base-sha256 505ff66b9871c3a468fce6f753258196e3d79c542a9201b675f55730054cd700
+result-sha256 5d77b9ab0db349d8cfff87a605c7e9e6a447bc35fc16b2ce20f123c1183c7ab7
+@@ 32 1 0 -
+@@ 36 1 1 -
++	static void TitleDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 38 2 2 -
++	static void YesClick ( EclButton *button );
++	static void NoClick ( EclButton *button );
+@@ 48 2 0 -
+@@ 51 2 0 -

@@ -1,0 +1,28 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/lanscan.cpp
+base-sha256 b4bc65b585e7e606a6ee452b635596d544f0d1ba487b8a5bd342d7fad147677a
+result-sha256 6cfedfcee28bcaf4cd32a54b7f781bd4f0473832b935578cce257c8fcdb50b3c
+@@ 34 1 0 -
+@@ 38 3 0 LanScan::LanScan
+@@ 48 69 1 LanScan::BorderDraw
++void LanScan::GoClick ( EclButton *button )
+@@ 120 2 1 LanScan::GoClick
++	sscanf ( button->name, "%*s %d", &pid );
+@@ 139 12 1 LanScan::CloseClick
++void LanScan::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+@@ 162 4 0 LanScan::MoveTo
+@@ 203 1 1 LanScan::Tick
++			progress = std::min ( progress + n, numticksrequired );
+@@ 212 2 2 LanScan::Tick
++			for ( size_t i = 0; i < lanComp->systems.size (); ++i ) {
++				if ( lanComp->systems.valid (i) ) {
+@@ 215 1 1 LanScan::Tick
++					LanComputerSystem *system = lanComp->systems.get (i);
+@@ 225 1 1 LanScan::Tick
++                            SgPlaySound ( "sounds/done.wav", true );
+@@ 229 1 1 LanScan::Tick
++                            SgPlaySound ( "sounds/done.wav", true );
+@@ 275 1 1 LanScan::CreateInterface
++		button_assignbitmap ( stitle, "software/go.png" );
+@@ 285 1 1 LanScan::CreateInterface
++		button_assignbitmaps ( sclose, "close.png", "close_h.png", "close_c.png" );

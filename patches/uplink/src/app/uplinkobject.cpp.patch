@@ -1,0 +1,160 @@
+uplink-patch 1
+file uplink/src/app/uplinkobject.cpp
+base-sha256 144bdefaaa99ef5d526ed438dd82fdfb5c2b30a05680c977e3f7fece4269e0a4
+result-sha256 e56157dfd202b7a94e53806c2dbae4f0aa7ae8180bb1014b89d4881c8bbde564
+@@ 16 4 0 -
+@@ 21 2 2 -
++static CrissCross::System::Mutex collectionmutex;
++static CrissCross::System::Mutex flagmutex;							// Of dirty, deleteme and gone in all objects
+@@ 27 0 9 -
++
++	saveid = 0;
++	dirty = false;
++	deleteme = false;
++	deletechildren = false;
++	gone = false;
++	collection = NULL;
++	references = 1;
++
+@@ 31 0 5 -
++
++	if ( dirty ) UplinkAssert ( app->sync.isReady(app->savegameid) );
++
++	delete collection;
++
+@@ 33 1 1 UplinkObject::Load
++void UplinkObject::Dirty ()
+@@ 35 1 11 UplinkObject::Load
++
++	// Marked first, the other thread can save it at once
++
++	{
++		CrissCross::System::MutexHolder lock ( &flagmutex );
++		if ( dirty || gone ) return;
++		dirty = true;
++	}
++
++	Queue ();
++
+@@ 38 1 1 UplinkObject::Save
++void UplinkObject::Queue ()
+@@ 40 0 3 -
++
++	app->sync.addObject ( app->savegameid, this );
++
+@@ 42 1 1 UplinkObject::Print
++void UplinkObject::Clean ()
+@@ 44 0 3 -
++
++	dirty = false;
++
+@@ 45 0 104 -
++
++void UplinkObject::Deleteme ( bool children )
++{
++
++	{
++		CrissCross::System::MutexHolder lock ( &flagmutex );
++		deletechildren = children;
++		deleteme = true;
++
++		// Somebody who waits already can be saved and deleted as soon as the lock is open
++
++		if ( dirty || gone ) return;
++		dirty = true;
++	}
++
++	Queue ();
++
++}
++
++void UplinkObject::setCollectionData ( UplinkObject *owner, char const *key )
++{
++
++	CrissCross::System::MutexHolder lock ( &collectionmutex );
++
++	if ( !collection )
++		collection = new CollectionData ();
++	else if ( collection->owner )
++		--collection->owner->references;
++
++	collection->owner = owner;
++	if ( owner ) ++owner->references;
++
++	if ( collection->name ) delete [] collection->name;
++	collection->name = cc_newstr ( key );
++
++	Dirty ();
++
++}
++
++void UplinkObject::setCollectionData ( UplinkObject *owner, int index )
++{
++
++	char key [11];
++	snprintf ( key, sizeof ( key ), "%d", index );
++	setCollectionData ( owner, key );
++
++}
++
++void UplinkObject::Load ( DataFormat *data )
++{
++
++	saveid = data->getID ();
++
++}
++
++DataFormat *UplinkObject::Save ( bool &children, bool &removed )
++{
++
++	int OBJECTID = GetOBJECTID ();
++	DataFormat *data = new DataFormat ( OBJECTID ? ObjectIDToString ( OBJECTID ) : "", saveid );
++
++	{
++
++		// All at once.  What changes after this makes the object dirty again
++
++		CrissCross::System::MutexHolder lock ( &flagmutex );
++		children = deletechildren;
++		removed = deleteme;
++		gone = removed && children;									// The caller deletes it
++		dirty = false;
++
++	}
++
++	if ( !removed || OBJECTID == OID_UNKNOWN ) {
++
++		CrissCross::System::MutexHolder lock ( &collectionmutex );
++
++		if ( collection ) {
++
++			if ( collection->owner ) {
++				char reference [512];
++				snprintf ( reference, sizeof ( reference ), "%ld(%s)", collection->owner->saveid,
++						   ObjectIDToString ( collection->owner->GetOBJECTID () ) );
++				data->insert ( "sup_ref", reference, DataFormat::TYPE_STRING );
++				if ( --collection->owner->references == 0 )
++					delete collection->owner;
++			}
++			else {
++				data->insert ( "sup_ref", 0L );
++			}
++
++			data->insert ( "key", collection->name, DataFormat::TYPE_STRING );
++
++			delete collection;
++			collection = NULL;
++
++		}
++
++	}
++
++	return data;
++
++}
++
+@@ 50 4 0 UplinkObject::GetID
+@@ 55 2 0 UplinkObject::GetID_END
+@@ 58 8 1 UplinkObject::GetID_END
++int UplinkObject::GetOBJECTID () const
+@@ 72 77 0 PrintIndent

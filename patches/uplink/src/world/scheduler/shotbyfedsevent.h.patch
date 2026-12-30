@@ -1,0 +1,12 @@
+uplink-patch 1
+file uplink/src/world/scheduler/shotbyfedsevent.h
+base-sha256 f218f48dbfed9ed11200dd3650ef1f117fbcdb454ed0a2f0593e2028238bf1cc
+result-sha256 1507fe15957c95427e5f31eb5452b02b1cc3093c3eb14cf8133f444f1c082eaf
+@@ 41 2 2 -
++	void SetName ( char const *newname );
++	void SetReason ( char const *newreason );
+@@ 46 3 0 -
+@@ 51 6 3 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int   GetOBJECTID () const;

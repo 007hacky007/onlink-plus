@@ -1,0 +1,27 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/voiceanalysisscreen_interface.cpp
+base-sha256 c64b341767fff87e03ec9667115ef7fbc4d7d3290d1b823e7e2183280cc0aeb4
+result-sha256 6ec742436bef267fa0cecf9bb1cc71426ecbdc4305d43acfa34c70c00faa288f
+@@ 47 1 1 VoiceAnalysisScreenInterface::ClickAccess
++void VoiceAnalysisScreenInterface::ClickAccess ( EclButton *button )
+@@ 68 1 1 VoiceAnalysisScreenInterface::StartVoicePlayback
++	button_assignbitmap ( "voicescreen_access", "accessdenied.png" );	
+@@ 80 1 2 VoiceAnalysisScreenInterface::FinishVoicePlayback
++	if ( strcmp ( voicename, company->administrator ) == 0 ||
++		 strcmp ( voicename, GetComputerScreen ()->GetComputer ()->companyname ) == 0 ) {
+@@ 83 1 1 VoiceAnalysisScreenInterface::FinishVoicePlayback
++		button_assignbitmap ( "voicescreen_access", "accessgranted.png" );
+@@ 89 1 1 VoiceAnalysisScreenInterface::FinishVoicePlayback
++		button_assignbitmap ( "voicescreen_access", "accessdenied.png" );
+@@ 95 1 1 VoiceAnalysisScreenInterface::DrawAnalysis
++void VoiceAnalysisScreenInterface::DrawAnalysis ( EclButton *button, bool highlighted, bool clicked )
+@@ 123 1 1 VoiceAnalysisScreenInterface::DrawBackground
++void VoiceAnalysisScreenInterface::DrawBackground ( EclButton *button, bool highlighted, bool clicked )
+@@ 171 1 1 VoiceAnalysisScreenInterface::Create
++		EclRegisterCaptionChange ( "voicescreen_sentence", "Hello. I am the system administrator.\nMy voice is my passport.\nVerify me." );
+@@ 174 1 1 VoiceAnalysisScreenInterface::Create
++		button_assignbitmap ( "voicescreen_access", "accessdenied.png" );
+@@ 251 1 1 VoiceAnalysisScreenInterface::IsVisible
++bool VoiceAnalysisScreenInterface::IsVisible () const
+@@ 258 1 1 VoiceAnalysisScreenInterface::ScreenID
++int VoiceAnalysisScreenInterface::ScreenID () const

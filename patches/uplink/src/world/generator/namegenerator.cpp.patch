@@ -1,0 +1,645 @@
+uplink-patch 2
+file uplink/src/world/generator/namegenerator.cpp
+base-sha256 ee3d8c788e1afa67a9787a23eaf26104f06e8177b0b8745969e0f5508533316a
+result-sha256 59ff2b3913cd701325e1e18abe922b2061d3dca91238c403d86f66420cf6157a
+@@ 4 1 2 -
++#include <sstream>
++#include <string>
+@@ 7 0 2 -
++#include "app/resource.h"
++#include "app/text_stream_readers.h"
+@@ 8 0 1 -
++#include "app/miscutils.h"
+@@ 17 0 1 -
++#include "world/generator/morenames.h"
+@@ 23 0 1 -
++LList <char *> NameGenerator::fornames_f;
+@@ 27 0 5 -
++LList <char *> NameGenerator::ispnames;
++LList <char *> NameGenerator::psychConditions;
++LList <char *> NameGenerator::medicalConditions;
++LList <char *> NameGenerator::allergies;
++LList <char *> NameGenerator::medications;
+@@ 40 0 1 NameGenerator::Shutdown
++    DeleteLListData ( &fornames_f );
+@@ 44 0 5 NameGenerator::Shutdown
++    DeleteLListData ( &ispnames );
++    DeleteLListData ( &psychConditions );
++    DeleteLListData ( &medicalConditions );
++    DeleteLListData ( &allergies );
++    DeleteLListData ( &medications );
+@@ 46 0 1 NameGenerator::Shutdown
++    fornames_f.Empty ();
+@@ 50 0 5 NameGenerator::Shutdown
++    ispnames.Empty ();
++    psychConditions.Empty ();
++    medicalConditions.Empty ();
++    allergies.Empty ();
++    medications.Empty ();
+@@ 53 1 3 NameGenerator::LoadNames
++// Names of the program itself, with spaces between them
++
++static void AddMoreNames ( char const *names, LList <char *> &list )
+@@ 56 3 8 NameGenerator::LoadNames
++	std::istringstream text ( names );
++	std::string name;
++	while ( text >> name ) list.insert ( cc_newstr ( name.c_str () ) );
++
++}
++
++void NameGenerator::LoadNames ( bool newgame )
++{
+@@ 62 1 1 NameGenerator::LoadNames
++	if ( newgame ) Shutdown ();
+@@ 64 1 10 NameGenerator::LoadNames
++	//
++	// Load fornames, the male ones
++	//
++
++	if ( fornames.size () == 0 ) {
++
++		static char listStarved = 0;
++		UplinkAssert ( !listStarved || newgame );
++
++		TextReader *file = app->resource.GetTextReader ( "data/fornames.txt" );
+@@ 67 1 1 NameGenerator::LoadNames
++		while ( file->ReadLine () ) {
+@@ 69 1 1 NameGenerator::LoadNames
++			sscanf ( file->m_line, "%127s\n", tempName );
+@@ 72 1 1 NameGenerator::LoadNames
++			fornames.insert ( name );
+@@ 75 4 0 NameGenerator::LoadNames
+@@ 80 1 36 NameGenerator::LoadNames
++		char *deleteme = fornames.get ( fornames.size () - 1 );
++		delete [] deleteme;
++		fornames.remove ( fornames.size () - 1 );					// The last line is empty
++
++		delete file;
++		listStarved = 1;
++
++	}
++
++	//
++	// And the female ones
++	//
++
++	if ( fornames_f.size () == 0 ) {
++
++		static char listStarved = 0;
++		UplinkAssert ( !listStarved || newgame );
++
++		TextReader *file = app->resource.GetTextReader ( "data/fornames_f.txt" );
++		UplinkAssert ( file );
++
++		while ( file->ReadLine () ) {
++
++			sscanf ( file->m_line, "%127s\n", tempName );
++			char *name = new char [ strlen ( tempName ) + 1 ];
++			UplinkSafeStrcpy ( name, tempName );
++			fornames_f.insert ( name );
++
++		}
++
++		char *deleteme = fornames_f.get ( fornames_f.size () - 1 );
++		delete [] deleteme;
++		fornames_f.remove ( fornames_f.size () - 1 );					// The last line is empty
++
++		delete file;
++		listStarved = 1;
+@@ 88 1 1 NameGenerator::LoadNames
++	if ( surnames.size () == 0 ) {
+@@ 90 1 1 NameGenerator::LoadNames
++		TextReader *file = app->resource.GetTextReader ( "data/surnames.txt" );
+@@ 93 1 1 NameGenerator::LoadNames
++		while ( file->ReadLine () ) {
+@@ 95 1 1 NameGenerator::LoadNames
++			sscanf ( file->m_line, "%127s\n", tempName );
+@@ 98 1 1 NameGenerator::LoadNames
++			surnames.insert ( name );
+@@ 102 3 4 NameGenerator::LoadNames
++		char *deleteme = surnames.get ( surnames.size () - 1 );
++		delete [] deleteme;
++		surnames.remove ( surnames.size () - 1 );					// The last line is empty
++		AddMoreNames ( MORE_SURNAMES, surnames );
+@@ 106 1 1 NameGenerator::LoadNames
++		delete file;
+@@ 114 1 1 NameGenerator::LoadNames
++	if ( agentaliases.size () == 0 ) {
+@@ 116 1 4 NameGenerator::LoadNames
++		static char listStarved = 0;
++		UplinkAssert ( !listStarved || newgame );
++
++		TextReader *file = app->resource.GetTextReader ( "data/agentaliases.txt" );
+@@ 119 1 1 NameGenerator::LoadNames
++		while ( file->ReadLine () ) {
+@@ 121 1 1 NameGenerator::LoadNames
++			sscanf ( file->m_line, "%127s\n", tempName );
+@@ 124 1 1 NameGenerator::LoadNames
++			agentaliases.insert ( name );
+@@ 128 3 4 NameGenerator::LoadNames
++		char *deleteme = agentaliases.get ( agentaliases.size () - 1 );
++		delete [] deleteme;
++		agentaliases.remove ( agentaliases.size () - 1 );					// The last line is empty
++		AddMoreNames ( MORE_AGENTALIASES, agentaliases );
+@@ 132 1 2 NameGenerator::LoadNames
++		delete file;
++		listStarved = 1;
+@@ 138 1 0 NameGenerator::LoadNames
+@@ 141 1 1 NameGenerator::LoadNames
++	if ( companynamesA.size () == 0 ) {
+@@ 143 1 4 NameGenerator::LoadNames
++		static char listStarved = 0;
++		UplinkAssert ( !listStarved || newgame );
++
++		TextReader *file = app->resource.GetTextReader ( "data/companya.txt" );
+@@ 146 1 1 NameGenerator::LoadNames
++		while ( file->ReadLine () ) {
+@@ 148 1 1 NameGenerator::LoadNames
++			sscanf ( file->m_line, "%127s\n", tempName );
+@@ 151 1 1 NameGenerator::LoadNames
++			companynamesA.insert ( name );
+@@ 155 3 4 NameGenerator::LoadNames
++		char *deleteme = companynamesA.get ( companynamesA.size () - 1 );
++		delete [] deleteme;
++		companynamesA.remove ( companynamesA.size () - 1 );					// The last line is empty
++		AddMoreNames ( MORE_COMPANYNAMES_A, companynamesA );
+@@ 159 1 2 NameGenerator::LoadNames
++		delete file;
++		listStarved = 1;
+@@ 167 1 1 NameGenerator::LoadNames
++	if ( companynamesB.size () == 0 ) {
+@@ 169 1 4 NameGenerator::LoadNames
++		static char listStarved = 0;
++		UplinkAssert ( !listStarved || newgame );
++
++		TextReader *file = app->resource.GetTextReader ( "data/companyb.txt" );
+@@ 172 1 1 NameGenerator::LoadNames
++		while ( file->ReadLine () ) {
+@@ 174 1 1 NameGenerator::LoadNames
++			sscanf ( file->m_line, "%127s\n", tempName );
+@@ 177 1 1 NameGenerator::LoadNames
++			companynamesB.insert ( name );
+@@ 181 3 4 NameGenerator::LoadNames
++		char *deleteme = companynamesB.get ( companynamesB.size () - 1 );
++		delete [] deleteme;
++		companynamesB.remove ( companynamesB.size () - 1 );					// The last line is empty
++		AddMoreNames ( MORE_COMPANYNAMES_B, companynamesB );
+@@ 185 1 2 NameGenerator::LoadNames
++		delete file;
++		listStarved = 1;
+@@ 188 0 126 NameGenerator::LoadNames
++
++	//
++	// Load the names of the internet providers
++	//
++
++	if ( ispnames.size () == 0 ) {
++
++		static char listStarved = 0;
++		UplinkAssert ( !listStarved || newgame );
++
++		TextReader *file = app->resource.GetTextReader ( "data/providers.txt" );
++		UplinkAssert ( file );
++
++		while ( file->ReadLine () ) {
++
++			sscanf ( file->m_line, "%127s\n", tempName );
++			char *name = new char [ strlen ( tempName ) + 1 ];
++			UplinkSafeStrcpy ( name, tempName );
++			ispnames.insert ( name );
++
++		}
++
++		char *deleteme = ispnames.get ( ispnames.size () - 1 );
++		delete [] deleteme;
++		ispnames.remove ( ispnames.size () - 1 );					// The last line is empty
++
++		delete file;
++		listStarved = 1;
++
++	}
++
++	//
++	// Load what the medical records mention
++	//
++
++	if ( psychConditions.size () == 0 ) {
++
++		TextReader *file = app->resource.GetTextReader ( "data/psych.txt" );
++		UplinkAssert ( file );
++
++		while ( file->ReadLine () )
++			psychConditions.insert ( cc_newstr ( file->m_line ) );
++
++		char *deleteme = psychConditions.get ( psychConditions.size () - 1 );
++		delete [] deleteme;
++		psychConditions.remove ( psychConditions.size () - 1 );					// The last line is empty
++
++		delete file;
++
++	}
++
++	//
++	// Illnesses
++	//
++
++	if ( medicalConditions.size () == 0 ) {
++
++		TextReader *file = app->resource.GetTextReader ( "data/medical.txt" );
++		UplinkAssert ( file );
++
++		while ( file->ReadLine () )
++			medicalConditions.insert ( cc_newstr ( file->m_line ) );
++
++		char *deleteme = medicalConditions.get ( medicalConditions.size () - 1 );
++		delete [] deleteme;
++		medicalConditions.remove ( medicalConditions.size () - 1 );					// The last line is empty
++
++		delete file;
++
++	}
++
++	//
++	// Allergies
++	//
++
++	if ( allergies.size () == 0 ) {
++
++		TextReader *file = app->resource.GetTextReader ( "data/allergies.txt" );
++		UplinkAssert ( file );
++
++		while ( file->ReadLine () )
++			allergies.insert ( cc_newstr ( file->m_line ) );
++
++		char *deleteme = allergies.get ( allergies.size () - 1 );
++		delete [] deleteme;
++		allergies.remove ( allergies.size () - 1 );					// The last line is empty
++
++		delete file;
++
++	}
++
++	//
++	// Medicines
++	//
++
++	if ( medications.size () == 0 ) {
++
++		TextReader *file = app->resource.GetTextReader ( "data/medication.txt" );
++		UplinkAssert ( file );
++
++		while ( file->ReadLine () )
++			medications.insert ( cc_newstr ( file->m_line ) );
++
++		char *deleteme = medications.get ( medications.size () - 1 );
++		delete [] deleteme;
++		medications.remove ( medications.size () - 1 );					// The last line is empty
++
++		delete file;
++
++	}
++
++}
++
++char *NameGenerator::GenerateISPName ()
++{
++
++	int index = NumberGenerator::RandomNumber ( ispnames.size () );
++
++	char name [SIZE_COMPANY_NAME];
++	UplinkSnprintf ( name, sizeof ( name ), "%s", ispnames.get (index) );
++
++	delete [] ispnames.get (index);
++	ispnames.remove (index);
++
++    UplinkStrncpy ( tempname, name, sizeof ( tempname ) );
++	return tempname;
+@@ 221 1 1 NameGenerator::GeneratePersonName
++char *NameGenerator::GeneratePersonName ( bool female )
+@@ 226 1 3 NameGenerator::GeneratePersonName
++	LList <char *> *names = female ? &fornames_f : &fornames;
++
++	int size_f = names->Size ();
+@@ 228 1 1 NameGenerator::GeneratePersonName
++
+@@ 234 1 1 NameGenerator::GeneratePersonName
++    char *forname = names->GetData (index_f);
+@@ 239 0 3 NameGenerator::GeneratePersonName
++    delete [] forname;
++	names->RemoveData (index_f);
++
+@@ 241 0 33 NameGenerator::GeneratePersonName
++
++    UplinkStrncpy ( tempname, name, sizeof ( tempname ) );
++	return tempname;
++
++}
++
++char *NameGenerator::GenerateCondition ( int type )
++{
++
++	char *result = NULL;
++
++	if		( type == 1 )	result = psychConditions.GetData ( NumberGenerator::RandomNumber ( psychConditions.Size () ) );
++	else if ( type == 2 )	result = medicalConditions.GetData ( NumberGenerator::RandomNumber ( medicalConditions.Size () ) );
++	else if ( type == 3 )	result = allergies.GetData ( NumberGenerator::RandomNumber ( allergies.Size () ) );
++	else if ( type == 4 )	result = medications.GetData ( NumberGenerator::RandomNumber ( medications.Size () ) );
++	else					UplinkAbort ( "Unknown affliction" );
++
++    UplinkStrncpy ( tempname, result ? result : "", sizeof ( tempname ) );
++
++	// The lines of the file still have their end
++
++	for ( int last = strlen ( tempname ) - 1; last >= 0 && strchr ( "\r\n ", tempname [last] ); --last ) tempname [last] = '\0';
++
++	return tempname;
++
++}
++
++char *NameGenerator::GenerateUserName ()
++{
++
++	char name [12];
++	UplinkSnprintf ( name, sizeof ( name ), "temp%c%c%c%c", NumberGenerator::RandomNumber ( 26 ) + 'a', NumberGenerator::RandomNumber ( 26 ) + 'a',
++															NumberGenerator::RandomNumber ( 26 ) + 'a', NumberGenerator::RandomNumber ( 26 ) + 'a' );
+@@ 311 1 1 NameGenerator::GenerateComplexPassword
++	char password [32];
+@@ 330 1 1 NameGenerator::GenerateDataName
++char *NameGenerator::GenerateDataName ( char const *companyname, int DATATYPE )
+@@ 339 8 0 NameGenerator::GenerateDataName
+@@ 363 0 2 NameGenerator::GenerateDataName
++		default:
+=340 7
+@@ 371 1 1 NameGenerator::GeneratePublicAccessServerName
++char *NameGenerator::GenerateUplinkGatewayName ()
+@@ 373 1 14 NameGenerator::GeneratePublicAccessServerName
++
++	UplinkSnprintf ( tempname, sizeof ( tempname ), "Uplink Gateway %c%c-%04i-%c%c%c-%i",
++					 NumberGenerator::RandomNumber ( 5 ) + 'A', NumberGenerator::RandomNumber ( 3 ) + 'X',
++					 NumberGenerator::RandomNumber ( 10000 ),
++					 NumberGenerator::RandomNumber ( 26 ) + 'A', NumberGenerator::RandomNumber ( 26 ) + 'A', NumberGenerator::RandomNumber ( 26 ) + 'A',
++					 NumberGenerator::RandomNumber ( 9 ) + 1 );
++	return tempname;
++
++}
++
++char *NameGenerator::GeneratePublicAccessServerName( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Public Access Server", companyname );
++    if ( tempname [sizeof ( tempname ) - 1] != '\0' ) tempname [sizeof ( tempname ) - 1] = '\0';
+@@ 377 1 1 NameGenerator::GenerateAccessTerminalName
++char *NameGenerator::GenerateAccessTerminalName( char const *companyname )
+@@ 379 1 13 NameGenerator::GenerateAccessTerminalName
++	UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Access Terminal %c%c-%04i-%c%c%c-%i", companyname,
++					 NumberGenerator::RandomNumber ( 5 ) + 'A', NumberGenerator::RandomNumber ( 3 ) + 'X',
++					 NumberGenerator::RandomNumber ( 10000 ),
++					 NumberGenerator::RandomNumber ( 26 ) + 'A', NumberGenerator::RandomNumber ( 26 ) + 'A', NumberGenerator::RandomNumber ( 26 ) + 'A',
++					 NumberGenerator::RandomNumber ( 9 ) + 1 );
++	tempname [sizeof ( tempname ) - 1] = '\0';
++	return tempname;
++}
++
++char *NameGenerator::GeneratePublicNetworkAccessServerName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Network Access Server", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
+@@ 383 1 1 NameGenerator::GenerateInternalServicesServerName
++char *NameGenerator::GenerateInternalServicesServerName ( char const *companyname )
+@@ 385 7 2 NameGenerator::GenerateInternalServicesServerName
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Internal Services Machine", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
+@@ 395 1 1 NameGenerator::GenerateInternationalBankName
++char *NameGenerator::GenerateCentralMainframeName ( char const *companyname )
+@@ 397 1 2 NameGenerator::GenerateInternationalBankName
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Central Mainframe", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
+@@ 401 1 1 NameGenerator::GenerateFileServerName
++char *NameGenerator::GenerateInternationalBankName ( char const *companyname )
+@@ 403 1 2 NameGenerator::GenerateFileServerName
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s International Bank", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
+@@ 407 1 1 NameGenerator::GenerateLANName
++char *NameGenerator::GenerateFileServerName ( char const *companyname )
+@@ 409 1 2 NameGenerator::GenerateLANName
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s File Server", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
+@@ 413 1 1 NameGenerator::GeneratePersonalComputerName
++char *NameGenerator::GenerateEbsServerName ( char const *companyname )
+@@ 415 1 2 NameGenerator::GeneratePersonalComputerName
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Backup Server", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
+@@ 419 1 1 NameGenerator::GenerateVoicePhoneSystemName
++char *NameGenerator::GenerateGatewayName ( char const *companyname )
+@@ 421 1 2 NameGenerator::GenerateVoicePhoneSystemName
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Gateway System", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
+@@ 425 0 209 -
++char *NameGenerator::GenerateLiftingServerName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Lifting Server", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateSecondaryLiftingServerName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Lifting Server ", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateACLServerName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Access Control System", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateProjectServerName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Project Server", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateLANName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Local Area Network", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GeneratePersonalComputerName ( char const *personname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s's Personal Computer", personname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateVoicePhoneSystemName ( char const *personname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s's Phone Number", personname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateNameServerName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Name Server", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateFaxPrinterSystemName ( char const *personname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s's Fax Printer", personname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateWirelessReceiverName ( char const *personname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s's Wireless Receiver", personname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateWirelessTransmitterName ( char const *personname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s's Wireless Transmitter", personname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateModemName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s LAN Dial Up access", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateSessionKeyServerName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s LAN Dial Up access", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateIsolationBridgeName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Isolation Bridge", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateLogServerName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Isolation Bridge", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateMainServerName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Main Server", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateAuthenticationServerName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Authentication Server", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateLockName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Lock", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateTerminalName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Terminal", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateHUBName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s HUB", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateRouterName ( char const *companyname )
++{
++    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Router", companyname );
++    tempname [sizeof ( tempname ) - 1] = '\0';
++    return tempname;
++}
++
++char *NameGenerator::GenerateEmailDomain ( char const *companyname )
++{
++
++	char *lowercase = LowerCaseString ( companyname );
++	char *domain = StripSpaces ( lowercase );
++
++	strcpy ( tempname, domain );
++
++	delete [] domain;
++	delete [] lowercase;
++
++	return tempname;
++
++}
++
++char *NameGenerator::GenerateEmailName ( char const *personname )
++{
++
++	size_t length = UplinkMin ( strlen ( personname ) + 1, sizeof ( tempname ) );
++
++	strncpy ( tempname, personname, length );
++
++	for ( size_t i = 0; i < length; ++i )
++		if ( tempname [i] == ' ' || tempname [i] == '\'' || tempname [i] == '_' )
++			tempname [i] = '.';
++
++	return LowerCaseString ( tempname );
++
++}
++
++char *NameGenerator::GenerateEmailAddress ( char const *companyname, char const *personname )
++{
++
++	char *person = GenerateEmailName ( personname );
++	char *domain = cc_newstr ( GenerateEmailDomain ( companyname ) );
++
++	UplinkSnprintf ( tempname, sizeof ( tempname ), "%s@%s.net", person, domain );
++
++	delete [] person;
++	delete [] domain;
++
++	return tempname;
++
++}
++
++char *NameGenerator::GenerateMACAddress ()
++{
++
++	UplinkSnprintf ( tempname, sizeof ( tempname ), "%2X.%2X.%2X.%2X.%2X.%2X.%2X.%2X",
++					 NumberGenerator::RandomNumber ( 256 ), NumberGenerator::RandomNumber ( 256 ),
++					 NumberGenerator::RandomNumber ( 256 ), NumberGenerator::RandomNumber ( 256 ),
++					 NumberGenerator::RandomNumber ( 256 ), NumberGenerator::RandomNumber ( 256 ),
++					 NumberGenerator::RandomNumber ( 256 ), NumberGenerator::RandomNumber ( 256 ) );
++
++	for ( size_t i = 0; i < strlen ( tempname ); ++i )
++		if ( tempname [i] == ' ' )
++			tempname [i] = '0';
++
++	return tempname;
++
++}
++

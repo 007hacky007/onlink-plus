@@ -1,0 +1,13 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/analyser_interface.h
+base-sha256 22e27a596fbf71d6af4bf84fe9f14740958f084eb73cc3c9b13051ca36c930f7
+result-sha256 5bf77c6c8a89d3ad714ff6a734e6749afd5ca5b85cef6ac2dd572b15ae54b733
+@@ 37 2 2 -
++	static void TitleClick ( EclButton *button );
++	static void SystemClick ( EclButton *button );
+@@ 40 1 1 -
++	static void ConnectionDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 50 1 1 -
++	bool IsVisible () const;
+@@ 52 1 1 -
++	int ScreenID () const;

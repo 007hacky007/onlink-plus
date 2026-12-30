@@ -1,0 +1,9 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/cypherscreen.h
+base-sha256 0a269ea32b88f7efdcfdd51c6738d7aa98e7d4a45fecf9e3cd760ffdd0da8d9d
+result-sha256 f15cd3e03cbdb36cb4e13f97793d74993d44c91d3fe1102563fe160f982dfc3c
+@@ 23 1 0 -
+@@ 31 1 0 -
+@@ 36 3 0 -
+@@ 40 2 1 -
++	int   GetOBJECTID () const;			

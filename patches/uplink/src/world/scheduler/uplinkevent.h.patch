@@ -1,0 +1,24 @@
+uplink-patch 1
+file uplink/src/world/scheduler/uplinkevent.h
+base-sha256 b846663fd08313c149a4205c3a0dc108225f85a5a371008beaea99da95615e9f
+result-sha256 e0789cb0c8f2e0f327bd8e5a7924cf58268fc385669bbd019cc2356882db3747
+@@ 16 0 2 -
++#include <crisscross/mutex.h>
++
+@@ 24 0 2 -
++static CrissCross::System::Mutex eventmutex;
++
+@@ 30 0 1 -
++	Date *truedate;							// While rundate is that of the warning
+@@ 36 1 2 -
++	void SetWarningDate ( Date const *newwarndate );
++	void SetRunDate ( Date const *newrundate );
+@@ 38 2 3 -
++	virtual void Run () = 0;				// You must override this
++	virtual void RunWarning ();
++	virtual void GatewayRemoved ( int index );				// Of the player				// You can override this
+@@ 41 3 0 -
+@@ 47 6 3 -
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int   GetOBJECTID () const;					// You must override this

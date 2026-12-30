@@ -1,0 +1,49 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/logundeleter.cpp
+base-sha256 57dc34c0cd97844f9b31902298fd36815c25bee0fb16639e8902454996a9d1eb
+result-sha256 f8e96ae0574fd728040b403f4c31a8736c710af90903ec823cc00bc51346aa49
+@@ 30 0 1 -
++#include "world/vlocation.h"
+@@ 42 3 1 LogUnDeleter::LogUnDeleter
++	remotefile = false;
+@@ 81 1 1 LogUnDeleter::SetTarget
++void LogUnDeleter::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
+@@ 98 2 3 LogUnDeleter::SetTarget
++			remotefile = game->GetWorld ()->GetPlayer ()->IsConnected ();
++
++			if ( ((LogBank *) uo)->logs.valid (uoi) ) {
+@@ 107 1 1 LogUnDeleter::SetTarget
++				EclButton *button = EclGetButton ( uos );
+@@ 123 132 0 LogUnDeleter::SetTarget
+@@ 283 1 1 LogUnDeleter::Tick
++					ResetTargetProgram ( pid );
+@@ 293 2 1 LogUnDeleter::Tick
++				if ( !source->logs.valid (sourceindex) ) status = LOGUNDELETER_FINISHED;
+@@ 297 1 1 LogUnDeleter::Tick
++				if ( !game->GetWorld ()->GetPlayer ()->IsConnected () && remotefile ) {
+@@ 300 1 13 LogUnDeleter::Tick
++				}
++
++				Computer *comp = game->GetWorld ()->GetPlayer ()->GetRemoteHost ()->GetComputer ();
++
++				// The files of an encrypted computer are only noise without its key
++
++				if ( remotefile && comp->security.IsRunning_Encryption () && game->GetInterface ()->GetRemoteInterface ()->security_level < 3 ) {
++
++					status = LOGUNDELETER_FINISHED;
++					EclRegisterCaptionChange ( sprogress, "Error." );
++                    return;
++
++				}
+@@ 304 1 1 LogUnDeleter::Tick
++				UplinkAssert ( EclGetButton(sprogress) );
+@@ 311 2 1 LogUnDeleter::Tick
++					if ( !comp->security.IsRunning_Sentry () ) source->RemoveModification ( MINREQUIREDRATING_UNDELETELOGLEVEL3, sourceindex );
+@@ 318 1 1 LogUnDeleter::Tick
++					ResetTargetProgram ( pid );
+@@ 333 1 1 LogUnDeleter::Tick
++				ResetTargetProgram ( pid );
+@@ 363 1 1 LogUnDeleter::CreateInterface
++		button_assignbitmap ( stitle, "software/log.png" );
+@@ 372 1 1 LogUnDeleter::CreateInterface
++		button_assignbitmaps ( sclose, "close.png", "close_h.png", "close_c.png" );

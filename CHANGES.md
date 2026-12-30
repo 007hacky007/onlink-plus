@@ -1,0 +1,245 @@
+# All changes, compared with Uplink 1.55
+
+Prices are in credits (c). The size of a program is the memory it takes, and a running one needs
+half of that as RAM. The [README](README.md) has the short version.
+
+## Software
+
+Uplink's shop has 149 entries instead of 73 (an entry is one version of one program). Every software company sells 5 more, and Uplink Laboratories 15. No program of 1.55 costs more or less than before.
+
+### Sold by Uplink
+
+| Program | Versions and prices | Size | What it does |
+|---|---|---|---|
+| Encryption Bypass | v1-5: 6000, 8000, 10000, 12000, 14000 | 1 | gets past active server encryption while you are connected |
+| Encryption Disable | v1-5: 3000, 4500, 6000, 8000, 10000 | 1, 1, 1, 2, 3 | switches that encryption off |
+| Sentry Bypass | v1-5: 5000, 6500, 8000, 13000, 15000 | 1 | gets past a sentry |
+| Sentry Disable | v1-5: 2500, 4000, 6000, 8000, 10000 | 1, 1, 1, 2, 3 | switches a sentry off |
+| B.Monitor Bypass | v1-5: 8000, 11000, 14000, 17000, 22000 | 1 | gets past a bandwidth monitor |
+| B.Monitor Disable | v1-5: 4000, 5000, 6000, 7000, 8500 | 1, 1, 1, 2, 3 | switches a bandwidth monitor off |
+| VDPIN Cracker | v1-3: 20000, 30000, 50000 | 3, 4, 6 | opens VDPIN locks. Harder locks need v2 or v3 |
+| VSEC Cracker | v1: 20000 | 3 | opens VSEC locks |
+| SYS VDPINView | v1: 7500 | 5 | shows VDPIN and VSEC locks. Both crackers need it |
+| Password Breaker | v2: 9000, v3: 22000 | 3, 4 | 1.5 times and twice as fast as v1 |
+| Trace Jammer | v1-3: 8000, 18000, 35000 | 2, 3, 4 | holds up a trace for 15, 25 or 40 seconds, once per connection |
+| Backdoor | v1-3: 9000, 20000, 45000 | 2, 3, 4 | leaves an account of your own on a computer, until somebody finds it |
+| Encrypter | v1-7: 1000, 1500, 2000, 4000, 7500, 10000, 20000 | 2, 2, 2, 2, 3, 4, 5 | encrypts a file |
+| Compressor | v1-4: 600, 900, 1200, 1600 | 2, 2, 2, 3 | makes a file smaller |
+| Decompressor | v1-4: 400, 600, 800, 1100 | 2, 2, 2, 3 | the way back |
+| File Copier | v2: 1000 | 1 | finds the place for a download itself |
+| LAN Agent | v1: 25000 | 3 | shows the session key to a local network that asks for one |
+| HUD PcForce | v1: 60000 | 5 | panel for breaking into personal computers, see "Interface" |
+| PC md2Crack | v1: 5000 | 2 | cracks the "read" password for PC Force |
+| PC md4Crack | v1: 7500 | 2 | cracks the "write" password |
+| PC md5Crack | v1: 10000 | 2 | cracks the "admin" password. Starts a trace |
+| PC SHA-512Crack | v1: 17000 | 2 | cracks the "root" password |
+| HUD AdministrationPanel | v1: 7500 | 2 | manages RAM and several gateways, see "Interface" |
+| PATCH SystemProcessor | v1: 7500, v2: 12500 | 3, 5 | lets the gateway use Nano (v1) and Hyper (v2) processors |
+| Dependency Check | v1: 800 | 1 | tells what a source file still needs |
+| C++ Compiler | v1: 6000 | 3 | makes an object file from source code |
+| C++ Linker | v1: 4000 | 2 | makes a program from an object file |
+| C++ PatchUtil | v1: 5000 | 2 | raises one of your programs by one version with a patch |
+
+### Sold only by Uplink Laboratories
+
+| Program | Price | What it does |
+|---|---|---|
+| Proxy Killer | 7500 | always works against a proxy. Takes longer when more systems run |
+| Firewall Killer | 5000 | the same for a firewall |
+| Encryption Killer | 7000 | the same for active encryption |
+| Sentry Killer | 7500 | the same for a sentry |
+| B.Monitor Killer | 6500 | the same for a bandwidth monitor |
+| Denial | 6500 | takes a computer down with other computers that you infected before |
+| Compressor v5 | 6000 | compresses programs too |
+| SYS Z+ FileSystem | 3000 | compressed programs can run, for more RAM |
+| SYS ChaosLib | 12000 | makes a random route for your connection |
+| PATCH ConnectionAnalysis | 7500 | the connection analyser shows how strong each security system is |
+| LAN Spike | 30000 | on the main server of a local network: the administrator cannot throw you out |
+| File Catalogue | 100 | copies a list of files in one go |
+
+The laboratories also sell the VDPIN Cracker for the same price as Uplink.
+
+### Not for sale
+
+- C++ source code of File Copier v3, Password Breaker v4, Decypher v4, Trace Jammer v4 and VSEC Cracker v2 lies on the internal servers of the software companies. Steal it, decrypt it (level 6), then compile and link it.
+- Patches for Decrypter v8 and Decompressor v5 lie there too (encrypted, level 4). They need the version before.
+- What these versions do: File Copier v3 copies in half the time, VSEC Cracker v2 is twice as fast, Trace Jammer v4 holds the trace for 60 seconds.
+- Library Compiler: comes only with the second act of the Nagi story.
+- Darwin Monitor 2.0: free, on the project server of Darwin Research Associates.
+
+### Changed
+
+- HUD MapShowTrace is now a system upgrade, SYS MapShowTrace. Same price (5000).
+- File Copier v1, File Deleter, Defrag, IP Lookup and HUD IRC-Client are also sold on the public servers of 10 software companies.
+- A newer version of a program gives back 75% of the price of your old one.
+- The Dictionary Hacker tries words 40 times faster.
+- The Log Modifier can also write deposit and withdrawal logs.
+- Programs need RAM now. The shop shows how much.
+
+## Hardware and gateways
+
+Uplink sells 43 pieces instead of 19, and Uplink Laboratories 16 more.
+
+### Sold by Uplink
+
+- Processors: Nano 240, 320 and 400 Ghz for 50000, 100000 and 150000. They need PATCH SystemProcessor v1.
+- Processor: Hyper 500 Ghz for 250000. It needs the patch v2.
+- Modems: Satellite 12 and 16 Gq/s (12000, 16000), Dual Channel Satellite 20 Gq/s (20000).
+- The 10 Gq/s modem is now called Dual Channel Fibre Modem. Same price.
+- Satellite Receiver, 45000: doubles the bandwidth that the gateway allows for satellite modems.
+- RAM, a new kind of hardware: 1, 2, 4, 6, 8, 16, 24, 32, 64, 96, 128 Gq for 300, 600, 1200, 1600, 2400, 4800, 7200, 9600, 19000, 25000, 35000. A new agent has 16 Gq.
+- Bigger memory: 48, 64, 96 and 128 Gq for 15000, 20000, 27500 and 35000.
+- Wireless Router, 60000: when a trace has found you, only the router is taken and you keep the gateway. It works once and does not help against an unpaid fine.
+
+### Sold only by Uplink Laboratories
+
+- Async processors: Nano 240, 320, 400 for 60000, 120000, 175000 and Hyper 500 for 300000. They work like 288, 384, 475 and 600 Ghz.
+- qBit modems: 16, 24, 32 Gq/s for 16000, 24000, 32000, and Z-12 with 40 Gq/s for 50000.
+- q-Bit Receiver, 80000: allows four times the bandwidth of the gateway for qBit modems.
+- Cooling, which makes the processors faster: CPU Fan 3000 (+5%), Water Cooling 12000 (+15%), Processor Immersion 30000 (+30%).
+- Liquid Nitrogen Cooling, 110000 (+60%). It needs a Liquid Nitrogen Manager, 50000.
+- "Frozen Hell" Cooling, 250000 (+95%). It needs an Ice Kami, 190000.
+
+### Gateways
+
+- 11 models instead of 10. The new one is ALPHA /RAM.
+- Every model has slots for RAM, and most of the bigger ones have SATA II slots for receivers and cooling managers.
+- Most models cost more:
+
+| Model | Uplink 1.55 | Now | CPU | RAM | Memory | SATA II | Security | Bandwidth |
+|---|---|---|---|---|---|---|---|---|
+| ALPHA | 15000 | 17000 | 1 | 1 | 4 | 0 | 0 | 1 |
+| ALPHA /CPU | 20000 | 22000 | 2 | 1 | 4 | 0 | 0 | 1 |
+| ALPHA /MEMORY | 20000 | 24000 | 1 | 1 | 8 | 0 | 0 | 2 |
+| ALPHA /RAM | not there | 29000 | 1 | 2 | 8 | 0 | 0 | 2 |
+| VIRTUANET R-Access | 27000 | 27000 | 2 | 1 | 6 | 0 | 0 | 2 |
+| KRONOS 80-860 | 38000 | 63000 | 2 | 1 | 8 | 1 | 1 | 4 |
+| ZION-780 | 50000 | 92000 | 3 | 2 | 12 | 1 | 2 | 6 |
+| UNITY | 80000 | 132000 | 4 | 2 | 8 | 2 | 4 | 6 |
+| AM-CORE | 100000 | 175000 | 3 | 4 | 32 | 3 | 2 | 10 |
+| OMEGA | 100000 | 155500 | 16 | 2 | 6 | 2 | 1 | 4 |
+| TRINITY | 125000 | 161000 | 8 | 3 | 16 | 2 | 3 | 8 |
+
+- The owner of a VIRTUANET R-Access cannot be found by a trace: you are only disconnected.
+- One agent can own up to five gateways ("Auxiliary Gateways" at Uplink's Internal Services). An extra one is ready at once.
+
+## Security systems
+
+Bigger companies have more of these. The number is the size of the company from which on it appears (the average is 50).
+
+- Proxies and firewalls: from 20 and 28 instead of 8 and 10.
+- Sentry (from 36): what you change in files and logs is not kept. Beat it with Sentry Disable, Bypass or Killer.
+- Active server encryption (from 50): texts are garbled, and the file and log tools fail. Beat it with Encryption Disable, Bypass or Killer.
+- Bandwidth monitor (from 60): cuts your line when the Password Breaker or Dictionary Hacker runs too long. Beat it with B.Monitor Disable, Bypass or Killer.
+- VDPIN lock, on the Global Criminal Database, bank administration, gateway servers, lifting servers, access control servers and in the Nagi story: use a VDPIN Cracker with SYS VDPINView. The hard ones in the story need v3. It starts a trace when a monitor runs.
+- VSEC lock, on gateway servers and access control servers: use the VSEC Cracker with SYS VDPINView, or click it open, which takes at most five clicks in a new world. After too many wrong clicks it is sealed for ten minutes. 
+- Session key (from 59) on local networks: download it with the key server menu of the company's mainframe, then use the LAN Agent.
+- Access control server (from 72): only programs that it knows run on the company's computers. Copy your program there, or shut that server down.
+- Lifting servers (from 65, two from 82): a computer that you shut down comes back after some minutes. Take down the lifting servers first.
+- Company gateway server (from 55): stands before the mainframe. Shutting it down opens the way.
+- Bosses and administrators of big companies get mails "Security Update" with the VDPIN and VSEC codes. Read them on their personal computers. New codes follow after an attack.
+- A backdoor account is a login of your own with full rights. They do not help against proxies, firewalls, monitors or locks. They are found after 3 to 7 days (v1), 6 to 14 (v2) or 12 to 28 (v3), sooner when a hack is noticed.
+
+## Computers and what you can do there
+
+- Global Medical Database: search for people and change their psychology, medical history and medication. Behind a user ID, a cypher, a proxy and a monitor. Only in new worlds.
+- A name server for each company: logs, links, and the DNS records of its computers with owner and contacts.
+- InterNIC: its administrators can search DNS records now.
+- International Telephone Database: a list of phone numbers. Its administrators can search DNS records.
+- Personal computers of people: log in with password and voice, then read files, mails, logs, records and security, or use the console.
+- Backup file servers, company gateway servers, lifting servers and access control servers of bigger companies.
+- 10 software companies with shops on their public servers, and 3 internet providers.
+- Uplink Laboratories (216.215.44.130): the shop for the rarest things, and pages that explain VDPIN, VSEC, gateways, processors and modems.
+- Ferrous Moon: a company of the greatest size with every kind of server, a local network and 12 access terminals.
+- Darwin Research Associates: a project server with the Darwinia islands, see "Stories".
+- Banks: an account can be closed.
+- Consoles: new commands `ls` and, on access control servers, `validate`. `run denial` infects a computer for later attacks.
+- Denial attacks: the target goes down when enough infected computers take part. You need more than five, and more against stronger security. Each attack loses about one in ten.
+- A second credits machine and a page "Hints" on the Protovision server.
+
+## Missions
+
+- Missions come in ten tiers. Each always offers something, so easy and hard work does not run out. The old way can be chosen in the options.
+- New: change a DNS record.
+- New: find the address of somebody's personal computer.
+- New: find a bank account.
+- New: close a bank account.
+- New: free an arrested agent, after an experienced one was caught.
+- New: plant a file on somebody else's file server. The file comes by mail.
+- New: change a medical record. Only in new worlds.
+- Contracts: from rating Confident on, a content client may write and offer 3 to 5 linked jobs against one rival, with a bonus at the end. You accept by answering the mail. 14 days per job. One contract at a time.
+- Surprise: the administrator logs in 30 to 90 seconds after you, and 20 seconds later a trace starts.
+- Surprise: the file has moved to another computer of the company. The client writes and pays a fifth more.
+- Surprise: the client lied, and the security is one level higher. You get half of the payment on top.
+- Surprises come in about one of six missions to steal, destroy or plant a file or to remove a computer, from rating Novice on.
+- Hunts for a hacker appear only when there is a trail to follow, and only once for each hacker and computer.
+- Tracing a money transfer now deals with about 100000 instead of about 1000000 credits, unless you change the option.
+
+## Stories
+
+The plot of ARC and Arunmor from 1.55 is still there.
+
+- The Nagi story, first act: a former Uplink agent is dead. From rating Uber-Skilled on, Uplink asks you to find three files. Advance 35000, then 40000, 75000 and 100000. A mistake can cost the gateway.
+- The Nagi story, second act: you build the library and it moves into your gateway. In the end you decide whether Uplink (150000) or Marie Gunsolus (40000) learns the truth. Afterwards traces can be a fifth slower.
+- The medicine story: from rating Skilled on, a doctor and a drug company both want your help. You work for one of them. Two ends, only in new worlds.
+- Darwinia: watch the islands with the Darwin Monitor and send squads and engineers. They can also be infected or destroyed, with awards and serious results.
+- New special awards: "Where Angels Dare", "Digital Genocide????" and "The Great War????".
+
+## Interface
+
+- New buttons in the bar below: Connection Manager, Notepad, Mission List, Mail Archive, Keymapper.
+- Notepad: notes with a title. They can be posted as an icon or detached as a small window.
+- Mission List: sort by arrival, computer or due date.
+- Mail Archive: a list of all mails, with a scroll bar.
+- Connection Manager: all links on one side, the route on the other, a filter for each, save and load, and a phone keypad.
+- Links can be marked in a colour of your choice. Links from missions and mails are marked in green.
+- PC Force: for a personal computer or a company's gateway, lifting or access control server it shows the owner, the addresses and four coded passwords. Each cracked password lets you put in the next screen: login, main menu, admin menu, console. The admin one also shows the owner's bank account.
+- Administration Panel: shows what uses RAM, switches system and HUD upgrades off and on, chooses the task of each gateway, and opens your own logs and console.
+- Task manager: buttons for the lowest and highest priority and for stopping a program.
+- The software menu and the shops have more groups, for example disablers and PC tools.
+- Options for each screen size that your system has. 1.55 had a fixed list.
+- Options for vsync, sound effects, volume, random music, mission kinds and more missions at the start.
+- Three world maps instead of two. The new one is finer and is the standard.
+- Nine more pieces of music, a playlist, and your own music from the folder "music".
+- IRC: server, port, channel and names are saved. More commands, for example /nick and /msg.
+
+### Keyboard
+
+- Keymapper: put a program, a screen, the world map, a computer's address, a screenshot or the end of the game on F1 to F12, or on Ctrl or Alt with a letter, also with Shift.
+- F9 (screenshot) and F12 (end the game) can be changed. The key left of 1 no longer makes a screenshot.
+- Tab and Shift+Tab go to the next and the last text field.
+- Digits, dot and minus dial in the Connection Manager.
+
+## World
+
+- The game starts on 24 March 2020 instead of 2010.
+- 120 companies instead of 30, and 13 more with software or internet.
+- 100 men and 100 women instead of 50 men, and 50 rival agents instead of 30.
+- Companies are bigger: size 50 on average instead of 20.
+- 16 cities for your gateway instead of 8. New: Buenos Aires, Brasilia, Cape Town, Cairo, Kuala Lumpur, Geneva, Lima, Beijing.
+- First names: 1218 for men and 3944 for women, instead of 27 for men.
+- About 980 surnames instead of 235, about 210 names of agents instead of 56, and about 100 more parts of company names.
+- Every address is one that a public server could really have. 1.55 had addresses such as 234.773.0.666.
+- People have mail addresses, and phone numbers are places of their own.
+- You cannot route through a phone, a gateway of an agent or a computer that is down.
+- New agents start with the rating Novice instead of Registered.
+- Bigger companies than before are content with a warning or a fine: up to size 10 and 24 instead of 5 and 12.
+- Spam: from rating Novice on about every ten days. One in four has a file that looks like a tool. Uplink warns you before the first.
+- Three kinds of virus hide in such files. One fills your memory, one deletes files, one only shows a message.
+
+## Saved games and systems
+
+- Agents are saved as databases. Agents of Uplink 1.55 cannot be continued.
+- A damaged saved game loses only what is damaged.
+- A game that stops while it saves keeps the last save.
+- Systems: Windows 10 from May 2019 on, macOS 11 or newer on Apple and Intel processors, 64-bit Linux with OpenGL.
+- You need your own copy of Uplink from Steam or GOG. The mod has its own folder for saved games and leaves Uplink as it is.
+
+## Repaired bugs of Uplink
+
+- The Log Modifier 2.0 can write a new log into an empty line, as the shop says. In 1.55 it refuses.
+- The mission "Take me to your leader" is only done when Arunmor was really infected. In 1.55 it always counts as done.
+- You also win with Arunmor when everything was cured before ARC is raided.
+- The test mission "Maiden flight" counts even if the computer runs again before you report.
+- A smaller gateway takes away only the security items that do not fit. In 1.55 it can take nearly all.
+- The news about a destroyed computer no longer says that the data was saved and is lost for good.

@@ -1,0 +1,43 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/disconnectedscreen_interface.cpp
+base-sha256 5f61bb0c77dcbf9192b861ddcfad515e034cf0b54fa6e42a550e6c22ba7dbc19
+result-sha256 bb71a5d1fa4465fd6e2646d94f0cd780baee67c46d89c88b1eef59eca405cdaa
+@@ 6 1 1 -
++#include <sstream>
+@@ 29 1 1 DisconnectedScreenInterface::Click
++void DisconnectedScreenInterface::Click ( EclButton *button )
+@@ 34 1 1 DisconnectedScreenInterface::Click
++	sscanf ( button->name, "%*s %d %23s", &nextpage, ip );
+@@ 37 5 4 DisconnectedScreenInterface::Click
++	VLocation *loc = game->GetWorld ()->GetVLocation ( ip );
++	if ( loc )
++		comp = loc->GetComputer ();
++
+@@ 60 1 1 DisconnectedScreenInterface::Create
++	else app->Output ( "DisconnectedScreenInterface::Create, tried to create when MessageScreen==NULL\n" );
+@@ 77 1 1 DisconnectedScreenInterface::Create
++		EclRegisterButton ( 50, 120, width - 50, 120, "", "", "disconnectedscreen_message" );
+@@ 81 1 1 DisconnectedScreenInterface::Create
++        if ( DisconnectedScreen::loginslost.size () > 0 ) {
+@@ 83 1 1 DisconnectedScreenInterface::Create
++            EclRegisterButton ( 50, 180, width - 50, 200, "", "", "disconnectedscreen_loginslost" );
+@@ 86 2 2 DisconnectedScreenInterface::Create
++            std::ostringstream loginslost;
++            loginslost << "Your username and password was revoked on these systems:" << std::endl << std::endl;
+@@ 89 1 1 DisconnectedScreenInterface::Create
++            for ( size_t i = 0; i < DisconnectedScreen::loginslost.size (); ++i ) {
+@@ 91 1 1 DisconnectedScreenInterface::Create
++				if ( DisconnectedScreen::loginslost.valid ( i ) ) {
+@@ 93 1 1 DisconnectedScreenInterface::Create
++					char *ip = DisconnectedScreen::loginslost.get (i);
+@@ 102 1 1 DisconnectedScreenInterface::Create
++						loginslost << "    - " << comp->name << std::endl;
+@@ 110 6 1 DisconnectedScreenInterface::Create
++            EclRegisterCaptionChange ( "disconnectedscreen_loginslost", loginslost.str ().c_str (), 2000 );
+@@ 120 1 0 DisconnectedScreenInterface::Create
+@@ 123 1 1 DisconnectedScreenInterface::Create
++		EclRegisterButton ( width / 2, 380, 100, 20, "OK", "Click to close this screen", name );
+@@ 149 1 1 DisconnectedScreenInterface::IsVisible
++bool DisconnectedScreenInterface::IsVisible () const
+@@ 164 1 1 DisconnectedScreenInterface::ScreenID
++int DisconnectedScreenInterface::ScreenID () const

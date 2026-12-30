@@ -1,0 +1,78 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/socialsecurityscreen_interface.cpp
+base-sha256 ac92e1006555ff7f9b35766113186c652699198fd5498bd8050364218c180060
+result-sha256 c6296407ad39e18920768c5d625428648d81c5a303ce5f4383a5b55ef056286c
+@@ 8 0 1 -
++#include "app/serialise.h"
+@@ 45 1 1 SocialSecurityScreenInterface::CommitClick
++void SocialSecurityScreenInterface::CommitClick ( EclButton *button )
+@@ 61 1 1 SocialSecurityScreenInterface::CommitClick
++		SocialRecord *rec = (SocialRecord *) comp->recordbank.GetRecord ( sssi->recordindex );
+@@ 64 4 4 SocialSecurityScreenInterface::CommitClick
++		rec->setSSN ( atoi ( EclGetButton ( "ss_num" )->caption ) );
++		rec->setDOB ( EclGetButton ( "ss_dob" )->caption );
++		rec->setMaritalStatus ( EclGetButton ( "ss_marital" )->caption );
++		rec->setPersonalStatus ( EclGetButton ( "ss_personal" )->caption );
+@@ 75 1 1 SocialSecurityScreenInterface::CloseClick
++void SocialSecurityScreenInterface::CloseClick ( EclButton *button )
+@@ 93 1 1 SocialSecurityScreenInterface::DetailsDraw
++void SocialSecurityScreenInterface::DetailsDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 118 1 1 SocialSecurityScreenInterface::Create
++		button_assignbitmap ( "ss_photo", "records/photo0.png" );
+@@ 142 2 2 SocialSecurityScreenInterface::Create
++		EclMakeButtonEditable ( "ss_num", EclButton::EDITABLE_LINES );
++		EclMakeButtonEditable ( "ss_dob", EclButton::EDITABLE_LINES );
+@@ 201 1 1 SocialSecurityScreenInterface::SetSearchName
++	recordindex = comp->recordbank.FindNextRecord ( OID_SOCIALRECORD );
+@@ 205 4 1 SocialSecurityScreenInterface::SetSearchName
++	searchname = ( recordindex != -1 ) ? LowerCaseString (newsearchname) : NULL;
+@@ 217 0 16 SocialSecurityScreenInterface::UpdateScreen
++		// Nothing to show
++
++		if ( recordindex == -1 ) {
++
++			EclGetButton ( "ss_name" )->SetCaption ( "Record Not Found" );
++			EclGetButton ( "ss_num" )->SetCaption ( "" );
++			EclGetButton ( "ss_dob" )->SetCaption ( "" );
++			EclGetButton ( "ss_marital" )->SetCaption ( "" );
++			EclGetButton ( "ss_personal" )->SetCaption ( "" );
++
++			EclRemoveButton ( "ss_commit" );
++			button_assignbitmap ( "ss_photo", "records/photo0.png" );
++			return;
++
++		}
++
+@@ 220 2 2 SocialSecurityScreenInterface::UpdateScreen
++		SocialRecord *rec = (SocialRecord *) comp->recordbank.GetRecord ( recordindex );
++		char const *thisname = rec->getName ();
+@@ 230 1 1 SocialSecurityScreenInterface::UpdateScreen
++			UplinkSnprintf ( filename, sizeof ( filename ), "records/photo%d.png", person->photoindex );
+@@ 236 1 1 SocialSecurityScreenInterface::UpdateScreen
++			button_assignbitmap ( "ss_photo", "records/photo0.png" );
+@@ 244 4 5 SocialSecurityScreenInterface::UpdateScreen
++			char socsecnum [12];
++			UplinkSnprintf ( socsecnum, sizeof ( socsecnum ), "%d", rec->getSSN () );
++			char const *dob			= rec->getDOB ();
++			char const *marital		= rec->getMaritalStatus ();
++			char const *personal	= rec->getPersonalStatus ();
+@@ 250 1 0 SocialSecurityScreenInterface::UpdateScreen
+@@ 252 3 0 SocialSecurityScreenInterface::UpdateScreen
+@@ 256 3 0 SocialSecurityScreenInterface::UpdateScreen
+@@ 260 3 0 SocialSecurityScreenInterface::UpdateScreen
+@@ 264 2 0 SocialSecurityScreenInterface::UpdateScreen
+@@ 280 1 1 SocialSecurityScreenInterface::Update
++		if ( timems > 50 ) {
+@@ 291 1 0 SocialSecurityScreenInterface::Update
+@@ 294 1 1 SocialSecurityScreenInterface::Update
++				if ( searchname ) delete [] searchname;
+@@ 296 1 1 SocialSecurityScreenInterface::Update
++				UpdateScreen ();
+@@ 302 1 1 SocialSecurityScreenInterface::Update
++			char const *thisname = rec->getName ();
+@@ 323 2 1 SocialSecurityScreenInterface::Update
++				recordindex = comp->recordbank.FindNextRecord ( OID_SOCIALRECORD, recordindex );
+@@ 337 1 1 SocialSecurityScreenInterface::IsVisible
++bool SocialSecurityScreenInterface::IsVisible () const
+@@ 345 1 1 SocialSecurityScreenInterface::ScreenID
++int SocialSecurityScreenInterface::ScreenID () const

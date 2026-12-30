@@ -1,0 +1,484 @@
+uplink-patch 1
+file lib/gucci/gucci_sdl.cpp
+base-sha256 e0a7bdd08b43fcf106ddb5ad252ec06d9df66cf14faa56e6f9425ff015799824
+result-sha256 2b795fbb86937d81c8fd5eceb5d3a5282db740bff63b4663473cf218926b237e
+@@ 11 0 3 -
++#include <png.h>
++#include <setjmp.h>
++#include <time.h>
+@@ 22 0 19 -
++#include <crisscross/stopwatch.h>
++
++#include "talloc.h"
++#include "io/tstream.h"
++#include "utility/tfilesys.h"
++#include "utility/tstring.h"
++
++#include "app/app.h"
++#include "app/globals.h"
++#include "app/opengl.h"
++#include "app/opengl_interface.h"
++
++#include "options/options.h"
++
++#include "mainmenu/mainmenu.h"
++#include "mainmenu/mainmenuscreen.h"
++
++#include "world/scheduler/uplinkevent.h"
++
+@@ 31 1 6 -
++// What was tried and found for multisampling
++static int m_multisampleBuffers = 1;
++static int m_multisampleSamples = 0;
++static int m_maxMultisampleBuffers = 1;
++static int m_maxMultisampleSamples = 64;
++
+@@ 50 0 9 sdlKeyToGucci
++  case SDLK_RSHIFT:
++  case SDLK_LSHIFT: return GCI_KEY_SHIFT;
++  case SDLK_RCTRL:
++  case SDLK_LCTRL: return GCI_KEY_CTRL;
++  case SDLK_RALT:
++  case SDLK_LALT: return GCI_KEY_ALT;
++  case SDLK_LSUPER:
++  case SDLK_RSUPER: return GCI_KEY_SUPER;
++  case SDLK_HELP: return GCI_KEY_HELP;
+@@ 60 0 2 sdlButtonToGucci
++  case SDL_BUTTON_WHEELUP: return GCI_WHEEL_UP;
++  case SDL_BUTTON_WHEELDOWN: return GCI_WHEEL_DOWN;
+@@ 77 5 1 GciInitGraphicsLibrary
++  if ( debugging ) app->Output ( "Initialising SDL..." );
+@@ 83 3 0 GciInitGraphicsLibrary
+@@ 91 5 1 GciInitGraphicsLibrary
++	UplinkSnprintf ( errorMessage, sizeErrorMessage, message, sdlErrorMessage );
+@@ 99 1 1 GciInitGraphicsLibrary
++  if ( debugging ) app->Output ( "done\n ");
+@@ 105 2 1 GciInitGraphics
++void GciSetVSync ( bool enabled )
+@@ 108 2 5 GciInitGraphics
++  if ( enabled )
++    SDL_GL_SetAttribute(SDL_GL_SWAP_CONTROL, 1);
++  else
++    SDL_GL_SetAttribute(SDL_GL_SWAP_CONTROL, 0);
++}
+@@ 111 4 23 GciInitGraphics
++void GciShowCursor ( bool show )
++{
++  SDL_ShowCursor(show);
++}
++
++// Is this name one of the words in the list of extensions?
++static int IsOGLExtensionSupported ( char const *extension )
++{
++  char const *start = (char const *) glGetString(GL_EXTENSIONS);
++
++  while ( true ) {
++
++    char const *where = strstr(start, extension);
++    if ( !where ) return 0;
++
++    char const *terminator = where + strlen(extension);
++
++    if ( where == start || *(where - 1) == ' ' )
++      if ( *terminator == ' ' || *terminator == '\0' )
++        return 1;
++
++    start = terminator;
++
+@@ 116 0 1 GciInitGraphics
++}
+@@ 117 0 5 GciInitGraphics
++char *GciInitGraphics( const char *caption, int graphics_flags, int screenWidth, int screenHeight, int screenDepth )
++{
++  static bool multisamplingTestDoneOnce = false;
++
++  int sdlFlags = SDL_OPENGL;
+@@ 142 1 1 GciInitGraphics
++  if (graphics_flags & GCI_FULLSCREEN) sdlFlags = SDL_OPENGL | SDL_FULLSCREEN;
+@@ 144 1 1 GciInitGraphics
++  int closestbpp = SDL_VideoModeOK(screenWidth, screenHeight, screenDepth, sdlFlags);
+@@ 146 1 1 GciInitGraphics
++    app->Output ("Warning, no available video mode for width: %d, height:%d, flags:%d\n", screenWidth, screenHeight, sdlFlags | SDL_OPENGL);
+@@ 149 1 1 GciInitGraphics
++    app->Output ("Warning, difference in depth between the video mode requested %d and the closest available %d for width: %d, height:%d, flags:%d\n", screenDepth, closestbpp, screenWidth, screenHeight, sdlFlags | SDL_OPENGL);
+@@ 175 5 109 GciInitGraphics
++  SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
++  GciSetVSync ( ( graphics_flags & GCI_VSYNC ) != 0 );
++
++  screen = SDL_SetVideoMode(screenWidth, screenHeight, screenDepth, sdlFlags);
++  if ( !screen ) UplinkAbort ( "Couldn't create an OpenGL context." );
++
++  // The size and depth that work
++
++  int width = screen->w;
++  int height = screen->h;
++  int depth = screen->format->BitsPerPixel;
++
++  app->Output ( "The video mode %dx%d (%d-bit color) seems to work.\n", width, height, depth );
++  app->Output ( "OpenGL context created successfully:\nOpenGL vendor: %s\nOpenGL renderer: %s\nOpenGL version: %s\n",
++                glGetString(GL_VENDOR), glGetString(GL_RENDERER), glGetString(GL_VERSION) );
++
++  if ( !multisamplingTestDoneOnce ) {
++    app->Output ( "Attempting to find maximum multisampling level...\n" );
++    m_multisampleBuffers = m_maxMultisampleBuffers;
++    m_multisampleSamples = m_maxMultisampleSamples;
++  }
++
++  if ( IsOGLExtensionSupported ( "GL_ARB_multisample" ) ) {
++
++    app->Output ( "GL_ARB_multisample is supported by the renderer.\n" );
++
++    if ( multisamplingTestDoneOnce ) {
++      app->Output ( "Using cached multisampling settings.\n" );
++      SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, m_multisampleBuffers);
++      SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, m_multisampleSamples);
++    }
++    else {
++      SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, m_maxMultisampleBuffers);
++      SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, m_maxMultisampleSamples);
++      screen = SDL_SetVideoMode(1, 1, depth, SDL_OPENGL);
++    }
++
++  }
++  else {
++
++    app->Output ( "GL_ARB_multisample is NOT supported by the renderer.\n" );
++    m_maxMultisampleBuffers = m_maxMultisampleSamples = m_multisampleBuffers = m_multisampleSamples = 0;
++    multisamplingTestDoneOnce = true;
++
++  }
++
++  if ( screen ) {
++
++    if ( !multisamplingTestDoneOnce ) {
++
++      // Ask for less until it works
++
++      CrissCross::System::Stopwatch stopwatch;
++      stopwatch.Start ();
++
++      do {
++
++        SDL_GL_GetAttribute(SDL_GL_MULTISAMPLEBUFFERS, &m_maxMultisampleBuffers);
++        SDL_GL_GetAttribute(SDL_GL_MULTISAMPLESAMPLES, &m_maxMultisampleSamples);
++
++        if ( m_maxMultisampleBuffers == 0 ) {
++
++          app->Output ( "Multisample test with %d buffers and %d samples failed.\n", m_multisampleBuffers, m_multisampleSamples );
++
++          SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, m_multisampleBuffers);
++
++          if ( m_multisampleSamples >= 16 ) m_multisampleSamples >>= 1;
++          else m_multisampleSamples -= 2;
++
++          SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, m_multisampleSamples);
++          screen = SDL_SetVideoMode(1, 1, depth, SDL_OPENGL);
++
++        }
++
++      } while ( m_maxMultisampleBuffers == 0 && m_multisampleSamples >= 2 );
++
++      stopwatch.Stop ();
++
++      app->Output ( "Found maximum multisampling settings\n - Max Buffers: %dx\n - Max Samples: %dx\n - Time elapsed: %0.3f\n",
++                    m_maxMultisampleBuffers, m_maxMultisampleSamples, (float) stopwatch.Elapsed () );
++
++    }
++
++    if ( IsOGLExtensionSupported ( "GL_ARB_multisample" ) ) {
++
++      m_multisampleBuffers = 1;
++      m_multisampleSamples = 2;
++      multisamplingTestDoneOnce = true;
++      if ( m_multisampleBuffers > m_maxMultisampleBuffers ) m_multisampleBuffers = m_maxMultisampleBuffers;
++      if ( m_multisampleSamples > m_maxMultisampleSamples ) m_multisampleSamples = m_maxMultisampleSamples;
++
++      app->Output ( "MultisampleBuffers: %d\nMultisampleSamples: %d\n\n", m_multisampleBuffers, m_multisampleSamples );
++
++      SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, m_multisampleBuffers);
++      SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, m_multisampleSamples);
++
++    }
++
++    app->Output ( "Flushing event queue...\n" );
++
++    SDL_Event event;
++    while ( SDL_PollEvent(&event) ) ;
++
++    app->Output ( "Setting final video mode of %dx%d (%d-bit color)\n", width, height, depth );
++    screen = SDL_SetVideoMode(width, height, depth, sdlFlags);
++
++  }
++
++  if ( !screen ) {
+@@ 185 5 1 GciInitGraphics
++	UplinkSnprintf ( errorMessage, sizeErrorMessage, message, sdlErrorMessage );
+@@ 193 1 0 GciInitGraphics
+@@ 195 1 1 GciInitGraphics
++  app->Output ( "SDL set actual video mode of %dx%d.\n", screen->w, screen->h );
+@@ 198 1 1 GciInitGraphics
++
+@@ 201 2 0 GciInitGraphics
+@@ 207 36 0 -
+@@ 259 0 1 -
++GUCCI_FUNC(Release);
+@@ 331 3 1 GciMainLoop
++  while (!finished) {
+@@ 335 6 0 GciMainLoop
+@@ 373 1 1 GciMainLoop
++	if (unicode == 0 || unicode > 0xF703) {
+@@ 379 1 1 GciMainLoop
++	    (*gciKeyboardHandlerP)(unicode, x, y);
+@@ 382 0 4 GciMainLoop
++	break;
++      case SDL_KEYUP:
++	if (gciReleaseHandlerP)
++	  (*gciReleaseHandlerP)(sdlKeyToGucci(event.key.keysym.sym), 0, 0);
+@@ 456 0 56 GciResizeGlut
++bool GciSetScreenSize ( int width, int height, int bpp, bool fullscreen )
++{
++  if ( app->GetMainMenu ()->InScreen () != 0 ) {
++
++    if ( screen->w != width || screen->h != height ) {
++
++      // Draw the main menu again for the new size
++
++      SetWindowScaleFactor ( width, height );
++      app->GetMainMenu ()->GetMenuScreen ()->Remove ();
++      app->GetMainMenu ()->GetMenuScreen ()->Create ();
++      EclRemoveButton ( "tooltip" );
++
++    }
++
++    if ( GciIsFullscreen () ) {
++      app->GetOptions ()->SetOptionValue ( "graphics_fullscreenwidth", screen->w );
++      app->GetOptions ()->SetOptionValue ( "graphics_fullscreenheight", screen->h );
++    }
++    else {
++      app->GetOptions ()->SetOptionValue ( "graphics_windowedscreenwidth", screen->w );
++      app->GetOptions ()->SetOptionValue ( "graphics_windowedscreenheight", screen->h );
++    }
++
++  }
++
++  if ( bpp == -1 ) bpp = screen->format->BitsPerPixel;
++
++  if ( !fullscreen ) {
++    screen = SDL_SetVideoMode(width, height, bpp, SDL_OPENGL | SDL_FULLSCREEN);
++    screen = SDL_SetVideoMode(width, height, bpp, SDL_OPENGL);
++  }
++  else {
++    screen = SDL_SetVideoMode(width, height, bpp, SDL_OPENGL);
++    screen = SDL_SetVideoMode(width, height, bpp, SDL_OPENGL | SDL_FULLSCREEN);
++  }
++
++  opengl_setuptextures ();
++
++  return true;
++}
++
++void GciNotifySparkleUpdateAvailable ()
++{
++}
++
++bool GciIsFullscreen ()
++{
++  return screen && ( screen->flags & SDL_FULLSCREEN );
++}
++
++int GciGetStartupScreenHeight ()
++{
++  return 0;
++}
++
+@@ 464 1 1 _GciGetAccurateTime
++GciScreenMode *GciGetCurrentScreenMode ()
+@@ 466 0 1 _GciGetAccurateTime
++	static GciScreenMode mode;
+@@ 467 1 1 _GciGetAccurateTime
++	UplinkAssert (screen);
+@@ 469 2 2 _GciGetAccurateTime
++	mode.h = screen->h;
++	mode.w = screen->w;
+@@ 472 68 1 _GciGetAccurateTime
++	return &mode;
+@@ 541 1 0 -
+@@ 554 1 1 GciListScreenModes
++		app->Output ( "SDL Resolutions: not using HW flag.\n" );
+@@ 564 1 1 GciListScreenModes
++			resolutions->insert( newMode );
+@@ 584 1 1 GciGetClosestScreenMode
++		app->Output ( "SDL Resolutions: not using HW flag.\n" );
+@@ 606 1 0 GciDeleteScreenModeArrayData
+@@ 608 6 5 GciDeleteScreenModeArrayData
++	for ( size_t i = 0; i < modes->size(); i++ )
++		if ( modes->valid( i ) )
++			if ( modes->get( i ) )
++				delete modes->get( i );
++	modes->empty();
+@@ 616 1 5 GciSaveScreenshot
++// The part of the program that writes the picture gets its data from the PNG library
++static void writeToPNG ( png_structp png, png_bytep data, png_size_t length )
++{
++	TStreamWriteBlock ( (TStream *) png_get_io_ptr(png), data, length );
++}
+@@ 618 3 4 GciSaveScreenshot
++// The lines of the surface are upside down
++static void savePNG ( char const *filename, SDL_Surface *surface )
++{
++	if ( !filename || !surface ) return;
+@@ 622 18 2 GciSaveScreenshot
++	png_structp png = png_create_write_struct(PNG_LIBPNG_VER_STRING, NULL, NULL, NULL);
++	if ( !png ) return;
+@@ 641 4 3 GciSaveScreenshot
++	png_infop info = png_create_info_struct(png);
++	if ( !info ) {
++		png_destroy_write_struct(&png, NULL);
+@@ 648 1 1 GciSaveScreenshot
++	TStream *stream = TStreamFromFile(filename, "wb");
+@@ 650 3 5 GciSaveScreenshot
++	if ( setjmp(png_jmpbuf(png)) ) {
++		png_destroy_write_struct(&png, &info);
++		TStreamFree ( stream );
++		return;
++	}
+@@ 654 1 83 GciSaveScreenshot
++		png_set_write_fn(png, stream, writeToPNG, NULL);
++
++		int colourtype;
++		SDL_PixelFormat *format = surface->format;
++
++		if ( format->BytesPerPixel > 0 && format->BytesPerPixel <= 8 && format->palette ) {
++
++			SDL_Palette *palette = format->palette;
++			png_colorp colours = (png_colorp) TAlloc ( palette->ncolors * sizeof ( png_color ) );
++
++			for ( int i = 0; i < palette->ncolors; i++ ) {
++				colours [i].red   = palette->colors [i].r;
++				colours [i].green = palette->colors [i].g;
++				colours [i].blue  = palette->colors [i].b;
++			}
++
++			png_set_PLTE(png, info, colours, palette->ncolors);
++			TFree ( colours );
++
++			colourtype = PNG_COLOR_TYPE_PALETTE;
++
++		}
++		else if ( format->BytesPerPixel > 3 || format->Amask )
++			colourtype = PNG_COLOR_TYPE_RGB_ALPHA;
++		else
++			colourtype = PNG_COLOR_TYPE_RGB;
++
++		png_set_IHDR(png, info, surface->w, surface->h, 8, colourtype,
++					 PNG_INTERLACE_NONE, PNG_COMPRESSION_TYPE_DEFAULT, PNG_FILTER_TYPE_DEFAULT);
++
++		if ( surface->format->Rmask == 0xFF0000 )
++			if ( surface->format->Gmask == 0xFF00 )
++				if ( surface->format->Bmask == 0xFF )
++					png_set_bgr(png);
++
++		png_write_info(png, info);
++
++		png_bytep *rows = (png_bytep *) TAlloc ( surface->h * sizeof ( png_bytep ) );
++
++		for ( int i = 0; i < surface->h; i++ )
++			rows [i] = (png_bytep) surface->pixels + ( surface->h - ( i + 1 ) ) * surface->pitch;
++
++		png_write_image(png, rows);
++		TFree ( rows );
++
++		png_write_end(png, info);
++
++	png_destroy_write_struct(&png, &info);
++	TStreamFree ( stream );
++}
++
++static char *generateScreenshotFilename ( char const *extension )
++{
++	char filename [256];
++	UplinkSnprintf ( filename, sizeof ( filename ), "%sscreenshot/", app->GetApplicationSupportPath () );
++
++	if ( !TFileSysIsDirectory ( filename ) )
++		TFileSysCreateDirectory ( filename );
++
++	time_t now;
++	time ( &now );
++	struct tm *date = localtime ( &now );
++
++	UplinkSnprintf ( filename, sizeof ( filename ), "%s%d-%d-%d %d-%d-%d.%s", filename,
++					 date->tm_mday, date->tm_mon + 1, date->tm_year + 1900,
++					 date->tm_hour, date->tm_min, date->tm_sec, extension );
++
++	return TStringCopy ( filename );
++}
++
++void GciSaveScreenshot ()
++{
++	if ( !(screen->flags & SDL_OPENGL) ) return;
++
++	SDL_Surface *temp = SDL_CreateRGBSurface(SDL_SWSURFACE, screen->w, screen->h, 24,
++											 0x000000FF, 0x0000FF00, 0x00FF0000, 0);
++
++	glReadPixels(0, 0, temp->w, temp->h, GL_RGB, GL_UNSIGNED_BYTE, temp->pixels);
++
++	char *filename = generateScreenshotFilename ( "png" );
++	savePNG ( filename, temp );
++	TFree ( filename );
++
+@@ 656 1 55 GciSaveScreenshot
++}
++
++// The size that the window had before
++void GciGetBestWindowedSize ( int *width, int *height )
++{
++	int oldwidth  = app->GetOptions ()->GetOptionValue ( "graphics_windowedscreenwidth" );
++	int oldheight = app->GetOptions ()->GetOptionValue ( "graphics_windowedscreenheight" );
++
++	GciScreenModeList *modes = GciListScreenModes ();
++
++	for ( unsigned i = 0; i < modes->size (); i++ ) {
++	}
++
++	GciDeleteScreenModeArrayData ( modes );
++	delete modes;
++
++	if ( oldwidth && oldheight ) {
++		*width = oldwidth;
++		*height = oldheight;
++	}
++}
++
++void GciToggleFullscreen ()
++{
++	int width = screen->w;
++	int height = screen->h;
++	bool fullscreen = !GciIsFullscreen ();
++
++	app->GetOptions ()->SetOptionValue ( "graphics_fullscreen", fullscreen );
++
++	if ( app->GetMainMenu ()->InScreen () != 0 ) {
++
++		if ( !fullscreen ) {
++
++			GciGetBestWindowedSize ( &width, &height );
++
++		}
++		else {
++
++			width  = app->GetOptions ()->GetOptionValue ( "graphics_fullscreenwidth" );
++			height = app->GetOptions ()->GetOptionValue ( "graphics_fullscreenheight" );
++
++			if ( width == 0 ) width = screen->w;
++			if ( height == 0 ) height = screen->h;
++
++		}
++
++		if ( screen->w != width || screen->h != height ) {
++			app->GetOptions ()->SetOptionValue ( "graphics_screenwidth", width );
++			app->GetOptions ()->SetOptionValue ( "graphics_screenheight", height );
++		}
++
++	}
++
++	GciSetScreenSize ( width, height, screen->format->BitsPerPixel, fullscreen );

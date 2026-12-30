@@ -1,0 +1,14 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/uplinkagentlist.h
+base-sha256 1d6d2ade93166c1cda08677969211b962ac9ab5c00834cf2940077fc38cdecfb
+result-sha256 f95ecedf753cff08892330bfeb690b540247838fedfe00a564937d6fdb9544cf
+@@ 18 1 1 -
++	static void UplinkAgentListDraw ( EclButton *button, bool highlighted, bool clicked );	
+@@ 20 4 2 -
++    static void ScrollUpClick ( EclButton *button );
++    static void ScrollDownClick ( EclButton *button );
+@@ 39 1 1 -
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );				
+@@ 41 2 0 -
+@@ 50 1 1 -
++	bool IsInterfaceVisible () const;     

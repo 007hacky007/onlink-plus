@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/mainmenu/revelationwon_interface.h
+base-sha256 af4904afb501eeaec43cc28540f27c3e29c59eacc511ed797609c9b05fcce50a
+result-sha256 5e3938bf00494fc21fb9a2728ac6e9c0bd17a01081eefe3ea918ee19bc138b92
+@@ 27 1 1 -
++	static void ReturnToMainMenuClick ( EclButton *button );
+@@ 37 1 1 -
++	bool IsVisible () const;
+@@ 39 1 1 -
++	int  ScreenID () const;			

@@ -1,0 +1,39 @@
+uplink-patch 1
+file uplink/src/world/generator/worldgenerator.h
+base-sha256 f973352ecc4aff25b04738d25b34dc547b3ceb88f638bafe2291041b27023a7c
+result-sha256 e351bfa4f5ae892a40053bef603a1642515509d045fa847562cfd9c03dd27092
+@@ 16 0 1 -
++class Gateway;
+@@ 21 1 1 -
++class EclButton;
+@@ 41 0 1 -
++	static void LoadEmailAddresses ();								// After a game was loaded
+@@ 51 1 1 -
++	static Player *GeneratePlayer ( char const *handle );
+@@ 55 4 0 -
+@@ 61 7 0 -
+@@ 69 4 0 -
+@@ 74 2 0 -
+@@ 80 0 2 -
++	static bool IsPublicIP ( int a, int b, int c, int d );					// Can a public server have it?
++	static void GenerateIP ( char *ip, size_t size );						// One that is not in use
+@@ 83 3 4 -
++	static Company   *GenerateSalesCompany ();						// Sells software
++	static Company   *GenerateISP ();								// Internet provider
++	static Person    *GeneratePerson ( bool female );
++	static Agent	 *GenerateAgent ( bool female );
+@@ 87 9 0 -
+@@ 100 1 1 -
++	static Company   *GenerateCompany ( char const *companyname, size_t size, int TYPE, size_t growth, int alignment );
+@@ 104 3 4 -
++	static Company   *GetRandomCompany  ( int TYPE = 0 );			// 0 = any
++	static Computer  *GetRandomComputer ( int TYPE, char const *notcompany = NULL,
++										  int maxsize = -1, int minsize = -1 );			// TYPE is a bitfield, the sizes are those of the company
++	static Company   *GetISP ( Person *person );					// NULL if it has none
+@@ 111 1 0 -
+@@ 118 0 1 -
++	static void GenerateBankAccount ( Person *person );
+@@ 120 1 0 -
+@@ 128 0 2 -
++void generateUplinkPublicAccessServerGatewayLostScreen ( Computer *computer, Gateway *gateway );	// Offers a new gateway
++

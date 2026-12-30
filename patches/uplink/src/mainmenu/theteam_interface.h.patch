@@ -1,0 +1,17 @@
+uplink-patch 1
+file uplink/src/mainmenu/theteam_interface.h
+base-sha256 d07f81881f16577be36c7b6f3a8a71aa394415fd0e22cfdafed566da0a10d413
+result-sha256 c5f6fae096bb90d159246556d6e157b976ac13a3c650c0ffe3417ed71cf21058
+@@ 21 2 2 -
++	static void NameDraw ( EclButton *button, bool highlighted, bool clicked );
++	static void TextDraw ( EclButton *button, bool highlighted, bool clicked );
+@@ 24 1 1 -
++	static void TeamMemberHighlight ( EclButton *button );
+@@ 26 1 1 -
++	static void ExitClick ( EclButton *button );
+@@ 35 1 1 -
++	void MergeCaption ( char const *buttonName, char const *targetCaption );
+@@ 45 1 1 -
++	bool IsVisible () const;
+@@ 47 1 1 -
++	int  ScreenID () const;			

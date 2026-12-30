@@ -1,0 +1,28 @@
+uplink-patch 3
+file uplink/src/interface/taskmanager/encrypter.h
+base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+result-sha256 964ddf8a2d025b6978f03d740a66450d220677cdc745139a9ac4034f952b3a7f
+@@ 1 0 23 -
++
++#ifndef _included_encrypter_h
++#define _included_encrypter_h
+=4 8 uplink/src/interface/taskmanager/decrypter.h
++#define ENCRYPTER_WAITING		    0
++#define ENCRYPTER_WORKING    1
++#define ENCRYPTER_DONE      2
++
++// ============================================================================
++
++
++class Encrypter : public UplinkTask
+=20 7 uplink/src/interface/taskmanager/decrypter.h
+=28 2 uplink/src/interface/taskmanager/decrypter.h
+=21 3 uplink/src/interface/taskmanager/decrypter.h
++
+=40 3 uplink/src/interface/taskmanager/decrypter.h
++	Encrypter ();
++	~Encrypter ();
++	
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );
+=47 2 uplink/src/interface/taskmanager/decrypter.h
+=50 13 uplink/src/interface/taskmanager/decrypter.h

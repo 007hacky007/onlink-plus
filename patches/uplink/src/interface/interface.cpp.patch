@@ -1,0 +1,77 @@
+uplink-patch 1
+file uplink/src/interface/interface.cpp
+base-sha256 d4559255c5d422f6069373950e924dcb4a349ac09470808b31ee336e75efd595
+result-sha256 b4a0b1c3a4cfb3cb0eeff76a60d6fe56360c0661cd216dd18a0da28edb06d1d5
+@@ 10 0 1 -
++#include "app/serialise.h"
+@@ 14 0 1 -
++#include "interface/dropdownmenu.h"
+@@ 17 0 1 -
++#include "interface/taskmanager/tracetracker.h"
+@@ 23 0 2 Interface::Interface
++	InterfaceScreen::InitVariables ();
++
+@@ 26 1 1 Interface::Interface
++
+@@ 36 0 14 -
++	size_t nummenus = DropDownMenu::dropdownmenus.size ();
++	for ( size_t i = nummenus; i > 0; --i ) {
++		if ( DropDownMenu::dropdownmenus.valid ( 0 ) ) {
++
++			DropDownMenu *menu = DropDownMenu::dropdownmenus.get ( 0 );
++			if ( menu ) {
++				App::Output ( "Warning: Dropdown menu was not properly removed. name %s", menu->name );
++				delete menu;
++			}
++			DropDownMenu::dropdownmenus.remove ( 0 );
++
++		}
++	}
++
+@@ 38 1 1 Interface::Create
++void Interface::Create ( bool newgame )
+@@ 42 4 0 Interface::Create
+@@ 47 3 1 Interface::Create
++	if ( !newgame ) {
+@@ 52 1 0 Interface::Create
+@@ 57 1 1 Interface::GetLocalInterface
++LocalInterface *Interface::GetLocalInterface () const
+@@ 65 1 1 Interface::GetRemoteInterface
++RemoteInterface *Interface::GetRemoteInterface () const
+@@ 73 1 1 Interface::GetTaskManager
++TaskManager *Interface::GetTaskManager () const
+@@ 81 1 1 Interface::Load
++void Interface::Load ( DataFormat *data )
+@@ 84 7 1 Interface::Load
++	if ( data ) {
+@@ 92 1 17 Interface::Load
++		UplinkObject::Load ( data );
++
++		char const *text = data->getData ( "traceTrackerXY" );
++		if ( text ) sscanf ( text, "%d %d", &TraceTracker::x, &TraceTracker::y );
++
++	}
++
++	DataFormat *object = app->sync.loadObject ( app->savegameid, "remote", 1 );
++	UplinkAssert ( object );
++	GetRemoteInterface ()->Load ( object );
++	delete object;
++
++	object = app->sync.loadObject ( app->savegameid, "local", 1 );
++	if ( object ) {
++		GetLocalInterface ()->Load ( object );
++		delete object;
++	}
+@@ 96 1 1 Interface::Save
++DataFormat *Interface::Save ( bool &children, bool &removed )
+@@ 99 1 2 Interface::Save
++	DataFormat *data = UplinkObject::Save ( children, removed );
++	data->setName ( "interface" );
+@@ 101 5 1 Interface::Save
++	CrissCross::System::MutexHolder lock ( &interfacemut );
+@@ 107 1 3 -
++	char position [32];
++	UplinkSnprintf ( position, sizeof ( position ), "%d %d", TraceTracker::x, TraceTracker::y );
++	data->insert ( "traceTrackerXY", position, DataFormat::TYPE_STRING );
+@@ 109 17 1 Interface::Print
++	return data;

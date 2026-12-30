@@ -1,0 +1,609 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/hud_interface.cpp
+base-sha256 4f664cc7c2f0035a173f89be6af962da5cd8c1ffd25b5f06cbb7cdcd3120acae
+result-sha256 cf5a2e611f01e2ffb9eee58f6c5ed7d242a2d68ab03fa39a24625038b3c1072a
+@@ 31 0 1 -
++#include "interface/localinterface/keymapper_interface.h"
+@@ 41 0 1 -
++#include "world/note.h"
+@@ 42 0 1 -
++#include "world/computer/gateway.h"
+@@ 48 3 16 -
++	{ HUDUPGRADE_ADMINISTRATION, "Administration Interface", "Show the administration panel", "hud_admin",
++	  "hud/admin.png", "hud/admin_h.png", "hud/admin_c.png", "hud/admin_d.png", AdminClick },
++	{ HUDUPGRADE_TERMINAL, "Terminal Server", "Show the terminal client", "hud_terminal",
++	  "hud/terminal_d.png", "hud/terminal_d.png", "hud/terminal_d.png", "hud/terminal_d.png", NULL },
++	{ HUDUPGRADE_IRCCLIENT, "IRC Client", "Show the IRC Client", "hud_ircclient",
++	  "hud/irc.png", "hud/irc_h.png", "hud/irc_c.png", "hud/irc_d.png", IRCClick },
++	{ HUDUPGRADE_CONNECTIONANALYSIS, "Connection Analyser", "Show the connection analyser", "hud_analyser",
++	  "hud/analyser.png", "hud/analyser_h.png", "hud/analyser_c.png", "hud/analyser_d.png", AnalyserClick },
++	{ HUDUPGRADE_LANVIEW, "LAN View", "Show the LAN Viewer", "hud_lanview",
++	  "hud/lan.png", "hud/lan_h.png", "hud/lan_c.png", "hud/lan_d.png", LANClick },
++	{ HUDUPGRADE_PCFORCE, "PC Force", "Show the PC Force panel", "hud_pcforce",
++	  "hud/pcf.png", "hud/pcf_h.png", "hud/pcf_c.png", "hud/pcf_d.png", PcForceClick },
++	{ HUDUPGRADE_PCSECURE, "PC Secure", "Show the PC Secure panel", "hud_pcsecure",
++	  "hud/pcs_d.png", "hud/pcs_d.png", "hud/pcs_d.png", "hud/pcs_d.png", NULL },
++	{ HUDUPGRADE_CPPCLIENT, "C++ Client", "Show the C++ client", "hud_programmer",
++	  "hud/programmer.png", "hud/programmer_h.png", "hud/programmer_c.png", "hud/programmer_d.png", CompilerClick }
+@@ 61 0 2 HUDInterface::HUDInterface
++	frozen = false;
++
+@@ 70 1 0 HUDInterface::~HUDInterface
+@@ 74 1 1 HUDInterface::MainMenuClick
++void HUDInterface::MainMenuClick ( EclButton *button )
+@@ 84 1 1 HUDInterface::CloseGame
++    SgPlaySound ( "sounds/close.wav", false );
+@@ 89 1 0 HUDInterface::CloseGame
+@@ 94 0 1 HUDInterface::CloseGame
++	// The next start needs the system that was chosen for it
+@@ 95 1 2 HUDInterface::CloseGame
++	Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
++	gateway->SetOperatingSystem ( gateway->oldos );
+@@ 97 6 1 HUDInterface::CloseGame
++	app->CloseGame ();
+@@ 106 1 141 HUDInterface::SoftwareClick
++void HUDInterface::NoteClick ( EclButton *button )
++{
++
++	UplinkAssert (button);
++
++	int index;
++	sscanf ( button->name, "%*s %d", &index );
++
++	if ( index >= game->GetWorld ()->GetPlayer ()->notes.size () ) {
++		App::Output ( "HUDInterface WARNING: Tried to view a note that didn't exist\n" );
++		EclRemoveButton ( button->name );
++		return;
++	}
++
++	if ( game->GetWorld ()->GetPlayer ()->notes.get ( index )->locked ) return;
++
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 )
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
++
++	else
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NOTEPAD, index );
++
++}
++
++void HUDInterface::NoteHighlight ( EclButton *button )
++{
++
++	UplinkAssert (button);
++
++	int index;
++	sscanf ( button->name, "%*s %d", &index );
++
++	Note *note = game->GetWorld ()->GetPlayer ()->notes.get ( index );
++
++	if ( note ) {
++
++		char title [512];
++		strncpy ( title, note->GetTitle (), sizeof ( title ) );
++		button->SetTooltip ( title );
++		if ( !note->locked ) button_highlight ( button );
++
++	}
++
++}
++
++void HUDInterface::LockNote ( int index )
++{
++
++	char bname [128];
++	UplinkSnprintf ( bname, sizeof ( bname ), "hud_note %d", index );
++	game->GetWorld ()->GetPlayer ()->notes.get ( index )->locked = true;
++	button_assignbitmaps ( bname, "hud/note_d.png", "hud/note_d.png", "hud/note_d.png" );
++
++}
++
++void HUDInterface::UnlockNote ( int index )
++{
++
++	char bname [128];
++	UplinkSnprintf ( bname, sizeof ( bname ), "hud_note %d", index );
++	game->GetWorld ()->GetPlayer ()->notes.get ( index )->locked = false;
++	button_assignbitmaps ( bname, "hud/note.png", "hud/note_h.png", "hud/note_c.png" );
++
++}
++
++bool HUDInterface::IsFrozen ()
++{
++
++	return frozen;
++
++}
++
++void HUDInterface::SetFreeze ( bool newfrozen )
++{
++
++	frozen = newfrozen;
++	Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
++
++	if ( newfrozen ) {
++
++		button_assignbitmap ( "hud_pc", "hud/pc_d.png" );
++		button_assignbitmap ( "hud_bio", "hud/bio_d.png" );
++		button_assignbitmaps ( "hud_keypad", "hud/connect_d.png", "hud/connect_d.png", "hud/connect_d.png" );
++		button_assignbitmaps ( "hud_notepad", "hud/notepad_d.png", "hud/notepad_d.png", "hud/notepad_d.png" );
++		button_assignbitmaps ( "hud_hardware", "hud/hardware_d.png", "hud/hardware_d.png", "hud/hardware_d.png" );
++		button_assignbitmaps ( "hud_memory", "hud/memory_d.png", "hud/memory_d.png", "hud/memory_d.png" );
++		button_assignbitmaps ( "hud_status", "hud/status_d.png", "hud/status_d.png", "hud/status_d.png" );
++		button_assignbitmaps ( "hud_finance", "hud/finance_d.png", "hud/finance_d.png", "hud/finance_d.png" );
++		button_assignbitmaps ( "hud_todo", "hud/todo_d.png", "hud/todo_d.png", "hud/todo_d.png" );
++		button_assignbitmaps ( "hud_inbox", "hud/email_d.png", "hud/email_d.png", "hud/email_d.png" );
++		button_assignbitmap ( "hud_music", "hud/music_d.png" );
++
++		for ( int i = 0; i < 8; i++ ) {
++			HUDInterfaceUpgrade *upgrade = GetUpgrade ( 1 << i );
++			if ( gateway->HasHUDUpgrade ( 1 << i ) )
++				button_assignbitmaps ( upgrade->buttonName, upgrade->buttonFilename_d, upgrade->buttonFilename_d, upgrade->buttonFilename_d );
++		}
++
++	}
++	else {
++
++		button_assignbitmap ( "hud_pc", "hud/pc_d.png" );
++		button_assignbitmap ( "hud_bio", "hud/bio_d.png" );
++		button_assignbitmaps ( "hud_keypad", "hud/connect.png", "hud/connect_h.png", "hud/connect_c.png" );
++		button_assignbitmaps ( "hud_notepad", "hud/notepad.png", "hud/notepad_h.png", "hud/notepad_c.png" );
++		button_assignbitmaps ( "hud_hardware", "hud/hardware.png", "hud/hardware_h.png", "hud/hardware_c.png" );
++		button_assignbitmaps ( "hud_memory", "hud/memory.png", "hud/memory_h.png", "hud/memory_c.png" );
++		button_assignbitmaps ( "hud_status", "hud/status.png", "hud/status_h.png", "hud/status_c.png" );
++		button_assignbitmaps ( "hud_finance", "hud/finance.png", "hud/finance_h.png", "hud/finance_c.png" );
++		button_assignbitmaps ( "hud_todo", "hud/todo.png", "hud/todo_h.png", "hud/todo_c.png" );
++		button_assignbitmaps ( "hud_inbox", "hud/email.png", "hud/email_h.png", "hud/email_c.png" );
++		button_assignbitmap ( "hud_music", "hud/music_d.png" );
++
++		for ( int i = 0; i < 8; i++ ) {
++			HUDInterfaceUpgrade *upgrade = GetUpgrade ( 1 << i );
++			if ( gateway->HasHUDUpgrade ( 1 << i ) && gateway->HUDActive ( 1 << i ) )
++				button_assignbitmaps ( upgrade->buttonName, upgrade->buttonFilename, upgrade->buttonFilename_h, upgrade->buttonFilename_c );
++		}
++
++	}
++
++}
++
++void HUDInterface::UpgradeCheck ()
++{
++
++	// A button for everything that any of the player's gateways has
++
++	int numgateways = (int) game->GetWorld ()->GetPlayer ()->gateways.size ();
++
++	for ( int i = 0; i < 8; i++ )
++		for ( int g = 0; g < numgateways; g++ ) {
++
++			Gateway *gateway = game->GetWorld ()->GetPlayer ()->gateways.get ( g );
++			if ( gateway->HasHUDUpgrade ( 1 << i ) && !IsUpgradeVisible ( 1 << i ) ) AddUpgrade ( 1 << i );
++
++		}
++
++}
++
++void HUDInterface::SoftwareClick ( EclButton *button )
+@@ 113 1 1 HUDInterface::HardwareClick
++void HUDInterface::HardwareClick ( EclButton *button )
+@@ 116 1 1 HUDInterface::HardwareClick
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
+@@ 118 0 3 HUDInterface::HardwareClick
++
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
+@@ 124 1 1 HUDInterface::MemoryClick
++void HUDInterface::MemoryClick ( EclButton *button )
+@@ 127 1 1 HUDInterface::MemoryClick
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
+@@ 129 0 3 HUDInterface::MemoryClick
++
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
+@@ 135 1 1 HUDInterface::StatusClick
++void HUDInterface::StatusClick ( EclButton *button )
+@@ 138 1 1 HUDInterface::StatusClick
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
+@@ 140 0 3 HUDInterface::StatusClick
++
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
+@@ 146 1 1 HUDInterface::FinanceClick
++void HUDInterface::FinanceClick ( EclButton *button )
+@@ 149 1 1 HUDInterface::FinanceClick
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
+@@ 151 0 3 HUDInterface::FinanceClick
++
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
+@@ 157 1 1 HUDInterface::SendMailClick
++void HUDInterface::InboxClick ( EclButton *button )
+@@ 160 1 37 HUDInterface::SendMailClick
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
++
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
++
++	else {
++
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_INBOX );
++		if ( EclGetButton ( "Ecl_superhighlight hud_inbox" ) ) EclSuperUnHighlight ( "hud_inbox" );
++
++	}
++
++}
++
++void HUDInterface::TodoClick ( EclButton *button )
++{
++
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
++
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
++
++	else {
++
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_TODO );
++		if ( EclGetButton ( "Ecl_superhighlight hud_todo" ) ) EclSuperUnHighlight ( "hud_todo" );
++
++	}
++
++}
++
++void HUDInterface::KeyMapperClick ( EclButton *button )
++{
++
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 )
+@@ 164 1 1 HUDInterface::SendMailClick
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_KEYMAPPER );
+@@ 168 1 1 HUDInterface::AnalyserClick
++void HUDInterface::AnalyserClick ( EclButton *button )
+@@ 171 1 1 HUDInterface::AnalyserClick
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
+@@ 174 1 4 HUDInterface::AnalyserClick
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
++
++	else if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_CONNECTIONANALYSIS ) )
+@@ 179 1 1 HUDInterface::IRCClick
++void HUDInterface::AdminClick ( EclButton *button )
+@@ 182 1 1 HUDInterface::IRCClick
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
+@@ 185 0 3 HUDInterface::IRCClick
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
++
+@@ 186 1 1 HUDInterface::IRCClick
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_ADMIN );
+@@ 190 1 1 HUDInterface::LANClick
++void HUDInterface::IRCClick ( EclButton *button )
+@@ 193 1 1 HUDInterface::LANClick
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
+@@ 196 1 22 HUDInterface::LANClick
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
++
++	else if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_IRCCLIENT ) ) {
++
++		if ( EclGetButton ( "Ecl_superhighlight hud_ircclient" ) ) EclSuperUnHighlight ( "hud_ircclient" );
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_IRC );
++
++	}
++
++}
++
++void HUDInterface::LANClick ( EclButton *button )
++{
++
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
++
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
++
++	else if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_LANVIEW ) )
+@@ 201 1 29 HUDInterface::ToolbarButtonDraw
++void HUDInterface::PcForceClick ( EclButton *button )
++{
++
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
++
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
++
++	else if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_PCFORCE ) )
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_PCFORCE );
++
++}
++
++void HUDInterface::CompilerClick ( EclButton *button )
++{
++
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
++
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
++
++	else if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_CPPCLIENT ) )
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_COMPILER );
++
++}
++
++void HUDInterface::ToolbarButtonDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 213 1 1 HUDInterface::EmailClick
++void HUDInterface::SpeedButtonDraw ( EclButton *button, bool highlighted, bool clicked )
+@@ 216 1 2 HUDInterface::EmailClick
++	int index;
++	sscanf ( button->name, "%*s %d", &index );
+@@ 218 14 1 HUDInterface::EmailClick
++	imagebutton_draw ( button, highlighted, index == game->GameSpeed () || clicked );
+@@ 235 67 1 HUDInterface::EmailHighlight
++void HUDInterface::SpeedButtonClick ( EclButton *button )
+@@ 305 1 2 HUDInterface::SpeedButtonDraw
++	sscanf ( button->name, "%*s %d", &index );
++	game->SetGameSpeed ( index );
+@@ 307 17 1 HUDInterface::SpeedButtonDraw
++	EclDirtyButton ( "hud_speed 0" );
+@@ 328 4 0 HUDInterface::SpeedButtonClick
+@@ 334 1 1 HUDInterface::UnPauseClick
++void HUDInterface::UnPauseClick ( EclButton *button )
+@@ 351 1 1 HUDInterface::PauseButtonClick
++void HUDInterface::PauseButtonClick ( EclButton *button )
+@@ 354 1 1 HUDInterface::PauseButtonClick
++	game->SetGameSpeed ( GAMESPEED_PAUSED );
+@@ 356 3 3 HUDInterface::PauseButtonClick
++	create_msgbox ( "Message", "The game is paused\nClick Close to continue" );
++	EclRegisterButtonCallback ( "msgbox_close", UnPauseClick );
++	EclRegisterButtonCallback ( "msgbox_title", UnPauseClick );
+@@ 360 5 1 HUDInterface::PauseButtonClick
++	EclDirtyButton ( "hud_speed 0" );
+@@ 369 4 0 HUDInterface::PauseButtonClick
+@@ 392 0 1 HUDInterface::MoveSelecter
++		case SCREEN_CONNECTION:		HighlightToolbarButton ( "hud_keypad" );				break;
+@@ 395 1 4 HUDInterface::MoveSelecter
++		case SCREEN_EMAIL:			 HighlightToolbarButton ( "hud_inbox" );				break;
++		case SCREEN_MISSION:			 HighlightToolbarButton ( "hud_todo" );				break;
++		case SCREEN_SENDMAIL:			 HighlightToolbarButton ( "hud_inbox" );				break;
++		case SCREEN_INBOX:			 HighlightToolbarButton ( "hud_inbox" );				break;
+@@ 397 5 8 HUDInterface::MoveSelecter
++		case SCREEN_IRC:			HighlightToolbarButton ( "hud_ircclient" );				break;
++		case SCREEN_LAN:			HighlightToolbarButton ( "hud_lanview" );				break;
++		case SCREEN_PCFORCE:		HighlightToolbarButton ( "hud_pcforce" );				break;
++		case SCREEN_ADMIN:			HighlightToolbarButton ( "hud_admin" );					break;
++		case SCREEN_COMPILER:		HighlightToolbarButton ( "hud_programmer" );			break;
++		case SCREEN_KEYMAPPER:		HighlightToolbarButton ( "hud_keymap" );				break;
++		case SCREEN_TODO:			 HighlightToolbarButton ( "hud_todo" );				break;
++		case SCREEN_NOTEPAD:
+@@ 403 5 8 HUDInterface::MoveSelecter
++			if ( screenindex == -1 )
++				HighlightToolbarButton ( "hud_notepad" );
++
++			else {
++				char bname [32];
++				UplinkSnprintf ( bname, sizeof ( bname ), "hud_note %d", screenindex );
++				HighlightToolbarButton ( bname );
++			}
+@@ 409 1 0 HUDInterface::MoveSelecter
+@@ 411 7 6 HUDInterface::MoveSelecter
++
++		case SCREEN_NONE:
++		case SCREEN_CHEATS:
++		case SCREEN_EVTQUEUE:
++		case 23:
++		case 24:					break;
+@@ 426 1 1 HUDInterface::HighlightToolbarButton
++void HUDInterface::HighlightToolbarButton   ( char const *bname )
+@@ 431 1 1 HUDInterface::HighlightToolbarButton
++	EclButton *button = EclGetButton ( bname );
+@@ 457 1 1 HUDInterface::HighlightToolbarButton
++		App::Output ( "HUDInterface::HighlightToolbarButton, invalid button : %s\n", bname );	
+@@ 470 1 1 HUDInterface::UnHighlightToolbarButton
++		EclButton *button = EclGetButton ( GetHUD ()->previoushighlight );
+@@ 504 2 0 HUDInterface::Create
+@@ 513 1 1 HUDInterface::Create
++		button_assignbitmaps ( "hud_software", "hud/software.png", "hud/software_h.png", "hud/software_c.png" );
+@@ 518 2 18 HUDInterface::Create
++		EclRegisterButton ( 60, screenh - 70, 24, 24, "PC Control", "Shows your PC controller", "hud_pc" );
++		button_assignbitmap ( "hud_pc", "hud/pc_d.png" );
++		EclRegisterButtonCallbacks ( "hud_pc", ToolbarButtonDraw, NULL, NULL, NULL );
++
++		EclRegisterButton ( 60, screenh - 42, 24, 24, "Biometrics", "Shows your biometic controller", "hud_bio" );
++		button_assignbitmap ( "hud_bio", "hud/bio_d.png" );
++		EclRegisterButtonCallbacks ( "hud_bio", ToolbarButtonDraw, NULL, NULL, NULL );
++
++		EclRegisterButton ( 60, screenh - 70, 24, 24, "Connection Manager", "Show the connection manager", "hud_keypad" );
++		button_assignbitmaps ( "hud_keypad", "hud/connect.png", "hud/connect_h.png", "hud/connect_c.png" );
++		EclRegisterButtonCallbacks ( "hud_keypad", ToolbarButtonDraw, DiallerClick, button_click, button_highlight );
++
++		EclRegisterButton ( 60, screenh - 42, 24, 24, "Notepad", "Shows your personal notes", "hud_notepad" );
++		button_assignbitmaps ( "hud_notepad", "hud/notepad.png", "hud/notepad_h.png", "hud/notepad_c.png" );
++		EclRegisterButtonCallbacks ( "hud_notepad", ToolbarButtonDraw, NotepadClick, button_click, button_highlight );
++
++		EclRegisterButton ( 60, screenh - 70, 24, 24, "Hardware", "Show the hardware installed in your gateway", "hud_hardware" );
++		button_assignbitmaps ( "hud_hardware", "hud/hardware.png", "hud/hardware_h.png", "hud/hardware_c.png" );
+@@ 523 1 1 HUDInterface::Create
++		button_assignbitmaps ( "hud_memory", "hud/memory.png", "hud/memory_h.png", "hud/memory_c.png" );
+@@ 526 2 2 HUDInterface::Create
++		EclRegisterButton ( 60, screenh - 70, 24, 24, "Status", "Show your status in the World", "hud_status" );
++		button_assignbitmaps ( "hud_status", "hud/status.png", "hud/status_h.png", "hud/status_c.png" );
+@@ 531 1 1 HUDInterface::Create
++		button_assignbitmaps ( "hud_finance", "hud/finance.png", "hud/finance_h.png", "hud/finance_c.png" );
+@@ 534 3 3 HUDInterface::Create
++		EclRegisterButton ( 60, screenh - 70, 24, 24, "Mission List", "Check the status of your missions", "hud_todo" );
++		button_assignbitmaps ( "hud_todo", "hud/todo.png", "hud/todo_h.png", "hud/todo_c.png" );
++		EclRegisterButtonCallbacks ( "hud_todo", ToolbarButtonDraw, TodoClick, button_click, button_highlight );
+@@ 538 6 25 HUDInterface::Create
++		EclRegisterButton ( 60, screenh - 42, 24, 24, "Mail Archive", "Browse your old emails", "hud_inbox" );
++		button_assignbitmaps ( "hud_inbox", "hud/email.png", "hud/email_h.png", "hud/email_c.png" );
++		EclRegisterButtonCallbacks ( "hud_inbox", ToolbarButtonDraw, InboxClick, button_click, button_highlight );
++
++		EclRegisterButton ( 60, screenh - 70, 24, 24, "Keymapper", "Shows your shortcut keymapper", "hud_keymap" );
++		button_assignbitmaps ( "hud_keymap", "hud/keyboard.png", "hud/keyboard_h.png", "hud/keyboard_c.png" );
++		EclRegisterButtonCallbacks ( "hud_keymap", ToolbarButtonDraw, KeyMapperClick, button_click, button_highlight );
++
++		EclRegisterButton ( 60, screenh - 42, 24, 24, "Music List", "Shows your music controller", "hud_music" );
++		button_assignbitmap ( "hud_music", "hud/music_d.png" );
++		EclRegisterButtonCallbacks ( "hud_music", ToolbarButtonDraw, NULL, NULL, NULL );
++
++		EclRegisterMovement ( "hud_pc", 60, screenh - 70, 200 );
++		EclRegisterMovement ( "hud_bio", 60, screenh - 42, 200 );
++		EclRegisterMovement ( "hud_keypad", 87, screenh - 70, 300 );
++		EclRegisterMovement ( "hud_notepad", 87, screenh - 42, 300 );
++		EclRegisterMovement ( "hud_hardware", 114, screenh - 70, 400 );
++		EclRegisterMovement ( "hud_memory", 114, screenh - 42, 400 );
++		EclRegisterMovement ( "hud_status", 141, screenh - 70, 500 );
++		EclRegisterMovement ( "hud_finance", 141, screenh - 42, 500 );
++		EclRegisterMovement ( "hud_todo", 168, screenh - 70, 600 );
++		EclRegisterMovement ( "hud_inbox", 168, screenh - 42, 600 );
++		EclRegisterMovement ( "hud_keymap", 195, screenh - 70, 700 );
++		EclRegisterMovement ( "hud_music", 195, screenh - 42, 700 );
++
+@@ 547 1 1 HUDInterface::Create
++		button_assignbitmaps ( "hud_mainmenu","close.png", "close_h.png", "close_c.png" );
+@@ 562 1 1 HUDInterface::Create
++		button_assignbitmaps ( "hud_speed 0", "hud/speed0.png", "hud/speed0_h.png", "hud/speed0_c.png" );
+@@ 566 1 1 HUDInterface::Create
++		button_assignbitmaps ( "hud_speed 1", "hud/speed1.png", "hud/speed1_h.png", "hud/speed1_c.png" );
+@@ 570 1 1 HUDInterface::Create
++		button_assignbitmaps ( "hud_speed 2", "hud/speed2.png", "hud/speed2_h.png", "hud/speed2_c.png" );
+@@ 574 1 1 HUDInterface::Create
++		button_assignbitmaps ( "hud_speed 3", "hud/speed3.png", "hud/speed3_h.png", "hud/speed3_c.png" );
+@@ 579 1 1 HUDInterface::Create
++		button_assignbitmaps ( "hud_speed 4", "hud/speed3.png", "hud/speed3_h.png", "hud/speed3_c.png" );
+@@ 583 0 2 HUDInterface::Create
++		UpgradeCheck ();
++
+@@ 584 1 1 HUDInterface::Create
++		SvbCreateInterface ( screenw - panelwidth - 140, 15 );
+@@ 591 1 1 HUDInterface::IsUpgradeVisible
++bool HUDInterface::IsUpgradeVisible ( unsigned char upgrade )
+@@ 602 1 0 HUDInterface::IsUpgradeVisible
+@@ 611 1 1 HUDInterface::AddUpgrade
++void HUDInterface::AddUpgrade ( unsigned char upgrade )
+@@ 614 12 1 HUDInterface::AddUpgrade
++	if ( IsUpgradeVisible ( upgrade ) ) return;
+@@ 627 1 1 HUDInterface::AddUpgrade
++	for ( int place = 0; place < 8; place++ ) {
+@@ 629 1 1 HUDInterface::AddUpgrade
++		if ( visibleUpgrades [place] == 0 ) {
+@@ 631 1 1 HUDInterface::AddUpgrade
++			visibleUpgrades [place] = upgrade;
+@@ 633 2 1 HUDInterface::AddUpgrade
++			for ( int i = 0; i < 8; i++ ) {
+@@ 636 4 1 HUDInterface::AddUpgrade
++				if ( hudUpgrades [i].number != upgrade ) continue;
+@@ 641 1 1 HUDInterface::AddUpgrade
++				// Two rows, filled from left to right
+@@ 643 1 20 HUDInterface::AddUpgrade
++				int y = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" ) - ( place % 2 ? 70 : 42 );
++				EclRegisterButton ( 60, y, 24, 24, hudUpgrades [i].name, hudUpgrades [i].tooltip, hudUpgrades [i].buttonName );
++
++				bool active = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( upgrade );
++				if ( upgrade == 1 || active )
++					button_assignbitmaps ( hudUpgrades [i].buttonName, hudUpgrades [i].buttonFilename, hudUpgrades [i].buttonFilename_h, hudUpgrades [i].buttonFilename_c );
++				else
++					button_assignbitmaps ( hudUpgrades [i].buttonName, hudUpgrades [i].buttonFilename_d, hudUpgrades [i].buttonFilename_d, hudUpgrades [i].buttonFilename_d );
++
++				EclRegisterButtonCallbacks ( hudUpgrades [i].buttonName, ToolbarButtonDraw, hudUpgrades [i].callback, button_click, button_highlight );
++				EclRegisterMovement ( hudUpgrades [i].buttonName, place / 2 * 27 + 222, y, 800 );
++				return;
++
++			}
++
++			return;
++
++		}
++
++	}
+@@ 647 1 1 HUDInterface::RemoveUpgrade
++void HUDInterface::RemoveUpgrade ( unsigned char upgrade )
+@@ 654 1 1 HUDInterface::GetUpgrade
++HUDInterfaceUpgrade *HUDInterface::GetUpgrade ( unsigned char upgrade )
+@@ 679 1 1 HUDInterface::Update
++		char *place = game->GetWorld ()->GetPlayer ()->remotehost;
+@@ 682 1 2 HUDInterface::Update
++		EclGetButton ( "hud_location" )->SetCaption ( place );
++		EclGetButton ( "hud_date" )->SetCaption ( date );
+@@ 684 4 1 HUDInterface::Update
++		// One button for each note, from the right to the left
+@@ 689 1 3 HUDInterface::Update
++		int numnotes = (int) game->GetWorld ()->GetPlayer ()->notes.size ();
++
++		for ( size_t i = 0; i < (size_t) numnotes; i++ ) {
+@@ 692 1 3 HUDInterface::Update
++			UplinkSnprintf ( bname, sizeof ( bname ), "hud_note %lu", i );
++			int notex = (int) ( screenw - 30 - i * 30 );
++
+@@ 694 6 10 HUDInterface::Update
++
++				EclRegisterButton ( 222, screenh - 41, 24, 24, "", "Edit this note", bname );
++				button_assignbitmaps ( bname, "hud/note.png", "hud/note_h.png", "hud/note_c.png" );
++				EclRegisterButtonCallbacks ( bname, imagebutton_draw, NoteClick, button_click, NoteHighlight );
++				EclRegisterMovement ( bname, notex, screenh - 41, 1000 );
++				SgPlaySound ( "sounds/newmail.wav", false );
++
++			}
++			else if ( EclGetButton ( bname ) && EclGetButton ( bname )->x != notex && EclIsAnimationActive ( bname ) == -1 )
++				EclRegisterMovement ( bname, notex, screenh - 41, 300 );
+@@ 703 3 1 HUDInterface::Update
++		// Those of deleted notes go, and the others can stand for another one now
+@@ 707 1 0 HUDInterface::Update
+@@ 709 2 7 HUDInterface::Update
++		bool removed = false;
++		int extra = numnotes;
++		UplinkSnprintf ( bname, sizeof ( bname ), "hud_note %d", extra );
++
++		while ( EclGetButton ( bname ) ) {
++			extra++;
++			removed = true;
+@@ 712 3 2 HUDInterface::Update
++			UplinkSnprintf ( bname, sizeof ( bname ), "hud_note %d", extra );
++		}
+@@ 716 0 2 HUDInterface::Update
++		int left = 0;
++		UplinkSnprintf ( bname, sizeof ( bname ), "hud_note %d", left );
+@@ 717 1 2 HUDInterface::Update
++		if ( removed )
++			while ( EclGetButton ( bname ) ) {
+@@ 719 1 4 HUDInterface::Update
++				if ( game->GetWorld ()->GetPlayer ()->notes.get ( left )->locked )
++					button_assignbitmaps ( bname, "hud/note_d.png", "hud/note_d.png", "hud/note_d.png" );
++				else
++					button_assignbitmaps ( bname, "hud/note.png", "hud/note_h.png", "hud/note_c.png" );
+@@ 721 16 2 HUDInterface::Update
++				left++;
++				UplinkSnprintf ( bname, sizeof ( bname ), "hud_note %d", left );
+@@ 740 24 1 HUDInterface::Update
++		UpgradeCheck ();
+@@ 770 4 0 HUDInterface::Update
+@@ 778 1 1 HUDInterface::IsVisible
++bool HUDInterface::IsVisible () const
+@@ 785 1 1 HUDInterface::ScreenID
++int HUDInterface::ScreenID () const
+@@ 799 1 1 HUDInterface::Load
++void HUDInterface::DiallerClick ( EclButton *button )
+@@ 802 1 2 HUDInterface::Load
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
+@@ 804 1 2 HUDInterface::Load
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
+@@ 806 7 2 HUDInterface::Load
++	else
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_CONNECTION );
+@@ 816 1 1 HUDInterface::Save
++void HUDInterface::NotepadClick ( EclButton *button )
+@@ 819 3 2 HUDInterface::Save
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
+@@ 823 1 5 HUDInterface::Save
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
++
++	else
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NOTEPAD );
+@@ 827 2 0 HUDInterface::Print
+@@ 830 8 0 -

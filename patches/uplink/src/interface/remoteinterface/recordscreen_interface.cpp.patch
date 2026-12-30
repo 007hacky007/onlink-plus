@@ -1,0 +1,108 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/recordscreen_interface.cpp
+base-sha256 da1840ab63af37787f5e07ba743b50198f6c67412445b2407979711274c8a47a
+result-sha256 178e633dc786f6133d3e0a6cb820f4bc2612afb326e6a5cd2e148da79ad78629
+@@ 18 0 2 -
++#include "interface/asecrypt.h"
++#include "hasher.h"
+@@ 27 1 1 RecordScreenInterface::CloseClick
++void RecordScreenInterface::CloseClick ( EclButton *button )
+@@ 34 1 1 RecordScreenInterface::CloseClick
++	sscanf ( button->name, "%*s %d %23s", &nextpage, ip );
+@@ 46 1 1 RecordScreenInterface::CommitClick
++void RecordScreenInterface::CommitClick ( EclButton *button )
+@@ 76 2 2 RecordScreenInterface::CommitClick
++		EclButton *title = EclGetButton ( bname_title );
++		EclButton *value = EclGetButton ( bname_value );
+@@ 80 1 1 RecordScreenInterface::CommitClick
++			rec->setFieldValue ( title->caption, value->caption );
+@@ 102 1 1 RecordScreenInterface::ScrollLeftClick
++void RecordScreenInterface::ScrollLeftClick ( EclButton *button )
+@@ 109 1 1 RecordScreenInterface::ScrollRightClick
++void RecordScreenInterface::ScrollRightClick ( EclButton *button )
+@@ 174 1 1 RecordScreenInterface::CreateRecord
++	int i = 1;
+@@ 204 1 3 RecordScreenInterface::CreateRecord
++	Computer *comp = cs->GetComputer ();
++	UplinkAssert (comp);
++	Record *rec = comp->recordbank.GetRecord (recordindex);	
+@@ 208 2 1 RecordScreenInterface::CreateRecord
++		LList <char const *> *field_titles = rec->getFields ();
+@@ 213 1 1 RecordScreenInterface::CreateRecord
++		for ( size_t j = 0; j < field_titles->size (); ++j ) {
+@@ 215 3 0 RecordScreenInterface::CreateRecord
+@@ 221 2 2 RecordScreenInterface::CreateRecord
++			UplinkSnprintf ( bname_title, sizeof ( bname_title ), "recordscreen_title %lu", j + 1 );
++			UplinkSnprintf ( bname_value, sizeof ( bname_value ), "recordscreen_value %lu", j + 1 );
+@@ 226 1 1 RecordScreenInterface::CreateRecord
++			for ( char const *p = rec->getFieldValue ( field_titles->get (j) ); *p != 0; ++p )
+@@ 232 1 1 RecordScreenInterface::CreateRecord
++			// The customers of a bank have account numbers as names
+@@ 234 16 4 RecordScreenInterface::CreateRecord
++			if ( ( comp->TYPE & COMPUTER_TYPE_PUBLICBANKSERVER ) && strcmp ( field_titles->get (j), "Name" ) == 0 )
++				AseEclRegisterButton ( 20, currentY, 120, buttonheight, "Account", "", bname_title );
++		else
++				AseEclRegisterButton ( 20, currentY, 120, buttonheight, field_titles->get (j), "", bname_title );
+@@ 251 2 57 RecordScreenInterface::CreateRecord
++			bool hidden = false;
++
++			// Banks show only hashes of numbers and passwords
++
++			if ( comp->TYPE & COMPUTER_TYPE_PUBLICBANKSERVER ) {
++
++				if ( strcmp ( field_titles->get (j), "Password" ) == 0 ) {
++
++					AseEclRegisterButton ( 140, currentY, 300, buttonheight, getMd5Hash ( rec->getFieldValue ( field_titles->get (j) ) ), "", bname_value );
++					hidden = true;
++
++				}
++				else if ( strcmp ( field_titles->get (j), "Name" ) == 0 ) {
++
++					AseEclRegisterButton ( 140, currentY, 300, buttonheight, getMd5Hash ( rec->getFieldValue ( field_titles->get (j) ) ), "", bname_value );
++					hidden = true;
++
++				}
++
++			}
++
++			// Personal computers do so with passwords, the better the more they open
++
++			if ( strcmp ( field_titles->get (j), "Password" ) == 0 && ( comp->TYPE & COMPUTER_TYPE_PERSONALCOMPUTER ) ) {
++
++				UplinkAssert ( field_titles->valid(j+1) );
++				char const *access = rec->getFieldValue ( field_titles->get (j+1) );
++
++				if ( strcmp ( access, "read" ) == 0 ) {
++
++					AseEclRegisterButton ( 140, currentY, 300, buttonheight, getMd2Hash ( rec->getFieldValue ( field_titles->get (j) ) ), "", bname_value );
++					hidden = true;
++
++				}
++				else if ( strcmp ( access, "write" ) == 0 ) {
++
++					AseEclRegisterButton ( 140, currentY, 300, buttonheight, getMd4Hash ( rec->getFieldValue ( field_titles->get (j) ) ), "", bname_value );
++					hidden = true;
++
++				}
++				else if ( strcmp ( access, "system" ) == 0 ) {
++
++					AseEclRegisterButton ( 140, currentY, 300, buttonheight, getMd5Hash ( rec->getFieldValue ( field_titles->get (j) ) ), "", bname_value );
++					hidden = true;
++
++				}
++				else if ( strcmp ( access, "root" ) == 0 ) {
++
++					AseEclRegisterButton ( 140, currentY, 300, buttonheight, getShaHash ( rec->getFieldValue ( field_titles->get (j) ) ), "", bname_value );
++					hidden = true;
++
++				}
++
++			}
++
++			if ( !hidden )
++				AseEclRegisterButton ( 140, currentY, 300, buttonheight, rec->getFieldValue ( field_titles->get (j) ), "", bname_value );
+@@ 262 1 0 RecordScreenInterface::CreateRecord
+@@ 295 1 1 RecordScreenInterface::IsVisible
++bool RecordScreenInterface::IsVisible () const
+@@ 302 1 1 RecordScreenInterface::ScreenID
++int  RecordScreenInterface::ScreenID () const

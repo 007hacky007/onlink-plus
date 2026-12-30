@@ -1,0 +1,16 @@
+uplink-patch 1
+file uplink/src/mainmenu/options_interface.h
+base-sha256 a4811f763392d903f9af4135379f079f4aba02440bfd6ce069f964ecec1e7fc9
+result-sha256 1f805d5160b85fd070296d09806d9929c5f55f89a981aadc2e699d72bbea262c
+@@ 21 5 5 -
++	static void GameOptionsClick		( EclButton *button );
++	static void GraphicsOptionsClick	( EclButton *button );
++	static void SoundOptionsClick		( EclButton *button );
++	static void ThemeOptionsClick       ( EclButton *button );
++    static void NetworkOptionsClick		( EclButton *button );
+@@ 27 1 1 -
++	static void ReturnToMainMenuClick	( EclButton *button );
+@@ 37 1 1 -
++	bool IsVisible () const;
+@@ 39 1 1 -
++	int  ScreenID () const;			

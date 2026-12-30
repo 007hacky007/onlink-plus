@@ -1,0 +1,119 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/sendmail_interface.cpp
+base-sha256 9450c944c08bf0c886e812010c747b12fb277384c2de217f49d224d6a5a1b772
+result-sha256 f95c19f23972991e8c6dc3ea131f74ff4ae8be7cb6ff4b96f6dd0494679e97ec
+@@ 27 1 1 Message
++Message *SendMailInterface::m = NULL;		// The message being built up
+@@ 39 4 4 SendMailInterface::SendMailInterface
++	Clear ();
++
++	m = new Message ();       // The message being built up
++	changed = false;          // Has m changed?
+@@ 49 4 12 SendMailInterface::~SendMailInterface
++	Clear ();
++
++}
++
++void SendMailInterface::Clear ()
++{
++
++	if ( m ) {
++		m->AttachData ( NULL );
++		delete m;
++		m = NULL;
++	}
+@@ 63 1 1 SendMailInterface::TitleClick
++void SendMailInterface::TitleClick ( EclButton *button )
+@@ 70 1 1 SendMailInterface::FileClick
++void SendMailInterface::FileClick ( EclButton *button )
+@@ 77 1 1 SendMailInterface::AttachFileClick
++void SendMailInterface::AttachFile ( Data *data )
+@@ 80 1 13 SendMailInterface::AttachFileClick
++	if ( m && data ) {
++
++		m->AttachData ( new Data ( data ) );
++		changed = true;
++
++	}
++
++}
++
++void SendMailInterface::AttachFileClick ( EclButton *button )
++{
++
++	SendMailInterface *screen = (SendMailInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ();
+@@ 83 6 0 SendMailInterface::AttachFileClick
+@@ 93 1 2 SendMailInterface::AttachFileClick
++	DataBank *db = &(game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_FILES )->databank);
++	UplinkAssert (db);
+@@ 95 1 1 SendMailInterface::AttachFileClick
++	for ( size_t i = 0; i < db->GetDataSize (); ++i ) {
+@@ 104 6 0 SendMailInterface::AttachFileClick
+@@ 111 1 1 SendMailInterface::AttachFileClick
++	screen->AttachFile ( data );
+@@ 131 1 1 SendMailInterface::ToggleFileList
++		LList <char const *> software;				// Bit of a hack - think about this
+@@ 133 1 2 SendMailInterface::ToggleFileList
++		DataBank *db = &(game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_FILES )->databank);
++		UplinkAssert (db);
+@@ 135 1 1 SendMailInterface::ToggleFileList
++		for ( size_t di = 0; di < db->GetDataSize (); ++di ) {
+@@ 137 2 7 SendMailInterface::ToggleFileList
++			// No programs, except those that somebody may ask for
++
++			if ( db->GetDataFile (di) &&
++				 ( db->GetDataFile (di)->softwareTYPE == SOFTWARETYPE_NONE ||
++				   strcmp ( db->GetDataFile (di)->title, "Revelation" ) == 0 ||
++				   strcmp ( db->GetDataFile (di)->title, "Faith" ) == 0 ) )
++				software.insert_back ( db->GetDataFile (di)->title );
+@@ 142 1 1 SendMailInterface::ToggleFileList
++		if ( software.size () > 0 ) {
+@@ 144 1 1 SendMailInterface::ToggleFileList
++			size_t timesplit = 500 / software.size ();		// Ensures total time = 500ms
+@@ 146 3 1 SendMailInterface::ToggleFileList
++			for ( size_t si = 0; si < software.size (); ++si ) {
+@@ 151 1 1 SendMailInterface::ToggleFileList
++				UplinkStrncpy ( caption, software.get (si), sizeof ( caption ) );
+@@ 153 1 1 SendMailInterface::ToggleFileList
++				UplinkSnprintf ( name, sizeof ( name ), "sendmail_file %lu", si );
+@@ 156 1 1 SendMailInterface::ToggleFileList
++				EclRegisterMovement ( name, x, (int) ( y - si * 17 ), (int) ( si * timesplit ) );
+@@ 186 1 1 SendMailInterface::ToClick
++void SendMailInterface::ToClick ( EclButton *button )
+@@ 253 1 1 SendMailInterface::AddressClick
++void SendMailInterface::AddressClick ( EclButton *button )
+@@ 264 1 1 SendMailInterface::ClearClick
++void SendMailInterface::ClearClick ( EclButton *button )
+@@ 266 7 7 SendMailInterface::ClearClick
++
++	game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ();
++
++	Clear ();
++	m = new Message ();
++	changed = true;
++
+@@ 275 1 1 SendMailInterface::SendClick
++void SendMailInterface::SendClick ( EclButton *button )
+@@ 308 5 0 SendMailInterface::Create
+@@ 315 1 1 SendMailInterface::Create
++		CreateBackground ( screenw - panelwidth - 3, paneltop, panelwidth, 3 + (85 + boxheight + 25) + 15 + 3 );
+@@ 317 1 0 SendMailInterface::Create
+@@ 321 2 0 SendMailInterface::Create
+@@ 329 2 0 SendMailInterface::Create
+@@ 337 2 0 SendMailInterface::Create
+@@ 342 1 0 SendMailInterface::Create
+@@ 346 5 0 SendMailInterface::Create
+@@ 368 1 1 SendMailInterface::Create
++		EclMakeButtonEditable ( "sendmail_body box", EclButton::EDITABLE_LINES );
+@@ 382 6 0 SendMailInterface::Remove
+@@ 415 0 3 SendMailInterface::Update
++	if ( EclGetButton ( "sendmail_body box" )->dirty )
++		update_stextbox ( "sendmail_body" );
++
+@@ 421 4 0 SendMailInterface::Update
+@@ 426 1 1 SendMailInterface::Update
++		if ( m->get () ) {    UplinkSnprintf ( attached, sizeof ( attached ), "File: %s", m->get ()->title );
+@@ 437 1 1 SendMailInterface::IsVisible
++bool SendMailInterface::IsVisible () const
+@@ 444 1 1 SendMailInterface::ScreenID
++int SendMailInterface::ScreenID () const

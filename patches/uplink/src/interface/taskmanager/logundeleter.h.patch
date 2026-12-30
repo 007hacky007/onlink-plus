@@ -1,0 +1,12 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/logundeleter.h
+base-sha256 8c1a6fb32f532780d07b053962b16c80dd5027e168cc2bb7f8a6327e3a955e8c
+result-sha256 9327d6b1dae888d83451cea5d75ded7b99435d71dbf2e8071fe12523eaeb1063
+@@ 26 0 1 -
++	bool remotefile;							// The logs are on the server, not in the gateway
+@@ 27 3 0 -
+@@ 33 2 0 -
+@@ 36 2 0 -
+@@ 44 1 1 -
++	void SetTarget ( UplinkObject *uo, char const *uos, int uoi );
+@@ 47 1 0 -

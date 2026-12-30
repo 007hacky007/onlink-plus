@@ -1,0 +1,193 @@
+uplink-patch 1
+file uplink/src/world/computer/gatewaydef.cpp
+base-sha256 d80bed14fc945f652e24fa28c66d10383fae924583c141d0e7d2c0edceb65aa9
+result-sha256 7fe911d03b0394ba5bc79bfac28fe8be3b98353b95b3af3b9824423d2b9cbbc4
+@@ 21 0 6 GatewayDef::GatewayDef
++	cpus = new DArray <GatewayDefLocation *> ();
++	rams = new DArray <GatewayDefLocation *> ();
++	memory = new DArray <GatewayDefLocation *> ();
++	security = new DArray <GatewayDefLocation *> ();
++	upgrades = new DArray <GatewayDefLocation *> ();
++
+@@ 25 0 1 GatewayDef::GatewayDef
++
+@@ 27 0 1 GatewayDef::GatewayDef
++	maxrams = 0;
+@@ 31 1 0 GatewayDef::GatewayDef
+@@ 34 0 1 GatewayDef::GatewayDef
++
+@@ 40 1 1 GatewayDef::GatewayDef
++	: cpus ( gd.cpus ), memory ( gd.memory ), security ( gd.security ), upgrades ( gd.upgrades )
+@@ 42 0 8 GatewayDef::GatewayDef
++
++	// Its own lists, not those of the other one
++
++	cpus = new DArray <GatewayDefLocation *> ();
++	rams = new DArray <GatewayDefLocation *> ();
++	memory = new DArray <GatewayDefLocation *> ();
++	security = new DArray <GatewayDefLocation *> ();
++	upgrades = new DArray <GatewayDefLocation *> ();
+@@ 47 1 1 GatewayDef::GatewayDef
++
+@@ 50 0 1 GatewayDef::GatewayDef
++	maxrams = gd.maxrams;
+@@ 54 1 0 GatewayDef::GatewayDef
+@@ 58 4 4 GatewayDef::GatewayDef
++	for ( size_t i = 0; i < gd.cpus->size (); ++i )
++		if ( gd.cpus->valid (i) )
++			if ( gd.cpus->get (i) )
++				cpus->insert ( new GatewayDefLocation ( *gd.cpus->get (i) ), i );
+@@ 63 4 4 GatewayDef::GatewayDef
++	for ( size_t i = 0; i < gd.rams->size (); ++i )
++		if ( gd.rams->valid (i) )
++			if ( gd.rams->get (i) )
++				rams->insert ( new GatewayDefLocation ( *gd.rams->get (i) ), i );
+@@ 68 4 14 GatewayDef::GatewayDef
++	for ( size_t i = 0; i < gd.memory->size (); ++i )
++		if ( gd.memory->valid (i) )
++			if ( gd.memory->get (i) )
++				memory->insert ( new GatewayDefLocation ( *gd.memory->get (i) ), i );
++
++	for ( size_t i = 0; i < gd.security->size (); ++i )
++		if ( gd.security->valid (i) )
++			if ( gd.security->get (i) )
++				security->insert ( new GatewayDefLocation ( *gd.security->get (i) ), i );
++
++	for ( size_t i = 0; i < gd.upgrades->size (); ++i )
++		if ( gd.upgrades->valid (i) )
++			if ( gd.upgrades->get (i) )
++				upgrades->insert ( new GatewayDefLocation ( *gd.upgrades->get (i) ), i );
+@@ 80 0 15 GatewayDef::~GatewayDef
++static inline void DeleteLocations ( DArray <GatewayDefLocation *> *darray )
++{
++
++	if ( darray ) {
++
++		for ( size_t i = 0; i < darray->size (); ++i )
++			if ( darray->valid (i) )
++				delete darray->get (i);
++
++		darray->empty ();
++
++	}
++
++}
++
+@@ 83 4 5 GatewayDef::~GatewayDef
++	DeleteLocations ( cpus );
++	DeleteLocations ( rams );
++	DeleteLocations ( memory );
++	DeleteLocations ( security );
++	DeleteLocations ( upgrades );
+@@ 88 0 5 GatewayDef::~GatewayDef
++	delete cpus; cpus = NULL;
++	delete memory; memory = NULL;
++	delete security; security = NULL;
++	delete upgrades; upgrades = NULL;
++	delete rams; rams = NULL;
+@@ 89 11 0 GatewayDef::~GatewayDef
+@@ 105 1 1 GatewayDef::LoadGatewayDefinition
++	// Basics, the file may have the line ends of another system
+@@ 109 1 4 GatewayDef::LoadGatewayDefinition
++	char *lineend = strchr ( name, '\r' );
++	if ( lineend ) *lineend = '\0';
++
++	thefile >> cost >> maxcpus >> maxrams >> maxmemory >> maxupgrades
+@@ 114 3 2 GatewayDef::LoadGatewayDefinition
++	int last = strlen ( description ) - 1;
++	if ( description [last] == '\r' ) description [last] = '\0';
+@@ 118 1 1 GatewayDef::LoadGatewayDefinition
++	// CPUs
+@@ 120 1 1 GatewayDef::LoadGatewayDefinition
++	cpus->setSize ( maxcpus );
+@@ 127 2 1 GatewayDef::LoadGatewayDefinition
++		for ( size_t i = 0; i < maxcpus; ++i ) {
+@@ 131 2 1 GatewayDef::LoadGatewayDefinition
++			cpus->insert ( gdl, i );
+@@ 137 1 1 GatewayDef::LoadGatewayDefinition
++	// RAMs
+@@ 139 1 1 GatewayDef::LoadGatewayDefinition
++	rams->setSize ( maxrams );
+@@ 141 2 2 GatewayDef::LoadGatewayDefinition
++	if ( maxrams > 0 ) {
++
+@@ 146 2 1 GatewayDef::LoadGatewayDefinition
++		for ( size_t i = 0; i < maxrams; ++i ) {
+@@ 150 2 1 GatewayDef::LoadGatewayDefinition
++			rams->insert ( gdl, i );
+@@ 156 1 18 GatewayDef::LoadGatewayDefinition
++	// Memory
++
++	if ( maxmemory > 0 ) {
++
++		memory->setSize ( maxmemory );
++
++		char unused [8];
++		thefile >> unused >> ws;
++
++		for ( size_t i = 0; i < maxmemory; ++i ) {
++			GatewayDefLocation *gdl = new GatewayDefLocation ();
++			thefile >> gdl->x >> gdl->y >> ws;
++			memory->insert ( gdl, i );
++		}
++
++	}
++
++	// Security
+@@ 160 2 2 GatewayDef::LoadGatewayDefinition
++		security->setSize ( maxsecurity );
++
+@@ 165 2 1 GatewayDef::LoadGatewayDefinition
++		for ( size_t i = 0; i < maxsecurity; ++i ) {
+@@ 169 2 1 GatewayDef::LoadGatewayDefinition
++			security->insert ( gdl, i );
+@@ 174 0 24 GatewayDef::LoadGatewayDefinition
++
++	// Upgrades
++
++	if ( maxupgrades > 0 ) {
++
++		upgrades->setSize ( maxupgrades );
++
++		char unused [8];
++		thefile >> unused >> ws;
++
++		for ( size_t i = 0; i < maxupgrades; ++i ) {
++			GatewayDefLocation *gdl = new GatewayDefLocation ();
++			thefile >> gdl->x >> gdl->y >> ws;
++			upgrades->insert ( gdl, i );
++		}
++
++	}
++
++	// A gateway is never cheaper than its slots
++
++	size_t mincost = maxcpus * 5000 + maxrams * 5000 + maxmemory * 1250 +
++					 maxsecurity * 10000 + bandwidth * 2000 + maxupgrades * 20000;
++
++	if ( cost < mincost ) cost = mincost;
+@@ 189 1 1 GatewayDef::SetName
++	UplinkAssert ( strlen(newname) < 128 );
+@@ 197 1 1 GatewayDef::SetDescription
++	UplinkAssert ( strlen(newdescription) < 256 );
+@@ 205 1 1 GatewayDef::SetFilename
++    UplinkAssert ( strlen(newfilename) < 256 );
+@@ 213 1 1 GatewayDef::SetThumbnail
++    UplinkAssert ( strlen(newthumbnail) < 256 );
+@@ 218 1 1 GatewayDef::SetCost
++void GatewayDef::SetCost ( size_t newcost )
+@@ 225 1 1 GatewayDef::SetMaxMemory
++void GatewayDef::SetMaxMemory ( size_t newmaxmemory )
+@@ 232 1 1 GatewayDef::SetMaxUpgrades
++void GatewayDef::SetMaxUpgrades ( size_t newmaxupgrades )
+@@ 239 1 1 GatewayDef::SetMaxSecurity
++void GatewayDef::SetMaxSecurity ( size_t newmaxsecurity )
+@@ 246 1 1 GatewayDef::SetBandwidth
++void GatewayDef::SetBandwidth ( size_t newbandwidth )
+@@ 253 1 1 GatewayDef::SetSize
++void GatewayDef::setSize ( int newW, int newH )
+@@ 277 12 0 GatewayDef::GatewayDefComparator
+@@ 292 2 2 GatewayDef::VerifyCorrectness
++	if ( maxcpus <= 0 || maxrams <= 0 || maxmemory <= 0 || bandwidth <= 0 ) {
++		app->Output ( "WARNING : GatewayDef::VerifyCorrectness, Gateway '%s' loaded from '%s' as invald values, ( maxcpus <= %d || maxrams <= %d || maxmemory <= %d || bandwidth <= %d )\n", name, filename, maxcpus, maxrams, maxmemory, bandwidth );
+@@ 300 153 0 SaveDArrayGatewayDefLocation

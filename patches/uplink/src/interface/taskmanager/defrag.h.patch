@@ -1,0 +1,19 @@
+uplink-patch 1
+file uplink/src/interface/taskmanager/defrag.h
+base-sha256 83e79daf9fa8e5da5eaec6beae9130096725a59a7ff61cc31997b7d60677bad9
+result-sha256 d0722059e3ce390db8d96185f2aa5a05608818a9511603c1ba79d384623a9c9b
+@@ 28 2 0 -
+@@ 31 2 1 -
++	static void GoClick		 ( EclButton *button );
+@@ 36 1 1 -
++	void StopDefrag  ( );
+@@ 40 3 0 -
+@@ 46 1 1 -
++	size_t firstFreeMemorySlot;
+@@ 50 1 3 -
++	DataBank *db;								// Being sorted
++	long nbDataDatabank;
++	long unknown_152;							// Never used
+@@ 57 1 0 -
+@@ 60 0 1 -
++	void NullTick ( bool wait );

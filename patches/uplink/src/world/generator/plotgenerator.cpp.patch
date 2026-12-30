@@ -1,0 +1,4136 @@
+uplink-patch 2
+file uplink/src/world/generator/plotgenerator.cpp
+base-sha256 2acb21d56e819e5b970f153d5948c8b8d6549dc8c416f62fe66992519628ff1f
+result-sha256 78b6349607136db8cb05a01245fba963df1265ee935b18067e21e214007e2c18
+@@ 2 0 1 -
++#include <sstream>
+@@ 12 0 1 -
++#include "world/darwinia.h"
+@@ 32 0 6 -
++#include "world/generator/computergenerator.h"
++#include "world/computer/computerscreen/vdpinscreen.h"
++#include "world/computer/computerscreen/logscreen.h"
++#include "world/generator/recordgenerator.h"
++#include "world/company/sale.h"
++#include "world/computer/securitysystem.h"
+@@ 36 0 1 -
++#include "world/scheduler/seizegatewayevent.h"
+@@ 45 0 2 -
++
++static CrissCross::System::Mutex plotmu;
+@@ 59 1 5 -
++                                "Wargames????",
++                                "Digital Genocide????",
++                                "The Great War????",
++                                "Where Angels Dare",
++                                "15"
+@@ 75 1 5 -
++                                    "wargames",
++                                    "killdarwinia",
++                                    "infectdarwinia",
++                                    "whereangelsdare",
++                                    "15"
+@@ 114 0 19 -
++	darwinia = new Darwinia ();
++
++	miahalerted = false;
++	asideonepreamble = false;
++	asideonestarted = false;
++	asideoneaccepted = false;
++	asideonemiahfinished = false;
++	asideonemariefinished = false;
++	spamwarned = false;
++	asideonestevenwarning = false;
++	asideonestevenfinished = false;
++	asideonelanfinished = false;
++	asideonecorereceived = false;
++	asideonedatareceived = false;
++	asideonespecreceived = false;
++	asideonewarning = false;
++	asideonewarningexpire = false;
++	asideonefailed = false;
++
+@@ 118 0 3 PlotGenerator::~PlotGenerator
++
++	DeleteLListData ( &infected );
++	delete darwinia;
+@@ 128 0 3 PlotGenerator::Initialise
++	Initialise_FERROUSMOON ();
++	Initialise_Others ();
++	SideStory::Initialise ();
+@@ 131 15 0 PlotGenerator::Initialise
+@@ 148 1 1 PlotGenerator::Initialise_ARC
++void PlotGenerator::GenerateARCScreens ( Computer *comp )
+@@ 151 17 2 PlotGenerator::Initialise_ARC
++	HighSecurityScreen *hs = (HighSecurityScreen *) comp->GetComputerScreen ( 0 );
++	hs->AddSystem ( "Elliptic-Curve Encryption Cypher", 7 );
+@@ 174 1 1 PlotGenerator::Initialise_ARC
++	comp->AddComputerScreen ( cs, 7 );
+@@ 176 4 1 PlotGenerator::Initialise_ARC
++}
+@@ 181 4 2 PlotGenerator::Initialise_ARC
++void PlotGenerator::Initialise_ARC ()
++{
+@@ 186 0 28 PlotGenerator::Initialise_ARC
++	char const *companyname = "ARC";
++
++	Company *arc = new Company ();
++	arc->SetName ( companyname );
++	arc->setSize ( 50 );
+=156 5
++	Computer *pas = generatePublicAccessServer ( companyname );
++	Computer *ism = generateInternalServicesMachine ( companyname );
++	Computer *cm = generateCentralMainframe ( companyname );
++	Computer *lan = generateLAN ( companyname );
++	Computer *ns = generateNameServer ( companyname );
++	Computer *gate = generateGateway ( companyname );
++	Computer *ebs = generateEbsServer ( companyname );
++
++	for ( size_t i = 0; i < 6; ++i )
++		generateAccessTerminal ( companyname );
++
++	GenerateARCScreens ( cm );
++
++	Person *ceo = WorldGenerator::GetRandomPerson ();
++	UplinkAssert (ceo);
++	ceo->SetIsTargetable ( false );
++	arc->SetBoss ( ceo->name );
++
++	Person *admin = WorldGenerator::GetRandomPerson ();
++	UplinkAssert (admin);
++	admin->SetIsTargetable ( false );
++	arc->SetAdmin ( admin->name );
+@@ 189 2 5 PlotGenerator::Initialise_ARC
++	cm->SetIsTargetable ( false );
++	lan->SetIsTargetable ( false );
++	ns->SetIsTargetable ( false );
++	gate->SetIsTargetable ( false );
++	ebs->SetIsTargetable ( false );
+@@ 192 6 1 PlotGenerator::Initialise_ARC
++	// Contact address of this arc
+@@ 200 3 2 PlotGenerator::Initialise_ARC
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( companyname ) );
++	game->GetWorld ()->LoadMailAddress ( personname, NULL );
+@@ 210 0 58 PlotGenerator::Initialise_Andromeda
++void PlotGenerator::GenerateAndromedaScreens ( Computer *comp )
++{
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( "Andromeda" );
++	msg->SetSubTitle ( "" );
++	msg->SetTextMessage ( "\n\n\n\n\n                          THE TIME IS NEAR" );
++	msg->SetButtonMessage ( "." );
++	msg->SetNextPage ( 1 );
++	comp->AddComputerScreen ( msg, 0 );
++
++	MenuScreen *ms = new MenuScreen ();
++	ms->SetMainTitle ( "Andromeda" );
++	ms->SetSubTitle ( "The time is near" );
++	ms->AddOption ( "Our beliefs", "Our beliefs", 3 );
++	ms->AddOption ( "Our people", "Our people", 2 );
++	ms->AddOption ( "Our support", "Our support", 4 );
++	comp->AddComputerScreen ( ms, 1 );
++
++	MessageScreen *msg2 = new MessageScreen ();
++	msg2->SetMainTitle ( "Andromeda" );
++	msg2->SetSubTitle ( "Our people" );
++	msg2->SetTextMessage ( "Removed for security purposes\neffective from 12-Feb-2020" );
++	msg2->SetButtonMessage ( "." );
++	msg2->SetNextPage ( 1 );
++	comp->AddComputerScreen ( msg2, 2 );
++
++	MessageScreen *msg3 = new MessageScreen ();
++	msg3->SetMainTitle ( "Andromeda" );
++	msg3->SetSubTitle ( "Our Beliefs" );
++	msg3->SetTextMessage ( "THE ANDROMEDA FOUNDATION IS BUILT ON ITS CORE FIVE BELIEFS\n\n"
++						  "1. The Internet, once the saviour of free speech and anonymity, has been completely taken "
++						  "over by the evils of capitalism.\n\n"
++						  "2. The common man has been reduced to a series of numbers and his life has been made an "
++						  "item of public record.\n\n"
++						  "3. The Government is using the Internet to catalogue and control the population.\n\n"
++						  "4. The destruction of the Anonymity of the Internet has removed with it the last remnants "
++						  "of Human creativity.\n\n"
++						  "5. Fundamentally, the wide-spread usage of the Internet has led to a new class divide - "
++						  "Those that know, and those that do not." );
++	msg3->SetButtonMessage ( "." );
++	msg3->SetNextPage ( 1 );
++	comp->AddComputerScreen ( msg3, 3 );
++
++	MessageScreen *msg4 = new MessageScreen ();
++	msg4->SetMainTitle ( "Andromeda" );
++	msg4->SetSubTitle ( "Our Support" );
++	msg4->SetTextMessage ( "It is heartening to know that we are not alone in our beliefs.\n\n"
++						  "The Andromeda group has the support of a number of high profile people and "
++						  "organisations.\n\n"
++						  "This puts us in a situation where we can make a real difference.\n\n"
++						  "The time is near." );
++	msg4->SetButtonMessage ( "." );
++	msg4->SetNextPage ( 1 );
++	comp->AddComputerScreen ( msg4, 4 );
++
++}
++
+@@ 213 2 1 PlotGenerator::Initialise_Andromeda
++	// A single computer that belongs to ARC
+@@ 216 2 1 PlotGenerator::Initialise_Andromeda
++	VLocation *vl = WorldGenerator::GenerateLocation ();
+@@ 220 1 1 PlotGenerator::Initialise_Andromeda
++	comp->SetName ( NameGenerator::GenerateAccessTerminalName ( "Andromeda" ) );
+@@ 226 0 5 PlotGenerator::Initialise_Andromeda
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++
++	char personname [SIZE_PERSON_NAME];
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( "Andromeda" ) );
++	game->GetWorld ()->LoadMailAddress ( personname, NULL );
+@@ 228 0 1 PlotGenerator::Initialise_Andromeda
++	GenerateAndromedaScreens ( comp );
+@@ 229 0 1 PlotGenerator::Initialise_Andromeda
++}
+@@ 230 7 2 PlotGenerator::Initialise_Andromeda
++void PlotGenerator::GenerateARUNMORScreens ( Computer *comp )
++{
+@@ 238 7 2 PlotGenerator::Initialise_Andromeda
++	HighSecurityScreen *hs = (HighSecurityScreen *) comp->GetComputerScreen ( 0 );
++	hs->AddSystem ( "Elliptic-Curve Encryption Cypher", 7 );
+@@ 246 38 2 PlotGenerator::Initialise_Andromeda
+=310 5
++	comp->AddComputerScreen ( cs, 7 );
+@@ 290 1 1 PlotGenerator::Initialise_ARUNMOR
++	char const *companyname = "Arunmor";
+@@ 295 1 1 PlotGenerator::Initialise_ARUNMOR
++	company->setSize ( 50 );
+@@ 301 4 7 PlotGenerator::Initialise_ARUNMOR
++	Computer *access = generatePublicAccessServer ( companyname );
++	Computer *internal = generateInternalServicesMachine ( companyname );
++	Computer *mainframe = generateCentralMainframe ( companyname );
++	Computer *network = generateLAN ( companyname );
++	Computer *ns = generateNameServer ( companyname );
++	Computer *gate = generateGateway ( companyname );
++	Computer *ebs = generateEbsServer ( companyname );
+@@ 306 0 2 PlotGenerator::Initialise_ARUNMOR
++	for ( size_t i = 0; i < 6; ++i )
++		generateAccessTerminal ( companyname );
+@@ 307 2 1 PlotGenerator::Initialise_ARUNMOR
++	GenerateARUNMORScreens ( mainframe );
+@@ 310 6 4 PlotGenerator::Initialise_ARUNMOR
++	Person *ceo = WorldGenerator::GetRandomPerson ();
++	UplinkAssert (ceo);
++	ceo->SetIsTargetable ( false );
++	company->SetBoss ( ceo->name );
+@@ 317 4 4 PlotGenerator::Initialise_ARUNMOR
++	Person *admin = WorldGenerator::GetRandomPerson ();
++	UplinkAssert (admin);
++	admin->SetIsTargetable ( false );
++	company->SetAdmin ( admin->name );
+@@ 322 4 7 PlotGenerator::Initialise_ARUNMOR
++	access->SetIsTargetable ( false );
++	internal->SetIsTargetable ( false );
++	mainframe->SetIsTargetable ( false );
++	network->SetIsTargetable ( false );
++	ns->SetIsTargetable ( false );
++	gate->SetIsTargetable ( false );
++	ebs->SetIsTargetable ( false );
+@@ 327 12 1 PlotGenerator::Initialise_ARUNMOR
++	// Contact address of this company
+@@ 341 3 2 PlotGenerator::Initialise_ARUNMOR
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( companyname ) );
++	game->GetWorld ()->LoadMailAddress ( personname, NULL );
+@@ 351 0 15 PlotGenerator::Initialise_DARWIN
++void PlotGenerator::GenerateDARWINScreens ( Computer *comp )
++{
++
++	HighSecurityScreen *hs = (HighSecurityScreen *) comp->GetComputerScreen ( 0 );
++	hs->AddSystem ( "Elliptic-Curve Encryption Cypher", 7 );
++
++	CypherScreen *cs = new CypherScreen ();
++	cs->SetMainTitle ( "Darwin Research Associates" );
++	cs->SetSubTitle ( "Enter elliptic-curve encryption cypher" );
++	cs->SetDifficulty ( 600 );
++	cs->SetNextPage ( 0 );
++	comp->AddComputerScreen ( cs, 7 );
++
++}
++
+@@ 354 1 1 PlotGenerator::Initialise_DARWIN
++	char const *companyname = "Darwin Research Associates";
+@@ 356 7 7 PlotGenerator::Initialise_DARWIN
++	Company *company = new Company ();
++	company->SetName ( companyname );
++	company->setSize ( 35 );
++	company->SetTYPE ( COMPANYTYPE_ACADEMIC );
++	company->SetGrowth ( 10 );
++	company->SetAlignment ( 0 );
++	game->GetWorld ()->CreateCompany ( company );
+@@ 364 0 8 PlotGenerator::Initialise_DARWIN
++	Computer *pas = generatePublicAccessServer ( companyname );
++	Computer *ism = generateInternalServicesMachine ( companyname );
++	Computer *cm = generateCentralMainframe ( companyname );
++	Computer *lan = generateLAN ( companyname );
++	Computer *ps = generateProjectServer ( companyname );
++	Computer *ns = generateNameServer ( companyname );
++	Computer *gate = generateGateway ( companyname );
++	Computer *ebs = generateEbsServer ( companyname );
+@@ 365 4 2 PlotGenerator::Initialise_DARWIN
++	for ( size_t i = 0; i < 8; ++i )
++		generateAccessTerminal ( companyname );
+@@ 372 2 6 PlotGenerator::Initialise_DARWIN
++	cm->SetIsTargetable ( false );
++	lan->SetIsTargetable ( false );
++	ps->SetIsTargetable ( false );
++	ns->SetIsTargetable ( false );
++	gate->SetIsTargetable ( false );
++	ebs->SetIsTargetable ( false );
+@@ 375 4 1 PlotGenerator::Initialise_DARWIN
++	GenerateDARWINScreens ( cm );
+@@ 380 0 1 PlotGenerator::Initialise_DARWIN
++	// The head of the company
+@@ 381 4 23 PlotGenerator::Initialise_DARWIN
++	char name [SIZE_PERSON_NAME];
++	sprintf ( name, "Dr. Sepulveda" );
++
++	Person *ceo = new Person ();
++	ceo->SetName ( name );
++	ceo->SetVitals ( false );
++	ceo->SetPhotoIndex ( 1005 );
++
++	Computer *comp = generatePersonalComputer ( ceo );
++	UplinkAssert (comp);
++
++	Computer *phone = generateVoicePhoneSystem ( name );
++	UplinkAssert (phone);
++
++	ceo->SetLocalHost ( comp->ip );
++	ceo->SetRemoteHost ( comp->ip );
++	ceo->SetPhoneNumber ( phone->ip );
++	game->GetWorld ()->CreatePerson ( ceo );
++	ceo->connection.Reset ();
++	RecordGenerator::GenerateRecords ( name );
++
++	Person *admin = WorldGenerator::GetRandomPerson ();
++	UplinkAssert (admin);
+@@ 388 1 1 PlotGenerator::Initialise_DARWIN
++	// Contact address of this company
+@@ 391 3 2 PlotGenerator::Initialise_DARWIN
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( companyname ) );
++	game->GetWorld ()->LoadMailAddress ( personname, NULL );
+@@ 395 1 1556 PlotGenerator::Initialise_DARWIN
++	// Set up our share prices for the start
++
++	company->Grow ( 0 );
++
++	// Their work on Darwinia
++
++	ps->databank.setSize ( ps->databank.GetSize () + 200 );
++
++	Data *core = new Data ();
++	core->SetTitle ( "DarwiniaCore" );
++	core->SetDetails ( DATATYPE_DATA, 10, 8, 8 );
++	ps->databank.insert ( core );
++
++	Data *spec = new Data ();
++	spec->SetTitle ( "DarwiniaSpec" );
++	spec->SetDetails ( DATATYPE_DATA, 10, 8, 8 );
++	ps->databank.insert ( spec );
++
++	for ( size_t i = 0; i < 10; ++i ) {
++
++		char title [20];
++		sprintf ( title, "DarwiniaData%lu", i );
++
++		Data *part = new Data ();
++		part->SetTitle ( title );
++		part->SetDetails ( DATATYPE_DATA, 10, 8, 8 );
++		ps->databank.insert ( part );
++
++	}
++
++	Data *monitor = new Data ();
++	monitor->SetTitle ( "Darwin_Monitor" );
++	monitor->SetDetails ( DATATYPE_PROGRAM, 2, 0, 0, 0, 2.0, SOFTWARETYPE_OTHER );
++	ps->databank.insert ( monitor );
++
++	new Data ( monitor );				// A second one that goes nowhere
++
++}
++
++void PlotGenerator::GenerateFerrousMoonScreens ( Computer *comp )
++{
++
++	HighSecurityScreen *hs = (HighSecurityScreen *) comp->GetComputerScreen ( 0 );
++	hs->AddSystem ( "Elliptic-Curve Encryption Cypher", 7 );
++	hs->AddSystem ( "VDPIN", 10 );
++
++	CypherScreen *cs = new CypherScreen ();
++	cs->SetMainTitle ( "Ferrous Moon" );
++	cs->SetSubTitle ( "Enter elliptic-curve encryption cypher" );
++	cs->SetDifficulty ( 2000 );
++	cs->SetNextPage ( 0 );
++	comp->AddComputerScreen ( cs, 7 );
++
++	VdpinScreen *vdpin = new VdpinScreen ();
++	vdpin->SetMainTitle ( "Ferrous Moon" );
++	vdpin->SetSubTitle ( "Virtual Dynamic Person Identification Number" );
++	vdpin->SetDifficulty ( 2000 );
++	vdpin->SetNextPage ( 0 );
++	comp->AddComputerScreen ( vdpin, 10 );
++
++}
++
++void PlotGenerator::GenerateMiahComputerScreens ( Computer *comp )
++{
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( "Miah Clayton" );
++	msg->SetSubTitle ( "Personal Computer" );
++	msg->SetTextMessage ( "No external log-ins permitted.\nPlease leave now." );
++	comp->AddComputerScreen ( msg );
++
++	HighSecurityScreen *hss = new HighSecurityScreen ();
++	hss->SetMainTitle ( "Personal Computer" );
++	hss->SetSubTitle ( "Authorisation required" );
++	hss->AddSystem ( "UserID / password verification", 2 );
++	hss->AddSystem ( "Elliptic-Curve Encryption Cypher", 3 );
++	hss->AddSystem ( "VDPIN", 5 );
++	hss->SetNextPage ( 26 );
++	comp->AddComputerScreen ( hss, 1 );
++
++	PasswordScreen *ps = new PasswordScreen ();
++	ps->SetMainTitle ( "Personal Computer" );
++	ps->SetSubTitle ( "Password authorisation required" );
++	ps->SetNextPage ( 1 );
++	LogInRecord *rec = (LogInRecord *) comp->recordbank.GetScreenRecord ( "pscreen2" );
++	ps->SetPassword ( rec->getPassword () );
++	ps->SetDifficulty ( 70 );
++	comp->AddComputerScreen ( ps, 2 );
++
++	CypherScreen *cs = new CypherScreen ();
++	cs->SetMainTitle ( "Personal Computer" );
++	cs->SetSubTitle ( "Enter elliptic-curve encryption cypher" );
++	cs->SetDifficulty ( 180 );
++	cs->SetNextPage ( 1 );
++	comp->AddComputerScreen ( cs, 3 );
++
++	VdpinScreen *vdpin = new VdpinScreen ();
++	vdpin->SetMainTitle ( "Personal Computer" );
++	vdpin->SetSubTitle ( "Virtual Dynamic Person Identification Number" );
++	vdpin->SetDifficulty ( 1000 );
++	vdpin->SetNextPage ( 1 );
++	comp->AddComputerScreen ( vdpin, 5 );
++
++	MenuScreen *ms = new MenuScreen ();
++	ms->SetMainTitle ( "Personal Computer" );
++	ms->SetSubTitle ( "Main Menu" );
++	ms->AddOption ( "Access Files", "", 13 );
++	ms->AddOption ( "Access Emails", "", 14, 0 );
++	ms->AddOption ( "Owner Infomation", "", 15, 0 );
++	ms->AddOption ( "System Infomation", "", 16, 0 );
++	comp->AddComputerScreen ( ms, 12 );
++
++	GenericScreen *gs = new GenericScreen ();
++	gs->SetScreenType ( SCREEN_FILESERVERSCREEN );
++	gs->SetMainTitle ( "Personal Computer" );
++	gs->SetSubTitle ( "Data Bank" );
++	gs->SetNextPage ( 12 );
++	comp->AddComputerScreen ( gs, 13 );
++
++	MenuScreen *ms2 = new MenuScreen ();
++	ms2->SetMainTitle ( "Personal Computer" );
++	ms2->SetSubTitle ( "Admin Menu" );
++	ms2->AddOption ( "Common Links", "", 19, 0 );
++	ms2->AddOption ( "Finance Information", "", 20, 0 );
++	ms2->AddOption ( "View Logs", "", 21 );
++	ms2->AddOption ( "View Records", "", 22 );
++	ms2->AddOption ( "View Security", "", 23 );
++	ms2->AddOption ( "Uninstall Software", "", 24, 0 );
++	comp->AddComputerScreen ( ms2, 17 );
++
++	LogScreen *ls = new LogScreen ();
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls->SetMainTitle ( "Personal Computer" );
++	ls->SetSubTitle ( "Access logs" );
++	ls->SetNextPage ( 17 );
++	comp->AddComputerScreen ( ls, 21 );
++
++	GenericScreen *gs2 = new GenericScreen ();
++	gs2->SetScreenType ( SCREEN_RECORDSCREEN );
++	gs2->SetMainTitle ( "Personal Computer" );
++	gs2->SetSubTitle ( "User accounts" );
++	gs2->SetNextPage ( 17 );
++	comp->AddComputerScreen ( gs2, 22 );
++
++	GenericScreen *gs3 = new GenericScreen ();
++	gs3->SetScreenType ( SCREEN_SECURITYSCREEN );
++	gs3->SetMainTitle ( "Personal Computer" );
++	gs3->SetSubTitle ( "Security settings" );
++	gs3->SetNextPage ( 17 );
++	comp->AddComputerScreen ( gs3, 23 );
++
++	GenericScreen *gs4 = new GenericScreen ();
++	gs4->SetScreenType ( SCREEN_CONSOLESCREEN );
++	gs4->SetMainTitle ( "Personal Computer" );
++	gs4->SetSubTitle ( "Console" );
++	gs4->SetNextPage ( 12 );
++	comp->AddComputerScreen ( gs4, 25 );
++
++	MessageScreen *msg2 = new MessageScreen ();
++	msg2->SetMainTitle ( "Miah Clayton" );
++	msg2->SetSubTitle ( "Personal Computer" );
++	msg2->SetTextMessage ( "No external log-ins permitted.\nPlease leave now." );
++	comp->AddComputerScreen ( msg2, 26 );
++
++}
++
++void PlotGenerator::GenerateStevenComputerScreens ( Computer *comp )
++{
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( "Steven Noonan" );
++	msg->SetSubTitle ( "Personal Computer" );
++	msg->SetTextMessage ( "No external log-ins permitted.\nPlease leave now." );
++	comp->AddComputerScreen ( msg );
++
++	HighSecurityScreen *hss = new HighSecurityScreen ();
++	hss->SetMainTitle ( "Personal Computer" );
++	hss->SetSubTitle ( "Authorisation required" );
++	hss->AddSystem ( "UserID / password verification", 2 );
++	hss->AddSystem ( "Elliptic-Curve Encryption Cypher", 3 );
++	hss->AddSystem ( "VDPIN", 5 );
++	hss->SetNextPage ( 26 );
++	comp->AddComputerScreen ( hss, 1 );
++
++	PasswordScreen *ps = new PasswordScreen ();
++	ps->SetMainTitle ( "Personal Computer" );
++	ps->SetSubTitle ( "Password authorisation required" );
++	ps->SetNextPage ( 1 );
++	LogInRecord *rec = (LogInRecord *) comp->recordbank.GetScreenRecord ( "pscreen2" );
++	ps->SetPassword ( rec->getPassword () );
++	ps->SetDifficulty ( 70 );
++	comp->AddComputerScreen ( ps, 2 );
++
++	CypherScreen *cs = new CypherScreen ();
++	cs->SetMainTitle ( "Personal Computer" );
++	cs->SetSubTitle ( "Enter elliptic-curve encryption cypher" );
++	cs->SetDifficulty ( 180 );
++	cs->SetNextPage ( 1 );
++	comp->AddComputerScreen ( cs, 3 );
++
++	VdpinScreen *vdpin = new VdpinScreen ();
++	vdpin->SetMainTitle ( "Personal Computer" );
++	vdpin->SetSubTitle ( "Virtual Dynamic Person Identification Number" );
++	vdpin->SetDifficulty ( 1000 );
++	vdpin->SetNextPage ( 1 );
++	comp->AddComputerScreen ( vdpin, 5 );
++
++	MenuScreen *ms = new MenuScreen ();
++	ms->SetMainTitle ( "Personal Computer" );
++	ms->SetSubTitle ( "Main Menu" );
++	ms->AddOption ( "Access Files", "", 13 );
++	ms->AddOption ( "Access Emails", "", 14, 0 );
++	ms->AddOption ( "Owner Infomation", "", 15, 0 );
++	ms->AddOption ( "System Infomation", "", 16, 0 );
++	comp->AddComputerScreen ( ms, 12 );
++
++	GenericScreen *gs = new GenericScreen ();
++	gs->SetScreenType ( SCREEN_FILESERVERSCREEN );
++	gs->SetMainTitle ( "Personal Computer" );
++	gs->SetSubTitle ( "Data Bank" );
++	gs->SetNextPage ( 12 );
++	comp->AddComputerScreen ( gs, 13 );
++
++	MenuScreen *ms2 = new MenuScreen ();
++	ms2->SetMainTitle ( "Personal Computer" );
++	ms2->SetSubTitle ( "Admin Menu" );
++	ms2->AddOption ( "Common Links", "", 19, 0 );
++	ms2->AddOption ( "Finance Information", "", 20, 0 );
++	ms2->AddOption ( "View Logs", "", 21 );
++	ms2->AddOption ( "View Records", "", 22 );
++	ms2->AddOption ( "View Security", "", 23 );
++	ms2->AddOption ( "Uninstall Software", "", 24, 0 );
++	comp->AddComputerScreen ( ms2, 17 );
++
++	LogScreen *ls = new LogScreen ();
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls->SetMainTitle ( "Personal Computer" );
++	ls->SetSubTitle ( "Access logs" );
++	ls->SetNextPage ( 17 );
++	comp->AddComputerScreen ( ls, 21 );
++
++	GenericScreen *gs2 = new GenericScreen ();
++	gs2->SetScreenType ( SCREEN_RECORDSCREEN );
++	gs2->SetMainTitle ( "Personal Computer" );
++	gs2->SetSubTitle ( "User accounts" );
++	gs2->SetNextPage ( 17 );
++	comp->AddComputerScreen ( gs2, 22 );
++
++	GenericScreen *gs3 = new GenericScreen ();
++	gs3->SetScreenType ( SCREEN_SECURITYSCREEN );
++	gs3->SetMainTitle ( "Personal Computer" );
++	gs3->SetSubTitle ( "Security settings" );
++	gs3->SetNextPage ( 17 );
++	comp->AddComputerScreen ( gs3, 23 );
++
++	GenericScreen *gs4 = new GenericScreen ();
++	gs4->SetScreenType ( SCREEN_CONSOLESCREEN );
++	gs4->SetMainTitle ( "Personal Computer" );
++	gs4->SetSubTitle ( "Console" );
++	gs4->SetNextPage ( 12 );
++	comp->AddComputerScreen ( gs4, 25 );
++
++	MessageScreen *msg2 = new MessageScreen ();
++	msg2->SetMainTitle ( "Steven Noonan" );
++	msg2->SetSubTitle ( "Personal Computer" );
++	msg2->SetTextMessage ( "No external log-ins permitted.\nPlease leave now." );
++	comp->AddComputerScreen ( msg2, 26 );
++
++}
++
++void PlotGenerator::GenerateUplinkLaboratoriesScreens ( Computer *comp )
++{
++
++	CypherScreen *cs = new CypherScreen ();
++	cs->SetMainTitle ( "Uplink Laboratories" );
++	cs->SetSubTitle ( "Enter elliptic-curve encryption cypher" );
++	cs->SetDifficulty ( 2000 );
++	cs->SetNextPage ( 0 );
++	comp->AddComputerScreen ( cs, 7 );
++
++	HighSecurityScreen *hs = (HighSecurityScreen *) comp->GetComputerScreen ( 0 );
++	hs->AddSystem ( "Elliptic-Curve Encryption Cypher", 7 );
++
++}
++
++void PlotGenerator::GenerateMarieComputerScreens ( Computer *comp )
++{
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( "Marie Gunsolus" );
++	msg->SetSubTitle ( "Personal Computer" );
++	msg->SetTextMessage ( "No external log-ins permitted.\nPlease leave now." );
++	comp->AddComputerScreen ( msg );
++
++	HighSecurityScreen *hss = new HighSecurityScreen ();
++	hss->SetMainTitle ( "Personal Computer" );
++	hss->SetSubTitle ( "Authorisation required" );
++	hss->AddSystem ( "UserID / password verification", 2 );
++	hss->AddSystem ( "Elliptic-Curve Encryption Cypher", 3 );
++	hss->AddSystem ( "VDPIN", 5 );
++	hss->SetNextPage ( 26 );
++	comp->AddComputerScreen ( hss, 1 );
++
++	PasswordScreen *ps = new PasswordScreen ();
++	ps->SetMainTitle ( "Personal Computer" );
++	ps->SetSubTitle ( "Password authorisation required" );
++	ps->SetNextPage ( 1 );
++	LogInRecord *rec = (LogInRecord *) comp->recordbank.GetScreenRecord ( "pscreen2" );
++	ps->SetPassword ( rec->getPassword () );
++	ps->SetDifficulty ( 70 );
++	comp->AddComputerScreen ( ps, 2 );
++
++	CypherScreen *cs = new CypherScreen ();
++	cs->SetMainTitle ( "Personal Computer" );
++	cs->SetSubTitle ( "Enter elliptic-curve encryption cypher" );
++	cs->SetDifficulty ( 180 );
++	cs->SetNextPage ( 1 );
++	comp->AddComputerScreen ( cs, 3 );
++
++	VdpinScreen *vdpin = new VdpinScreen ();
++	vdpin->SetMainTitle ( "Personal Computer" );
++	vdpin->SetSubTitle ( "Virtual Dynamic Person Identification Number" );
++	vdpin->SetDifficulty ( 1000 );
++	vdpin->SetNextPage ( 1 );
++	comp->AddComputerScreen ( vdpin, 5 );
++
++	MenuScreen *ms = new MenuScreen ();
++	ms->SetMainTitle ( "Personal Computer" );
++	ms->SetSubTitle ( "Main Menu" );
++	ms->AddOption ( "Access Files", "", 13 );
++	ms->AddOption ( "Access Emails", "", 14, 0 );
++	ms->AddOption ( "Owner Infomation", "", 15, 0 );
++	ms->AddOption ( "System Infomation", "", 16, 0 );
++	comp->AddComputerScreen ( ms, 12 );
++
++	GenericScreen *gs = new GenericScreen ();
++	gs->SetScreenType ( SCREEN_FILESERVERSCREEN );
++	gs->SetMainTitle ( "Personal Computer" );
++	gs->SetSubTitle ( "Data Bank" );
++	gs->SetNextPage ( 12 );
++	comp->AddComputerScreen ( gs, 13 );
++
++	MenuScreen *ms2 = new MenuScreen ();
++	ms2->SetMainTitle ( "Personal Computer" );
++	ms2->SetSubTitle ( "Admin Menu" );
++	ms2->AddOption ( "Common Links", "", 19, 0 );
++	ms2->AddOption ( "Finance Information", "", 20, 0 );
++	ms2->AddOption ( "View Logs", "", 21 );
++	ms2->AddOption ( "View Records", "", 22 );
++	ms2->AddOption ( "View Security", "", 23 );
++	ms2->AddOption ( "Uninstall Software", "", 24, 0 );
++	comp->AddComputerScreen ( ms2, 17 );
++
++	LogScreen *ls = new LogScreen ();
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls->SetMainTitle ( "Personal Computer" );
++	ls->SetSubTitle ( "Access logs" );
++	ls->SetNextPage ( 17 );
++	comp->AddComputerScreen ( ls, 21 );
++
++	GenericScreen *gs2 = new GenericScreen ();
++	gs2->SetScreenType ( SCREEN_RECORDSCREEN );
++	gs2->SetMainTitle ( "Personal Computer" );
++	gs2->SetSubTitle ( "User accounts" );
++	gs2->SetNextPage ( 17 );
++	comp->AddComputerScreen ( gs2, 22 );
++
++	GenericScreen *gs3 = new GenericScreen ();
++	gs3->SetScreenType ( SCREEN_SECURITYSCREEN );
++	gs3->SetMainTitle ( "Personal Computer" );
++	gs3->SetSubTitle ( "Security settings" );
++	gs3->SetNextPage ( 17 );
++	comp->AddComputerScreen ( gs3, 23 );
++
++	GenericScreen *gs4 = new GenericScreen ();
++	gs4->SetScreenType ( SCREEN_CONSOLESCREEN );
++	gs4->SetMainTitle ( "Personal Computer" );
++	gs4->SetSubTitle ( "Console" );
++	gs4->SetNextPage ( 12 );
++	comp->AddComputerScreen ( gs4, 25 );
++
++	MessageScreen *msg2 = new MessageScreen ();
++	msg2->SetMainTitle ( "Marie Gunsolus" );
++	msg2->SetSubTitle ( "Personal Computer" );
++	msg2->SetTextMessage ( "No external log-ins permitted.\nPlease leave now." );
++	comp->AddComputerScreen ( msg2, 26 );
++
++}
++
++bool PlotGenerator::LoadComputerScreens ( Computer *comp )
++{
++
++	if ( comp->TYPE == COMPUTER_TYPE_PERSONALCOMPUTER ) {
++
++		if      ( strcmp ( comp->companyname, "Miah Clayton" ) == 0 ) {
++	GenerateMiahComputerScreens ( comp );
++            return true;
++		}
++		else if ( strcmp ( comp->companyname, "Steven Noonan" ) == 0 ) {
++			GenerateStevenComputerScreens ( comp );
++            return true;
++		}
++		else if ( strcmp ( comp->companyname, "Marie Gunsolus" ) == 0 ) {
++		GenerateMarieComputerScreens ( comp );
++            return true;
++		}
++		else if ( strcmp ( comp->companyname, "Vasilis Vasiliades" ) == 0 ) {
++		GenerateVasilisComputerScreens ( comp );
++            return true;
++		}
++
++	}
++	else if ( comp->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME ) {
++
++		if      ( strcmp ( comp->companyname, "ARC" ) == 0 ) {
++			generateCentralMainframeScreens ( comp );
++			GenerateARCScreens ( comp );
++            return true;
++		}
++		else if ( strcmp ( comp->companyname, "Arunmor" ) == 0 ) {
++			generateCentralMainframeScreens ( comp );
++			GenerateARUNMORScreens ( comp );
++            return true;
++		}
++		else if ( strcmp ( comp->companyname, "Darwin Research Associates" ) == 0 ) {
++			generateCentralMainframeScreens ( comp );
++			GenerateDARWINScreens ( comp );
++            return true;
++		}
++		else if ( strcmp ( comp->companyname, "Ferrous Moon" ) == 0 ) {
++			generateCentralMainframeScreens ( comp );
++			GenerateFerrousMoonScreens ( comp );
++            return true;
++		}
++		else if ( strcmp ( comp->companyname, "Uplink Laboratories" ) == 0 ) {
++			generateCentralMainframeScreens ( comp );
++			GenerateUplinkLaboratoriesScreens ( comp );
++            return true;
++		}
++
++	}
++	else if ( comp->TYPE == COMPUTER_TYPE_UNKNOWN ) {
++
++		if      ( strcmp ( comp->companyname, "ARC" ) == 0 ) {
++	GenerateAndromedaScreens ( comp );
++            return true;
++		}
++		else if ( strcmp ( comp->companyname, "Uplink Laboratories" ) == 0 ) {
++	GenerateUplinkLabsSaleServerScreens ( comp );
++            return true;
++		}
++
++	}
++	else if ( comp->TYPE == COMPUTER_TYPE_PROJECTSERVER ) {
++
++		if ( strcmp ( comp->companyname, "Ferrous Moon" ) == 0 ) {
++			generateProjectServerScreens ( comp );
++			GenerateFerrousMoonScreens ( comp );
++            return true;
++		}
++
++	}
++
++	return false;
++
++}
++
++void PlotGenerator::GenerateVasilisComputerScreens ( Computer *comp )
++{
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( "Vasilis Vasiliades" );
++	msg->SetSubTitle ( "Personal Computer" );
++	msg->SetTextMessage ( "No external log-ins permitted.\nPlease leave now." );
++	comp->AddComputerScreen ( msg );
++
++	HighSecurityScreen *hss = new HighSecurityScreen ();
++	hss->SetMainTitle ( "Personal Computer" );
++	hss->SetSubTitle ( "Authorisation required" );
++	hss->AddSystem ( "UserID / password verification", 2 );
++	hss->AddSystem ( "Elliptic-Curve Encryption Cypher", 3 );
++	hss->AddSystem ( "VDPIN", 5 );
++	hss->SetNextPage ( 26 );
++	comp->AddComputerScreen ( hss, 1 );
++
++	PasswordScreen *ps = new PasswordScreen ();
++	ps->SetMainTitle ( "Personal Computer" );
++	ps->SetSubTitle ( "Password authorisation required" );
++	ps->SetNextPage ( 1 );
++	LogInRecord *rec = (LogInRecord *) comp->recordbank.GetScreenRecord ( "pscreen2" );
++	ps->SetPassword ( rec->getPassword () );
++	ps->SetDifficulty ( 70 );
++	comp->AddComputerScreen ( ps, 2 );
++
++	CypherScreen *cs = new CypherScreen ();
++	cs->SetMainTitle ( "Personal Computer" );
++	cs->SetSubTitle ( "Enter elliptic-curve encryption cypher" );
++	cs->SetDifficulty ( 180 );
++	cs->SetNextPage ( 1 );
++	comp->AddComputerScreen ( cs, 3 );
++
++	VdpinScreen *vdpin = new VdpinScreen ();
++	vdpin->SetMainTitle ( "Personal Computer" );
++	vdpin->SetSubTitle ( "Virtual Dynamic Person Identification Number" );
++	vdpin->SetDifficulty ( 1000 );
++	vdpin->SetNextPage ( 1 );
++	comp->AddComputerScreen ( vdpin, 5 );
++
++	MenuScreen *ms = new MenuScreen ();
++	ms->SetMainTitle ( "Personal Computer" );
++	ms->SetSubTitle ( "Main Menu" );
++	ms->AddOption ( "Access Files", "", 13 );
++	ms->AddOption ( "Access Emails", "", 14, 0 );
++	ms->AddOption ( "Owner Infomation", "", 15, 0 );
++	ms->AddOption ( "System Infomation", "", 16, 0 );
++	comp->AddComputerScreen ( ms, 12 );
++
++	GenericScreen *gs = new GenericScreen ();
++	gs->SetScreenType ( SCREEN_FILESERVERSCREEN );
++	gs->SetMainTitle ( "Personal Computer" );
++	gs->SetSubTitle ( "Data Bank" );
++	gs->SetNextPage ( 12 );
++	comp->AddComputerScreen ( gs, 13 );
++
++	MenuScreen *ms2 = new MenuScreen ();
++	ms2->SetMainTitle ( "Personal Computer" );
++	ms2->SetSubTitle ( "Admin Menu" );
++	ms2->AddOption ( "Common Links", "", 19, 0 );
++	ms2->AddOption ( "Finance Information", "", 20, 0 );
++	ms2->AddOption ( "View Logs", "", 21 );
++	ms2->AddOption ( "View Records", "", 22 );
++	ms2->AddOption ( "View Security", "", 23 );
++	ms2->AddOption ( "Uninstall Software", "", 24, 0 );
++	comp->AddComputerScreen ( ms2, 17 );
++
++	LogScreen *ls = new LogScreen ();
++	ls->SetTarget ( LOGSCREEN_TARGET_ACCESSLOGS );
++	ls->SetMainTitle ( "Personal Computer" );
++	ls->SetSubTitle ( "Access logs" );
++	ls->SetNextPage ( 17 );
++	comp->AddComputerScreen ( ls, 21 );
++
++	GenericScreen *gs2 = new GenericScreen ();
++	gs2->SetScreenType ( SCREEN_RECORDSCREEN );
++	gs2->SetMainTitle ( "Personal Computer" );
++	gs2->SetSubTitle ( "User accounts" );
++	gs2->SetNextPage ( 17 );
++	comp->AddComputerScreen ( gs2, 22 );
++
++	GenericScreen *gs3 = new GenericScreen ();
++	gs3->SetScreenType ( SCREEN_SECURITYSCREEN );
++	gs3->SetMainTitle ( "Personal Computer" );
++	gs3->SetSubTitle ( "Security settings" );
++	gs3->SetNextPage ( 17 );
++	comp->AddComputerScreen ( gs3, 23 );
++
++	GenericScreen *gs4 = new GenericScreen ();
++	gs4->SetScreenType ( SCREEN_CONSOLESCREEN );
++	gs4->SetMainTitle ( "Personal Computer" );
++	gs4->SetSubTitle ( "Console" );
++	gs4->SetNextPage ( 12 );
++	comp->AddComputerScreen ( gs4, 25 );
++
++	MessageScreen *msg2 = new MessageScreen ();
++	msg2->SetMainTitle ( "Vasilis Vasiliades" );
++	msg2->SetSubTitle ( "Personal Computer" );
++	msg2->SetTextMessage ( "No external log-ins permitted.\nPlease leave now." );
++	comp->AddComputerScreen ( msg2, 26 );
++
++}
++
++void PlotGenerator::Initialise_Others ()
++{
++
++	// Two people with computers of their own
++
++	char name [SIZE_PERSON_NAME];
++	char computername [64];
++
++	{
++
++		sprintf ( name, "Marie Gunsolus" );
++
++		UplinkStrncpy ( computername, NameGenerator::GeneratePersonalComputerName ( name ), sizeof ( computername ) );
++
++		VLocation *vl = WorldGenerator::GenerateLocation ();
++		vl->SetListed ( false );
++		game->GetWorld ()->CreateCompany ( name );
++
++		Computer *comp = new Computer ();
++		comp->SetTYPE ( COMPUTER_TYPE_PERSONALCOMPUTER );
++		comp->SetName ( computername );
++		comp->SetCompanyName ( name );
++		comp->SetTraceSpeed ( 0 );
++		comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT );
++		comp->SetIsTargetable ( false );
++		comp->SetIP ( vl->ip );
++		comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++
++		LogInRecord *reca1 = new LogInRecord ();
++		reca1->setName ( "pscreen2" );
++		reca1->setPassword ( NameGenerator::GeneratePassword () );
++		comp->recordbank.AddRecord ( reca1 );
++
++		GenerateMarieComputerScreens ( comp );
++
++		LogInRecord *reca2 = new LogInRecord ();
++		reca2->setName ( "read" );
++		reca2->setPassword ( NameGenerator::GeneratePassword () );
++		reca2->setSecurity ( 4 );
++		comp->recordbank.AddRecord ( reca2 );
++
++		LogInRecord *reca3 = new LogInRecord ();
++		reca3->setName ( "write" );
++		reca3->setPassword ( NameGenerator::GeneratePassword () );
++		reca3->setSecurity ( 3 );
++		comp->recordbank.AddRecord ( reca3 );
++
++		LogInRecord *reca4 = new LogInRecord ();
++		reca4->setName ( "system" );
++		reca4->setPassword ( NameGenerator::GenerateComplexPassword () );
++		reca4->setSecurity ( 2 );
++		comp->recordbank.AddRecord ( reca4 );
++
++		LogInRecord *reca5 = new LogInRecord ();
++		reca5->setName ( "root" );
++		reca5->setPassword ( NameGenerator::GenerateComplexPassword () );
++		reca5->setSecurity ( 1 );
++		comp->recordbank.AddRecord ( reca5 );
++
++		comp->security.AddSystem ( SECURITY_TYPE_MONITOR, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_PROXY, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_ENCRYPTION, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_SENTRY, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 5.0 );
++
++		comp->databank.setSize ( 30 );
++
++		Data *source = new Data ();
++		source->SetTitle ( "nagidata.cpp" );
++		source->SetDetails ( 4, 5 );
++		comp->databank.insert ( source );
++
++		game->GetWorld ()->CreateComputer ( comp );
++		RecordGenerator::GenerateNameServerRecord ( comp, "Ferrous Moon", false );
++
++		Computer *phone = generateVoicePhoneSystem ( name );
++		UplinkAssert (phone);
++
++		Person *marie = new Person ();
++		marie->SetName ( name );
++		marie->SetVitals ( true );
++		marie->SetAge ( 33 );
++		marie->SetPhotoIndex ( 1003 );
++		marie->SetLocalHost ( comp->ip );
++		marie->SetRemoteHost ( comp->ip );
++		marie->SetPhoneNumber ( phone->ip );
++		marie->SetEyeColour ( 7 );
++		marie->SetHairColour ( 2 );
++		marie->SetSize ( 168 );
++		marie->SetOriginLocation ( 0 );
++		marie->SetPhysicalLocation ( 10 );
++		marie->SetIsTargetable ( false );
++		game->GetWorld ()->CreatePerson ( marie );
++		marie->connection.Reset ();
++		RecordGenerator::GenerateRecords ( name );
++
++	}
++
++	{
++
++		sprintf ( name, "Vasilis Vasiliades" );
++
++		UplinkStrncpy ( computername, NameGenerator::GeneratePersonalComputerName ( name ), sizeof ( computername ) );
++
++		VLocation *vl = WorldGenerator::GenerateLocation ();
++		vl->SetListed ( false );
++		game->GetWorld ()->CreateCompany ( name );
++
++		Computer *comp = new Computer ();
++		comp->SetTYPE ( COMPUTER_TYPE_PERSONALCOMPUTER );
++		comp->SetName ( computername );
++		comp->SetCompanyName ( name );
++		comp->SetTraceSpeed ( 0 );
++		comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT );
++		comp->SetIsTargetable ( false );
++		comp->SetIP ( vl->ip );
++		comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++
++		LogInRecord *reca1 = new LogInRecord ();
++		reca1->setName ( "pscreen2" );
++		reca1->setPassword ( NameGenerator::GeneratePassword () );
++		comp->recordbank.AddRecord ( reca1 );
++
++		GenerateVasilisComputerScreens ( comp );
++
++		LogInRecord *reca2 = new LogInRecord ();
++		reca2->setName ( "read" );
++		reca2->setPassword ( NameGenerator::GeneratePassword () );
++		reca2->setSecurity ( 4 );
++		comp->recordbank.AddRecord ( reca2 );
++
++		LogInRecord *reca3 = new LogInRecord ();
++		reca3->setName ( "write" );
++		reca3->setPassword ( NameGenerator::GeneratePassword () );
++		reca3->setSecurity ( 3 );
++		comp->recordbank.AddRecord ( reca3 );
++
++		LogInRecord *reca4 = new LogInRecord ();
++		reca4->setName ( "system" );
++		reca4->setPassword ( NameGenerator::GenerateComplexPassword () );
++		reca4->setSecurity ( 2 );
++		comp->recordbank.AddRecord ( reca4 );
++
++		LogInRecord *reca5 = new LogInRecord ();
++		reca5->setName ( "root" );
++		reca5->setPassword ( NameGenerator::GenerateComplexPassword () );
++		reca5->setSecurity ( 1 );
++		comp->recordbank.AddRecord ( reca5 );
++
++		comp->security.AddSystem ( SECURITY_TYPE_MONITOR, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_PROXY, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_ENCRYPTION, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_SENTRY, 5.0 );
++		comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 5.0 );
++
++		comp->databank.setSize ( 30 );
++
++		game->GetWorld ()->CreateComputer ( comp );
++		RecordGenerator::GenerateNameServerRecord ( comp, "Ferrous Moon", false );
++
++		Computer *phone = generateVoicePhoneSystem ( name );
++		UplinkAssert (phone);
++
++		Person *vasilis = new Person ();
++		vasilis->SetName ( name );
++		vasilis->SetVitals ( false );
++		vasilis->SetAge ( 30 );
++		vasilis->SetPhotoIndex ( 0 );
++		vasilis->SetLocalHost ( comp->ip );
++		vasilis->SetRemoteHost ( comp->ip );
++		vasilis->SetPhoneNumber ( phone->ip );
++		vasilis->SetEyeColour ( 7 );
++		vasilis->SetHairColour ( 2 );
++		vasilis->SetSize ( 168 );
++		vasilis->SetOriginLocation ( 0 );
++		vasilis->SetPhysicalLocation ( 10 );
++		vasilis->SetIsTargetable ( false );
++		game->GetWorld ()->CreatePerson ( vasilis );
++		vasilis->connection.Reset ();
++		RecordGenerator::GenerateRecords ( name );
++
++	}
++
++}
++
++void PlotGenerator::GenerateUplinkLabsSaleServerScreens ( Computer *comp )
++{
++
++	MessageScreen *msg = new MessageScreen ();
++	msg->SetMainTitle ( "Uplink Laboratories" );
++	msg->SetSubTitle ( "Welcome to the Uplink Laboratories Research Centre" );
++	msg->SetTextMessage ( "Welcome to the Uplink Laboratories Research Centre.\n\n"
++						  "It is our intent with this server to explain some of the newest security systems available "
++						  "on the market and to detail both the advantages and disadvanges of using these systems.\n\n"
++						  "Uplink Laboratories is not owned nor operated by Uplink Corporation nor their affiliates "
++						  "and agents.\n\n"
++						  "Information given on this server is given specifically for academic purposes only." );
++	msg->SetButtonMessage ( "OK" );
++	msg->SetNextPage ( 1 );
++	comp->AddComputerScreen ( msg, 0 );
++
++	MenuScreen *ms = new MenuScreen ();
++	ms->SetMainTitle ( "Uplink Laboratories" );
++	ms->SetSubTitle ( "Research Centre Main Menu" );
++	ms->AddOption ( "Software Market", "Buy new Software", 2 );
++	ms->AddOption ( "Hardware Market", "Buy new Hardware", 3 );
++	ms->AddOption ( "Research Database", "Read documents on a wide range security systems", 4 );
++	comp->AddComputerScreen ( ms, 1 );
++
++	GenericScreen *gs = new GenericScreen ();
++	gs->SetScreenType ( SCREEN_SWSALESSCREEN );
++	gs->SetMainTitle ( "Uplink Laboratories" );
++	gs->SetSubTitle ( "Software Sales" );
++	gs->SetNextPage ( 1 );
++	comp->AddComputerScreen ( gs, 2 );
++
++	GenericScreen *gs2 = new GenericScreen ();
++	gs2->SetScreenType ( SCREEN_HWSALESSCREEN );
++	gs2->SetMainTitle ( "Uplink Laboratories" );
++	gs2->SetSubTitle ( "Hardware Sales" );
++	gs2->SetNextPage ( 1 );
++	comp->AddComputerScreen ( gs2, 3 );
++
++	MenuScreen *ms2 = new MenuScreen ();
++	ms2->SetMainTitle ( "Uplink Laboratories" );
++	ms2->SetSubTitle ( "Browsing Documentation" );
++	ms2->AddOption ( "Research Abstract", "Our mission statement", 5 );
++	ms2->AddOption ( "Computer Systems", "Information regarding new computer systems that have shown up in recent months", 6 );
++	ms2->AddOption ( "Security Systems", "Information regarding new security systems that have shown up in recent months", 9 );
++	ms2->AddOption ( "Hardware", "Information regarding new hardware that has shown up in recent months", 12 );
++	ms2->AddOption ( "HUD and  Client Software", "Information regarding new software that has shown up in recent months", 20 );
++	ms2->AddOption ( "Main Menu", "Return to main menu", 1 );
++	comp->AddComputerScreen ( ms2, 4 );
++
++	MessageScreen *msg2 = new MessageScreen ();
++	msg2->SetMainTitle ( "Uplink Laboratories" );
++	msg2->SetSubTitle ( "Viewing Mission Statement" );
++	msg2->SetTextMessage ( "It is our intent with this server to explain some of the newest security systems available "
++						  "on the market and to detail both the advantages and disadvanges of using these systems.\n\n"
++						  "Uplink Laboratories is not owned nor operated by Uplink Corporation nor their affiliates "
++						  "and agents.\n\n"
++						  "Information given on this server is given specifically for academic purposes only." );
++	msg2->SetButtonMessage ( "Return" );
++	msg2->SetNextPage ( 4 );
++	comp->AddComputerScreen ( msg2, 5 );
++
++	MenuScreen *ms3 = new MenuScreen ();
++	ms3->SetMainTitle ( "Uplink Laboratories" );
++	ms3->SetSubTitle ( "Browsing Counter Measure Information" );
++	ms3->AddOption ( "EBS Systems", "Information regarding new computer systems that have shown up in recent months", 8 );
++	ms3->AddOption ( "Gateway Systems", "Read about the Gateway system", 7 );
++	ms3->AddOption ( "Back", "Go back a menu", 4 );
++	ms3->AddOption ( "Main Menu", "Return to main menu", 1 );
++	comp->AddComputerScreen ( ms3, 6 );
++
++	MessageScreen *msg3 = new MessageScreen ();
++	msg3->SetMainTitle ( "Uplink Laboratories" );
++	msg3->SetSubTitle ( "Viewing Gateway (Counter Measure) Information" );
++	msg3->SetTextMessage ( "The Gateway system is much like the EBS system, in that it backs up all files on a system "
++						  "while the system is running.\n\n"
++						  "However, the Gateway system is a bit more complex than its older cousin, in that it also "
++						  "monitors connections to ensure that someone within the parent company is in fact asking for "
++						  "certain things from that mainframe.\n\n"
++						  "If the Gateway system detects suspect activity, it will instruct the attached mainframe to "
++						  "stop responding to its client.\n\n"
++						  "There is a known security flaw with the Gateway system: If the Gateway computer is not able "
++						  "to contact the Mainframe server for any reason, the Mainframe will ever recieve the "
++						  "instructions to ignore a client. The Gateway system does not need to work in order for the "
++						  "Mainframe system to work." );
++	msg3->SetButtonMessage ( "Return" );
++	msg3->SetNextPage ( 6 );
++	comp->AddComputerScreen ( msg3, 7 );
++
++	MessageScreen *msg4 = new MessageScreen ();
++	msg4->SetMainTitle ( "Uplink Laboratories" );
++	msg4->SetSubTitle ( "Viewing EBS Information" );
++	msg4->SetTextMessage ( "The EBS system came about due to an influx of hack attacks on internal systems. The EBS "
++						  "system, also known as the Emigrated Backup Service, does what its older cousin, RAID, did "
++						  "for system failures, but also has a much better protection in case of attack. Unlike RAID, "
++						  "the EBS system will not automatically delete files just to mirror the original databank." );
++	msg4->SetButtonMessage ( "Return" );
++	msg4->SetNextPage ( 6 );
++	comp->AddComputerScreen ( msg4, 8 );
++
++	MenuScreen *ms4 = new MenuScreen ();
++	ms4->SetMainTitle ( "Uplink Laboratories" );
++	ms4->SetSubTitle ( "Browsing Sercurity System Information" );
++	ms4->AddOption ( "VDPIN", "Read about the VDPIN system", 10 );
++	ms4->AddOption ( "VSEC", "Read about the VSEC system", 11 );
++	ms4->AddOption ( "Back", "Go back a menu", 4 );
++	ms4->AddOption ( "Main Menu", "Return to main menu", 1 );
++	comp->AddComputerScreen ( ms4, 9 );
++
++	MessageScreen *msg5 = new MessageScreen ();
++	msg5->SetMainTitle ( "Uplink Laboratories" );
++	msg5->SetSubTitle ( "Viewing VDPIN Information" );
++	msg5->SetTextMessage ( "The Virtual Dynamic Personal Identification Number security system, also known as VDPIN, is "
++						  "a keypad entry system that has wreaked havoc amongst the hacker community. However, Uplink "
++						  "Laboratories has in its bank of information a forcing technique known as the X-25 "
++						  "attack.\n\n"
++						  "Security professionals may purchase this tool, VDPIN Cracker, to audit their own systems." );
++	msg5->SetButtonMessage ( "Return" );
++	msg5->SetNextPage ( 9 );
++	comp->AddComputerScreen ( msg5, 10 );
++
++	MessageScreen *msg6 = new MessageScreen ();
++	msg6->SetMainTitle ( "Uplink Laboratories" );
++	msg6->SetSubTitle ( "Viewing VSEC Information" );
++	msg6->SetTextMessage ( "Almost immediatly after the discovery of the X-25 attack that could leave every VDPIN "
++						  "system vulnerable, a new system was developed, written from the base up that only allows a "
++						  "certain number of keystrokes before sealing the system for a short amount of time. Once the "
++						  "system is sealed, it is not possible to get to any screen from any terminal until the seal "
++						  "is lifted.\n\n"
++						  "There were three versions of the VSEC system. The first allows input to any button. The "
++						  "second only allowed input on active buttons and the third punished it, and both were "
++						  "withdrawn after they had sealed out more administrators than intruders.\n\n"
++						  "Our VSEC Cracker opens all three. It is sold by the Uplink software shop." );
++	msg6->SetButtonMessage ( "Return" );
++	msg6->SetNextPage ( 9 );
++	comp->AddComputerScreen ( msg6, 11 );
++
++	MenuScreen *ms5 = new MenuScreen ();
++	ms5->SetMainTitle ( "Uplink Laboratories" );
++	ms5->SetSubTitle ( "Browsing Hardware Information" );
++	ms5->AddOption ( "ASYNC Processors", "Read about the asynchronous processor", 13 );
++	ms5->AddOption ( "Satellite Modems", "Read about satellite modems", 14 );
++	ms5->AddOption ( "qBit Modems", "Read about the qBit modem", 15 );
++	ms5->AddOption ( "Back", "Go back a menu", 4 );
++	ms5->AddOption ( "Main Menu", "Return to main menu", 1 );
++	comp->AddComputerScreen ( ms5, 12 );
++
++	MessageScreen *msg7 = new MessageScreen ();
++	msg7->SetMainTitle ( "Uplink Laboratories" );
++	msg7->SetSubTitle ( "Viewing Asynchonous Processor Information" );
++	msg7->SetTextMessage ( "The Asynchronous Streaming SIMD Extensions (ASSE) instruction set does not consist of any "
++						  "new instructions, as popular opinion would indicate. ASSE is a compilation of current "
++						  "instruction sets with a relatively minor twist: it does not obey any internal clocking "
++						  "mechanism.\n\n"
++						  "The idea behind this was to allow instructions to complete as fast as they could, rather "
++						  "than be paced to other, slower ones. This used the original technology of the pre-emptive "
++						  "instruction handling, originally found in the first chips that met and subsequently broke "
++						  "the 200 GHz barrier. This allows instructions to execute without waiting for others to "
++						  "finish. While this produces only picoseconds of saved time, the speed improvement is clear "
++						  "if a computer is running billions, trillions, or quadrillions of instructions per "
++						  "second.\n\n"
++						  "Chips with the ASSE set do not, naturally, have a true clock speed. However, for "
++						  "scaleability purposes, Uplink Laboratories has tested several models for a comparable speed "
++						  "using a worst case scenario. Naturally, customers will find their processors behaving much "
++						  "faster than the listed speed, as a worst case setting is uncommon and is not likely to "
++						  "remain for long." );
++	msg7->SetButtonMessage ( "Return" );
++	msg7->SetNextPage ( 12 );
++	comp->AddComputerScreen ( msg7, 13 );
++
++	MessageScreen *msg8 = new MessageScreen ();
++	msg8->SetMainTitle ( "Uplink Laboratories" );
++	msg8->SetSubTitle ( "Viewing Satellite Modem Information" );
++	msg8->SetTextMessage ( "Satellite modems, alongside standard cable link modems, have been in use since the turn of "
++						  "the century. However, they proved to be too slow for productive use amongst large "
++						  "corporations and were passed over in favor of fiber optic lines, which more than met the "
++						  "needs of the general public at the time. However, soon even fiber optic lines were found to "
++						  "have a limit on the amount of data they could carry.\n\n"
++						  "Satellite modems came back to the forefront of data transfer technology soon after, brought "
++						  "back amongst companies that still needed even more bandwith per line. By projecting "
++						  "multiple streams of data at varying frequencies to satellite relays orbiting Earth, "
++						  "recently-developed satellite modems are able to boost transfer rates. The prolification of "
++						  "this technology has made the production of satellite link technology far cheaper than it "
++						  "was at the turn of the century.\n\n"
++						  "With the advent of q-bit technology, satellite modems have seen a drop in cost. Coupled "
++						  "with their already-prolific nature amongst most corporations, satellite modems provide "
++						  "decently high transfer rates and bandwith size for comparatively low prices.\n\n"
++						  "Like all other non-standard modems, satellite modems are, by federal regulations, backwards "
++						  "compatible with cable link modems in case one is installed into a machine without a "
++						  "corresponding receiver, or in case the receiver is somehow damaged." );
++	msg8->SetButtonMessage ( "Back" );
++	msg8->SetNextPage ( 12 );
++	comp->AddComputerScreen ( msg8, 14 );
++
++	MessageScreen *msg9 = new MessageScreen ();
++	msg9->SetMainTitle ( "Uplink Laboratories" );
++	msg9->SetSubTitle ( "Viewing qBit Informational Material - The need for the qBit" );
++	msg9->SetTextMessage ( "Cable link and satellite modems have been around since the turn of the century, and have "
++						  "continued to prove reliable for humanity\'s data needs. However, it was noted when the qBit "
++						  "idea was formed that there was a limit to how much information that can be put into a burst "
++						  "per second before the signal becomes very difficult to decode on the receiving end. "
++						  "Advances in fiber optic technology proved very useful for a time, and became the new "
++						  "standard, reaching speeds up to 10 Gq/s.\n\n"
++						  "However, even fiber optics technology has a limit, and so the resurgence of the satellite "
++						  "modem came about amongst companies that needed more bandwidth per line. The satellite "
++						  "modems of recent days project multiple streams at differing frequencies to boost transfer "
++						  "rate.\n\n"
++						  "There are, however, many limits to these modems, mostly due to regulations put in place to "
++						  "prevent massive interference. We are now reaching a technological epoch where the demand "
++						  "for information is exceeding what we are currently able to transmit. With this in mind, the "
++						  "q-Bit was formed." );
++	msg9->SetBackButtonMessage ( "Return" );
++	msg9->SetButtonMessage ( "Next" );
++	msg9->SetBackPage ( 12 );
++	msg9->SetNextPage ( 16 );
++	comp->AddComputerScreen ( msg9, 15 );
++
++	MessageScreen *msg10 = new MessageScreen ();
++	msg10->SetMainTitle ( "Uplink Laboratories" );
++	msg10->SetSubTitle ( "Viewing qBit Informational Material - qBit Fundementals" );
++	msg10->SetTextMessage ( "q-Bits in their most basic form act much like any other bit; 1 and 0. However, q-Bits are "
++						  "not energy pulses, but rather subatomic particles with a spin; that is to say, they "
++						  "spin.\n\n"
++						  "The value of any given q-Bit is determined by its rotation. If you are to consider a q-Bit "
++						  "like a ball you were looking at from a top-down perspective, a 1 would be spinning "
++						  "clockwise and a 0 would be spinning counter-clockwise. This is the basic idea of the "
++						  "q-Bit.\n\n"
++						  "q-Bits hold more than just binary information, however. Based on the orientation of the "
++						  "q-Bit, we can extract a nearly infinite amount of data, if our decoders could handle such "
++						  "fine details.\n\n"
++						  "In theory, one could encapsulate an infinite amount of data in a single q-Bit. In "
++						  "development, however, this is quite impractical. Since the technology is new, it is also "
++						  "quite primitive in the grand scale of its theory; to date, q-Bits can only be processed to "
++						  "a few orders of accuracy. Nevertheless, sending a even a full byte of data in the frame "
++						  "size of a bit has proven extremely advantageous." );
++	msg10->SetBackButtonMessage ( "Back" );
++	msg10->SetButtonMessage ( "Calculation" );
++	msg10->SetBackPage ( 15 );
++	msg10->SetNextPage ( 17 );
++	comp->AddComputerScreen ( msg10, 16 );
++
++	MessageScreen *msg11 = new MessageScreen ();
++	msg11->SetMainTitle ( "Uplink Laboratories" );
++	msg11->SetSubTitle ( "Viewing qBit Informational Material - How it Works" );
++	msg11->SetTextMessage ( "To determine the binary value y of a q-Bit, two variables must be known:\n\n"
++						  "The angle \"x,\" measured in degrees, of the axis of clockwise rotation of the q-Bit and "
++						  "the order \"z\" of maximum accuracy (or \"resolution\") where 0 < x < 180 and 0 < z < "
++						  "Infinity.\n\n"
++						  "If x < 180 - (180 / 2^1), y[1] = 1\n"
++						  "If x > 180 - (180 / 2^1), y[1] = 0\n"
++						  "If x = 180 - (180 / 2^1), y[1] = Does Not Exist, no further calculations are made\n\n"
++						  "If x < 180 - (180 / 2^1 * y[1]) - (180 / 2^2), y[2] = 1\n"
++						  "If x > 180 - (180 / 2^1 * y[1]) - (180 / 2^2), y[2] = 0\n"
++						  "If x = 180 - (180 / 2^1 * y[1]) - (180 / 2^2), y[2] = DNE, no further calculations are "
++						  "made\n\n"
++						  "...\n\n"
++						  "If x < 180 - (180 / 2^1 * y[1]) - (180 / 2^2 * y[2]) - ... - (180 / 2^z), y[z] = 1\n"
++						  "If x > 180 - (180 / 2^1 * y[1]) - (180 / 2^2 * y[2]) - ... - (180 / 2^z), y[z] = 0\n"
++						  "If x = 180 - (180 / 2^1 * y[1]) - (180 / 2^2 * y[2]) - ... - (180 / 2^z), y[z] = DNE\n\n"
++						  "The binary value would then be created from greatest resolution to least; i.e., y[z] ... "
++						  "y[3] y[2] y[1]." );
++	msg11->SetBackButtonMessage ( "Back" );
++	msg11->SetButtonMessage ( "Next" );
++	msg11->SetBackPage ( 16 );
++	msg11->SetNextPage ( 18 );
++	comp->AddComputerScreen ( msg11, 17 );
++
++	MessageScreen *msg12 = new MessageScreen ();
++	msg12->SetMainTitle ( "Uplink Laboratories" );
++	msg12->SetSubTitle ( "Viewing qBit Informational Material - Practical Example" );
++	msg12->SetTextMessage ( "Consider Earth as if it were a q-Bit. The earth rotates counter-clockwise at a 23.45 degree "
++						  "angle to its orbit. Therefore, it can also be said that it spins clockwise at a 156.55 "
++						  "degree angle to its orbit. This would mean that if the earth were a q-Bit, it would have a "
++						  "value of approximately binary 00000100 at a resolution of 8.\n\n"
++						  "x = 156.55\n"
++						  "z = 8\n\n"
++						  "156.55 > 180 - (180 / 2^1), y[1] = 0\n"
++						  "156.55 > 180 - (180 / 2^1 * y[1]) - (180 / 2^2), y[2] = 0\n"
++						  "156.55 < 180 - (180 / 2^1 * y[1]) - (180 / 2^2 * y[2]) - (180 / 2^3), y[3] = 1\n"
++						  "156.55 > 180 - (180 / 2^1 * y[1]) - (180 / 2^2 * y[2]) - (180 / 2^3 * y[3]) - (180 / 2^4), "
++						  "y[4] = 0\n"
++						  "156.55 > 180 - (180 / 2^1 * y[1]) - (180 / 2^2 * y[2]) - (180 / 2^3 * y[3]) - (180 / 2^4 * "
++						  "y[4]) - (180 / 2^5), y[5] = 0\n"
++						  "156.55 > 180 - (180 / 2^1 * y[1]) - (180 / 2^2 * y[2]) - (180 / 2^3 * y[3]) - (180 / 2^4 * "
++						  "y[4]) - (180 / 2^5 * y[5]) - (180 / 2^6), y[6] = 0\n"
++						  "156.55 > 180 - (180 / 2^1 * y[1]) - (180 / 2^2 * y[2]) - (180 / 2^3 * y[3]) - (180 / 2^4 * "
++						  "y[4]) - (180 / 2^5 * y[5]) - (180 / 2^6 * y[6]) - (180 / 2^7), y[7] = 0\n"
++						  "156.55 > 180 - (180 / 2^1 * y[1]) - (180 / 2^2 * y[2]) - (180 / 2^3 * y[3]) - (180 / 2^4 * "
++						  "y[4]) - (180 / 2^5 * y[5]) - (180 / 2^6 * y[6]) - (180 / 2^7 * y[7]) - (180 / 2^8), y[8] = "
++						  "0\n\n"
++						  "y[8] y[7] y[6] y[5] y[4] y[3] y[2] y[1] = 00000100" );
++	msg12->SetBackButtonMessage ( "Back" );
++	msg12->SetButtonMessage ( "Next" );
++	msg12->SetBackPage ( 17 );
++	msg12->SetNextPage ( 19 );
++	comp->AddComputerScreen ( msg12, 18 );
++
++	MessageScreen *msg13 = new MessageScreen ();
++	msg13->SetMainTitle ( "Uplink Laboratories" );
++	msg13->SetSubTitle ( "Viewing qBit Informational Material - Psuedocode" );
++	msg13->SetTextMessage ( "unsigned long long qProcess(long double angle, int resolution = 8);\n\n"
++						  "// Please note the following psuedocode does not detect DNE\n\n"
++						  "unsigned long long qProcess(long double angle, int resolution)\n"
++						  "{\n"
++						  "    long double bisection = 180.0;\n"
++						  "    unsigned long int data = 0;\n"
++						  "    for ( int i = 0; i < resolution; ++i )\n"
++						  "        bisection /= 2;\n"
++						  "    double position = 180;\n"
++						  "    while ( position-bisection > angle ) {\n"
++						  "        position -= bisection;\n"
++						  "        ++data;\n"
++						  "    }\n"
++						  "    return data;\n"
++						  "}" );
++	msg13->SetBackButtonMessage ( "Back" );
++	msg13->SetButtonMessage ( "Return" );
++	msg13->SetBackPage ( 18 );
++	msg13->SetNextPage ( 12 );
++	comp->AddComputerScreen ( msg13, 19 );
++
++	MenuScreen *ms6 = new MenuScreen ();
++	ms6->SetMainTitle ( "Uplink Laboratories" );
++	ms6->SetSubTitle ( "Browsing Software Manuals" );
++	ms6->AddOption ( "Administration Panel", "Information regarding new computer systems that have shown up in recent months", 21 );
++	ms6->AddOption ( "Back", "Go back a menu", 4 );
++	ms6->AddOption ( "Main Menu", "Return to main menu", 1 );
++	comp->AddComputerScreen ( ms6, 20 );
++
++	MessageScreen *msg14 = new MessageScreen ();
++	msg14->SetMainTitle ( "Uplink Laboratories" );
++	msg14->SetSubTitle ( "Viewing Administarion Interface Manual" );
++	msg14->SetTextMessage ( "The Administration Interface is for the more discerning user, and is not intended for \n"
++						  "casual use, as one can do a lot of harm to their computer if they do not know how to use \n"
++						  "it properly.\n\n"
++						  "The Administration Interface is a project that was comissioned to Uplink Laboratories by \n"
++						  "the Uplink Corporation in mid 2018. Its purpose is for fine tune management of one or "
++						  "multiple \n"
++						  "owned systems.\n\n"
++						  "The Administration Interface, unlike most HUD interfaces, is sold as a cluster license. "
++						  "While \n"
++						  "you would normally be required to buy a license for every machine as with the C++ client, "
++						  "the \n"
++						  "Administration Interface will be accessable from any machine you use, as long as your home "
++						  "gateway \n"
++						  "remains intact, as what is actually installed is a license server.\n\n"
++						  "Should your home gateway be destroyed for any reason, either via electronic attack or "
++						  "otherwise,\n"
++						  "you will lose the license for the software as well. However, thanks to an intermediary "
++						  "system \n"
++						  "provided to retailers, you will not lose access to the systems that the panel used to be "
++						  "able to \n"
++						  "access. Please note however in the case of error with connecting to gateways administered "
++						  "by the \n"
++						  "panel, Uplink Laboratories does not provide support; you will need to file a ticket with "
++						  "your \n"
++						  "software vendor or company that issued you the software for assistance." );
++	msg14->SetBackButtonMessage ( "Return" );
++	msg14->SetButtonMessage ( "Next" );
++	msg14->SetBackPage ( 20 );
++	msg14->SetNextPage ( 22 );
++	comp->AddComputerScreen ( msg14, 21 );
++
++	MessageScreen *msg15 = new MessageScreen ();
++	msg15->SetMainTitle ( "Uplink Laboratories" );
++	msg15->SetSubTitle ( "Viewing Administarion Interface Manual - RAM Management" );
++	msg15->SetTextMessage ( "Upon opening the panel for the first time, you will be greeted with information regarding "
++						  "your memory \n"
++						  "status. Due to the nature of the panel\'s ability in regards to memory management, it is "
++						  "advised that \n"
++						  "it is one of the first panels installed on a new system, as it will allow you to disable "
++						  "system-intensive \n"
++						  "resources, allowing you to squeeze the most use out of any hardware limitations you might "
++						  "experience.\n\n"
++						  "HUD upgrades as well as kernel extentions and countermeasures may be disabled or restarted "
++						  "from the panel, \n"
++						  "freeing up resources. Please note that the administration panel itself cannot be "
++						  "disabled.\n\n"
++						  "Also note that due to the nature of HUD upgrades, most will continue to consume memory "
++						  "simply by being \n"
++						  "installed, but to a much lesser extent than if they were active. This also applies to "
++						  "system kernel upgrades,\n"
++						  "but not to counter measure systems, which will free all system resources used." );
++	msg15->SetBackButtonMessage ( "Back" );
++	msg15->SetButtonMessage ( "Next" );
++	msg15->SetBackPage ( 21 );
++	msg15->SetNextPage ( 23 );
++	comp->AddComputerScreen ( msg15, 22 );
++
++	MessageScreen *msg16 = new MessageScreen ();
++	msg16->SetMainTitle ( "Uplink Laboratories" );
++	msg16->SetSubTitle ( "Viewing Administarion Interface Manual - Gateway Setup" );
++	msg16->SetTextMessage ( "Any gateway attached to your home system can be networked directly to it. From the gateway "
++						  "setup screen, you \n"
++						  "may select different computers for raw processing power, default storage, default gateway "
++						  "(as \"staging\"), \n"
++						  "what system to upgrade hardware on or install software to and, if you have a licence to the "
++						  "Uplink Laboratories\' \n"
++						  "C++ Client, the default development managing computer.\n\n"
++						  "When selecting a system as Staging, only programs on that system may be run. Similarly, "
++						  "only HUD and system \n"
++						  "upgrades on that system can be used. However, due to the ever-expanding tools available for "
++						  "computer experts, \n"
++						  "the system is a good option for building custom toolkits based what one might need at any "
++						  "given time.\n\n"
++						  "Another common use of the Staging system is as that of a \"meatshield\" or DMZ. Many "
++						  "notable experts use a \n"
++						  "fairly poor quality machine as a staging system because of the discardability of such a "
++						  "system in case they \n"
++						  "are attacked." );
++	msg16->SetBackButtonMessage ( "Back" );
++	msg16->SetButtonMessage ( "Return" );
++	msg16->SetBackPage ( 22 );
++	msg16->SetNextPage ( 20 );
++	comp->AddComputerScreen ( msg16, 23 );
++
++}
++
++Computer *PlotGenerator::GenerateUplinkLabsSaleServer ()
++{
++
++	int x, y;
++	WorldGenerator::GenerateValidMapPos ( x, y );
++	game->GetWorld ()->CreateVLocation ( IP_UPLINKLABS, x, y );
++	Computer *comp = game->GetWorld ()->CreateComputer ( "Uplink Laboratories Research Centre", "Uplink Laboratories", IP_UPLINKLABS );
++	UplinkAssert ( comp );
++	comp->SetTraceSpeed ( 2000 );
++	comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_LEGAL );
++	comp->security.AddSystem ( SECURITY_TYPE_PROXY, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_MONITOR, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_ENCRYPTION, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_SENTRY, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 5.0 );
++	comp->SetIsTargetable ( false );
++
++	char personname [SIZE_PERSON_NAME];
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( comp->companyname ) );
++	game->GetWorld ()->LoadMailAddress ( personname, NULL );
++	GenerateUplinkLabsSaleServerScreens ( comp );
++	return comp;
++
++}
++
++void PlotGenerator::GenerateUplinkLaboratoriesSales ()
++{
++
++	CompanyUplink *labs = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink Laboratories" );
++
++	Sale *sale = NULL;
++
++	for ( int is = 0; is < NUM_UPLINKLABSSOFTWAREUPGRADES; ++is ) {
++
++		if ( !sale || strcmp ( sale->title, UPLINKLABS_SOFTWARE_UPGRADES [is].name ) != 0 ) {
++
++			// New sale item
++
++			sale = new Sale ();
++			sale->SetTitle		( UPLINKLABS_SOFTWARE_UPGRADES [is].name );
++			sale->SetSaleTYPE	( SALETYPE_SOFTWARE );
++			sale->SetSwhwTYPE	( UPLINKLABS_SOFTWARE_UPGRADES [is].TYPE );
++			sale->AddVersion	( " ", -1, -1, -1 );
++
++			labs->sw_sales.insert_back ( sale );
++
++		}
++
++		sale->AddVersion ( UPLINKLABS_SOFTWARE_UPGRADES [is].description,
++						   UPLINKLABS_SOFTWARE_UPGRADES [is].cost,
++						   UPLINKLABS_SOFTWARE_UPGRADES [is].size,
++						   UPLINKLABS_SOFTWARE_UPGRADES [is].data );
++
++	}
++
++	sale = NULL;
++
++	for ( int ih = 0; ih < NUM_UPLINKLABSHARDWAREUPGRADES; ++ih ) {
++
++		if ( !sale || strcmp ( sale->title, UPLINKLABS_HARDWARE_UPGRADES [ih].name ) != 0 ) {
++
++			// New sale item
++
++			sale = new Sale ();
++			sale->SetTitle		( UPLINKLABS_HARDWARE_UPGRADES [ih].name );
++			sale->SetSaleTYPE	( SALETYPE_HARDWARE );
++			sale->SetSwhwTYPE	( UPLINKLABS_HARDWARE_UPGRADES [ih].TYPE );
++			sale->AddVersion	( " ", -1, -1, -1 );
++
++			labs->hw_sales.insert_back ( sale );
++
++		}
++
++		sale->AddVersion ( UPLINKLABS_HARDWARE_UPGRADES [ih].description,
++						   UPLINKLABS_HARDWARE_UPGRADES [ih].cost,
++						   UPLINKLABS_HARDWARE_UPGRADES [ih].size,
++						   UPLINKLABS_HARDWARE_UPGRADES [ih].data );
++
++	}
++
++}
++
++void PlotGenerator::Initialise_FERROUSMOON ()
++{
++
++	char const *companyname = "Ferrous Moon";
++
++	Company *company = new Company ();
++	company->SetName ( companyname );
++	company->setSize ( 100 );
++	company->SetTYPE ( COMPANYTYPE_COMMERCIAL );
++	company->SetGrowth ( 50 );
++	company->SetAlignment ( 0 );
++	game->GetWorld ()->CreateCompany ( company );
++
++	company->logo = "logos/ferrousmoon.png";
++
++	Computer *pas = generatePublicAccessServer ( companyname );
++	Computer *ism = generateInternalServicesMachine ( companyname );
++	Computer *cm = generateCentralMainframe ( companyname );
++	Computer *lan = generateLAN ( companyname );
++	Computer *ps = generateProjectServer ( companyname );
++	Computer *ebs = generateEbsServer ( companyname );
++	Computer *gate = generateGateway ( companyname );
++	Computer *ns = generateNameServer ( companyname );
++	Computer *lift1 = generateLiftingServer ( companyname );
++	Computer *lift2 = generateLiftingServer ( companyname );
++	Computer *acl = generateACLServer ( companyname );
++
++	for ( size_t i = 0; i < 12; ++i )
++		generateAccessTerminal ( companyname );
++
++	GenerateFerrousMoonScreens ( cm );
++	GenerateFerrousMoonScreens ( ps );
++
++	pas->SetIsTargetable ( false );
++	ism->SetIsTargetable ( false );
++	cm->SetIsTargetable ( false );
++	lan->SetIsTargetable ( false );
++	ps->SetIsTargetable ( false );
++	ebs->SetIsTargetable ( false );
++	gate->SetIsTargetable ( false );
++	ns->SetIsTargetable ( false );
++	lift1->SetIsTargetable ( false );
++	lift2->SetIsTargetable ( false );
++	acl->SetIsTargetable ( false );
++
++	// The two people behind it, with computers of their own
++
++	char name [SIZE_PERSON_NAME];
++	sprintf ( name, "Miah Clayton" );
++
++	char computername [64];
++	UplinkStrncpy ( computername, NameGenerator::GeneratePersonalComputerName ( name ), sizeof ( computername ) );
++
++	VLocation *vl = WorldGenerator::GenerateLocation ();
++	vl->SetListed ( false );
++	game->GetWorld ()->CreateCompany ( name );
++
++	Computer *comp = new Computer ();
++	comp->SetTYPE ( COMPUTER_TYPE_PERSONALCOMPUTER );
++	comp->SetName ( computername );
++	comp->SetCompanyName ( name );
++	comp->SetTraceSpeed ( 0 );
++	comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT );
++	comp->SetIsTargetable ( false );
++	comp->SetIP ( vl->ip );
++	comp->SetMAC ( NameGenerator::GenerateMACAddress () );
++
++	LogInRecord *reca1 = new LogInRecord ();
++	reca1->setName ( "pscreen2" );
++	reca1->setPassword ( NameGenerator::GeneratePassword () );
++	comp->recordbank.AddRecord ( reca1 );
++
++	GenerateMiahComputerScreens ( comp );
++
++	LogInRecord *reca2 = new LogInRecord ();
++	reca2->setName ( "read" );
++	reca2->setPassword ( NameGenerator::GeneratePassword () );
++	reca2->setSecurity ( 4 );
++	comp->recordbank.AddRecord ( reca2 );
++
++	LogInRecord *reca3 = new LogInRecord ();
++	reca3->setName ( "write" );
++	reca3->setPassword ( NameGenerator::GeneratePassword () );
++	reca3->setSecurity ( 3 );
++	comp->recordbank.AddRecord ( reca3 );
++
++	LogInRecord *reca4 = new LogInRecord ();
++	reca4->setName ( "system" );
++	reca4->setPassword ( NameGenerator::GenerateComplexPassword () );
++	reca4->setSecurity ( 2 );
++	comp->recordbank.AddRecord ( reca4 );
++
++	LogInRecord *reca5 = new LogInRecord ();
++	reca5->setName ( "root" );
++	reca5->setPassword ( NameGenerator::GenerateComplexPassword () );
++	reca5->setSecurity ( 1 );
++	comp->recordbank.AddRecord ( reca5 );
++
++	comp->security.AddSystem ( SECURITY_TYPE_MONITOR, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_PROXY, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_ENCRYPTION, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_SENTRY, 5.0 );
++	comp->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 5.0 );
++
++	comp->databank.setSize ( 30 );
++
++	Data *source = new Data ();
++	source->SetTitle ( "nagicore.cpp" );
++	source->SetDetails ( 4, 6 );
++	comp->databank.insert ( source );
++
++	game->GetWorld ()->CreateComputer ( comp );
++	comp->databank.setGenerate ( false );
++	RecordGenerator::GenerateNameServerRecord ( comp, "Ferrous Moon", false );
++
++	Computer *phone = generateVoicePhoneSystem ( name );
++	UplinkAssert (phone);
++
++	Person *miah = new Person ();
++	miah->SetName ( name );
++	miah->SetVitals ( false );
++	miah->SetAge ( 36 );
++	miah->SetPhotoIndex ( 1000 );
++	miah->SetLocalHost ( comp->ip );
++	miah->SetRemoteHost ( comp->ip );
++	miah->SetPhoneNumber ( phone->ip );
++	miah->SetEyeColour ( 7 );
++	miah->SetHairColour ( 1 );
++	miah->SetSize ( 183 );
++	miah->SetOriginLocation ( 0 );
++	miah->SetPhysicalLocation ( 10 );
++	game->GetWorld ()->CreatePerson ( miah );
++	miah->connection.Reset ();
++	RecordGenerator::GenerateRecords ( name );
++
++	sprintf ( name, "Steven Noonan" );
++
++	UplinkStrncpy ( computername, NameGenerator::GeneratePersonalComputerName ( name ), sizeof ( computername ) );
++
++	VLocation *vl2 = WorldGenerator::GenerateLocation ();
++	vl2->SetListed ( false );
++	game->GetWorld ()->CreateCompany ( name );
++
++	Computer *comp2 = new Computer ();
++	comp2->SetTYPE ( COMPUTER_TYPE_PERSONALCOMPUTER );
++	comp2->SetName ( computername );
++	comp2->SetCompanyName ( name );
++	comp2->SetTraceSpeed ( 0 );
++	comp2->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT );
++	comp2->SetIsTargetable ( false );
++	comp2->SetIP ( vl2->ip );
++	comp2->SetMAC ( NameGenerator::GenerateMACAddress () );
++
++	LogInRecord *recb1 = new LogInRecord ();
++	recb1->setName ( "pscreen2" );
++	recb1->setPassword ( NameGenerator::GeneratePassword () );
++	comp2->recordbank.AddRecord ( recb1 );
++
++	GenerateStevenComputerScreens ( comp2 );
++
++	LogInRecord *recb2 = new LogInRecord ();
++	recb2->setName ( "read" );
++	recb2->setPassword ( NameGenerator::GeneratePassword () );
++	recb2->setSecurity ( 4 );
++	comp2->recordbank.AddRecord ( recb2 );
++
++	LogInRecord *recb3 = new LogInRecord ();
++	recb3->setName ( "write" );
++	recb3->setPassword ( NameGenerator::GeneratePassword () );
++	recb3->setSecurity ( 3 );
++	comp2->recordbank.AddRecord ( recb3 );
++
++	LogInRecord *recb4 = new LogInRecord ();
++	recb4->setName ( "system" );
++	recb4->setPassword ( NameGenerator::GenerateComplexPassword () );
++	recb4->setSecurity ( 2 );
++	comp2->recordbank.AddRecord ( recb4 );
++
++	LogInRecord *recb5 = new LogInRecord ();
++	recb5->setName ( "root" );
++	recb5->setPassword ( NameGenerator::GenerateComplexPassword () );
++	recb5->setSecurity ( 1 );
++	comp2->recordbank.AddRecord ( recb5 );
++
++	comp2->security.AddSystem ( SECURITY_TYPE_MONITOR, 5.0 );
++	comp2->security.AddSystem ( SECURITY_TYPE_PROXY, 5.0 );
++	comp2->security.AddSystem ( SECURITY_TYPE_FIREWALL, 5.0 );
++	comp2->security.AddSystem ( SECURITY_TYPE_ENCRYPTION, 5.0 );
++	comp2->security.AddSystem ( SECURITY_TYPE_SENTRY, 5.0 );
++	comp2->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 5.0 );
++
++	game->GetWorld ()->CreateComputer ( comp2 );
++	RecordGenerator::GenerateNameServerRecord ( comp2, "Ferrous Moon", false );
++
++	Computer *phone2 = generateVoicePhoneSystem ( name );
++
++	Person *steven = new Person ();
++	steven->SetName ( name );
++	steven->SetVitals ( false );
++	steven->SetAge ( 32 );
++	steven->SetPhotoIndex ( 1001 );
++	steven->SetLocalHost ( comp2->ip );
++	steven->SetRemoteHost ( comp2->ip );
++	steven->SetPhoneNumber ( phone2->ip );
++	steven->SetEyeColour ( 1 );
++	steven->SetHairColour ( 3 );
++	steven->SetSize ( 172 );
++	steven->SetOriginLocation ( 0 );
++	steven->SetPhysicalLocation ( 6 );
++	game->GetWorld ()->CreatePerson ( steven );
++	steven->connection.Reset ();
++	RecordGenerator::GenerateRecords ( name );
++
++	company->SetBoss ( miah->name );
++	company->SetAdmin ( steven->name );
++
++	char personname [SIZE_PERSON_NAME];
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( companyname ) );
++	game->GetWorld ()->LoadMailAddress ( personname, NULL );
++	company->Grow ( 0 );
++
++	ps->databank.setSize ( ps->databank.GetSize () + 200 );
++	ps->databank.setGenerate ( false );
++
++	Data *denial = new Data ();
++	denial->SetTitle ( "Denial" );
++	denial->SetDetails ( DATATYPE_PROGRAM, 2, 0, 0, 0, 1.0, SOFTWARETYPE_OTHER );
++	ps->databank.insert ( denial );
++
++	Data *spec = new Data ();
++	spec->SetTitle ( "nagispec.cpp" );
++	spec->SetDetails ( 4, 4 );
++	lan->databank.insert ( spec );
++
++	// Uplink Laboratories
++
++	CompanyUplink *labs = new CompanyUplink ( "Uplink Laboratories" );
++	labs->SetName ( "Uplink Laboratories" );
++	labs->setSize ( 100 );
++	labs->SetTYPE ( COMPANYTYPE_ACADEMIC );
++	labs->SetGrowth ( 50 );
++	labs->SetAlignment ( 0 );
++	game->GetWorld ()->CreateCompany ( labs );
++
++	Computer *labssale = GenerateUplinkLabsSaleServer ();
++	Computer *labsism = generateInternalServicesMachine ( "Uplink Laboratories" );
++	Computer *labscm = generateCentralMainframe ( "Uplink Laboratories" );
++	Computer *labsebs = generateEbsServer ( "Uplink Laboratories" );
++	Computer *labsgate = generateGateway ( "Uplink Laboratories" );
++	Computer *labslift1 = generateLiftingServer ( "Uplink Laboratories" );
++	Computer *labslift2 = generateLiftingServer ( "Uplink Laboratories" );
++	Computer *labsacl = generateACLServer ( "Uplink Laboratories" );
++
++	labssale->SetIsTargetable ( false );
++	labsism->SetIsTargetable ( false );
++	labscm->SetIsTargetable ( false );
++	labsebs->SetIsTargetable ( false );
++	labsgate->SetIsTargetable ( false );
++	labslift1->SetIsTargetable ( false );
++	labslift2->SetIsTargetable ( false );
++	labsacl->SetIsTargetable ( false );
++
++	GenerateUplinkLaboratoriesScreens ( labscm );
++	labs->SetBoss ( miah->name );
++	labs->SetAdmin ( steven->name );
++
++	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( "Uplink Laboratories" ) );
++	game->GetWorld ()->LoadMailAddress ( personname, NULL );
++	labs->Grow ( 0 );
++	GenerateUplinkLaboratoriesSales ();
++
++	sprintf ( name, "Michael Brown" );
++
++	Person *michael = new Person ();
++	michael->SetName ( name );
++	michael->SetVitals ( false );
++	michael->SetAge ( 30 );
++	michael->SetPhotoIndex ( 0 );
++
++	Computer *comp3 = generatePersonalComputer ( michael );
++	Computer *phone3 = generateVoicePhoneSystem ( name );
++
++	michael->SetLocalHost ( comp3->ip );
++	michael->SetRemoteHost ( comp3->ip );
++	michael->SetPhoneNumber ( phone3->ip );
++	michael->SetEyeColour ( 4 );
++	michael->SetHairColour ( 0 );
++	michael->SetSize ( 180 );
++	michael->SetOriginLocation ( 0 );
++	michael->SetPhysicalLocation ( 0 );
++	game->GetWorld ()->CreatePerson ( michael );
++	michael->connection.Reset ();
++	RecordGenerator::GenerateRecords ( name );
++
++	miah->SetIsTargetable ( false );
++	steven->SetIsTargetable ( false );
++	michael->SetIsTargetable ( false );
+@@ 402 0 4 PlotGenerator::Run_Scene
++	// Nobody else has to begin when the player has chosen a side already
++
++	if ( newact == 2 && newscene == 2 && ( act > 2 || playerloyalty != 0 ) ) return;
++
+@@ 405 2 6 PlotGenerator::Run_Scene
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++		act = newact;
++		scene = newscene;
++		Dirty ();
++	}
+@@ 420 1 1 PlotGenerator::Run_Scene
++			else App::Output ( "Invalid Scene number: Act1 Scene%d\n", newscene );
+@@ 433 1 1 PlotGenerator::Run_Scene
++			else App::Output ( "Invalid Scene number: Act2 Scene%d\n", newscene );
+@@ 443 1 1 PlotGenerator::Run_Scene
++			else App::Output ( "Invalid Scene number: Act3 Scene%d\n", newscene );
+@@ 464 1 1 PlotGenerator::Run_Scene
++            else App::Output ( "Invalid scene number: Act4 scene%d\n", newscene );
+@@ 477 1 1 PlotGenerator::Run_Scene
++			else App::Output ( "Invalid Scene number: Act5 Scene%d\n", newscene );
+@@ 486 1 1 PlotGenerator::Run_Scene
++            else App::Output ( "Invalid Scene number: Act6 Scene%d\n", newscene );
+@@ 492 1 1 PlotGenerator::Run_Scene
++				App::Output ( "Invalid Act number: Act%d Scene%d\n", newact, newscene );
+@@ 501 0 1 PlotGenerator::PlayerCancelsMail
++	CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 502 0 1 PlotGenerator::PlayerCancelsMail
++	Dirty ();
+@@ 513 1 1 PlotGenerator::PlayerCompletesSpecialMission
++	for ( size_t i = 0; i < game->GetWorld ()->GetPlayer ()->missions.size (); ++i ) {
+@@ 515 1 1 PlotGenerator::PlayerCompletesSpecialMission
++		Mission *mis = game->GetWorld ()->GetPlayer ()->missions.get (i);
+@@ 523 1 0 PlotGenerator::PlayerCompletesSpecialMission
+@@ 525 0 2 PlotGenerator::PlayerCompletesSpecialMission
++			{
++		CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 526 0 2 PlotGenerator::PlayerCompletesSpecialMission
++		Dirty ();
++			}
+@@ 527 1 1 PlotGenerator::PlayerCompletesSpecialMission
++            if ( strcmp ( mis->contact, "internal@arc.net" ) == 0 )
+@@ 533 2 40 PlotGenerator::PlayerCompletesSpecialMission
++			// The accounts that were made for this mission are closed
++
++			int numcodes = mis->codes.size ();
++
++			if ( numcodes ) {
++
++				DArray <char *> *darray = mis->codes.ConvertToDArray ();
++				DArray <char const *> *darray_index = mis->codes.ConvertIndexToDArray ();
++
++				UplinkAssert (darray);
++				UplinkAssert (darray_index);
++
++				for ( size_t j = 0; j < (size_t) numcodes; ++j ) {
++					if ( darray->valid (j) && darray_index->valid (j) ) {
++
++						Computer *server = game->GetWorld ()->GetVLocation ( darray_index->get (j) )->GetComputer ();
++						UplinkAssert (server);
++
++						char name [64] = "";
++						sscanf ( darray->get (j), "NAME:'%63s %*s", name );
++						size_t length = strlen ( name );
++						name [length > 2 ? length - 2 : 0] = '\0';			// Without the quote and the comma
++
++						server->recordbank.RemoveRecord ( name );
++
++						if ( strcmp ( game->GetWorld ()->GetPlayer ()->GetConnection ()->GetTarget (), server->ip ) == 0 ) {
++
++							game->GetWorld ()->GetPlayer ()->GetConnection ()->Disconnect ();
++		game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
++		game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 2 );
++
++						}
++
++					}
++				}
++
++			}
++
++			game->GetWorld ()->GetPlayer ()->RemoveMission (i);
++			break;
+@@ 549 1 1 PlotGenerator::PlayerFailsSpecialMission
++	for ( size_t i = 0; i < game->GetWorld ()->GetPlayer ()->missions.size (); ++i ) {
+@@ 551 1 1 PlotGenerator::PlayerFailsSpecialMission
++		Mission *mis = game->GetWorld ()->GetPlayer ()->missions.get (i);
+@@ 556 2 1 PlotGenerator::PlayerFailsSpecialMission
++			game->GetWorld ()->GetPlayer ()->RemoveMission (i);
+@@ 574 1 1 PlotGenerator::RemoveSpecialMission
++    for ( size_t i = 0; i < cu->missions.size (); ++i ) {
+@@ 576 1 1 PlotGenerator::RemoveSpecialMission
++        Mission *m = cu->missions.get (i);
+@@ 581 2 1 PlotGenerator::RemoveSpecialMission
++            cu->DeleteMission ( i );
+@@ 606 1 1 PlotGenerator::PlayerContactsARC
++		revelation->SetDetails ( DATATYPE_PROGRAM, 3, 0, 0, 0, 1.0, SOFTWARETYPE_OTHER );
+@@ 609 1 1 PlotGenerator::PlayerContactsARC
++		msg->SetFrom ( "internal@arc.net" );
+@@ 612 1 1 PlotGenerator::PlayerContactsARC
++		msg->SetBody ( "Thank you for replying to our offer, agent. We knew that you "
+@@ 615 1 1 PlotGenerator::PlayerContactsARC
++					   "We are getting ready to test out Revelation and we want you to help. "
+@@ 619 1 1 PlotGenerator::PlayerContactsARC
++					   "The attached file is to be used as part of your mission. DO NOT ATTEMPT TO RUN "
+@@ 633 0 2 PlotGenerator::PlayerContactsARC
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 635 0 2 PlotGenerator::PlayerContactsARC
++			Dirty ();
++		}
+@@ 706 1 1 PlotGenerator::PlayerContactsARUNMOR
++		Data *attached = msg->get ();
+@@ 719 1 1 PlotGenerator::PlayerContactsARUNMOR
++			msg->SetFrom ( "internal@arunmor.net" );
+@@ 725 1 1 PlotGenerator::PlayerContactsARUNMOR
++                           "research of our counter virus to Revelation. We have already deposited "
+@@ 727 1 1 PlotGenerator::PlayerContactsARUNMOR
++						   "We will have some more work for you soon regarding this project. "
+@@ 731 0 2 PlotGenerator::PlayerContactsARUNMOR
++			{
++		CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 736 1 1 PlotGenerator::PlayerContactsARUNMOR
++		act = 2;
+@@ 738 0 2 PlotGenerator::PlayerContactsARUNMOR
++		Dirty ();
++			}
+@@ 757 1 1 PlotGenerator::PlayerContactsARUNMOR
++		Data *attached = msg->get ();
+@@ 764 1 5 PlotGenerator::PlayerContactsARUNMOR
++				{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++			version_faith = attached->version;
++		Dirty ();
++				}
+@@ 778 1 1 PlotGenerator::PlayerContactsARUNMOR
++							   "Thanks to your submission, we will now be able to pull several weeks ahead of Revelation. We have already deposited "
+@@ 794 1 1 PlotGenerator::PlayerContactsARUNMOR
++							   "such a rare item. Unfortunately, we already have a copy of this version of the virus, so what "
+@@ 796 1 1 PlotGenerator::PlayerContactsARUNMOR
++							   "As such, we are unable to pay you any reward. If you find any newer versions, please send them "
+@@ 879 1 5 PlotGenerator::RunRevelation
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++		++numuses_revelation;
++		Dirty ();
++	}
+@@ 888 1 0 PlotGenerator::RunRevelation
+@@ 1034 0 1 PlotGenerator::RunRevelationTracer
++	CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 1035 0 1 PlotGenerator::RunRevelationTracer
++	Dirty ();
+@@ 1038 1 1 PlotGenerator::GetVersion_Faith
++float PlotGenerator::GetVersion_Faith () const
+@@ 1045 1 1 PlotGenerator::GetVersion_Revelation
++float PlotGenerator::GetVersion_Revelation () const
+@@ 1059 1 5 PlotGenerator::Run_Act1Scene1
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++		version_revelation = 0.2f;
++		Dirty ();
++	}
+@@ 1067 40 1 PlotGenerator::Run_Act1Scene1
++	rns->SetActAndScene ( 1, 2 );
+@@ 1112 1 1 PlotGenerator::Run_Act1Scene2
++void PlotGenerator::UpdateComputerAct1Scene2 ()
+@@ 1114 66 0 PlotGenerator::Run_Act1Scene2
+@@ 1183 6 0 PlotGenerator::Run_Act1Scene2
+@@ 1221 0 41 PlotGenerator::Run_Act1Scene2
+=1110 12
++					   "sworn to secrecy. Analysts predict that ARC has spent over fifty-thousand credits in "
+=1123 16
++	for ( size_t ip = 0; ip < allpeople->size (); ++ip ) {
++		if ( allpeople->valid ( ip) ) {
++
++			Person *p = allpeople->get ( ip);
+=1143 7
++				for ( size_t is = 0; is < sorted.size (); ++is ) {
++
++					Person *s = sorted.get ( is);
++					UplinkAssert (s);
++
++					if ( p->rating.uplinkscore >= s->rating.uplinkscore ) {
++
++						sorted.insert_at ( p, is );
++						inserted = true;
++						break;
++
++					}
++
++				}
++
++				if ( !inserted ) sorted.insert_back ( p );
++
++			}
++
++		}
++	}
++
++	delete allpeople;
++
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++		UplinkStrncpy ( act1scene3agent, sorted.get (1)->name, sizeof ( act1scene3agent ) );
++		UplinkStrncpy ( act1scene4agent, sorted.get (0)->name, sizeof ( act1scene4agent ) );
++		Dirty ();
++	}
+=1176 10
++	UpdateComputerAct1Scene2 ();
++
+@@ 1246 15 13 PlotGenerator::Run_Act1Scene3
++	std::ostringstream details;
++	details << "One of the top ranking Uplink Agents has broken the silence over the recent activity of ARC (Andromeda "
++	          "Research Corporation) and raised doubts over the morality of the work being done." << std::endl << std::endl
++	       << "The announcement comes less than a month after ARC began recruiting all the top agents for work on some "
++	          "unspecified project." << std::endl << std::endl
++	       << "The man in question, known as Agent "
++	       << agent->handle
++	       << ", is on one of the top ranked Agents in the world and is well respected throughout the hacker community." << std::endl << std::endl
++	       << "He states that 'We don't know anything about this company ARC - some of the work that I've seen done "
++	          "for them is highly suspicious and could be used in a very destructive manner if properly exploited. ARC "
++	          "is relying on the unofficial code of honour of Uplink Agents - that they won't discuss what they were "
++	          "working on. Someone needs to come forward and explain what this company is up to.'" << std::endl << std::endl
++	       << "Once again, ARC refused to comment, but did say that a press release was imminent.";
+@@ 1264 1 1 PlotGenerator::Run_Act1Scene3
++	news->SetDetails ( details.str ().c_str () );
+@@ 1266 2 0 PlotGenerator::Run_Act1Scene3
+@@ 1305 0 2 PlotGenerator::Run_Act1Scene4
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 1306 0 2 PlotGenerator::Run_Act1Scene4
++		Dirty ();
++	}
+@@ 1311 16 19 PlotGenerator::Run_Act1Scene4
++	std::ostringstream details;
++	details << "In a suprising development in the mystery of Andromeda Research Corporation (ARC), the number one rated "
++	          "Uplink Agent has come forward and tried to re-assure the community." << std::endl << std::endl
++	       << "This comes two days after Agent "
++	       << scene3guy->handle
++	       << " publicly expressed concern that ARC were hiring agents to work on some kind of weapon." << std::endl << std::endl
++	       << "The Agent, known amoungst the hacker community as "
++	       << agent->handle
++	       << ", says in his statement that 'I have been working for ARC on a confidential project for the past two "
++	          "weeks. The project is immensly ambitious in nature but is nothing to worry about. ARC have been keeping "
++	          "the public in the dark to protect their trade secrets. Uplink Agents should not be afraid of accepting "
++	          "jobs from this company.'" << std::endl
++	       << "'Some people have said they think ARC are building some kind of military weapon - I can say that I have "
++	          "had full access to the ARC Central Mainframe for the past week and there is nothing of the sort on the "
++	          "system. What they are doing is being kept under wraps but it is definately not a weapon.'" << std::endl << std::endl
++	       << "Agent "
++	       << agent->handle
++	       << " is a well respected hacker with years of experience and his comments will certainly re-assure the "
++	          "community.";
+@@ 1331 1 1 PlotGenerator::Run_Act1Scene4
++	news->SetDetails ( details.str ().c_str () );
+@@ 1333 2 0 PlotGenerator::Run_Act1Scene4
+@@ 1398 1 1 PlotGenerator::Run_Act1Scene5
++	agent->Connect ( comp->ip );
+@@ 1404 0 2 PlotGenerator::Run_Act1Scene5
++
++	agent->Disconnect ();
+@@ 1412 3 3 PlotGenerator::Run_Act1Scene5
++	data->SetDetails ( DATATYPE_DATA, 3, 5, 0, 0, 0.7f );
++	hiscomp->databank.setSize ( hiscomp->databank.GetSize () + 5 );
++	hiscomp->databank.insert ( data );
+@@ 1416 10 1 PlotGenerator::Run_Act1Scene5
++			UpdateComputerAct1Scene5 ();
+@@ 1433 11 12 PlotGenerator::Run_Act1Scene5
++	std::ostringstream details;
++	details << "Agent "
++	       << agent->handle
++	       << " has been found dead in his house after an apparent suicide." << std::endl
++	       << "Preliminary forensic analysis suggests he overdosed on sleeping pills." << std::endl << std::endl
++	       << "He was at the top of the Agent leaderboard and made the news recently after commenting on the actions "
++	          "of Andromeda Research Corporation (ARC). He had been working for them on their latest product which is "
++	          "currently shrowded in mystery. This latest development will no doubt add to the mystery surrounding the "
++	          "project." << std::endl << std::endl
++	       << "ARC released a statement earlier today, stating 'He was the best programmer we had ever seen and was a "
++	          "lead player in the project. For something like this happen is a tradgedy of the greatest order. Our "
++	          "thoughts go out to this mans family and friends.'";
+@@ 1447 1 1 PlotGenerator::Run_Act1Scene5
++	news->SetDetails ( details.str ().c_str () );
+@@ 1449 2 0 PlotGenerator::Run_Act1Scene5
+@@ 1474 0 23 PlotGenerator::Run_Act1Scene7
++void PlotGenerator::UpdateComputerAct1Scene5 ()
++{
++
++	// The mails that wait to be sent, on the computer of the dead agent
++
++    char *hiscomputername = NameGenerator::GeneratePersonalComputerName( act1scene4agent );
++	Computer *hiscomp = game->GetWorld ()->GetComputer ( hiscomputername );
++
++	DialogScreen *ds = (DialogScreen *) hiscomp->GetComputerScreen (3);
++	UplinkAssert ( ds->GetOBJECTID() == OID_DIALOGSCREEN );
++	ds->AddWidget ( "scheduletitle", WIDGET_CAPTION, 50, 150, 200, 20, "Scheduled emails", "" );
++	ds->AddWidget ( "email1", WIDGET_TEXTBOX, 80, 180, 200, 30, "TO: subscriptions@hackers.com\nSUBJECT: continuation of order", "", 0, 0, "0", NULL );
++	ds->AddWidget ( "email2", WIDGET_TEXTBOX, 80, 220, 200, 30, "TO: all-agents@uplink.com\nSUBJECT: Warning about ARC", "", 0, 0, "0", NULL );
+=1421 4
++	ds->AddWidget ( "mailtext", WIDGET_TEXTBOX, 30, 270, 400, 100, "", "", 0, 0, "0", NULL );
++
++	hiscomp->recordbank.RemoveRecord ( "read" );
++	hiscomp->recordbank.RemoveRecord ( "write" );
++	hiscomp->recordbank.RemoveRecord ( "system" );
++	hiscomp->recordbank.RemoveRecord ( "root" );
++
++}
++
+@@ 1491 15 13 PlotGenerator::Run_Act1Scene7
++		std::ostringstream body;
++	body << "[Autosend - 7 day delay expired]" << std::endl
++	       << "[Sent to ALL-AGENTS]" << std::endl << std::endl
++	       << "Agents," << std::endl
++	       << "If you are reading this email then it means I am dead. I have been working for Andromeda for the past "
++	          "month on a top secret project - and until yesterday I did not even know what exactly I was coding." << std::endl << std::endl
++	       << "This story hit the news and I decided that I should try to find out what was happening with project "
++	          "Revelation - and yesterday I managed to gain access to their stand-alone server room and copy the files "
++	          "that we were working on." << std::endl << std::endl
++	       << "Unfortunately they saw what I was doing and I had to leave quick, and I haven't had time to analyse the "
++	          "project files yet. If you read this then they have already caught me." << std::endl << std::endl
++	       << "ARC cannot be trusted. We must come together as a group and find out what they are up to before "
++	          "something terrible happens. I don't know if it's already too late.";
+@@ 1519 1 1 PlotGenerator::Run_Act1Scene7
++		msg->SetBody ( body.str ().c_str () );
+@@ 1524 2 0 PlotGenerator::Run_Act1Scene7
+@@ 1527 13 1 PlotGenerator::Run_Act1Scene7
++			UpdateComputerAct1Scene7 ();
+@@ 1558 0 19 PlotGenerator::Run_Act1Scene8
++void PlotGenerator::UpdateComputerAct1Scene7 ()
++{
++
++	// The second mail has been sent, so it no longer waits
+=1404 6
++	DialogScreen *ds = (DialogScreen *) hiscomp->GetComputerScreen (3);
++	UplinkAssert ( ds->GetOBJECTID() == OID_DIALOGSCREEN );
++
++	ds->RemoveWidget ( "email2" );
++	ds->RemoveWidget ( "view2" );
++	ds->RemoveWidget ( "cancel2" );
++
++	hiscomp->recordbank.RemoveRecord ( "read" );
++	hiscomp->recordbank.RemoveRecord ( "write" );
++	hiscomp->recordbank.RemoveRecord ( "system" );
++	hiscomp->recordbank.RemoveRecord ( "root" );
++
++}
++
+@@ 1563 19 10 PlotGenerator::Run_Act1Scene8
++		std::ostringstream details;
++		details << "Uplink Corporation has issued a formal warning to all of its agents, warning them against accepting "
++		          "work for Andromeda Research Corporation (ARC)." << std::endl << std::endl
++		       << "In a statement released today, they say 'Uplink Corporation is currently investigating the claim that "
++		          "ARC have been developing some kind of high-tech weapon, using the expertise of freelance Uplink agents "
++		          "to assist them. Federal agents have been called in to assist and are also persuing the matter of a "
++		          "recent suicide, which they believe may have been a related murder." << std::endl << std::endl
++		       << "'Until we can determine if these charges have any truth in them, we must insist that all Uplink Agents "
++		          "refuse any work being offered to them from ARC or anyone working for that company. Anyone caught "
++		          "working for this company will lose their Uplink status immediately." << std::endl << std::endl;
+@@ 1585 1 1 PlotGenerator::Run_Act1Scene8
++		news->SetDetails ( details.str ().c_str () );
+@@ 1621 1 2 PlotGenerator::Run_Act2Scene1
++		UpdateComputerAct2Scene1 ();
++
+@@ 1623 3 3 PlotGenerator::Run_Act2Scene1
++		CrissCross::System::MutexHolder lock ( &plotmu );
++	version_revelation = 1.0;
++		Dirty ();
+@@ 1627 28 0 PlotGenerator::Run_Act2Scene1
+@@ 1663 1 2 PlotGenerator::Run_Act2Scene1
++	bool hasrevelation = false;
++	int numgateways = game->GetWorld ()->GetPlayer ()->gateways.size ();
+@@ 1665 11 20 PlotGenerator::Run_Act2Scene1
++	for ( int i = 0; i < numgateways; ++i ) {
++		if ( game->GetWorld ()->GetPlayer ()->gateways.get (i)->databank.get ( "RevelationCoreV0.7" ) ) {
++			hasrevelation = true;
++			break;
++		}
++	}
++
++	if ( hasrevelation ) {
++
++		std::ostringstream body;
++		body << "Agent "
++             << game->GetWorld ()->GetPlayer ()->handle
++		       << "," << std::endl
++		       << "We couldn't help but notice that you have been poking into our business recently, and if our backup "
++		          "logs are correct, you are now in possesion of something that is very important to us." << std::endl << std::endl
++		       << "Of course, you could make use of this data. You could probably get quite a lot of money for it. Or you "
++		          "could come and work for us." << std::endl
++		       << "You obviously have the talent. We were amazed when we realised what you had done." << std::endl << std::endl
++		       << "We believe you will find that we can offer huge rewards for successfull applicants." << std::endl << std::endl
++		       << "Reply to this email (or send one to internal@arc.net) if you are interested in discussing this further.";
+@@ 1678 1 1 PlotGenerator::Run_Act2Scene1
++		msg->SetFrom ( "internal@arc.net" );
+@@ 1681 1 1 PlotGenerator::Run_Act2Scene1
++		msg->SetBody ( body.str ().c_str () );
+@@ 1683 3 0 PlotGenerator::Run_Act2Scene1
+@@ 1694 18 16 PlotGenerator::Run_Act2Scene1
++		std::ostringstream body;
++		body << "Agent "
++             << game->GetWorld ()->GetPlayer ()->handle
++		       << "," << std::endl
++		       << "We have been tidying up some of our loose ends recently and we couldn't help but notice that you seem "
++		          "to have done us a very large favour. It appears that Agent "
++		       << act1scene4->handle
++		       << " was quite resourceful and would have sent a warning mail to all agents about us, almost from beyond "
++		          "the grave." << std::endl << std::endl
++		       << "We didn't find out about this until it would have been too late, but we were very suprised to see that "
++		          "you stopped this from happening yourself." << std::endl << std::endl
++		       << "We're not sure on your motives but would like to offer you some more work if you are interested. We "
++		          "will reward you if you decide to accept of course." << std::endl << std::endl
++		       << "Why are we offering this to you?  You managed to trace back to his computer system several days before "
++		          "any of our guys could get there. You obviously have talent. And your motives appear to be good as well." << std::endl << std::endl
++		       << "Reply to this email (or send one to internal@arc.net) if you are interested in discussing this further.";
+@@ 1714 1 1 PlotGenerator::Run_Act2Scene1
++		msg->SetFrom ( "internal@arc.net" );
+@@ 1717 1 1 PlotGenerator::Run_Act2Scene1
++		msg->SetBody ( body.str ().c_str () );
+@@ 1719 3 0 PlotGenerator::Run_Act2Scene1
+@@ 1726 15 15 PlotGenerator::Run_Act2Scene1
++		std::ostringstream body;
++		body << "Agent "
++             << game->GetWorld ()->GetPlayer ()->handle
++		       << "," << std::endl
++		       << "We couldn't help but notice that you have recently been poking around in some of our computer systems, "
++		          "presumably attempting to determine what is happening with our company at the moment. We feel we should "
++		          "warn you at this time that any attempt to gain unauthorised access to our systems will result in SEVERE "
++		          "consequences." << std::endl << std::endl
++		       << "Pleasantries aside, You may have heard that we have been hiring a number of Uplink Agents recently for "
++		          "a yet-to-be-announced project. Your recent activities caused us to run a background check on you, and "
++		          "you seem to be the kind of agent we are looking for." << std::endl << std::endl
++		       << "If you would be interested in doing some work for us, we'd love to hear from you. Reply to this email "
++		          "or send one to internal@arc.net, and we will see what we can do. We think you will find that ARC offer "
++		          "the best rates for freelance agents in the business." << std::endl << std::endl
++		       << "We look forward to hearing from you.";
+@@ 1743 1 1 PlotGenerator::Run_Act2Scene1
++		msg->SetFrom ( "internal@arc.net" );
+@@ 1746 1 1 PlotGenerator::Run_Act2Scene1
++		msg->SetBody ( body.str ().c_str () );
+@@ 1748 3 0 PlotGenerator::Run_Act2Scene1
+@@ 1770 0 20 PlotGenerator::Run_Act2Scene2
++void PlotGenerator::UpdateComputerAct2Scene1 ()
++{
++
++	// Nobody answers any more on the computer of the dead agent
++
++	Computer *hiscomp = game->GetWorld ()->GetComputer ( NameGenerator::GeneratePersonalComputerName ( act1scene4agent ) );
++	if ( UplinkIncompatibleSaveGameAssert (hiscomp, __FILE__, __LINE__) )
++		return;
++
++	hiscomp->RemoveComputerScreens ();
+=1643 6
++	hiscomp->AddComputerScreen ( ms0 );
++
++	hiscomp->recordbank.RemoveRecord ( "read" );
++	hiscomp->recordbank.RemoveRecord ( "write" );
++	hiscomp->recordbank.RemoveRecord ( "system" );
++	hiscomp->recordbank.RemoveRecord ( "root" );
++
++}
++
+@@ 1785 1 7 PlotGenerator::Run_Act2Scene2
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
++	++numuses_revelation;
++        version_faith = 0.2f;
++			Dirty ();
++		}
++
+@@ 1787 2 0 PlotGenerator::Run_Act2Scene2
+@@ 1812 18 16 PlotGenerator::Run_Act2Scene3
++    std::ostringstream body;
++    body << "Agent "
++           << game->GetWorld ()->GetPlayer ()->handle << std::endl << std::endl
++           << "Firstly let us congratulate you on scoring such a lucrative deal with the Andromeda Research "
++              "Corporation. Secondly, let us warn you that you are making a big mistake." << std::endl << std::endl
++           << "You must have read the headlines, and by now you have probably guessed what ARC are up to. Our sources "
++              "tell us you are about to test run ARCs secret project on OUR computer systems. We can only pray this "
++              "message reaches you before you go ahead." << std::endl << std::endl
++           << "Whatever ARC have offered you, we can do better. We have a vested interest in stopping ARC, so we would "
++              "like to offer you a counter-proposal. Send us a copy of whatever ARC sent you, and we'll reward you "
++              "with "
++           << PAYMENT_SPECIALMISSION_BACKFIRE
++           << "c. You can work for us full time." << std::endl << std::endl
++           << "Simply reply to this email with the ARC data attached." << std::endl << std::endl
++           << "Before you answer, think about the moral implications of what you are about to do. Can you really trust "
++              "ARC, who recently made the news by murdering two of their best Uplink Agents?";
+@@ 1833 1 1 PlotGenerator::Run_Act2Scene3
++    msg->SetFrom ( "internal@arunmor.net" );
+@@ 1835 1 1 PlotGenerator::Run_Act2Scene3
++    msg->SetBody ( body.str ().c_str () );
+@@ 1838 2 0 PlotGenerator::Run_Act2Scene3
+@@ 1857 1 1 PlotGenerator::Run_Act3Scene1
++        msg->SetFrom ( "internal@arc.net" );
+@@ 1859 1 1 PlotGenerator::Run_Act3Scene1
++        msg->SetBody ( "So it seems that you were working for the enemy behind our backs all this time. You cannot imagine "
+@@ 1861 2 2 PlotGenerator::Run_Act3Scene1
++                       "it was an Uplink Agent who was the source. Unfortunately for you, you are the only Uplink Agent "
++                       "who could have sent them this copy. This makes you our new enemy.\n\n"
+@@ 1864 1 1 PlotGenerator::Run_Act3Scene1
++                       "unpunished. We'll be watching you, and when we finally come after you, you're going to wish you had "
+@@ 1892 1 1 PlotGenerator::Run_Act3Scene1
++					       "almost any computer it is used against. Currently the virus does not appear to spread "
+@@ 1896 1 1 PlotGenerator::Run_Act3Scene1
++					       "might be connected to this viral outbreak. Agents have been assigned the task of investigating." );
+@@ 1926 4 4 PlotGenerator::Run_Act3Scene2
++					   "to roam freely around our corporate networks. Project Faith will actively seek out "
++					   "Revelation and other destructive viruses, and will totally eradicate them. At this moment "
++					   "we are seeking Government assistance as this project could help everyone. The recent "
++					   "attempted attack on our network highlighted how weak Internet security is. We intend to put a stop to this.'\n\n"
+@@ 1931 2 2 PlotGenerator::Run_Act3Scene2
++					   "can help them with their research into Revelation. Anyone with any data related to this "
++					   "virus should send it to internal@arunmor.net to claim their reward." );
+@@ 1944 2 2 PlotGenerator::Run_Act3Scene2
++					   "viruses.\n\nA new option has appeared in the main menu, titled 'Faith Progress'. Clicking this "
++					   "option will show you the current latest versions of both virusus. This data is based on reports "
+@@ 1950 15 1 PlotGenerator::Run_Act3Scene2
++		UpdateUplinkISMAct3Scene2 ();
+@@ 1978 0 13 PlotGenerator::Run_Act3Scene3
++void PlotGenerator::UpdateUplinkISMAct3Scene2 ()
++{
++
++	Computer *comp = game->GetWorld ()->GetComputer ( NAME_UPLINKINTERNALSERVICES );
++	UplinkAssert (comp);
++	UplinkAssert ( comp->screens.valid(1) );
++	MenuScreen *menu2 = (MenuScreen *) comp->screens.get (1);
++	UplinkAssert (menu2);
++	UplinkAssert ( menu2->GetOBJECTID() == OID_MENUSCREEN );
++	menu2->AddOption ( "Faith Progress", "Shows the latest known versions of Faith and Revelation", 3, 10, 6 );
+=1957 8
++}
++
+@@ 1981 9 9 PlotGenerator::Run_Act3Scene3
++    std::ostringstream details;
++	details << "Arunmor Corporation have been working hard on researching the recently discovered Revelation project, "
++	          "and have released details of their findings." << std::endl << std::endl
++	       << "'Revelation is the most destructive computer virus we have ever seen' said the CEO of Arunmor "
++	          "Corporation earlier today. 'At first we thought it was targetted specifically at us. It has now become "
++	          "clear that the aim of Revelation is to totally destroy the Internet, from the inside." << std::endl << std::endl
++	       << "'Once released, it will spead like wildfire to all the main systems, then eventually to the entire "
++	          "Internet, destroying everything in its path. Its payload is extremely well designed and will take down "
++	          "any system it comes up against.'" << std::endl << std::endl;
+@@ 1992 1 1 PlotGenerator::Run_Act3Scene3
++		details << "'We have hired a small number of capable Uplink Agents to help work against this.'" << std::endl << std::endl;
+@@ 1994 5 5 PlotGenerator::Run_Act3Scene3
++            else
++		details << "We will be posting missions on the Uplink BBS mission board. Any agents that can help us will be well "
++		          "rewarded, and will be fighting for a good cause." << std::endl << std::endl
++		       << "'The offer of 25000c for any data on related to Revelation is still open, and will remain open for the "
++		          "next 48 hours.'" << std::endl << std::endl;
+@@ 2000 3 2 PlotGenerator::Run_Act3Scene3
++	details << "'Our Faith project is now aiming to provide a counter-virus that will stop Revelation in its tracks.'" << std::endl;
++	details << "Federal Agents today began an investigation into the activities of Andromeda Research Corporation.";
+@@ 2007 1 1 PlotGenerator::Run_Act3Scene3
++    news->SetDetails ( details.str ().c_str () );
+@@ 2011 3 0 PlotGenerator::Run_Act3Scene3
+@@ 2031 13 18 PlotGenerator::Run_Act3Scene4
++    std::ostringstream details;
++	details << "Federal Agents today made their first public announcement on their investigation into Andromeda "
++	          "Research Corporation (ARC)." << std::endl << std::endl
++	       << "'Our investigation so far has uncovered a number of disturbing facts, however no concrete evidence has "
++	          "yet been discovered' said a Federal Spokesman. 'It would appear that ARC are developing a software tool "
++	          "in an attempt to damage the operation of the Internet. So far no evidence has been found and no "
++	          "witnesses have come forward to back this up.'" << std::endl << std::endl
++	       << "'It is our belief that ARC were responsible for the murder of "
++	       << act1scene4agent
++	       << " and possibly one other, but until we aquire evidence we will be unable to act in any legal way.'" << std::endl << std::endl
++	       << "Most importantly, we have determined that Andromeda Research Corporation is privately owned and "
++	          "controlled by the secretive group 'Andromeda', and that the CEO and the Managing Director of ARC are "
++	          "both core members of this group. Our profile of Andromeda lists them as well funded Anti-Capitalist "
++	          "Techno-Anarchists, which would seem to fit the charges against them. So far, we have not had any "
++	          "success in finding this group.'" << std::endl << std::endl
++	       << "'Their only real-world presence that we are aware of is their Public Access Terminal, but the "
++	          "registered contact details of that site are all fake.'" << std::endl << std::endl
++	       << "'We intend to continue our investigation and appeal for anyone with any information to come forward.'";
+@@ 2048 1 1 PlotGenerator::Run_Act3Scene4
++    news->SetDetails ( details.str ().c_str () );
+@@ 2053 2 0 PlotGenerator::Run_Act3Scene4
+@@ 2213 1 1 PlotGenerator::Run_Act4Scene4
++                       "penetrated by an unknown hacker. This did not come to light until a few hours ago, when "
+@@ 2217 1 1 PlotGenerator::Run_Act4Scene4
++                       "developing some doomsday weapon, we have had serious problems attracting new business. Now this.'\n\n"
+@@ 2233 1 1 PlotGenerator::Run_Act4Scene5
++                       "System, the CEO of ARC has been arrested by Federal Agents and charged with the crime. Federal "
+@@ 2250 1 1 PlotGenerator::Run_Act4Scene6
++                       "yesteday hacked wide open, and over 50 Gigaquads of data was stolen. The system has come under "
+@@ 2254 1 1 PlotGenerator::Run_Act4Scene6
++                       "physically disconnected from the rest of the Internet. This ingenious system has stopped all "
+@@ 2259 1 1 PlotGenerator::Run_Act4Scene6
++                       "for a few minutes. They must have been working with somebody on the outside to pull this off.'" );
+@@ 2287 0 2 PlotGenerator::Run_Act4Scene7
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 2289 0 2 PlotGenerator::Run_Act4Scene7
++			Dirty ();
++		}
+@@ 2337 0 2 PlotGenerator::Run_Act4Scene8
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 2340 0 2 PlotGenerator::Run_Act4Scene8
++			Dirty ();
++		}
+@@ 2383 0 2 PlotGenerator::Run_Act4Scene9
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 2386 0 2 PlotGenerator::Run_Act4Scene9
++			Dirty ();
++		}
+@@ 2418 1 1 PlotGenerator::Run_Act4Scene10
++                       "and stole Gigaquads of data on their latest project - Darwin Digital Life. It is not "
+@@ 2421 1 1 PlotGenerator::Run_Act4Scene10
++                       "said the CEO of Darwin Research Associates recently. 'Obviously we are gutted that somebody has stolen what "
+@@ 2423 1 1 PlotGenerator::Run_Act4Scene10
++                       "A suspect has been named to Federal Agents, but so far no arrests have been made. Darwin Research Associates "
+@@ 2441 1 1 PlotGenerator::Run_Act4Scene11
++                       "following allegations that he has been caught attempting bank fraud. This latest development "
+@@ 2447 1 1 PlotGenerator::Run_Act4Scene11
++                       "technical leadership. Their so called 'Faith Project' will have been set back.\n\n"
+@@ 2464 1 1 PlotGenerator::Run_Act4Scene12
++                       "system itself. Arunmor are said to be devastated by this critical error of judgement.\n\n"
+@@ 2493 0 2 PlotGenerator::Run_Act4Scene13
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 2495 0 2 PlotGenerator::Run_Act4Scene13
++			Dirty ();
++		}
+@@ 2518 0 2 PlotGenerator::Run_Act4Scene14
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 2520 0 2 PlotGenerator::Run_Act4Scene14
++			Dirty ();
++		}
+@@ 2543 0 2 PlotGenerator::Run_Act4Scene15
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 2545 0 2 PlotGenerator::Run_Act4Scene15
++			Dirty ();
++		}
+@@ 2602 1 1 PlotGenerator::Run_Act5Scene2
++        data->SetDetails ( DATATYPE_PROGRAM, 3, 0, 0, 0, 1.0, SOFTWARETYPE_OTHER );
+@@ 2606 1 1 PlotGenerator::Run_Act5Scene2
++        msg->SetFrom ( "internal@arc.net" );
+@@ 2619 1 1 PlotGenerator::Run_Act5Scene2
++        data2->SetDetails ( DATATYPE_PROGRAM, 3, 0, 0, 0, version_revelation, SOFTWARETYPE_OTHER );
+@@ 2623 1 1 PlotGenerator::Run_Act5Scene2
++        msg2->SetFrom ( "internal@arc.net" );
+@@ 2695 1 1 PlotGenerator::Run_Act5Scene2
++        for ( size_t i = 0; i < 3; ++i ) {
+@@ 2697 3 1 PlotGenerator::Run_Act5Scene2
++            Computer *comp = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME, NULL, 72 );
+@@ 2758 1 1 PlotGenerator::Run_Act5Scene3
++                       "arrested staff members suspected of involvement. A number of computer systems were also siezed. "
+@@ 2788 1 1 PlotGenerator::Run_Act5Scene4
++                       "major computer systems around the world. A massive amount of damage has been done, and reports "
+@@ 2794 1 1 PlotGenerator::Run_Act5Scene4
++                       "arrested staff members suspected of involvement. A number of computer systems were also siezed. "
+@@ 2828 3 2 PlotGenerator::Run_Act5Scene5
++                                                                 COMPUTER_TYPE_CENTRALMAINFRAME,
++                                                                 NULL, 72 );
+@@ 2851 1 1 PlotGenerator::Run_Act5Scene5
++            if ( infected.size () > 0 ) {
+@@ 2853 2 2 PlotGenerator::Run_Act5Scene5
++                int pos = NumberGenerator::RandomNumber ( (int) infected.size () );
++                char *ip = infected.get (pos);
+@@ 2879 1 5 PlotGenerator::Run_Act5Scene5
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
++    revelation_releasefailed = false;
++			Dirty ();
++		}
+@@ 2892 0 2 PlotGenerator::Run_Act5Scene6
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 2894 0 6 PlotGenerator::Run_Act5Scene6
++		Dirty ();
++	}
++
++	// Everything can be cured already
++
++	CheckArunmorVictory ();
+@@ 2907 2 2 PlotGenerator::Run_Act5Scene6
++         msg->SetFrom ( "internal@arunmor.net" );
++         msg->SetSubject ( "ARC has been busted" );
+@@ 2928 0 2 PlotGenerator::Run_Act5Scene7
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 2929 0 2 PlotGenerator::Run_Act5Scene7
++		Dirty ();
++	}
+@@ 2949 4 4 PlotGenerator::Run_Act6Scene1
++                       "true anonymity. Now it is little more than an extension of the evil of Western Capitalism.'\n\n"
++                       "'Think of this. Do you have any idea how much money Arunmor will make from recent events?  This is why I tried "
++                       "to destroy the Internet. It only serves to line the pockets of those who would try to control us.'\n\n"
++                       "'While the Web exists, you will never be safe. Your entire life is on file, waiting for somebody to tamper with it. Your lives "
+@@ 3005 2 2 PlotGenerator::Run_Act6Scene3
++	news->SetDetails ( "It would appear that the recent panic over Revelation was (as usual) totally unnecessary. The Internet has suffered a number of "
++                       "high profile scares since its foundation, and it has always survived. This incident was no different, and only serves to highlight the "
+@@ 3009 3 3 PlotGenerator::Run_Act6Scene3
++                       "ten-thousand calls a day from people who are terrified their life records are now wide open due to this recent security scare. 'They just "
++                       "keep calling' said a Federal Spokesman today. 'These people honestly believe that somebody could just open up their records and change "
++                       "them as if they were in the public library. Its total hysteria.'\n\n"
+@@ 3014 2 2 PlotGenerator::Run_Act6Scene3
++                       "Arunmor Corporation yesterday launched their new Active-Virus-Guard software, titled 'Faith'. This is an extension of the tool used to defeat "
++                       "Revelation, and the makers claim it actively seeks out viruses and eradicates them. Sales have apparently been 'very promising'.\n\n"
+@@ 3028 0 419 PlotGenerator::GenerateMission_Tracer
++void PlotGenerator::Run_Aside1Act1Scene1 ()
++{
++
++	// The news about the death of an old agent
++
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++		asideonepreamble = true;
++		Dirty ();
++	}
++
++	asideonepreamble = true;
++
++	News *news = new News ();
++	news->SetHeadline ( "Former Top Uplink Agent Found Dead in Home" );
++	news->SetDetails ( "Earlier today, a man by the name of Jesse Wilson was found dead from a self-inflicted gunshot wound to "
++					   "the head. Federal agents have stated that at this time they do not expect foul play though no suicide "
++					   "note was found at the scene.\n\n"
++					   "Wilson was once known as Musana in the underground hacking scene and was believed to have been deeply "
++					   "involved with Uplink Corporation up until the year 2018, when he left the Corporation, citing family "
++					   "reasons.\n\n"
++					   "Miah Clayton, who it is believed worked closely with Wilson both during and after his tenure with "
++					   "Uplink Corporation, has stated that he will be holding a private funeral for close friends and family "
++					   "of Mr. Wilson.\n\n"
++					   "The Wilson family has been unavailable for comment at this time. However, a spokesperson of Ferrous "
++					   "Moon issued a press release from the eastern Europe headquarter located in Athens:\n\n"
++					   "\"Jesse Wilson was a fine person, and we here at Ferrous Moon mourn the passing of such an intelligent, "
++					   "personable man. We don't know why he would do such a thing; he did good work as a private contractor "
++					   "with us and never gave indication to any sort of problems. Our hearts and prayers go out to Jesse's "
++					   "family.\"\n\n"
++					   "Federal agents have stated that they will conduct an investigation looking into theapparent suicide of "
++					   "Wilson, citing that the Wilson family deserves some sort of closure." );
++
++	CompanyUplink *cu = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
++	UplinkAssert (cu);
++	cu->CreateNews ( news );
++
++	// Uplink writes soon if the player is good enough
++
++	if ( game->GetWorld ()->GetPlayer ()->rating.uplinkrating > 8 ) {
++
++		Date rundate;
++		rundate.SetDate ( &(game->GetWorld ()->date) );
++	rundate.AdvanceHour ( NumberGenerator::RandomNumber ( 3 ) + 2 );
++
++		RunPlotSceneEvent *rns = new RunPlotSceneEvent ();
++		rns->SetPlotActAndScene ( 1, 1, 2 );
++		rns->SetRunDate ( &rundate );
++		game->GetWorld ()->scheduler.ScheduleEvent ( rns );
++
++	}
++
++}
++
++void PlotGenerator::Run_Aside1Act1Scene2 ()
++{
++
++	if ( !asideonestarted && asideonepreamble ) {
++
++		Message *msg = new Message ();
++		msg->SetFrom ( "internal@uplinkcorp.net" );
++		msg->SetSubject ( "A tribute to Musana" );
++		msg->SetTo ( "PLAYER" );
++		msg->SetBody ( "We've noticed your progress here at Uplink, and would like to offer you a private contract directly "
++					   "from us.\n\n"
++					   "As you've undoubtedly seen, shortly after your arrival at Uplink, one of our very best former agents "
++					   "took his own life for reasons that we cannot explain. To put it simply, we're not entirely satisfied "
++					   "with the federal investigation's conclusion citing financial problems. Wilson was employed through "
++					   "Ferrous Moon, which has a history of looking after their own in situations like this, and we're certain "
++					   "that they would have looked after Wilson given his expertise and background with their directing "
++					   "staff.\n\n"
++					   "What we are about to ask you to do will put both you and ourselves at risk. While you are not the "
++					   "highest ranking agent within our association, you are the highest ranking agent that would have no "
++					   "reason to inform our target. Simply put, you do not have the personal ties that most of our "
++					   "otherwise-qualified agents have.\n\n"
++					   "As you are probably aware, Miah Clayton was the Vice Director of Uplink before resigning to found and "
++					   "manage his company Ferrous Moon. Many of our agents that choose to transfer to the safer public sector "
++					   "find themselves working with Ferrous Moon, either permanently or until other employment makes itself "
++					   "available. Wilson was no exception; At the height of his career, he was receiving missions directly "
++					   "from Clayton on behalf of our board of directors.\n\n"
++					   "Shortly after Wilson's death, federal agents sought to obtain a warrant to search the Ferrous Moon "
++					   "corporate headquarters. They were unsuccessful after one of Ferrous Moon's legal team was, as we "
++					   "understand, \"very persuasive\" with the presiding judge. The warrant request was subsequently "
++					   "denied.\n\n"
++					   "This strikes us as peculiar. While the denial of the warrant was not exactly unexpected, the fact that "
++					   "one of the Ferrous Moon legal team showed up was. Throughout countless such requests, even those "
++					   "potentially more damning, they have never bothered to send their legal team to stop it in this force "
++					   "before.\n\n"
++					   "What we ask of you is no small task. We want you to break into the former Vice Director's personal "
++					   "computer and see if you can find anything that may seem out of place. Please note that Clayton has "
++					   "developed a number of proprietary systems to protect important data, and you may find yourself in for a "
++					   "hell of a trip. Just remember this from the old spy's manual: sometimes the best place to hide "
++					   "something is in plain sight.\n\n"
++					   "This mission is entirely up you you. We have laid all of our cards down. It's time to make your move. "
++					   "We will not reprimand you if you refuse. Certainly you would be putting yourself at grave risk if you "
++					   "are caught, but we will offer 35000c up front if you accept, and an additional 40000c upon completion. "
++					   "Due to the sensitive nature of this operation, we will be watching you while you execute this contract, "
++					   "in case you miss something. We will not monitor you until you respond, if you choose to do so.\n\n"
++					   "We hope to hear from you." );
++		msg->Send ();
++
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
++			asideonestarted = true;
++			Dirty ();
++		}
++
++	}
++
++}
++
++void PlotGenerator::Run_Aside1Act1Scene3 ()
++{
++
++	// People from Uplink are at the gateway
++
++	game->GetWorld ()->GetPlayer ()->gateways.get (0)->IncrementProximity ( 3 );
++
++	Date rundate;
++	rundate.SetDate ( &(game->GetWorld ()->date) );
++	rundate.AdvanceHour ( 2 );
++
++	RunPlotSceneEvent *rns = new RunPlotSceneEvent ();
++	rns->SetPlotActAndScene ( 1, 1, 4 );
++	rns->SetRunDate ( &rundate );
++	game->GetWorld ()->scheduler.ScheduleEvent ( rns );
++
++}
++
++void PlotGenerator::Run_Aside1Act1Scene4 ()
++{
++
++	if ( asideonemiahfinished )
++		return;
++
++	game->GetWorld ()->GetPlayer ()->gateways.get (0)->DecrementProximity ( 3 );
++
++	Message *msg = new Message ();
++	msg->SetFrom ( "internal@uplinkcorp.net" );
++	msg->SetSubject ( "Mission WARNING" );
++	msg->SetTo ( "PLAYER" );
++	msg->SetBody ( "Two hours have passed since you accepted this mission. We must have made a mistake in choosing you; "
++				   "either Clayton's PC is too difficult for you to break or you have issues focusing.\n\n"
++				   "We have other business to attend to. Why don't you take some time to prepare and focus and contact us "
++				   "then." );
++	msg->Send ();
++
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++		asideonewarning = true;
++		Dirty ();
++	}
++
++	Date rundate;
++	rundate.SetDate ( &(game->GetWorld ()->date) );
++	rundate.AdvanceHour ( 12 );
++
++	RunPlotSceneEvent *rns = new RunPlotSceneEvent ();
++	rns->SetPlotActAndScene ( 1, 1, 5 );
++	rns->SetRunDate ( &rundate );
++	game->GetWorld ()->scheduler.ScheduleEvent ( rns );
++
++}
++
++void PlotGenerator::Run_Aside1Act1Scene5 ()
++{
++
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++		asideonewarningexpire = true;
++		Dirty ();
++	}
++
++	Date rundate;
++	rundate.SetDate ( &(game->GetWorld ()->date) );
++	rundate.AdvanceHour ( 48 );
++
++	RunPlotSceneEvent *rns = new RunPlotSceneEvent ();
++	rns->SetPlotActAndScene ( 1, 1, 13 );
++	rns->SetRunDate ( &rundate );
++	game->GetWorld ()->scheduler.ScheduleEvent ( rns );
++
++}
++
++void PlotGenerator::Run_Aside1Act1Scene6 ()
++{
++
++	if ( asideonemiahfinished || asideonefailed )
++		return;
++
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++		asideonefailed = true;
++		Dirty ();
++	}
++
++	if ( game->GetWorld ()->GetPlayer ()->gateways.get (0)->proximity )
++		game->GetWorld ()->GetPlayer ()->gateways.get (0)->DecrementProximity ( 3 );
++
++	Message *msg = new Message ();
++	msg->SetFrom ( "internal@uplinkcorp.net" );
++	msg->SetSubject ( "Mission FAILED" );
++	msg->SetTo ( "PLAYER" );
++	msg->SetBody ( "It has become readily apparent that you are not up to the task. You may keep the initial payment - "
++				   "consider it a token of our appreciation for the effort and a reward for your silence on this matter. We "
++				   "will consider other options before requesting your assistance on any other private matters." );
++	msg->Send ();
++
++}
++
++void PlotGenerator::Run_Aside1Act1Scene7 ()
++{
++
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++	asideonewarningexpire = false;
++	asideonewarning = false;
++		Dirty ();
++	}
++
++	game->GetWorld ()->GetPlayer ()->gateways.get (0)->IncrementProximity ( 3 );
++
++	Date rundate;
++	rundate.SetDate ( &(game->GetWorld ()->date) );
++	rundate.AdvanceHour ( 48 );
++
++	RunPlotSceneEvent *rns = new RunPlotSceneEvent ();
++	rns->SetPlotActAndScene ( 1, 1, 6 );
++	rns->SetRunDate ( &rundate );
++	game->GetWorld ()->scheduler.ScheduleEvent ( rns );
++
++}
++
++void PlotGenerator::Run_Aside1Act1Scene13 ()
++{
++
++	// Nobody asked for the second chance
++
++	if ( asideonewarning ) Run_Aside1Act1Scene6 ();
++
++}
++
++void PlotGenerator::Run_Aside1Act1Scene8 ()
++{
++
++	// Uplink only watches a player who has accepted
++
++	if ( !asideoneaccepted || asideonemiahfinished || asideonefailed )
++		return;
++
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++		asideonemiahfinished = true;
++		Dirty ();
++	}
++
++	if ( game->GetWorld ()->GetPlayer ()->gateways.get (0)->proximity )
++		game->GetWorld ()->GetPlayer ()->gateways.get (0)->DecrementProximity ( 3 );
++
++	Message *msg = new Message ();
++	msg->SetFrom ( "internal@uplinkcorp.net" );
++	msg->SetSubject ( "Mission Update" );
++	msg->SetTo ( "PLAYER" );
++	msg->SetBody ( "Our consultant informs us that the file \"nagicore.cpp\", in Clayton's databank, does not match any "
++				   "projects Ferrous Moon is doing. It's a bit of a long shot, but it's possible that the file might be "
++				   "worth investigating. Copy it over to your databank and email it to us when we're done here.\n\n"
++				   "We don't think you're going to find anything else here without alerting him to your presence. Go ahead "
++				   "and send nagicore.cpp to us, and we'll credit your account with the remainder of your commission." );
++	msg->Send ();
++
++}
++
++void PlotGenerator::Run_Aside1Act1Scene9 ()
++{
++
++	if ( !asideonefailed ) {
++
++		Message *msg = new Message ();
++		msg->SetFrom ( "internal@uplinkcorp.net" );
++		msg->SetSubject ( "Our continuing investigation" );
++		msg->SetTo ( "PLAYER" );
++		msg->SetBody ( "Clayton has a suspiciously copious amount of emails from \"Usagi\". It's too bad they're encrypted - "
++					   "we'd like to know what the two were actually conversing about.\n\n"
++					   "We think this \"Usagi\" is an ex-Agent of ours - the alias is a little too familiar. If so, her real "
++					   "name is Marie Gunsolus, and she left Uplink for unspecified reasons in 2019. It's very likely she went "
++					   "to work for Ferrous Moon - the many emails between her and Clayton indicate some level of familiarity "
++					   "between the two.\n\n"
++					   "We want you to investigate her as you did Clayton. Check the Ferrous Moon Name Server to see if you can "
++					   "get her personal computer's IP address; then, go have a look around. We'll deposit 75000c to your "
++					   "account if you can relay anything suspicious on Usagi's computer back to us.\n\n"
++					   "And, just like before, don't do anything unnecessary. Usagi's most likely in good graces with Clayton - "
++					   "and we don't want him to suspect anyone from Uplink of doing anything untoward.\n\n"
++					   "Best of luck, Agent." );
++		msg->Send ();
++
++	}
++
++}
++
++void PlotGenerator::Run_Aside1Act1Scene10 ()
++{
++
++	if ( !asideonefailed ) {
++
++		Message *msg = new Message ();
++		msg->SetFrom ( "internal@uplinkcorp.net" );
++		msg->SetSubject ( "Our continuing investigation" );
++		msg->SetTo ( "PLAYER" );
++		msg->SetBody ( "We figured we would give you more time for R and R, but the Board really wants to move things forward. "
++					   "Thankfully, we already know what to do at this point, as there's really only one place TO go from "
++					   "here.\n\n"
++					   "If you've poked about Ferrous Moon's public records, then chances are that you've seen the name Noonan "
++					   "pop up time to time. This is your next target.\n\n"
++					   "Exercise extreme caution with this one, Agent. Clayton was the best hacker we've had, and Noonan was "
++					   "able to track even him. You're going to have to do more than the usual to throw him off your tracks. "
++					   "There's a damn good reason that he is the acting administrator.\n\n"
++					   "We were going to offer you 75000c as usual, but considering the circumstances, we're going to up the "
++					   "amount to 100000c. Just watch your back.\n\n"
++					   "As you can imagine, we are looking for the specification for Nagi, so keep your eyes peeled. Best of "
++					   "luck, Agent." );
++		msg->Send ();
++
++	}
++
++}
++
++void PlotGenerator::Run_Aside1Act1Scene11 ()
++{
++
++	if ( asideonedatareceived && !asideonefailed && !asideonestevenwarning ) {
++
++		Message *msg = new Message ();
++		msg->SetFrom ( "internal@uplinkcorp.net" );
++		msg->SetSubject ( "Mission Update" );
++		msg->SetTo ( "PLAYER" );
++		msg->SetBody ( "This is probably not the best timing, but we've been informed from our contact that Noonan never brings "
++					   "his work home with him. If you haven't gotten to his computer yet, don't bother trying.\n\n"
++					   "Your new target is the Ferrous Moon Local Area Network. This LAN incorporates some of the best security "
++					   "detail available, so don't get discouraged if you get stonewalled right away.\n\n"
++					   "Good luck." );
++		msg->Send ();
++
++		CrissCross::System::MutexHolder lock ( &plotmu );
++		asideonestevenwarning = true;
++		Dirty ();
++
++	}
++
++}
++
++void PlotGenerator::Run_Aside1Act1Scene12 ()
++{
++
++	if ( !asideonefailed ) {
++
++		Message *msg = new Message ();
++		msg->SetFrom ( "internal@uplinkcorp.net" );
++		msg->SetSubject ( "Nagi Update" );
++		msg->SetTo ( "PLAYER" );
++		msg->SetBody ( "We're not sure what exactly happened, but it would appear that all copies of the Nagi library source "
++					   "have vanished into thin air.\n\n"
++					   "Frankly, we were terrified. We thought that our mainframe had somehow caught a virus, but we then found "
++					   "odd signals coming from your gateway's subnet. It would appear that shortly after you built the Nagi "
++					   "library, it embedded itself into your kernel and signaled any duplicates to be deleted.\n\n"
++					   "We're concerned at the ease, speed, and efficiency at which it did so, bypassing our counter measures "
++					   "and security in an instant. We're going to copy your new kernel to cold storage in case you should have "
++					   "an accident. Whatever this library is, we can't afford to lose it now. Of course, we aren't going to be "
++					   "able to actually run your kernel, lest we want to risk clobbering yours, so we'll just be monitoring "
++					   "your network traffic to see if anything unusual happens. Let us know if anything new happens locally." );
++		msg->Send ();
++
++		Date rundate;
++		rundate.SetDate ( &(game->GetWorld ()->date) );
++		rundate.AdvanceMinute ( (size_t) NumberGenerator::RandomNormalNumber ( 14400.0f, 7200.0f ) );
++
++		RunPlotSceneEvent *rns = new RunPlotSceneEvent ();
++		rns->SetPlotActAndScene ( 1, 2, 1 );
++		rns->SetRunDate ( &rundate );
++		game->GetWorld ()->scheduler.ScheduleEvent ( rns );
++
++	}
++
++}
++
++void PlotGenerator::RunAsideScene ( int plot, int act, int scene )
++{
++
++	// The second act has a file of its own, nagistory.cpp
++
++	switch ( act ) {
++
++		case 1:
++
++		if		( scene == 1 )    Run_Aside1Act1Scene1 ();
++		else if ( scene == 2 )    Run_Aside1Act1Scene2 ();
++		else if ( scene == 3 )    Run_Aside1Act1Scene3 ();
++		else if ( scene == 4 )    Run_Aside1Act1Scene4 ();
++		else if ( scene == 5 )    Run_Aside1Act1Scene5 ();
++		else if ( scene == 6 )    Run_Aside1Act1Scene6 ();
++		else if ( scene == 7 )    Run_Aside1Act1Scene7 ();
++		else if ( scene == 8 )    Run_Aside1Act1Scene8 ();
++		else if ( scene == 9 )    Run_Aside1Act1Scene9 ();
++		else if ( scene == 10 )   Run_Aside1Act1Scene10 ();
++		else if ( scene == 11 )   Run_Aside1Act1Scene11 ();
++		else if ( scene == 12 )   Run_Aside1Act1Scene12 ();
++		else if ( scene == 13 )   Run_Aside1Act1Scene13 ();
++		else App::Output ( "Invalid Scene number: Act1 Scene%d\n", scene );
++
++			break;
++
++		case 2:
++
++			if ( scene == 1 )	nagi.KernelSpeaks ();
++			break;
++
++	}
++
++}
++
+@@ 3034 1 1 PlotGenerator::GenerateMission_Tracer
++    Computer *ourcomp = generateEmptyFileServer ( "Arunmor" );
+@@ 3045 1 1 PlotGenerator::GenerateMission_Tracer
++    ourcomp->databank.insert ( data );
+@@ 3058 4 4 PlotGenerator::GenerateMission_Tracer
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( username );
++	record->setPassword ( password );
++	record->setSecurity ( 3 );
+@@ 3074 22 24 PlotGenerator::GenerateMission_Tracer
++    std::ostringstream fulldetails;
++    fulldetails << "One of our sources within Andromeda Research Corporation has discovered that ARC are planning on "
++              "launching Revelation from three primary systems. When the time is right, their Agents will enter these "
++              "systems and begin running Revelation." << std::endl << std::endl
++           << "We already have two of the systems covered, but the third is wide open. We need you to get inside that "
++              "system, and install a Tracer program covertly which will send us routine updates, and will give us "
++              "early warning when Revelation is launched." << std::endl << std::endl
++           << "First, you'll need to download the program from our File Server. Addresses and log-in details are shown "
++              "below." << std::endl << std::endl
++           << "Second, break into the target system (ARC Internal Services) and compromise all their security systems. "
++              "This includes Proxies, Monitors, Firewalls etc. You have to stop them from seeing what you are doing." << std::endl << std::endl
++           << "Copy the Tracer into place, then drop into a console. You can run the tracer from there. Once it is "
++              "running it will immediately start hiding itself. Check you can't see it from the File Server screen - "
++              "this will ensure nobody else can see it." << std::endl << std::endl
++           << "Cover your tracks and get out. Reply to this email when you are done." << std::endl << std::endl
++           << "Codename: Tracer" << std::endl << std::endl
++           << "Payment will be "
++           << PAYMENT_SPECIALMISSION_TRACER << std::endl << std::endl
++           << "Our FileServer: "
++           << ourcomp->ip << std::endl
++           << "Target system: "
++           << comp->name << std::endl
++           << "Target IP: "
++           << comp->ip;
+@@ 3097 5 8 PlotGenerator::GenerateMission_Tracer
++    std::ostringstream details;
++    details << "Payment for this job is "
++           << PAYMENT_SPECIALMISSION_TRACER
++           << " credits." << std::endl
++           << "This job has been assigned an Uplink difficulty of "
++           << 10
++           << "." << std::endl
++           << "This mission cannot be auto-accepted.";
+@@ 3107 1 1 PlotGenerator::GenerateMission_Tracer
++	m->SetContact ( "internal@arunmor.net" );
+@@ 3113 2 2 PlotGenerator::GenerateMission_Tracer
++    m->SetDetails ( details.str ().c_str () );
++	m->SetFullDetails ( fulldetails.str ().c_str () );
+@@ 3122 4 0 PlotGenerator::GenerateMission_Tracer
+@@ 3151 1 1 PlotGenerator::GenerateMission_TakeMeToYourLeader
++    data->SetDetails ( DATATYPE_PROGRAM, 3, 0, 0, 0, 1.0 );
+@@ 3153 1 1 PlotGenerator::GenerateMission_TakeMeToYourLeader
++    ourcomp->databank.insert ( data );
+@@ 3166 4 4 PlotGenerator::GenerateMission_TakeMeToYourLeader
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( username );
++	record->setPassword ( password );
++	record->setSecurity ( 3 );
+@@ 3180 23 27 PlotGenerator::GenerateMission_TakeMeToYourLeader
++    std::ostringstream fulldetails;
++    fulldetails << "We have recently been co-operating with Federal Agents in an attempt to bring the CEO of Andromeda "
++              "Research Corporation into custody for questioning. Unfortunately, for various legal and political "
++              "reasons, the Feds are refusing to arrest the man due to a lack of evidence against him. We are going to "
++              "provide that evidence." << std::endl << std::endl
++           << "Unfortunately for ARC, everyone now knows they are developing the Revelation virus. Equally "
++              "unfortunately, we have a copy of an early version of Revelation, thanks to an earlier mission." << std::endl << std::endl
++           << "Your first task is to connect to our File Server and retrieve Revelation." << std::endl << std::endl
++           << "You must then break into OUR Internal Services System (shown below), disable the security and run "
++              "Revelation on that system. Finally, cover your tracks to make sure the source can't be traced." << std::endl << std::endl
++           << "This attack will give the Federal Agents a good enough reason to arrest the CEO of ARC, and we can "
++              "start questioning him." << std::endl << std::endl
++           << "It is important to note that nobody else knows of this attack - even the system administrators at our "
++              "Internal Services System. They will still try to trace you, and if you are caught we will not be coming "
++              "to rescue you." << std::endl << std::endl
++           << "Codename: TakeMeToYourLeader" << std::endl << std::endl
++           << "Our FileServer: "
++           << ourcomp->ip << std::endl
++           << "Username: "
++           << username << std::endl
++           << "Password: "
++           << "takemetoyourleader" << std::endl
++           << "Filename: Revelation" << std::endl
++           << "Target system: "
++           << target->name << std::endl
++           << "Target IP: "
++           << target->ip;
+@@ 3204 5 8 PlotGenerator::GenerateMission_TakeMeToYourLeader
++    std::ostringstream details;
++    details << "Payment for this job is "
++           << PAYMENT_SPECIALMISSION_TAKEMETOYOURLEADER
++           << " credits." << std::endl
++           << "This job has been assigned an Uplink difficulty of "
++           << 10
++           << "." << std::endl
++           << "This mission cannot be auto-accepted.";
+@@ 3213 1 1 PlotGenerator::GenerateMission_TakeMeToYourLeader
++	m->SetContact ( "internal@arunmor.net" );
+@@ 3219 2 2 PlotGenerator::GenerateMission_TakeMeToYourLeader
++    m->SetDetails ( details.str ().c_str () );
++	m->SetFullDetails ( fulldetails.str ().c_str () );
+@@ 3228 4 0 PlotGenerator::GenerateMission_TakeMeToYourLeader
+@@ 3266 4 4 PlotGenerator::GenerateMission_ARCInfiltration
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( username );
++	record->setPassword ( password );
++	record->setSecurity ( 3 );
+@@ 3280 1 1 PlotGenerator::GenerateMission_ARCInfiltration
++	size_t numfiles = 9;
+@@ 3284 1 1 PlotGenerator::GenerateMission_ARCInfiltration
++	for ( size_t i = 0; i < numfiles; ++i ) {
+@@ 3287 1 1 PlotGenerator::GenerateMission_ARCInfiltration
++		UplinkSnprintf ( datatitle, sizeof ( datatitle ), "ARC-REVELATION %lu.dat", i );
+@@ 3294 1 1 PlotGenerator::GenerateMission_ARCInfiltration
++			target->databank.setSize ( target->databank.GetSize () + file->size );
+@@ 3296 1 1 PlotGenerator::GenerateMission_ARCInfiltration
++		target->databank.insert ( file );
+@@ 3305 1 1 PlotGenerator::GenerateMission_ARCInfiltration
++	std::ostringstream fulldetails;
+@@ 3309 16 18 PlotGenerator::GenerateMission_ARCInfiltration
++    fulldetails << "As you may be aware, ARC are storing most of their Research on their Local Area Network system. "
++              "However, what is not commonly known is that the critical data (ie the research files themselves) are "
++              "actually stored on a Stand-Alone file server, which is physically disconnected from the rest of the "
++              "Internet. When the file server is connected for use, the ARC LAN itself is disconnected, meaning their "
++              "data is always totally isolated from public access. This has made it impossible for us to steal their "
++              "research until now.\n\n"
++              "A member of ARCs team who wishes to remain anonymous has come forward and offered to help us. You will "
++              "need to break in to the system first. Once inside, you should be able to find the restricted file area. "
++              "Our man on the inside will then install a remote radio modem on the file server, which will give you "
++              "access. You can then copy the files.\n\n"
++              "Once done, decrypt the files and dump them onto our File Server - details below.\n\n"
++              "You may also have noticed that the CEO of ARC was recently arrested and questioned by Federal Agents in "
++              "connection with Revelation. We believe ARC are planning to launch Revelation early due to this. This "
++              "makes the success of this mission Super critical.\n\n"
++              "You will be paid "
++           << PAYMENT_SPECIALMISSION_ARCINFILTRATION
++           << "c for this mission.\n\n"
++              "Codename: ARCInfiltration\n\n";
+@@ 3326 10 14 PlotGenerator::GenerateMission_ARCInfiltration
++	fulldetails << "Target computer : "
++           << target->name << std::endl
++           << "IP : "
++           << target->ip << std::endl << std::endl
++           << "Once complete, dump the files you have to this computer:" << std::endl
++           << ourcomp->name << std::endl
++           << "IP : "
++           << ourcomp->ip << std::endl << std::endl
++           << "USERNAME : "
++           << username << std::endl
++           << "PASSWORD : "
++           << "infiltrate" << std::endl << std::endl
++           << "Reply to this mail when you have finished." << std::endl << std::endl
++           << "END";
+@@ 3337 5 8 PlotGenerator::GenerateMission_ARCInfiltration
++    std::ostringstream details;
++    details << "Payment for this job is "
++           << PAYMENT_SPECIALMISSION_ARCINFILTRATION
++           << " credits." << std::endl
++           << "This job has been assigned an Uplink difficulty of "
++           << 10
++           << "." << std::endl
++           << "This mission cannot be auto-accepted.";
+@@ 3348 1 1 PlotGenerator::GenerateMission_ARCInfiltration
++	mission->SetContact      ( "internal@arunmor.net" );
+@@ 3354 2 2 PlotGenerator::GenerateMission_ARCInfiltration
++    mission->SetDetails      ( details.str ().c_str () );
++	mission->SetFullDetails  ( fulldetails.str ().c_str () );
+@@ 3363 4 0 PlotGenerator::GenerateMission_ARCInfiltration
+@@ 3391 1 1 PlotGenerator::GenerateMission_CounterAttack
++    data->SetDetails ( DATATYPE_PROGRAM, 3, 0, 0, 0, 1.0, SOFTWARETYPE_OTHER );
+@@ 3393 1 1 PlotGenerator::GenerateMission_CounterAttack
++    ourcomp->databank.insert ( data );
+@@ 3400 1 1 PlotGenerator::GenerateMission_CounterAttack
++    data2->SetDetails ( DATATYPE_PROGRAM, 3, 0, 0, 0, version_faith, SOFTWARETYPE_OTHER );
+@@ 3402 1 1 PlotGenerator::GenerateMission_CounterAttack
++    ourcomp->databank.insert ( data2 );
+@@ 3415 4 4 PlotGenerator::GenerateMission_CounterAttack
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( username );
++	record->setPassword ( password );
++	record->setSecurity ( 3 );
+@@ 3425 16 19 PlotGenerator::GenerateMission_CounterAttack
++    std::ostringstream details;
++    details << "Our tracer programs have just informed us that Revelation has been released into the wild by Andromeda "
++              "Research Corporation. Only a small number of systems are currently infected but more will certainly "
++              "follow. This is what we have been planning for." << std::endl << std::endl
++           << "Revelation will infect a system, wait for a few minutes, then spread to two other systems. The "
++              "origional infected system will then be shut down. If two many systems get infected, we won't be able to "
++              "stop it." << std::endl << std::endl
++           << "Connect to our File Server and download the Revelation Tracker program. This will keep you updated when "
++              "systems become infected with Revelation, so you can connect and disinfect them." << std::endl << std::endl
++           << "You will also need to download Faith - our countervirus. This is run by copying it into the databanks "
++              "of the infected systems, dropping into a command prompt, and running it." << std::endl << std::endl
++           << "There isn't much time. You have only minutes until Revelation spreads beyond control. Get moving." << std::endl << std::endl
++           << "Codename: CounterAttack" << std::endl << std::endl
++           << "Our FileServer: "
++           << ourcomp->ip << std::endl
++           << "Username: "
++           << username << std::endl
++           << "Password: "
++           << "faithinchaos" << std::endl;
+@@ 3448 1 1 PlotGenerator::GenerateMission_CounterAttack
++    m->SetContact ( "internal@arunmor.net" );
+@@ 3452 1 1 PlotGenerator::GenerateMission_CounterAttack
++    m->SetFullDetails ( details.str ().c_str () );
+@@ 3469 14 13 PlotGenerator::GenerateMission_MaidenFlight
++	std::ostringstream fulldetails;
++    fulldetails << "Our corporation has been developing a software product known as Revelation for some time now, and "
++              "Version 1.0 is finally ready. In order to test and refine this program, we need to test it in the real "
++              "world. Your mission will be to install and run Revelation for us." << std::endl << std::endl
++           << "The target system is the Arunmor Internal Services System. You will need to first locate this computer. "
++              "No doubt Arunmor will not be too pleased if they catch you on their system." << std::endl << std::endl
++           << "You will find that we have sent you Version 1.0 of Revelation in an email. Once you are inside The "
++              "Arunmor system, copy the program into their memory banks and disrupt all of their security systems. The "
++              "more security you disable, the better this product will operate. In order to activate the program you "
++              "will need to enter a command prompt and run it from there." << std::endl << std::endl
++           << "DO NOT ATTEMPT TO RUN REVELATION ON YOUR COMPUTER." << std::endl << std::endl
++           << "Once complete, contact us at internal@arc.net and we'll arrange your debrief and payment." << std::endl
++           << "You will be paid a further "
+@@ 3484 4 3 PlotGenerator::GenerateMission_MaidenFlight
++           << "c for successful completion of this mission." << std::endl << std::endl
++           << "Codename: MaidenFlight" << std::endl << std::endl
++           << "[END]";
+@@ 3493 1 1 PlotGenerator::GenerateMission_MaidenFlight
++	m->SetContact ( "internal@arc.net" );
+@@ 3498 1 1 PlotGenerator::GenerateMission_MaidenFlight
++	m->SetFullDetails ( fulldetails.str ().c_str () );
+@@ 3500 2 0 PlotGenerator::GenerateMission_MaidenFlight
+@@ 3519 1 1 PlotGenerator::GenerateMission_Darwin
++	Computer *ourcomp = generateEmptyFileServer ( "ARC" );
+@@ 3534 4 4 PlotGenerator::GenerateMission_Darwin
++	LogInRecord *record = new LogInRecord ();
++	record->setName ( username );
++	record->setPassword ( password );
++	record->setSecurity ( 3 );
+@@ 3548 1 1 PlotGenerator::GenerateMission_Darwin
++	size_t numfiles = 9;
+@@ 3552 1 1 PlotGenerator::GenerateMission_Darwin
++	for ( size_t i = 0; i < numfiles; ++i ) {
+@@ 3555 1 1 PlotGenerator::GenerateMission_Darwin
++		UplinkSnprintf ( datatitle, sizeof ( datatitle ), "%c%c%c%c-DARWIN %lu.dat", target->companyname [0], target->companyname [1],
+@@ 3563 1 1 PlotGenerator::GenerateMission_Darwin
++			target->databank.setSize ( target->databank.GetSize () + file->size );
+@@ 3565 1 1 PlotGenerator::GenerateMission_Darwin
++		target->databank.insert ( file );
+@@ 3574 1 1 PlotGenerator::GenerateMission_Darwin
++	std::ostringstream fulldetails;
+@@ 3578 13 16 PlotGenerator::GenerateMission_Darwin
++    fulldetails << "The results of our recent test have been extremely encouraging. Revelation is easily destructive enough "
++              "to take out most of the Internet when it is finally released. Unfortunately, it is not particularly "
++              "virulant. In other words, it doesn't spread very fast. We need to fix this." << std::endl << std::endl
++           << "We've looked around and we have found a company called Darwin Research Associates. They are currently "
++              "working on research into digital life forms that exist and breed on the Internet. Since they have "
++              "refused to sell any of their technology to us, we have decided instead to steal it." << std::endl << std::endl
++           << "Break into their Local Area Network system shown below, and steal any files relating to the Darwin "
++              "project. Try to copy as much data as possible. You will need to decrypt the data before we can make any "
++              "use of it. We have determined that over 80Gqs of their research is stored on this system." << std::endl << std::endl
++           << "Once you have stolen the research, copy it onto the File Server that we have set up for you, detailed "
++              "below." << std::endl << std::endl
++           << "We are confident we will be able to use their artificial life code to make Revelation spread like "
++              "wildfire.You will be paid "
++           << PAYMENT_SPECIALMISSION_DARWIN
++           << "c for this mission." << std::endl << std::endl
++           << "Codename: Darwin" << std::endl << std::endl;
+@@ 3592 10 14 PlotGenerator::GenerateMission_Darwin
++	fulldetails << "Target computer : "
++           << target->name << std::endl
++           << "IP : "
++           << target->ip << std::endl << std::endl
++           << "Once complete, dump the files you have to this computer:" << std::endl
++           << ourcomp->name << std::endl
++           << "IP : "
++           << ourcomp->ip << std::endl << std::endl
++           << "USERNAME : "
++           << username << std::endl
++           << "PASSWORD : "
++           << "darwin" << std::endl << std::endl
++           << "Reply to this mail when you have finished." << std::endl << std::endl
++           << "END";
+@@ 3609 1 1 PlotGenerator::GenerateMission_Darwin
++	mission->SetContact      ( "internal@arc.net" );
+@@ 3613 1 1 PlotGenerator::GenerateMission_Darwin
++	mission->SetFullDetails  ( fulldetails.str ().c_str () );
+@@ 3618 2 0 PlotGenerator::GenerateMission_Darwin
+@@ 3633 1 0 PlotGenerator::GenerateMission_SaveItForTheJury
+@@ 3639 1 0 PlotGenerator::GenerateMission_SaveItForTheJury
+@@ 3641 1 0 PlotGenerator::GenerateMission_SaveItForTheJury
+@@ 3651 1 7 PlotGenerator::GenerateMission_SaveItForTheJury
++
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++		strncpy ( saveitforthejury_guytobeframed, poorsod->name, sizeof ( saveitforthejury_guytobeframed ) );
++		strncpy ( saveitforthejury_targetbankip, bank->ip, sizeof ( saveitforthejury_targetbankip ) );
++		Dirty ();
++	}
+@@ 3654 1 1 PlotGenerator::GenerateMission_SaveItForTheJury
++	std::ostringstream fulldetails;
+@@ 3658 19 27 PlotGenerator::GenerateMission_SaveItForTheJury
++    fulldetails << "We have decided that it is time to get personal. The chief technical director of Arunmor Corporation, "
++              "Mr "
++           << poorsod->name
++           << ", has recently excelled in his line of work." << std::endl
++           << "He has managed to make a number of breakthrough's in their research into Revelation, and no doubt his "
++              "presence at Arunmor has increased the power of their rival virus Faith. We have decided that his life "
++              "should now come to an effective end." << std::endl << std::endl
++           << "In addition, we'd like to strike a blow to Arunmor's public image as well. As such, we'd like you to "
++              "frame their chief tech for something particularly nasty - Bank Fraud." << std::endl << std::endl
++           << "Break in to the bank below, and start messing around. Make sure they notice you. Then break in to one "
++              "of your relay systems and modify the logs so that "
++           << poorsod->name
++           << " is incriminated." << std::endl << std::endl
++           << "To do this, you'll need to make the log point back to his home computer - address below." << std::endl
++           << "Codename: SaveItForTheJury" << std::endl << std::endl;
++
++    fulldetails << std::endl << std::endl
++                << "TARGET BANK:" << std::endl
++           << bank->name << std::endl
++           << "IP: "
++           << bank->ip << std::endl;
++
++    fulldetails << std::endl
++                << "Target individual :" << std::endl
++           << poorsod->name << std::endl
++           << "His personal computer: "
++           << personalComputer->ip << std::endl;
+@@ 3685 1 1 PlotGenerator::GenerateMission_SaveItForTheJury
++	m->SetContact      ( "internal@arc.net" );
+@@ 3689 1 1 PlotGenerator::GenerateMission_SaveItForTheJury
++	m->SetFullDetails  ( fulldetails.str ().c_str () );
+@@ 3708 1 1 PlotGenerator::GenerateMission_ShinyHammer
++	for ( size_t i = 0; i < 10; ++i ) {
+@@ 3711 1 1 PlotGenerator::GenerateMission_ShinyHammer
++		UplinkSnprintf ( datatitle, sizeof ( datatitle ), "%c%c%c%c-FAITH %lu.dat", target->companyname [0], target->companyname [1],
+@@ 3722 1 1 PlotGenerator::GenerateMission_ShinyHammer
++			target->databank.setSize ( target->databank.GetSize () + file->size );
+@@ 3724 1 1 PlotGenerator::GenerateMission_ShinyHammer
++		target->databank.insert ( file );
+@@ 3731 14 12 PlotGenerator::GenerateMission_ShinyHammer
++    std::ostringstream details;
++    details << "We are getting tired of racing against Arunmor Corporation, and recently their Faith project has been "
++              "performing well against Revelation. We need to put a stop to this. Since the CEO of our company was "
++              "arrested, Arunmor have been catching up with our research every day." << std::endl << std::endl
++           << "This mission is designed to be a crushing blow to the research efforts of Arunmor Corporation." << std::endl << std::endl
++           << "We know from our inside sources that Arunmor keep all of their research on their Local Area Network, "
++              "and that it is heavily guarded. The fact that they leave this system open to the Internet will be their "
++              "un-doing." << std::endl << std::endl
++           << "Your task is simple. Find their Local Area Network, break in to it, and delete all the files you find. "
++              "Then take down the entire system." << std::endl << std::endl
++           << "Codename: ShinyHammer" << std::endl << std::endl
++           << "You will encounter severe resistance. We are prepared to pay you "
+@@ 3746 4 3 PlotGenerator::GenerateMission_ShinyHammer
++           << " credits for completion of this mission. If you succeed, we believe we will be able to take advantage "
++              "of their momentary confusion and launch Revelation successfully." << std::endl << std::endl
++           << "Be patient...the time is near.";
+@@ 3754 1 1 PlotGenerator::GenerateMission_ShinyHammer
++    m->SetContact ( "internal@arc.net" );
+@@ 3758 1 1 PlotGenerator::GenerateMission_ShinyHammer
++    m->SetFullDetails ( details.str ().c_str () );
+@@ 3760 2 0 PlotGenerator::GenerateMission_ShinyHammer
+@@ 3770 20 18 PlotGenerator::GenerateMission_GrandTour
++    std::ostringstream details;
++    details << "In your email inbox you will see two emails from us - one containing the final version of the "
++              "Revelation virus, and the other containing a tracker which will list the systems currently infected." << std::endl << std::endl
++           << "This is your green light agent "
++             << game->GetWorld ()->GetPlayer ()->handle
++           << " - we have selected you as our most successful freelance agent to carry out our final mission. Your aim "
++              "is simple - release Revelation onto as many systems as you possibly can before our entire company is "
++              "shut down by Federal Agents." << std::endl << std::endl
++           << "Arunmor have Faith ready - they will be right behind you. If you are quick enough, you will be able to "
++              "spread the virus faster than they can stop it. Revelation will infect a system, scan for nearby systems "
++              "on the same subnet, then migrate to the nearest two of those systems. At the same time it will destroy "
++              "the host it originated from. Once a certain number of systems have been disabled, the growth of the "
++              "virus will be unstoppable and the entire Internet will suffer a system-wide cascade failure." << std::endl << std::endl
++           << "This is the end - if you are successfull there will be no more Uplink Corporation, no more ARC and no "
++              "more Arunmor. The entire Internet will come down with us. Think about it - we can destroy all records "
++              "of ownership, reset everyone back to square one, crash the whole damn system. Think of it!" << std::endl << std::endl
++           << "This will be our last message to you - if all goes to plan, we will never speak again." << std::endl << std::endl
++           << "The codename for this mission is GrandTour. Best of luck. ARC out.";
+@@ 3795 1 1 PlotGenerator::GenerateMission_GrandTour
++    m->SetContact ( "internal@arc.net" );
+@@ 3799 1 1 PlotGenerator::GenerateMission_GrandTour
++    m->SetFullDetails ( details.str ().c_str () );
+@@ 3801 2 0 PlotGenerator::GenerateMission_GrandTour
+@@ 3822 1 1 PlotGenerator::IsMissionComplete_Tracer
++        msg->SetFrom ( "internal@arunmor.net" );
+@@ 3830 1 1 PlotGenerator::IsMissionComplete_Tracer
++                       "your local system. This will list all of the computers that have been infected "
+@@ 3834 0 2 PlotGenerator::IsMissionComplete_Tracer
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 3836 0 2 PlotGenerator::IsMissionComplete_Tracer
++			Dirty ();
++		}
+@@ 3859 1 1 PlotGenerator::IsMissionComplete_Tracer
++        msg->SetFrom ( "internal@arunmor.net" );
+@@ 3862 1 1 PlotGenerator::IsMissionComplete_Tracer
++        msg->SetBody ( "We haven't received any ping signals from our Tracer yet. You can't have installed it right." );
+@@ 3868 0 20 PlotGenerator::IsMissionComplete_Tracer
++
++}
++
++// The virus is gone as soon as the computer runs again, so its date counts too
++
++static bool InfectedDuringMission ( Computer *comp, int specialmission )
++{
++
++	if ( comp->isinfected_revelation > 0.0 ) return true;
++
++	LList <Mission *> *missions = &game->GetWorld ()->GetPlayer ()->missions;
++	char const *description = PlotGenerator::SpecialMissionDescription ( specialmission );
++
++	for ( size_t i = 0; i < missions->size (); ++i ) {
++		Mission *mission = missions->get (i);
++		if ( mission && mission->description && strcmp ( mission->description, description ) == 0 )
++			return !comp->infectiondate.Before ( &mission->createdate );
++	}
++
++	return false;
+@@ 3880 1 1 PlotGenerator::IsMissionComplete_TakeMeToYourLeader
++	if ( InfectedDuringMission ( comp, SPECIALMISSION_TAKEMETOYOURLEADER ) ) {
+@@ 3887 1 1 PlotGenerator::IsMissionComplete_TakeMeToYourLeader
++		m->SetFrom ( "internal@arunmor.net" ); // Ammended by Ashley Pinner
+@@ 3892 1 1 PlotGenerator::IsMissionComplete_TakeMeToYourLeader
++                     "It also looks like we are going to be able to question him about Revelation. This is going to "
+@@ 3896 1 1 PlotGenerator::IsMissionComplete_TakeMeToYourLeader
++                     "is currently unknown. However, he undoubtably has a strong impact on their progress.\n\n"
+@@ 3898 1 1 PlotGenerator::IsMissionComplete_TakeMeToYourLeader
++                     "It is also likely that our funding will be increased due to this outbreak. The Government is "
+@@ 3903 0 2 PlotGenerator::IsMissionComplete_TakeMeToYourLeader
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 3905 0 2 PlotGenerator::IsMissionComplete_TakeMeToYourLeader
++			Dirty ();
++		}
+@@ 3921 0 8 PlotGenerator::IsMissionComplete_TakeMeToYourLeader
++	Message *msg = new Message ();
++	msg->SetFrom ( "internal@arunmor.net" );
++	msg->SetTo ( "PLAYER" );
++	msg->SetSubject ( "Failure" );
++	msg->SetBody ( "Our Internal Services System is running as if nothing had happened. There is no trace of Revelation on it. "
++				   "Without an attack the Feds will not arrest anybody." );
++	msg->Send ();
++
+@@ 3935 1 1 PlotGenerator::IsMissionComplete_ARCInfiltration
++	size_t foundsize = 0;
+@@ 3937 1 1 PlotGenerator::IsMissionComplete_ARCInfiltration
++    size_t numfiles = 10;
+@@ 3939 1 1 PlotGenerator::IsMissionComplete_ARCInfiltration
++	for ( size_t fi = 0; fi < numfiles; ++fi )
+@@ 3942 1 1 PlotGenerator::IsMissionComplete_ARCInfiltration
++	for ( size_t i = 0; i < ourcomp->databank.GetDataSize (); ++i ) {
+@@ 3953 2 1 PlotGenerator::IsMissionComplete_ARCInfiltration
++				    size_t thisfileindex;
+@@ 3956 1 1 PlotGenerator::IsMissionComplete_ARCInfiltration
++				    sscanf ( thisfile->title, "%*s %lu.dat", &thisfileindex );
+@@ 3958 1 1 PlotGenerator::IsMissionComplete_ARCInfiltration
++				    if ( thisfileindex < numfiles &&
+@@ 3961 1 1 PlotGenerator::IsMissionComplete_ARCInfiltration
++					    foundsize += thisfile->size + thisfile->compressed;
+@@ 3980 1 1 PlotGenerator::IsMissionComplete_ARCInfiltration
++        msg->SetFrom ( "internal@arunmor.net" );
+@@ 3992 4 5 PlotGenerator::IsMissionComplete_ARCInfiltration
++        std::ostringstream body;
++        body << std::endl << std::endl
++             << "We can see " << foundsize
++             << " Gigaquads of useful data which will help us "
++             "perfect Faith." << std::endl
+@@ 3999 6 5 PlotGenerator::IsMissionComplete_ARCInfiltration
++                "but this data will certainly improve our chances." << std::endl << std::endl
++             << "We have managed to determine that the reproductive systems in the Revelation virus "
++                "are based on data and code stolen from Darwin Research Associates a few weeks ago. The "
++                "virus mutates, multiplies and evolves, much like a real life form. We believe the way "
++                "to defeat it is to attack it with another virus that it cannot evolve against.";
+@@ 4008 1 1 PlotGenerator::IsMissionComplete_ARCInfiltration
++        msg->SetFrom ( "internal@arunmor.net" );
+@@ 4010 1 1 PlotGenerator::IsMissionComplete_ARCInfiltration
++        msg->SetBody ( body.str ().c_str () );
+@@ 4013 2 1 PlotGenerator::IsMissionComplete_ARCInfiltration
++        int change = (int) ( 3 * ((float) foundsize / (float) 90.0) );
+@@ 4016 0 2 PlotGenerator::IsMissionComplete_ARCInfiltration
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 4017 1 0 PlotGenerator::IsMissionComplete_ARCInfiltration
+@@ 4019 0 2 PlotGenerator::IsMissionComplete_ARCInfiltration
++			Dirty ();
++		}
+@@ 4047 1 8 PlotGenerator::IsMissionComplete_MaidenFlight
++	// The files are saved if the backup server is still there
++
++	Computer *ebs = game->GetWorld ()->GetComputer ( NameGenerator::GenerateEbsServerName ( "Arunmor" ) );
++
++	if ( InfectedDuringMission ( comp, SPECIALMISSION_MAIDENFLIGHT ) ) {
++
++		bool backupserver = ebs->isrunning;
++
+@@ 4054 1 1 PlotGenerator::IsMissionComplete_MaidenFlight
++		m->SetFrom ( "internal@arc.net" );
+@@ 4057 6 23 PlotGenerator::IsMissionComplete_MaidenFlight
++
++		if ( backupserver ) {
++
++			m->SetBody ( "Congratulations on your recent success agent - we are very pleased "
++						 "with the way things turned out. Unfortunatly, it appears that Arunmor was running "
++						 "a backup server, so they will be able to recover all their files. Nevertheless, we have made the appropriate payment into "
++						 "your account.\n\n"
++						 "No doubt this event will manage a lot of media coverage so it "
++						 "is probably best if you keep a low profile for a short while. We will contact "
++						 "you again soon with some more work." );
++
++		}
++			else {
++
++			m->SetBody ( "Congratulations on your recent success agent - we are very pleased "
++						 "with the way things turned out. We have made the appropriate payment into "
++						 "your account.\n\n"
++						 "No doubt this event will manage a lot of media coverage so it "
++						 "is probably best if you keep a low profile for a short while. We will contact "
++						 "you again soon with some more work." );
++
++		}
++
+@@ 4067 0 2 PlotGenerator::IsMissionComplete_MaidenFlight
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 4068 2 2 PlotGenerator::IsMissionComplete_MaidenFlight
++		act = 2;
++            scene = 4;
+@@ 4072 1 3 PlotGenerator::IsMissionComplete_MaidenFlight
++			version_faith = ( backupserver ? 0.5f : 0.1f );
++			Dirty ();
++		}
+@@ 4102 1 1 PlotGenerator::IsMissionComplete_Darwin
++	size_t foundsize = 0;
+@@ 4104 1 1 PlotGenerator::IsMissionComplete_Darwin
++    size_t numfiles = 10;
+@@ 4106 1 1 PlotGenerator::IsMissionComplete_Darwin
++	for ( size_t fi = 0; fi < numfiles; ++fi )
+@@ 4109 1 1 PlotGenerator::IsMissionComplete_Darwin
++	for ( size_t i = 0; i < ourcomp->databank.GetDataSize (); ++i ) {
+@@ 4120 2 1 PlotGenerator::IsMissionComplete_Darwin
++				    size_t thisfileindex;
+@@ 4123 1 1 PlotGenerator::IsMissionComplete_Darwin
++				    sscanf ( thisfile->title, "%*s %lu.dat", &thisfileindex );
+@@ 4125 1 1 PlotGenerator::IsMissionComplete_Darwin
++				    if ( thisfileindex < numfiles &&
+@@ 4128 1 1 PlotGenerator::IsMissionComplete_Darwin
++					    foundsize += thisfile->size + thisfile->compressed;
+@@ 4147 1 1 PlotGenerator::IsMissionComplete_Darwin
++        msg->SetFrom ( "internal@arc.net" );
+@@ 4159 1 1 PlotGenerator::IsMissionComplete_Darwin
++        std::ostringstream body;
+@@ 4161 4 4 PlotGenerator::IsMissionComplete_Darwin
++             << game->GetWorld ()->GetPlayer ()->handle << std::endl << std::endl
++             << "We can see " << foundsize
++             << " Gigaquads of useful data which will help us "
++             "perfect Revelation. At the moment the virus does not spread particularly well - "
+@@ 4166 1 1 PlotGenerator::IsMissionComplete_Darwin
++             "trouble getting out of the system at all. We are planning on using the research "
+@@ 4168 2 1 PlotGenerator::IsMissionComplete_Darwin
++             "combat any defense systems it comes up against.";
+@@ 4173 1 1 PlotGenerator::IsMissionComplete_Darwin
++        msg->SetFrom ( "internal@arc.net" );
+@@ 4175 1 1 PlotGenerator::IsMissionComplete_Darwin
++        msg->SetBody ( body.str ().c_str () );
+@@ 4178 3 2 PlotGenerator::IsMissionComplete_Darwin
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 4184 0 2 PlotGenerator::IsMissionComplete_Darwin
++			Dirty ();
++		}
+@@ 4237 2 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++	LList <Computer *> *traced = comp->logbank.TraceLog ( saveitforthejury_targetbankip, NULL, 10, NULL, NULL, false );
+@@ 4240 2 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++	for ( size_t il = 0; il < traced->size (); ++il ) {
+@@ 4243 24 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++		if ( strcmp ( traced->get (il)->ip, personalComputer->ip ) == 0 ) {
+@@ 4268 4 2 PlotGenerator::IsMissionComplete_SaveItForTheJury
++			break;
++		}
+@@ 4275 1 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++	}
+@@ 4277 8 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++					delete traced;
+@@ 4292 1 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++		for ( size_t i = 0; i < uplink->news.size (); ++i ) {
+@@ 4294 1 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++			News *news = uplink->news.get (i);
+@@ 4297 1 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++			if ( news->NEWSTYPE == NEWS_TYPE_ARREST && strcmp ( news->data1, poorsod->name ) == 0 ) {
+@@ 4299 1 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++				if ( strcmp ( news->data2, comp->ip ) == 0 ) {
+@@ 4315 0 4 PlotGenerator::IsMissionComplete_SaveItForTheJury
++		// The evidence has been used
++
++		delete comp->logbank.TraceLog ( saveitforthejury_targetbankip, NULL, 10, NULL, NULL );
++
+@@ 4317 1 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++        msg->SetFrom ( "internal@arc.net" );
+@@ 4320 1 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++                       "enough evidence has been planted to convict the man. Police will soon be receiving "
+@@ 4324 1 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++                       "very fast progress on their Faith countervirus. This has become something of an arms race. "
+@@ 4332 0 2 PlotGenerator::IsMissionComplete_SaveItForTheJury
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 4333 0 2 PlotGenerator::IsMissionComplete_SaveItForTheJury
++			Dirty ();
++		}
+@@ 4354 1 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++        msg->SetFrom ( "internal@arc.net" );
+@@ 4357 1 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++                       "However, it doesn't appear that the logs lead back to his home computer. You must fix this \n"
+@@ 4368 1 1 PlotGenerator::IsMissionComplete_SaveItForTheJury
++        msg->SetFrom ( "internal@arc.net" );
+@@ 4390 1 1 PlotGenerator::IsMissionComplete_ShinyHammer
++    msg->SetFrom ( "internal@arc.net" );
+@@ 4398 2 2 PlotGenerator::IsMissionComplete_ShinyHammer
++                       "It looks like you performed the job with your usual style and skill. Well done.\n\n"
++                       "Faith is certain to take a major blow from this. We are planning on releasing Revelation "
+@@ 4412 2 2 PlotGenerator::IsMissionComplete_ShinyHammer
++        msg->SetBody ( "Well done for attempting the Arunmor crash mission. It appears you shut down the system, "
++                       "which will cause them problems. But it appears they have recovered the data from back-ups.\n\n"
+@@ 4415 1 1 PlotGenerator::IsMissionComplete_ShinyHammer
++                       "Still, this will hurt Arunmor. We are planning on releasing Revelation "
+@@ 4426 2 2 PlotGenerator::IsMissionComplete_ShinyHammer
++        msg->SetBody ( "Congratulations on deleting the data on Arunmor's Local Area Network. It appears you didn't "
++                       "quite manage to shut down the system, but that's ok. We've dealt them a nasty blow. "
+@@ 4439 1 1 PlotGenerator::IsMissionComplete_ShinyHammer
++        msg->SetBody ( "You don't appear to have damaged the Arunmor Local Area Network very much. Try again." );
+@@ 4450 1 5 PlotGenerator::IsMissionComplete_ShinyHammer
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++        completed_shinyhammer = true;
++		Dirty ();
++	}
+@@ 4466 0 235 PlotGenerator::IsMissionComplete_ShinyHammer
++
++}
++
++bool PlotGenerator::PlayerContactsUPLINK ( Message *message )
++{
++
++	if ( !asideonestarted ) return false;
++	if ( asideonefailed ) return false;
++
++	if ( asideonedatareceived && !asideonespecreceived ) {
++
++		// The third file
++
++		Data *data = message->get ();
++
++		if ( data && data->TYPE == 4 && strcmp ( data->title, "nagispec.cpp" ) == 0 ) {
++
++			{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++				asideonespecreceived = true;
++		Dirty ();
++			}
++
++			game->GetWorld ()->GetPlayer ()->ChangeBalance ( 100000, "Uplink Corporation : Refund [Hardware]" );
++			game->GetWorld ()->GetPlayer ()->rating.ChangeUplinkScore ( 100 );
++			game->GetWorld ()->GetPlayer ()->rating.ChangeNeuromancerScore ( -25 );
++
++			Message *msg = new Message ();
++			msg->SetTo ( "PLAYER" );
++			msg->SetFrom ( "internal@uplinkcorp.net" );
++			msg->SetSubject ( "Your recent submission" );
++			msg->SetBody ( "Well done, Agent.\n\n"
++						   "We'll be analysing nagispec.cpp, but we have a feeling that we're not going to find much new at this "
++						   "point. Truth be told, after reading the core and data files, we can't really tell the function of this "
++						   "library. There appears to be a huge amount of code that serves no apparent function.\n\n"
++						   "To add further insult, we find that upon applying the specification file, the library builds but "
++						   "crashes after any function call with an invalid access error.\n\n"
++						   "To be perfectly frank, we have no idea where to go from this point. We clearly need to reevaluate our "
++						   "plan. We'll be contacting you in the future if we have further work in the matter.\n\n"
++						   "As promised, we have deposited 100000c into your bank account." );
++			msg->Send ();
++
++			CrissCross::System::MutexHolder lock ( &plotmu );
++			specialmissionscompleted |= 1 << 14;
++			Dirty ();
++			return true;
++
++		}
++
++		return false;
++
++	}
++	else if ( asideonecorereceived && !asideonedatareceived ) {
++
++		Data *data = message->get ();
++
++		if ( data && data->TYPE == 4 && strcmp ( data->title, "nagidata.cpp" ) == 0 ) {
++
++			{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++				asideonedatareceived = true;
++		Dirty ();
++			}
++
++			game->GetWorld ()->GetPlayer ()->ChangeBalance ( 75000, "Uplink Corporation : Refund [Hardware]" );
++			game->GetWorld ()->GetPlayer ()->rating.ChangeUplinkScore ( 55 );
++			game->GetWorld ()->GetPlayer ()->rating.ChangeNeuromancerScore ( -35 );
++
++			Message *msg = new Message ();
++			msg->SetTo ( "PLAYER" );
++			msg->SetFrom ( "internal@uplinkcorp.net" );
++			msg->SetSubject ( "Your recent submission" );
++			msg->SetBody ( "Well done, Agent.\n\n"
++						   "We'll be analysing nagidata.cpp for whatever we can find. Hopefully we're closer to finding out what's "
++						   "going on inside. We have some preliminary data from the nagicore.cpp analysis and have come to find "
++						   "that, based on the coding style, it's more likely than not that Musana wrote at least part of whatever "
++						   "this is. We'll let you know more as we discover more.\n\n"
++						   "For now, enjoy your 75000c. We will probably be contacting you soon. We don't doubt that we'll require "
++						   "your assistance again." );
++			msg->Send ();
++
++			Date rundate;
++			rundate.SetDate ( &(game->GetWorld ()->date) );
++			rundate.AdvanceHour ( 18 );
++
++			RunPlotSceneEvent *rns = new RunPlotSceneEvent ();
++			rns->SetPlotActAndScene ( 1, 1, 10 );
++			rns->SetRunDate ( &rundate );
++			game->GetWorld ()->scheduler.ScheduleEvent ( rns );
++			return true;
++
++		}
++
++		return false;
++
++	}
++	else if ( asideonemiahfinished && !asideonecorereceived ) {
++
++		Data *data = message->get ();
++
++		if ( data && data->TYPE == 4 && strcmp ( data->title, "nagicore.cpp" ) == 0 ) {
++
++			{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++				asideonecorereceived = true;
++		Dirty ();
++			}
++
++			game->GetWorld ()->GetPlayer ()->ChangeBalance ( 40000, "Uplink Corporation : Refund [Hardware]" );
++			game->GetWorld ()->GetPlayer ()->rating.ChangeUplinkScore ( 30 );
++			game->GetWorld ()->GetPlayer ()->rating.ChangeNeuromancerScore ( -25 );
++
++			Message *msg = new Message ();
++			msg->SetTo ( "PLAYER" );
++			msg->SetFrom ( "internal@uplinkcorp.net" );
++			msg->SetSubject ( "Your recent submission" );
++			msg->SetBody ( "Congratulations on a job well done, Agent.\n\n"
++						   "We'll be thoroughly analysing nagicore.cpp. In the meantime, please enjoy your promised 40000c. We will "
++						   "contact you in the future if we require your assistance again." );
++			msg->Send ();
++
++		}
++		else return false;
++
++		Date rundate;
++		rundate.SetDate ( &(game->GetWorld ()->date) );
++		rundate.AdvanceHour ( 72 );
++
++		RunPlotSceneEvent *rns = new RunPlotSceneEvent ();
++		rns->SetPlotActAndScene ( 1, 1, 9 );
++		rns->SetRunDate ( &rundate );
++		game->GetWorld ()->scheduler.ScheduleEvent ( rns );
++
++		return true;
++
++	}
++	else if ( asideonewarning && !asideonewarningexpire ) {
++
++			Message *msg = new Message ();
++			msg->SetFrom ( "internal@uplinkcorp.net" );
++			msg->SetTo ( "PLAYER" );
++			msg->SetSubject ( "Are you serious?" );
++			msg->SetBody ( "Are you trying to joke around with us, Agent? You can't possibly be prepared for such a difficult task "
++						   "so quickly. Take some time off before contacting us again - we have other matters to attend to." );
++			msg->Send ();
++
++		return true;
++
++	}
++	else if ( asideonewarning ) {
++
++
++		// The second chance
++
++		Message *msg = new Message ();
++		msg->SetFrom ( "internal@uplinkcorp.net" );
++		msg->SetTo ( "PLAYER" );
++		msg->SetSubject ( "En route to your Gateway" );
++		msg->SetBody ( "Ready, then? We hope that this time around you won't take two hours to do absolutely nothing.\n\n"
++					   "We will arrive at your gateway in approximatly five minutes." );
++		msg->Send ();
++
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
++			asideonewarning = false;
++			asideonewarningexpire = false;
++			Dirty ();
++		}
++
++		Date rundate;
++		rundate.SetDate ( &(game->GetWorld ()->date) );
++		rundate.AdvanceMinute ( 7 );
++
++		RunPlotSceneEvent *rns = new RunPlotSceneEvent ();
++		rns->SetPlotActAndScene ( 1, 1, 7 );
++		rns->SetRunDate ( &rundate );
++		game->GetWorld ()->scheduler.ScheduleEvent ( rns );
++
++		return true;
++
++	}
++	else if ( !asideoneaccepted ) {
++
++		Message *msg = new Message ();
++		msg->SetFrom ( "internal@uplinkcorp.net" );
++		msg->SetTo ( "PLAYER" );
++		msg->SetSubject ( "Further Instructions" );
++		msg->SetBody ( "We are pleased that you've accepted this mission. There are a few things to iron out before we start, "
++					   "and one of them is briefing you more completely.\n\n"
++					   "First, a warning. If you have a motion sensor on your gateway, take its status with a grain of salt. A "
++					   "number of us are going to be right next to your gateway so we can see what you're seeing. Putting it "
++					   "simply, the way that our datacentres are fashioned makes it nigh on impossible for anyone, even our own "
++					   "directors, to monitor what's happening on our agents' gateways. We must remain deniable if an agent "
++					   "must be disavowed.\n\n"
++					   "We have three people on their way to your gateway, and they are expected to arrive within two or three "
++					   "minutes. A representative from the board of directors, a consultant we've hired from Ferrous Moon, and "
++					   "a hardware technician from the datacentre who has recently received a donation from upstairs will be "
++					   "present. The cover story we're giving the rest of the staff in the building is that you have some "
++					   "possibly defective hardware from a recently broken batch of CPUs, and we need to confirm the defect "
++					   "before halting a shipment of this size. Please ignore any emails after this mission that refer to "
++					   "hardware being replaced. They are from us.\n\n"
++					   "This being said, we've heard from our \"consultant\" that Ferrous Moon deals directly with their "
++					   "employees' home connections. Your best best to finding Clayton's home PC is through the Ferrous Moon "
++					   "Name Server.\n\n"
++					   "Lastly, and we need to put emphasis on this one, this is a covert mission. Clayton cannot know that "
++					   "you're on his computer, so do as much as you can before you seek to break into his admin menu. It won't "
++					   "take long by any measure for him to figure out who's trying to sniff him out. Everyone here, you and "
++					   "the whole of Uplink, must be deniable. Do not copy anything unless we direct you to, and do not, under "
++					   "any circumstance, delete anything from his system. He is highly competent, and we have no predictions "
++					   "of what he might do if he knows Uplink is probing him.\n\n"
++					   "Best of luck. We are counting on your expertise." );
++		msg->Send ();
++
++		game->GetWorld ()->GetPlayer ()->ChangeBalance ( 35000, "Uplink Corporation : Refund [Hardware]" );
++
++		{
++			CrissCross::System::MutexHolder lock ( &plotmu );
++			asideoneaccepted = true;
++			Dirty ();
++		}
++
++		Date rundate;
++		rundate.SetDate ( &(game->GetWorld ()->date) );
++	    rundate.AdvanceMinute ( 2 );
++
++		RunPlotSceneEvent *rns = new RunPlotSceneEvent ();
++		rns->SetPlotActAndScene ( 1, 1, 3 );
++		rns->SetRunDate ( &rundate );
++		game->GetWorld ()->scheduler.ScheduleEvent ( rns );
++
++		return true;
++
++	}
++
++	return false;
+@@ 4488 2 2 PlotGenerator::NewsRevelationUsed
++	std::ostringstream headline;
++	std::ostringstream part1, part2, part3;
+@@ 4491 2 1 PlotGenerator::NewsRevelationUsed
++	part1 << comp->companyname << " has been attacked by a computer virus. The virus first infected the " << comp->name << ".";
+@@ 4496 1 1 PlotGenerator::NewsRevelationUsed
++		case 0:		part2 << "System administrators were able to contain the virus before it managed any serious damage. It appears the virus was totally contained.";			break;
+@@ 4506 1 1 PlotGenerator::NewsRevelationUsed
++		case 1:		part3 << "This is the first time that this virus has been seen in the wild, but experts who analysed it say it has incredible power. "
+@@ 4511 1 1 PlotGenerator::NewsRevelationUsed
++		case 2:		part3 << "Upon closer inspection, industry experts have been able to determine that the Revelation computer virus is responsible. "
+@@ 4526 4 0 PlotGenerator::NewsRevelationUsed
+@@ 4531 2 2 PlotGenerator::NewsRevelationUsed
++	std::ostringstream details;
++	details << part1.str () << std::endl << std::endl << part2.str () << std::endl << std::endl << part3.str () << std::endl << std::endl;
+@@ 4535 2 2 PlotGenerator::NewsRevelationUsed
++	news->SetHeadline ( headline.str ().c_str () );
++	news->SetDetails ( details.str ().c_str () );
+@@ 4540 10 0 PlotGenerator::NewsRevelationUsed
+@@ 4571 0 2 PlotGenerator::Revelation_ReleaseUncontrolled
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 4572 0 2 PlotGenerator::Revelation_ReleaseUncontrolled
++		Dirty ();
++	}
+@@ 4585 1 1 PlotGenerator::Infected
++	UplinkAssert (ip);
+@@ 4587 1 1 PlotGenerator::Infected
++	InsertItem ( &infected, infected.size (), cc_newstr ( ip ), this, "infection" );
+@@ 4589 6 1 PlotGenerator::Infected
++	if ( infected.size () >= REVELATION_RELEASEUNCONTROLLED ) {
+@@ 4597 0 1 PlotGenerator::Infected
++
+@@ 4599 3 1 PlotGenerator::Infected
++	}
+@@ 4608 1 6 PlotGenerator::Disinfected
++     for ( size_t i = 0; i < infected.size (); ++i )
++        if ( strcmp ( infected.get (i), ip ) == 0 )
++        {
++            delete [] infected.get (i);
++            RemoveItem ( &infected, i, this, "infection" );
++        }
+@@ 4610 4 1 PlotGenerator::Disinfected
++	CheckArunmorVictory ();
+@@ 4615 1 6 PlotGenerator::Disinfected
++}
++
++void PlotGenerator::CheckArunmorVictory ()
++{
++
++     if ( infected.size () == 0 &&
+@@ 4625 1 1 PlotGenerator::Disinfected
++         msg->SetFrom ( "internal@arunmor.net" );
+@@ 4640 33 0 PlotGenerator::Disinfected
+@@ 4686 2 0 PlotGenerator::Disinfected
+@@ 4693 0 1 PlotGenerator::PlayerVisitsPlotSites
++	CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 4694 0 1 PlotGenerator::PlayerVisitsPlotSites
++	Dirty ();
+@@ 4697 1 1 PlotGenerator::PlayerCompletedSpecialMission
++void PlotGenerator::AlertMiah ()
+@@ 4700 1 20 PlotGenerator::PlayerCompletedSpecialMission
++	if ( !asideonestarted || asideonemiahfinished )
++		return;
++
++	{
++		CrissCross::System::MutexHolder lock ( &plotmu );
++			miahalerted = true;
++		Dirty ();
++	}
++
++	Date rundate;
++		rundate.SetDate ( &game->GetWorld ()->date );
++		rundate.AdvanceSecond ( 5 );
++
++		SeizeGatewayEvent *event = new SeizeGatewayEvent ();
++	event->SetName ( "PLAYER" );
++		event->SetGatewayID ( game->GetWorld ()->GetPlayer ()->gateways.get (0)->gwid );
++	event->SetReason ( "reckless endangerment to Uplink Corporation and its contractors", true );
++		event->SetRunDate ( &rundate );
++		game->GetWorld ()->scheduler.ScheduleEvent ( event );
++
+@@ 4704 1 8 PlotGenerator::GetSpecialMissionsCompleted
++bool PlotGenerator::PlayerCompletedSpecialMission ( int missionID ) const
++{
++
++	return ( specialmissionscompleted & (1 << missionID) ) > 0;
++
++}
++
++int PlotGenerator::GetSpecialMissionsCompleted () const
+@@ 4737 1 2 PlotGenerator::IsPlotCompany
++	     strcmp ( companyname, "Darwin Research Associates" ) != 0 &&
++	     !SideStory::IsStoryCompany ( companyname ) )
+@@ 4752 16 13 PlotGenerator::MessageIncompatibleSaveGame
++	std::ostringstream body;
++    body << "Agent," << std::endl
++           << "If you are reading this email then it means your gateway got corrupted beyond any chances of recovery." << std::endl << std::endl
++           << "You'll be forced to start under a new agent if you want to continue to work for us." << std::endl
++           << "If you do decide to continue under this agent, it will be impossible for you to complete the great "
++              "challenges that were awaiting you." << std::endl << std::endl << std::endl << std::endl << std::endl << std::endl << std::endl
++           << "*** Technical info : This is normally appenning when playing with an old agent in a new version of "
++              "Uplink." << std::endl
++           << "The storyline won't work with this agent." << std::endl << std::endl
++           << "Location  :" << std::endl
++           << fileassert << std::endl
++           << "Line\t  : "
++           << lineassert << std::endl;
+@@ 4769 1 1 PlotGenerator::MessageIncompatibleSaveGame
++	msg->SetBody ( body.str ().c_str () );
+@@ 4773 2 0 PlotGenerator::MessageIncompatibleSaveGame
+@@ 4782 1 1 PlotGenerator::UplinkIncompatibleSaveGameAssert
++	    app->Output ( "\n"
+@@ 4797 1 1 PlotGenerator::Load
++void PlotGenerator::Load ( DataFormat *data )
+@@ 4800 1 1 PlotGenerator::Load
++	saveid = data->getID ();
+@@ 4802 2 4 PlotGenerator::Load
++	sidestory.Load ( data );
++	nagi.Load ( data );
++	backdoors.Load ( data );
++	spamwarned = ( data->getInt ( "spamwarned" ) != 0 );
+@@ 4805 21 81 PlotGenerator::Load
++	act = data->getInt ( "act" );
++	scene = data->getInt ( "scene" );
++
++	char const *text = data->getData ( "act1scene3agent" );
++	if ( !text ) act1scene3agent [0] = '\0';
++	else UplinkStrncpy ( act1scene3agent, text, sizeof ( act1scene3agent ) );
++
++	text = data->getData ( "act1scene4agent" );
++	if ( !text ) act1scene4agent [0] = '\0';
++	else UplinkStrncpy ( act1scene4agent, text, sizeof ( act1scene4agent ) );
++
++	text = data->getData ( "act2scene1agent" );
++	if ( !text ) act2scene1agent [0] = '\0';
++	else UplinkStrncpy ( act2scene1agent, text, sizeof ( act2scene1agent ) );
++
++	playervisitsplotsites = ( data->getInt ( "playervisitsplotsites" ) != 0 );
++	playercancelsmail = ( data->getInt ( "playercancelsmail" ) != 0 );
++	playerloyalty = data->getInt ( "playerloyalty" );
++	completed_tracer = ( data->getInt ( "completed_tracer" ) != 0 );
++	completed_takemetoyourleader = ( data->getInt ( "completed_takemetoyourleader" ) != 0 );
++	completed_arcinfiltration = ( data->getInt ( "completed_arcinfiltration" ) != 0 );
++	completed_darwin = ( data->getInt ( "completed_darwin" ) != 0 );
++	completed_saveitforthejury = ( data->getInt ( "completed_saveitforthejury" ) != 0 );
++	completed_shinyhammer = ( data->getInt ( "completed_shinyhammer" ) != 0 );
++	specialmissionscompleted = data->getInt ( "specialmissionscompleted" );
++
++	text = data->getData ( "saveitforthejury_guytobeframed" );
++	if ( !text ) saveitforthejury_guytobeframed [0] = '\0';
++	else UplinkStrncpy ( saveitforthejury_guytobeframed, text, sizeof ( saveitforthejury_guytobeframed ) );
++
++	text = data->getData ( "saveitforthejury_targetbankip" );
++	if ( !text ) saveitforthejury_targetbankip [0] = '\0';
++	else UplinkStrncpy ( saveitforthejury_targetbankip, text, sizeof ( saveitforthejury_targetbankip ) );
++
++	text = data->getData ( "tracer_lastknownip" );
++	if ( !text ) tracer_lastknownip [0] = '\0';
++	else UplinkStrncpy ( tracer_lastknownip, text, sizeof ( tracer_lastknownip ) );
++
++	numuses_revelation = data->getInt ( "numuses_revelation" );
++	revelation_releaseuncontrolled = ( data->getInt ( "revelation_releaseuncontrolled" ) != 0 );
++	revelation_releasefailed = ( data->getInt ( "revelation_releasefailed" ) != 0 );
++	revelation_arcbusted = ( data->getInt ( "revelation_arcbusted" ) != 0 );
++	version_revelation = (float) data->getReal ( "version_revelation" );
++	version_faith = (float) data->getReal ( "version_faith" );
++
++	miahalerted = ( data->getInt ( "miahalerted" ) != 0 );
++	asideonepreamble = ( data->getInt ( "asideonepreamble" ) != 0 );
++	asideonestarted = ( data->getInt ( "asideonestarted" ) != 0 );
++	asideoneaccepted = ( data->getInt ( "asideoneaccepted" ) != 0 );
++	asideonemiahfinished = ( data->getInt ( "asideonemiahfinished" ) != 0 );
++	asideonemariefinished = ( data->getInt ( "asideonemariefinished" ) != 0 );
++	asideonestevenwarning = ( data->getInt ( "asideonestevenwarning" ) != 0 );
++	asideonestevenfinished = ( data->getInt ( "asideonestevenfinished" ) != 0 );
++	asideonelanfinished = ( data->getInt ( "asideonelanfinished" ) != 0 );
++	asideonecorereceived = ( data->getInt ( "asideonecorereceived" ) != 0 );
++	asideonespecreceived = ( data->getInt ( "asideonespecreceived" ) != 0 );
++	asideonedatareceived = ( data->getInt ( "asideonedatareceived" ) != 0 );
++	asideonewarning = ( data->getInt ( "asideonewarning" ) != 0 );
++	asideonewarningexpire = ( data->getInt ( "asideonewarningexpire" ) != 0 );
++	asideonefailed = ( data->getInt ( "asideonefailed" ) != 0 );
++
++	// Bring the world up to date with the plot
++
++	GenerateUplinkLaboratoriesSales ();
++
++	if ( act > 3 || ( act == 3 && scene >= 2 ) )
++		UpdateUplinkISMAct3Scene2 ();
++
++	if ( act > 2 || ( act == 2 && scene >= 1 ) )
++		UpdateComputerAct2Scene1 ();
++
++	else if ( act > 1 || ( act == 1 && scene >= 2 ) ) {
++
++		UpdateComputerAct1Scene2 ();
++
++		if ( act > 1 || ( act == 1 && scene >= 5 ) )
++			UpdateComputerAct1Scene5 ();
++
++		if ( act > 1 || ( act == 1 && scene >= 7 ) || playercancelsmail )
++			UpdateComputerAct1Scene7 ();
++
+@@ 4828 49 1 PlotGenerator::Load
++	LoadLList ( &infected, this, "infection" );
+@@ 4880 1 1 PlotGenerator::Save
++DataFormat *PlotGenerator::Save ( bool &children, bool &removed )
+@@ 4883 1 1 PlotGenerator::Save
++	Clean ();								// First, what changes from now on is saved again
+@@ 4885 2 1 PlotGenerator::Save
++	DataFormat *data = new DataFormat ( "plotgenerator", saveid );
+@@ 4888 3 1 PlotGenerator::Save
++	CrissCross::System::MutexHolder lock ( &plotmu );
+@@ 4892 3 43 PlotGenerator::Save
++	data->insert ( "act", act );
++	data->insert ( "scene", scene );
++	data->insert ( "act1scene3agent", act1scene3agent, DataFormat::TYPE_STRING );
++	data->insert ( "act1scene4agent", act1scene4agent, DataFormat::TYPE_STRING );
++	data->insert ( "act2scene1agent", act2scene1agent, DataFormat::TYPE_STRING );
++	data->insert ( "playervisitsplotsites", playervisitsplotsites );
++	data->insert ( "playercancelsmail", playercancelsmail );
++	data->insert ( "playerloyalty", playerloyalty );
++	data->insert ( "completed_tracer", completed_tracer );
++	data->insert ( "completed_takemetoyourleader", completed_takemetoyourleader );
++	data->insert ( "completed_arcinfiltration", completed_arcinfiltration );
++	data->insert ( "completed_darwin", completed_darwin );
++	data->insert ( "completed_saveitforthejury", completed_saveitforthejury );
++	data->insert ( "completed_shinyhammer", completed_shinyhammer );
++	data->insert ( "specialmissionscompleted", specialmissionscompleted );
++	data->insert ( "saveitforthejury_guytobeframed", saveitforthejury_guytobeframed, DataFormat::TYPE_STRING );
++	data->insert ( "saveitforthejury_targetbankip", saveitforthejury_targetbankip, DataFormat::TYPE_STRING );
++	data->insert ( "tracer_lastknownip", tracer_lastknownip, DataFormat::TYPE_STRING );
++	data->insert ( "numuses_revelation", numuses_revelation );
++	data->insert ( "revelation_releaseuncontrolled", revelation_releaseuncontrolled );
++	data->insert ( "revelation_releasefailed", revelation_releasefailed );
++	data->insert ( "revelation_arcbusted", revelation_arcbusted );
++	data->insert ( "version_revelation", version_revelation );
++	data->insert ( "version_faith", version_faith );
++	data->insert ( "miahalerted", miahalerted );
++	data->insert ( "asideonepreamble", asideonepreamble );
++	data->insert ( "asideonestarted", asideonestarted );
++	data->insert ( "asideoneaccepted", asideoneaccepted );
++	data->insert ( "asideonemiahfinished", asideonemiahfinished );
++	data->insert ( "asideonemariefinished", asideonemariefinished );
++	data->insert ( "asideonestevenwarning", asideonestevenwarning );
++	data->insert ( "asideonestevenfinished", asideonestevenfinished );
++	data->insert ( "asideonelanfinished", asideonelanfinished );
++	data->insert ( "asideonecorereceived", asideonecorereceived );
++	data->insert ( "asideonespecreceived", asideonespecreceived );
++	data->insert ( "asideonedatareceived", asideonedatareceived );
++	data->insert ( "asideonewarning", asideonewarning );
++	data->insert ( "asideonewarningexpire", asideonewarningexpire );
++	data->insert ( "asideonefailed", asideonefailed );
++	sidestory.Save ( data );
++	nagi.Save ( data );
++	backdoors.Save ( data );
++	data->insert ( "spamwarned", spamwarned );
+@@ 4896 62 1 PlotGenerator::Save
++	return data;
+@@ 4963 0 8 -
++
++	darwinia->Update ();
++	sidestory.Update ( act != 4 && act != 5 );
++	nagi.Update ( asideonespecreceived && !asideonefailed );
++	backdoors.Update ();
++	sources.Update ();
++	surprises.Update ();
++
+@@ 4965 7 0 -

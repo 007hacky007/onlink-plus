@@ -1,0 +1,61 @@
+uplink-patch 1
+file uplink/src/interface/localinterface/worldmap/worldmap_layout.h
+base-sha256 189a7db33eefc3bc26b95fff5f93668f270027219bba2032bf34b10ea6985c72
+result-sha256 fe8ebcf4f131322e9f15a874fc37f9968ed1fc832f92d160dbc0f1c269f11c83
+@@ 3 4 0 -
+@@ 11 1 3 -
++class WorldMapInterfaceLabel;
++
++class WorldMapInterfaceLocation
+@@ 16 1 0 -
+@@ 27 2 2 -
++    WorldMapInterfaceLocation ();
++    virtual ~WorldMapInterfaceLocation ();
+@@ 30 1 0 -
+@@ 36 1 1 -
++    virtual void Draw ( int xPos = 0, int yPos = 0, float zoom = 1.0 );
+@@ 39 0 3 -
++
++    void NewLabel ( const MapRectangle &mapRect, const char *caption );
++    WorldMapInterfaceLabel *GetLabel ();
+@@ 44 1 6 -
++	bool isColored;             // If it has a colour of its own
++	unsigned char colorR;
++	unsigned char colorG;
++	unsigned char colorB;
++
++    WorldMapInterfaceLabel *label;
+@@ 48 1 1 -
++class WorldMapInterfaceLabel {
+@@ 52 1 1 -
++			   const WorldMapInterfaceLocation *newFeaturePoint,
+@@ 54 1 4 -
++    virtual ~WorldMapInterfaceLabel();
++
++    void Init ( const MapRectangle &mapRect, const char *newCaption );
++    void SetPosition ( int newx, int newy );
+@@ 62 1 2 -
++    bool Overlaps(WorldMapInterfaceLabel *other) const;
++    bool Overlaps(WorldMapInterfaceLocation *other) const;
+@@ 74 0 1 -
++    const WorldMapInterfaceLocation *featurePoint; // Does not own featurePoint
+@@ 75 1 3 -
++
++    int x;
++    int y;
+@@ 92 2 4 -
++    void AddObject( const WorldMapInterfaceLabel *label );
++    void AddObject( const WorldMapInterfaceLocation *location );
++    void SubObject( const WorldMapInterfaceLabel *label );
++    void SubObject( const WorldMapInterfaceLocation *location );
+@@ 103 0 1 -
++    MapRectangle clipRect;
+@@ 105 1 0 -
+@@ 117 1 1 -
++    void AddLocation ( int x, int y, const char *name, const char *ip = NULL, bool tempForConnection = false, bool showLabel = true );
+@@ 125 2 2 -
++    DArray <WorldMapInterfaceLocation *> & GetLocations();
++    DArray <WorldMapInterfaceLabel *> & GetLabels();
+@@ 150 2 2 -
++    DArray <WorldMapInterfaceLocation *> locations;
++    DArray <WorldMapInterfaceLabel *> labels;

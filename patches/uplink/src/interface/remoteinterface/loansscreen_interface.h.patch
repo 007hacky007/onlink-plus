@@ -1,0 +1,13 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/loansscreen_interface.h
+base-sha256 d2e3ba8e6427befe83620deae697b960a579d2dc32c1a46a750907fde18cf8f3
+result-sha256 a6a0d3fea4d379f082361c6be27b3cdf296a2ee61bdf79f0745f126c652ee900
+@@ 28 2 2 -
++	static void RepayLoanClick ( EclButton *button );
++	static void TakeLoanClick ( EclButton *button );
+@@ 31 1 1 -
++	static void CloseClick ( EclButton *button );
+@@ 49 1 1 -
++	bool IsVisible () const;
+@@ 51 1 1 -
++	int ScreenID () const;

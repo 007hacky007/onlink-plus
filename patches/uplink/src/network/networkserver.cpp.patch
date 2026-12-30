@@ -1,0 +1,38 @@
+uplink-patch 1
+file uplink/src/network/networkserver.cpp
+base-sha256 d0231f949759afe8f9ba56d74117ca257bafa73f523b58aba1010c9f5ec2e5d5
+result-sha256 b7ed52c21ca4f9b0097b4f6f1a6802b61b0c218d6f56a56e9216c5d9be2f2976
+@@ 58 2 2 NetworkServer::StopServer
++	for ( size_t i = 0; i < clients.size (); i++ ) {
++		if ( clients.valid (i) ) {
+@@ 61 1 1 NetworkServer::StopServer
++			int result = TcpClose ( &(clients.get (i)->socket) );
+@@ 64 1 1 NetworkServer::StopServer
++				app->Output ( "NetworkServer::StopServer, failed to close connection %d\n", i );
+@@ 70 1 1 NetworkServer::StopServer
++	clients.empty ();
+@@ 74 1 1 NetworkServer::GetRemoteHost
++char *NetworkServer::GetRemoteHost ( int socketindex ) const
+@@ 77 1 1 NetworkServer::GetRemoteHost
++	UplinkAssert (clients.valid(socketindex));	
+@@ 79 1 1 NetworkServer::GetRemoteHost
++	unsigned long ip;
+@@ 81 1 1 NetworkServer::GetRemoteHost
++	int result = TcpGetRemoteID ( clients.get (socketindex)->socket, host, 128, (DWORD *) &ip );
+@@ 87 1 1 NetworkServer::GetRemoteHost
++		app->Output ( "NetworkServer::GetRemoteHost, failed to get remote host\n" );
+@@ 93 1 1 NetworkServer::GetRemoteIP
++char *NetworkServer::GetRemoteIP ( int socketindex ) const
+@@ 96 1 1 NetworkServer::GetRemoteIP
++	UplinkAssert (clients.valid(socketindex));
+@@ 98 1 1 NetworkServer::GetRemoteIP
++	unsigned long ip;
+@@ 101 1 1 NetworkServer::GetRemoteIP
++	int result = TcpGetRemoteID ( clients.get (socketindex)->socket, host, 128, (DWORD *) &ip );
+@@ 113 1 1 NetworkServer::GetRemoteIP
++		app->Output ( "NetworkServer::GetRemoteIP, failed to get remote ip\n" );
+@@ 133 19 0 NetworkServer::Load
+@@ 174 1 1 NetworkServer::Update
++				int index = clients.insert ( cc );
+@@ 192 2 0 NetworkServer::GetID
+@@ 195 3 0 NetworkServer::GetID

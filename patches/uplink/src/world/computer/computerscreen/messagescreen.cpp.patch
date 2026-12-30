@@ -1,0 +1,37 @@
+uplink-patch 1
+file uplink/src/world/computer/computerscreen/messagescreen.cpp
+base-sha256 fa740ab9884e09974bdcb5acaad81c924d9e5cf46f0ac7a5cb000a4543ee334f
+result-sha256 56410bb372ececfb016fc75a096466222c8fbf5c9550506928f5301aa75fa335
+@@ 14 2 2 MessageScreen::MessageScreen
++
++	backpage = -1;
+@@ 17 0 1 MessageScreen::MessageScreen
++	backbuttonmessage = NULL;
+@@ 24 3 7 MessageScreen::~MessageScreen
++
++	delete [] textmessage;
++	textmessage = NULL;
++	delete [] buttonmessage;
++	buttonmessage = NULL;
++	delete [] backbuttonmessage;
++	backbuttonmessage = NULL;
+@@ 30 1 1 MessageScreen::SetNextPage
++void MessageScreen::SetBackPage ( int newbackpage )
+@@ 33 1 1 MessageScreen::SetNextPage
++	backpage = newbackpage;
+@@ 37 1 10 MessageScreen::SetTextMessage
++void MessageScreen::SetBackButtonMessage ( char const *newbuttonmessage )
++{
++
++	delete [] backbuttonmessage;
++	backbuttonmessage = new char [strlen(newbuttonmessage)+1];
++	UplinkSafeStrcpy ( backbuttonmessage, newbuttonmessage );
++
++}
++
++void MessageScreen::SetTextMessage ( char const *newtextmessage )
+@@ 46 1 1 MessageScreen::SetButtonMessage
++void MessageScreen::SetButtonMessage ( char const *newbuttonmessage )
+@@ 62 2 0 MessageScreen::Load
+@@ 65 49 1 MessageScreen::Load
++int MessageScreen::GetOBJECTID () const

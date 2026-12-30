@@ -1,0 +1,39 @@
+uplink-patch 1
+file uplink/src/mainmenu/loading_interface.cpp
+base-sha256 3140f903bfe4b39bf79a2aab0ce4e60cfb192fb3b3e357e2f8fe8a24cd8e5571
+result-sha256 a2591d8711acbc004c0defaaf8069146b3a09ea65ae20581872d718882f7cb08
+@@ 19 0 1 -
++#include "app/text_stream_readers.h"
+@@ 46 12 0 LoadingInterface::Create
+@@ 62 0 1 LoadingInterface::Create
++
+@@ 63 1 1 LoadingInterface::Create
++		TextReader *file = app->resource.GetTextReader ( filename );
+@@ 67 1 3 LoadingInterface::Create
++
++		while ( file->ReadLine () ) {
++
+@@ 69 6 3 LoadingInterface::Create
++			sscanf ( file->m_line, "%255s\n", thisfile );
++			filenames.insert ( thisfile );
++
+@@ 76 0 3 LoadingInterface::Create
++
++		if ( filenames.size () > 0 ) {
++
+@@ 77 2 2 LoadingInterface::Create
++			int pictureindex = (int) ( value * filenames.size () );
++
+@@ 83 1 3 LoadingInterface::Create
++
++		}
++
+@@ 91 1 1 LoadingInterface::Create
++		delete file;
+@@ 93 2 0 LoadingInterface::Create
+@@ 116 1 1 LoadingInterface::IsVisible
++bool LoadingInterface::IsVisible () const
+@@ 119 1 1 LoadingInterface::IsVisible
++	return ( EclGetButton ( "loading_text" ) != 0 );
+@@ 123 1 1 LoadingInterface::ScreenID
++int LoadingInterface::ScreenID () const

@@ -1,0 +1,10 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/accountscreen_interface.h
+base-sha256 803ada619bdb900245ffdc30821b01b81cebddadca00056afe56886e130e29f0
+result-sha256 f647375f17414163e67175f6312d5dd1ceeba2eb54d6b3bd2fbdcd5ac0bcf7d4
+@@ 26 1 1 -
++	static void CloseClick ( EclButton *button );
+@@ 39 1 1 -
++	bool IsVisible () const;
+@@ 41 1 1 -
++	int ScreenID () const;

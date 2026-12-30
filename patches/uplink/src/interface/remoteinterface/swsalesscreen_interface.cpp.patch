@@ -1,0 +1,454 @@
+uplink-patch 1
+file uplink/src/interface/remoteinterface/swsalesscreen_interface.cpp
+base-sha256 4392e2449b2b767aabc9ab78c881dfafb1fdb4f2a301e2170d259c98a970b294
+result-sha256 11aee1bfeda205fc964cbc09d38171975f5e5466b3b5cdb629cf0ab2683f71fe
+@@ 50 1 1 SWSalesScreenInterface::ClickSWButton
++void SWSalesScreenInterface::ClickSWButton ( EclButton *button )
+@@ 54 1 1 SWSalesScreenInterface::ClickSWButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 64 1 4 SWSalesScreenInterface::ClickSWButton
++	Computer *host = game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetComputer ();
++	UplinkAssert ( host );
++
++	CompanySales *cu = (CompanySales *) game->GetWorld ()->GetCompany ( host->companyname );
+@@ 67 1 1 SWSalesScreenInterface::ClickSWButton
++	if ( cu->GetSWUpgrade ( index ) && cu->GetSWUpgrade ( index )->GetVersion (1) ) {
+@@ 72 1 1 SWSalesScreenInterface::ClickSWButton
++		EclRegisterCaptionChange ( "swsales_details", cu->GetSWUpgrade ( index )->GetVersion (1)->GetDetails (), 2000 );
+@@ 78 1 1 SWSalesScreenInterface::DrawSWButton
++void SWSalesScreenInterface::DrawSWButton ( EclButton *button, bool highlighted, bool clicked )
+@@ 86 1 1 SWSalesScreenInterface::DrawSWButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 91 1 4 SWSalesScreenInterface::DrawSWButton
++	Computer *host = game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetComputer ();
++	UplinkAssert ( host );
++
++	CompanySales *cu = (CompanySales *) game->GetWorld ()->GetCompany ( host->companyname );
+@@ 94 1 1 SWSalesScreenInterface::DrawSWButton
++	Sale *sale = cu->GetSWUpgrade ( index );
+@@ 102 1 2 SWSalesScreenInterface::DrawSWButton
++		UplinkAssert ( sv );
++
+@@ 130 0 1 SWSalesScreenInterface::DrawSWButton
++		char ram [32];
+@@ 133 2 8 SWSalesScreenInterface::DrawSWButton
++
++		// Upgrades take no memory, programs need half of their size as RAM
++
++		if ( sale->swhwTYPE != SOFTWARETYPE_HUDUPGRADE && sale->swhwTYPE != SOFTWARETYPE_SYSUPGRADE ) {
++
++			UplinkSnprintf ( size, sizeof ( size ), "%luGq", sv->size );
++			UplinkSnprintf ( ram, sizeof ( ram ), "%luGq", sv->size / 2 + sv->size % 2 );
++
+@@ 136 1 2 SWSalesScreenInterface::DrawSWButton
++		else if ( sale->swhwTYPE == SOFTWARETYPE_HUDUPGRADE ) {
++
+@@ 138 0 2 SWSalesScreenInterface::DrawSWButton
++			UplinkSnprintf ( ram, sizeof ( ram ), "%luGq", sv->size + 1 );
++
+@@ 139 4 17 SWSalesScreenInterface::DrawSWButton
++		else if ( sale->swhwTYPE == SOFTWARETYPE_SYSUPGRADE ) {
++
++			UplinkStrncpy ( size, "0Gq", sizeof ( size ) );
++			UplinkSnprintf ( ram, sizeof ( ram ), "%luGq", sv->size );
++
++		}
++
++		int x = button->x + 5;
++		GciDrawText ( x, button->y + 10, name );
++		x += width * 3 / 10 + 5;
++		GciDrawText ( x, button->y + 10, version );
++		x += width / 10 + 5;
++		GciDrawText ( x, button->y + 10, cost );
++		x += width / 10 + 5;
++		GciDrawText ( x, button->y + 10, size );
++		x += width / 10 + 5;
++		GciDrawText ( x, button->y + 10, ram );
+@@ 148 1 1 SWSalesScreenInterface::DrawDetails
++void SWSalesScreenInterface::DrawDetails ( EclButton *button, bool highlighted, bool clicked )
+@@ 151 10 1 SWSalesScreenInterface::DrawDetails
++	BackgroundDraw ( button, highlighted, clicked );
+@@ 165 1 1 SWSalesScreenInterface::MousedownSWButton
++void SWSalesScreenInterface::MousedownSWButton ( EclButton *button )
+@@ 169 1 1 SWSalesScreenInterface::MousedownSWButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 171 1 4 SWSalesScreenInterface::MousedownSWButton
++	Computer *host = game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetComputer ();
++	UplinkAssert ( host );
++
++	CompanySales *cu = (CompanySales *) game->GetWorld ()->GetCompany ( host->companyname );
+@@ 174 1 1 SWSalesScreenInterface::MousedownSWButton
++	if ( cu->GetSWUpgrade ( index + baseoffset ) ) {
+@@ 183 1 1 SWSalesScreenInterface::HighlightSWButton
++void SWSalesScreenInterface::HighlightSWButton ( EclButton *button )
+@@ 187 1 1 SWSalesScreenInterface::HighlightSWButton
++	sscanf ( button->name, "%*s %d", &index );
+@@ 189 1 4 SWSalesScreenInterface::HighlightSWButton
++	Computer *host = game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetComputer ();
++	UplinkAssert ( host );
++
++	CompanySales *cu = (CompanySales *) game->GetWorld ()->GetCompany ( host->companyname );
+@@ 192 1 1 SWSalesScreenInterface::HighlightSWButton
++	if ( cu->GetSWUpgrade ( index + baseoffset ) )
+@@ 197 1 1 SWSalesScreenInterface::ExitClick
++void SWSalesScreenInterface::ExitClick ( EclButton *button )
+@@ 215 1 1 SWSalesScreenInterface::AcceptClick
++void SWSalesScreenInterface::AcceptClick ( EclButton *button )
+@@ 218 1 4 SWSalesScreenInterface::AcceptClick
++	Computer *host = game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetComputer ();
++	UplinkAssert ( host );
++
++	CompanySales *cu = (CompanySales *) game->GetWorld ()->GetCompany ( host->companyname );
+@@ 221 1 4 SWSalesScreenInterface::AcceptClick
++	Sale *sale = cu->GetSWUpgrade ( currentselect );
++
++	Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_PURCHASES );
++	UplinkAssert ( gateway );
+@@ 227 3 1 SWSalesScreenInterface::AcceptClick
++		if ( game->GetWorld ()->GetPlayer ()->GetBalance () < sv->cost ) {
+@@ 231 3 1 SWSalesScreenInterface::AcceptClick
++			// Not enough money
+@@ 235 1 2 SWSalesScreenInterface::AcceptClick
++			SgPlaySound ( "sounds/failure.wav", true );
++			EclRegisterCaptionChange ( "swsales_details", "You do not have enough credits to purchase this program." );
+@@ 237 1 2 SWSalesScreenInterface::AcceptClick
++		}
++		else {
+@@ 239 6 1 SWSalesScreenInterface::AcceptClick
++			if ( sale->swhwTYPE == 16 ) {
+@@ 246 2 3 SWSalesScreenInterface::AcceptClick
++				//
++				// Another operating system, in use after the next log in
++				//
+@@ 249 2 1 SWSalesScreenInterface::AcceptClick
++				gateway->AdjustRAM ();
+@@ 252 2 1 SWSalesScreenInterface::AcceptClick
++				if ( gateway->freeram > sv->size ) {
+@@ 255 0 92 SWSalesScreenInterface::AcceptClick
++					if ( strcmp ( sale->title, "OS_Uplink" ) == 0 )
++						gateway->SetOldOperatingSystem ( 1 );
++
++					else if ( strcmp ( sale->title, "OS_Andromeda" ) == 0 )
++						gateway->SetOldOperatingSystem ( 2 );
++
++					else if ( strcmp ( sale->title, "OS_Arunmor" ) == 0 )
++						gateway->SetOldOperatingSystem ( 3 );
++
++					else if ( strcmp ( sale->title, "OS_Darwin" ) == 0 )
++						gateway->SetOldOperatingSystem ( 4 );
++
++				else
++						UplinkAbort ( "Unrecognised Operating System upgrade" );
++
++					char payee [SIZE_COMPANY_NAME + 32];
++					UplinkSnprintf ( payee, sizeof ( payee ), "%s Software Sales", host->companyname );
++					game->GetWorld ()->GetPlayer ()->ChangeBalance ( sv->cost * -1, payee );
++					EclRegisterCaptionChange ( "swsales_details", "Item purchased. You will need to relogin to your gateway before changes are made." );
++					return;					
++
++				}
++		else {
++
++					SgPlaySound ( "sounds/failure.wav", true );
++					EclRegisterCaptionChange ( "swsales_details", "Your system does not have enough RAM to support this OS." );
++					return;					
++
++				}
++
++			}
++			else if ( sale->swhwTYPE == SOFTWARETYPE_HUDUPGRADE ) {
++
++				//
++				// Upgrades of the toolbar
++				//
++
++				if ( strcmp ( sale->title, "HUD_AdministrationPanel" ) == 0 ) {
++
++					if ( !game->GetWorld ()->GetPlayer ()->gateways.get (0)->HasRamFor ( RAMCHECK_HUD, HUDUPGRADE_ADMINISTRATION ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You do not have enough RAM for this upgrade on your home gateway." );
++					return;					
++					}
++
++					game->GetWorld ()->GetPlayer ()->gateways.get (0)->GiveHUDUpgrade ( HUDUPGRADE_ADMINISTRATION );
++
++				}
++				else if ( strcmp ( sale->title, "HUD_ConnectionAnalysis" ) == 0 ) {
++
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasRamFor ( RAMCHECK_HUD, HUDUPGRADE_CONNECTIONANALYSIS ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You do not have enough RAM for this upgrade." );
++					return;					
++					}
++
++					game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveHUDUpgrade ( HUDUPGRADE_CONNECTIONANALYSIS );
++
++				}
++				else if ( strcmp ( sale->title, "HUD_IRC-Client" ) == 0 ) {
++
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasRamFor ( RAMCHECK_HUD, HUDUPGRADE_IRCCLIENT ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You do not have enough RAM for this upgrade." );
++					return;					
++					}
++
++					game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveHUDUpgrade ( HUDUPGRADE_IRCCLIENT );
++
++				}
++				else if ( strcmp ( sale->title, "HUD_LANView" ) == 0 ) {
++
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasRamFor ( RAMCHECK_HUD, HUDUPGRADE_LANVIEW ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You do not have enough RAM for this upgrade." );
++					return;					
++					}
++
++					game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveHUDUpgrade ( HUDUPGRADE_LANVIEW );
++
++				}
++				else if ( strcmp ( sale->title, "HUD_PcForce" ) == 0 ) {
++
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasRamFor ( RAMCHECK_HUD, HUDUPGRADE_PCFORCE ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You do not have enough RAM for this upgrade." );
++					return;					
++					}
++
++					game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveHUDUpgrade ( HUDUPGRADE_PCFORCE );
++
++				}
+@@ 259 0 141 SWSalesScreenInterface::AcceptClick
++			else if ( sale->swhwTYPE == SOFTWARETYPE_SYSUPGRADE ) {
++
++				//
++				// Upgrades and patches of the system
++				//
++
++				if ( strcmp ( sale->title, "SYS_MapShowTrace" ) == 0 ) {
++
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasRamFor ( RAMCHECK_SYS, SYSUPGRADE_MAPSHOWTRACE ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You do not have enough RAM for this upgrade." );
++					return;					
++					}
++
++					game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveSYSUpgrade ( SYSUPGRADE_MAPSHOWTRACE );
++
++				}
++				else if ( strcmp ( sale->title, "SYS_VDPINView" ) == 0 ) {
++
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasRamFor ( RAMCHECK_SYS, SYSUPGRADE_VDPINVIEW ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You do not have enough RAM for this upgrade." );
++					return;					
++					}
++
++					game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveSYSUpgrade ( SYSUPGRADE_VDPINVIEW );
++
++				}
++				else if ( strcmp ( sale->title, "SYS_ChaosLib" ) == 0 ) {
++
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasRamFor ( RAMCHECK_SYS, SYSUPGRADE_CHAOSLIB ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You do not have enough RAM for this upgrade." );
++					return;					
++					}
++
++					game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveSYSUpgrade ( SYSUPGRADE_CHAOSLIB );
++
++				}
++				else if ( strcmp ( sale->title, "SYS_Z+_FileSystem" ) == 0 ) {
++
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasRamFor ( RAMCHECK_SYS, SYSUPGRADE_FILESYSTEM ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You do not have enough RAM for this upgrade." );
++					return;					
++					}
++
++					game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveSYSUpgrade ( SYSUPGRADE_FILESYSTEM );
++
++				}
++				else if ( strcmp ( sale->title, "PATCH_ConnectionAnalysis" ) == 0 ) {
++
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasRamFor ( RAMCHECK_SYS, SYSUPGRADE_CONNECTIONANALYSIS ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You do not have enough RAM for this upgrade." );
++					return;					
++					}
++
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasSYSUpgrade ( SYSUPGRADE_CONNECTIONANALYSIS ) )
++						game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveSYSUpgrade ( SYSUPGRADE_CONNECTIONANALYSIS );
++
++					else if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasSYSUpgrade ( SYSUPGRADE_CONNECTIONANALYSIS ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You have already patched to this version." );
++					return;					
++					}
++
++				}
++				else if ( strcmp ( sale->title, "PATCH_SystemProcessor" ) == 0 ) {
++
++					Gateway *patched = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_PURCHASES );
++
++					if ( !patched->HasRamFor ( RAMCHECK_SYS, SYSUPGRADE_PROCESSORPATCH2 ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You do not have enough RAM for this upgrade." );
++					return;					
++					}
++
++					if ( sv->data == 1 && !patched->HasSYSUpgrade ( SYSUPGRADE_PROCESSORPATCH1 ) )
++						patched->GiveSYSUpgrade ( SYSUPGRADE_PROCESSORPATCH1 );
++
++					else if ( sv->data == 1 && patched->HasSYSUpgrade ( SYSUPGRADE_PROCESSORPATCH1 ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You already have this driver." );
++					return;					
++					}
++					else if ( sv->data == 2 && !patched->HasSYSUpgrade ( SYSUPGRADE_PROCESSORPATCH1 ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You must patch nanodrive abilities prior to purchasing this item." );
++					return;					
++					}
++					else if ( sv->data == 2 && patched->HasSYSUpgrade ( SYSUPGRADE_PROCESSORPATCH2 ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You have already patched to this version." );
++					return;					
++					}
++				else
++						patched->GiveSYSUpgrade ( SYSUPGRADE_PROCESSORPATCH2 );
++
++				}
++				else
++					UplinkAbort ( "Unrecognised system upgrade" );
++
++			}
++			else {
++
++				//
++				// A program. It takes the place of all other versions of itself, the newest
++				// of them is kept until it is certain that the new one can be bought
++				//
++
++				DataBank *databank = &gateway->databank;
++				Data *olddata = NULL;
++
++				for ( size_t i = 0; i < databank->GetDataSize (); ++i ) {
++
++					Data *data = databank->GetDataFile (i);
++
++					if ( data && strcmp ( data->title, sale->title ) == 0 ) {
++
++						if ( !olddata )
++							olddata = data;
++
++						else if ( data->version > olddata->version ) {
++							olddata->Deleteme ( true );
++							olddata = data;
++						}
++
++						databank->RemoveDataFile ( i, olddata != data );
++
++					}
++
++				}
++
++				int memoryindex = databank->FindValidPlacement ( sv->size );
++
++				char const *problem = NULL;
++
++				if ( memoryindex == -1 )
++					problem = "You do not have enough memory to store this program.";
++
+@@ 260 0 3 SWSalesScreenInterface::AcceptClick
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_CONNECTIONANALYSIS ) )
++						problem = "You require a HUD_ConnectionAnalysis upgrade before purchasing any bypasser.";
++				}
+@@ 261 3 4 SWSalesScreenInterface::AcceptClick
++            else if ( sale->swhwTYPE == SOFTWARETYPE_LANTOOL ) {
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_LANVIEW ) )
++						problem = "You require a HUD_LanView upgrade before purchasing any LAN tools.";
++				}
+@@ 265 1 4 SWSalesScreenInterface::AcceptClick
++				else if ( sale->swhwTYPE == SOFTWARETYPE_PCTOOL ) {
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_PCFORCE ) )
++						problem = "You require a HUD_PcForce upgrade before purchasing any PC tools.";
++				}
+@@ 267 1 1 SWSalesScreenInterface::AcceptClick
++				if ( problem ) {
+@@ 269 3 3 SWSalesScreenInterface::AcceptClick
++					if ( olddata ) databank->insert ( olddata );
++					SgPlaySound ( "sounds/failure.wav", true );
++					EclRegisterCaptionChange ( "swsales_details", problem );
+@@ 275 1 0 SWSalesScreenInterface::AcceptClick
+@@ 277 1 1 SWSalesScreenInterface::AcceptClick
++				if ( olddata ) olddata->Deleteme ( true );
+@@ 279 29 4 SWSalesScreenInterface::AcceptClick
++		Data *newsw = new Data ();
++		newsw->SetTitle ( sale->title );		
++		newsw->SetDetails ( DATATYPE_PROGRAM, sv->size, 0, 0, 0, (float) sv->data, sale->swhwTYPE );
++				databank->insert ( newsw, memoryindex );
+@@ 315 1 3 SWSalesScreenInterface::AcceptClick
++			char *reason = new char [64];
++			sprintf ( reason, "%s Software Sales", host->companyname );
++			game->GetWorld ()->GetPlayer ()->ChangeBalance ( sv->cost * -1, reason );
+@@ 318 31 0 SWSalesScreenInterface::AcceptClick
+@@ 354 0 3 -
++	cu->GenerateUpgrades ();
++		currentversion = 1;
++
+@@ 356 1 1 SWSalesScreenInterface::NextVersionClick
++void SWSalesScreenInterface::NextVersionClick ( EclButton *button )
+@@ 359 1 4 SWSalesScreenInterface::NextVersionClick
++	Computer *host = game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetComputer ();
++	UplinkAssert ( host );
++
++	CompanySales *cu = (CompanySales *) game->GetWorld ()->GetCompany ( host->companyname );
+@@ 362 1 1 SWSalesScreenInterface::NextVersionClick
++	Sale *sale = cu->GetSWUpgrade ( currentselect );
+@@ 383 1 1 SWSalesScreenInterface::PrevVersionClick
++void SWSalesScreenInterface::PrevVersionClick ( EclButton *button )
+@@ 386 1 4 SWSalesScreenInterface::PrevVersionClick
++	Computer *host = game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetComputer ();
++	UplinkAssert ( host );
++
++	CompanySales *cu = (CompanySales *) game->GetWorld ()->GetCompany ( host->companyname );
+@@ 389 1 1 SWSalesScreenInterface::PrevVersionClick
++	Sale *sale = cu->GetSWUpgrade ( currentselect );
+@@ 410 1 1 SWSalesScreenInterface::ScrollChange
++void SWSalesScreenInterface::ScrollChange ( char const *scrollname, int newValue )
+@@ 425 6 1 SWSalesScreenInterface::NumItemsOnScreen
++
+@@ 440 5 12 SWSalesScreenInterface::Create
++		int x = 20;
++		EclRegisterButton ( x, 30, width * 3 / 10, 15, "Name", "This column shows the name of the item for sale", "swsales_name" );
++		x += width * 3 / 10 + 5;
++		EclRegisterButton ( x, 30, width / 10, 15, "Ver", "This column shows the version number of the software", "swsales_version" );
++		x += width / 10 + 5;
++		EclRegisterButton ( x, 30, width / 10, 15, "Cost", "This column shows the cost of the item in credits", "swsales_cost" );
++		x += width / 10 + 5;
++		EclRegisterButton ( x, 30, width / 10, 15, "Size", "This column shows the space required for this item", "swsales_requires" );
++		x += width / 10 + 5;
++		EclRegisterButton ( x, 30, width / 10, 15, "RAM", "This column shows the RAM required for this item, per execution if applicable", "swsales_ramrequires" );
++		x += width / 10 + 5;
++		EclRegisterButton ( x, 30, width - x, 15, "", "", "swsales_padding" );
+@@ 450 1 1 SWSalesScreenInterface::Create
++			EclRegisterButton ( 20, i * 20 + 50, width - 45, 17, "", "View details on this item", name );
+@@ 455 1 1 SWSalesScreenInterface::Create
++        int baseX = width - 72;
+@@ 458 1 1 SWSalesScreenInterface::Create
++		EclRegisterButton ( 25, baseY, width - 102, 110, "", "", "swsales_details" );
+@@ 473 3 8 SWSalesScreenInterface::Create
++		Computer *host = game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetComputer ();
++		UplinkAssert ( host );
++
++		CompanySales *cu = (CompanySales *) game->GetWorld ()->GetCompany ( host->companyname );
++		UplinkAssert ( cu );
++
++		cu->GenerateUpgrades ();
++        ScrollBox::CreateScrollBox ( "swsales_scroll", width - 15, 47, 15, NumItemsOnScreen() * 20, cu->sw_sales.size (), NumItemsOnScreen(), 0, ScrollChange );
+@@ 504 0 1 SWSalesScreenInterface::Remove
++		EclRemoveButton ( "swsales_ramrequires" );
+@@ 517 1 1 SWSalesScreenInterface::IsVisible
++bool SWSalesScreenInterface::IsVisible () const
+@@ 524 1 1 SWSalesScreenInterface::ScreenID
++int SWSalesScreenInterface::ScreenID () const
