@@ -227,9 +227,10 @@ Mc2m worked for years. It is the inspiration for this mod and also its base: a g
 code, pictures, texts and music was taken over from it, and its missing source was recovered from
 the last program. Without that work there would be nothing here. Thank you!
 
-Onlink has had no new version for about seven years, and its website is gone. Uplink: Reconnected
-goes on from there. It repairs what was broken, finishes what was started and adds new things. The
-people behind Onlink are not involved in it.
+Onlink itself has gone stale. Its newest build, 0.2.6-b2, is from January 2020, almost seven years
+ago, and brought mostly fixes. The last one with larger new features is older still, from April 2019.
+Uplink: Reconnected goes on from there. It repairs what was broken, finishes what was started and
+adds new things. The people behind Onlink are not involved in it.
 
 ## Licences
 
