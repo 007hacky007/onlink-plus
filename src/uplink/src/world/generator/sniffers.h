@@ -56,6 +56,12 @@ public:
 	static int Detector ( Computer const *comp );			// 1 to 3, 0 = no place for a sniffer
 	static bool Possible ( Computer *comp, int system );
 
+	// Parts of the text inside a captured file
+
+	static std::string Source ( char const *contents );		// Address;system
+	static std::string Captured ( char const *contents );	// Like Stamp
+	static std::string Stamp ( Date const *date );			// Later dates are greater
+
 	Post const *Find ( char const *ip, int system ) const;
 	Post const *Get ( size_t index ) const;
 	size_t Count () const;

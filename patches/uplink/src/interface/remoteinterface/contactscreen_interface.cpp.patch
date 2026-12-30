@@ -1,9 +1,11 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/contactscreen_interface.cpp
 base-sha256 277049a4dccd91aab785aa20b9295ddd16ae83a084d60cb6c059c2e4be75a0a0
-result-sha256 49db0b6cbd8538375701066b86d5a21bcb8814a9f3520421cbd83ecd1a18ca86
+result-sha256 ad740bed9cbb9638bf59a77c5658ce3136253530374c67c4c397a042a058ca64
 @@ 6 1 1 -
 +#include <sstream>
+@@ 25 0 1 -
++#include "world/generator/missiongenerator.h"
 @@ 56 1 1 ContactScreenInterface::BorderDraw
 +void ContactScreenInterface::BorderDraw ( EclButton *button, bool highlighted, bool clicked )
 @@ 64 1 1 ContactScreenInterface::MessageDraw
@@ -40,6 +42,13 @@ result-sha256 49db0b6cbd8538375701066b86d5a21bcb8814a9f3520421cbd83ecd1a18ca86
 +	char const *crimrec = rec->getConviction ();
 @@ 194 1 1 ContactScreenInterface::SetMission
 +	char const *currentconviction = strchr ( crimrec, '\n' );
+@@ 226 4 6 ContactScreenInterface::SetMission
++		if ( mission->TYPE != MISSION_HARVEST ) {				// Payment in advance would leave no time to collect anything
++			AddQuestion ( "I want half the money now" );
++			AddQuestion ( "I want all the money now" );
++		}
++		AddQuestion ( "OK, agreed.", 6 );
++		AddQuestion ( "No thanks.", 7 );
 @@ 235 1 1 ContactScreenInterface::AddUser
 +void ContactScreenInterface::AddUser ( char const *name )
 @@ 238 1 1 ContactScreenInterface::AddUser

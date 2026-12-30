@@ -29,6 +29,7 @@
 #include "world/company/sale.h"
 #include "world/computer/computer.h"
 #include "world/computer/computerhardware.h"
+#include "world/computer/databank.h"
 #include "world/computer/gateway.h"
 #include "world/computer/gatewaydef.h"
 #include "world/computer/recordbank.h"
@@ -36,6 +37,7 @@
 #include "world/generator/jobs.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/numbergenerator.h"
+#include "world/generator/sniffers.h"
 #include "world/generator/worldgenerator.h"
 #include "world/scheduler/installhardwareevent.h"
 
@@ -193,6 +195,7 @@ bool Jobs::IsComplete ( Mission *mission, Person *person, Message *message )
 	switch ( mission->TYPE ) {
 
 		case MISSION_SHIPPING :		return IsComplete_Shipping ( mission, person, message );
+		case MISSION_HARVEST :		return IsComplete_Harvest ( mission, person, message );
 
 		default :					UplinkAbort ( "Unknown kind of job" );
 
@@ -397,6 +400,18 @@ void Jobs::Accepted ( Mission *mission )
 
 	UplinkAssert ( mission );
 
+	if ( mission->TYPE == MISSION_HARVEST ) {
+
+		// The traffic needs its days
+
+		Date duedate;
+		duedate.SetDate ( &(game->GetWorld ()->date) );
+		duedate.AdvanceDay ( DAYS_HARVEST );
+		mission->SetDueDate ( &duedate );
+		return;
+
+	}
+
 	if ( mission->TYPE != MISSION_SHIPPING ) return;
 
 	FreightRecord *record = Freight::Find ( mission->completionB );
@@ -517,5 +532,151 @@ bool Jobs::IsComplete_Shipping ( Mission *mission, Person *person, Message *mess
 	}
 
 	return true;
+
+}
+
+
+// ============================================================================
+// Harvest
+//
+// completionA: address, B: GigaQuads, C: number of the system in a local network
+// or -1, D: name of that system
+
+Computer *Jobs::HarvestTarget ( Company *employer )
+{
+
+	Sniffers const &sniffers = game->GetWorld ()->plotgenerator.sniffers;
+
+	for ( int i = 0; i < 20; ++i ) {
+
+		// A company of size 45 to 59 has a detector of level 1
+
+		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, employer->name, 60, 45 );
+		if ( !target ) return NULL;
+		if ( !Sniffers::Possible ( target, -1 ) || sniffers.Find ( target->ip, -1 ) || InUse ( MISSION_HARVEST, target->ip, NULL ) ||
+			 PlotGenerator::IsPlotCompany ( target->companyname ) ) continue;
+		return target;
+
+	}
+
+	return NULL;
+
+}
+
+Mission *Jobs::Harvest ( Company *employer, Computer *target, int system, int mindifficulty )
+{
+
+	UplinkAssert ( employer );
+	UplinkAssert ( target );
+	if ( !Sniffers::Possible ( target, system ) ) return NULL;
+
+	int const amount = NumberGenerator::RandomNumber ( 3 ) == 0 ? 3 : 4;
+	int const extra = (int) ( SNIFFER_EXTRAPAY * 100 + 0.5f );
+	MissionTerms const terms = MissionGenerator::MakeTerms ( employer, mindifficulty, system < 0 ? PAYMENT_MISSION_HARVEST : PAYMENT_MISSION_HARVEST_LAN );
+
+	std::ostringstream fulldetails;
+	fulldetails << "Thank you for working for " << employer->name << "." << std::endl
+				<< std::endl
+				<< "Leave a Packet Sniffer on this system, and come back for the traffic:" << std::endl
+				<< "TARGET COMPUTER DATA :" << std::endl
+				<< "   LOCATION: " << target->name << std::endl
+				<< "   IP      : " << target->ip << std::endl
+				<< "   TRAFFIC : " << amount << " GigaQuads" << std::endl
+				<< std::endl
+				<< "It captures 1 GigaQuad every day. For more than we have ordered you get another " << extra << " percent each, up to "
+				<< SNIFFER_MAXEXTRA << " GigaQuads. But every day makes their Intrusion Detector more suspicious, and when it finds the "
+				   "sniffer, the traffic is lost." << std::endl
+				<< std::endl
+				<< "Send the captured file to" << std::endl
+				<< terms.contact << std::endl
+				<< std::endl
+				<< "END";
+
+	char ordered [16], place [16], secure [160];
+	UplinkSnprintf ( ordered, sizeof ( ordered ), "%d", amount );
+	UplinkSnprintf ( place, sizeof ( place ), "%d", system );
+	UplinkSnprintf ( secure, sizeof ( secure ), "They have an Intrusion Detector of level %d. You will need a Packet Sniffer, better one that suits it.",
+					 Sniffers::Detector ( target ) );
+
+	std::string const who = std::string ( "The " ) + target->name + ". They are a rival of ours.";
+
+	Mission *mission = new Mission ();
+	mission->SetTYPE			( MISSION_HARVEST );
+	mission->SetCompletion		( target->ip, ordered, place, NULL, NULL );
+	mission->SetDescription		( "Collect internal traffic of a rival" );
+	mission->SetFullDetails		( fulldetails.str ().c_str () );
+	mission->SetWhySoMuchMoney	( "It takes some days, and you have to come back." );
+	mission->SetHowSecure		( secure );
+	mission->SetWhoIsTheTarget	( who.c_str () );
+	mission->GiveLink			( target->ip );
+	MissionGenerator::Publish ( mission, employer, terms );
+
+	return mission;
+
+}
+
+bool Jobs::Fits ( Mission const *mission, Data const *file )
+{
+
+	return file->contents && Sniffers::Source ( file->contents ) == std::string ( mission->completionA ) + ";" + mission->completionC &&
+		   Sniffers::Captured ( file->contents ) >= Sniffers::Stamp ( &(mission->createdate) );
+
+}
+
+bool Jobs::IsComplete_Harvest ( Mission *mission, Person *person, Message *message )
+{
+
+	Data *file = message->get ();
+	if ( !file ) {
+		MissionGenerator::MissionNotCompleted ( mission, person, message, "You don't appear to have attached the file." );
+		return false;
+	}
+	if ( !Fits ( mission, file ) ) {
+		MissionGenerator::MissionNotCompleted ( mission, person, message, "This is not the traffic that we have ordered." );
+		return false;
+	}
+	if ( file->encrypted > 0 || file->corrupt > 0 ) {
+		MissionGenerator::MissionNotCompleted ( mission, person, message, "We are unable to read this file." );
+		return false;
+	}
+
+	int const more = (int) file->size - atoi ( mission->completionB );
+	if ( more < 0 ) {
+		char reason [128];
+		UplinkSnprintf ( reason, sizeof ( reason ), "We have ordered %s GigaQuads in one file. There are %d missing.", mission->completionB, -more );
+		MissionGenerator::MissionNotCompleted ( mission, person, message, reason );
+		return false;
+	}
+
+	mission->SetPayment ( (int) ( mission->payment * ( 1 + SNIFFER_EXTRAPAY * std::min ( more, SNIFFER_MAXEXTRA ) ) + 0.5f ) );
+	MissionGenerator::MissionCompleted ( mission, person, message );
+	return true;
+
+}
+
+void Jobs::SnifferFound ( std::string const &ip, int system )
+{
+
+	Player *player = game->GetWorld ()->GetPlayer ();
+	DataBank const &memory = player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
+
+	for ( size_t i = 0; i < player->missions.size (); ++i ) {
+
+		Mission *mission = player->missions.get (i);
+		if ( !Matches ( mission, MISSION_HARVEST, ip.c_str (), NULL ) || atoi ( mission->completionC ) != system ) continue;
+
+		// Who has enough of it at home already can still send it
+
+		bool enough = false;
+		for ( size_t j = 0; j < memory.GetDataSize (); ++j ) {
+			Data *file = memory.GetDataFile ( j );
+			if ( file && Fits ( mission, file ) && (int) file->size >= atoi ( mission->completionB ) ) enough = true;
+		}
+		if ( enough ) continue;
+
+		MissionGenerator::MissionFailed ( mission, player, "They have found your Packet Sniffer and everything it had captured." );
+		player->RemoveMission ( (int) i-- );
+
+	}
 
 }

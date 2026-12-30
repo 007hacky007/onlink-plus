@@ -68,6 +68,9 @@
 #include "interface/interface.h"
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/remoteinterfacescreen.h"
+#include "interface/remoteinterface/contactscreen_interface.h"
+#include "world/computer/computerscreen/computerscreen.h"
+#include "world/computer/computerscreen/bbsscreen.h"
 #include "interface/taskmanager/taskmanager.h"
 
 #include "mmgr.h"
@@ -456,6 +459,32 @@ static bool Report ( Mission *mission, Data *file )
 
 }
 
+// How many of 400 jobs of a tier are of that kind
+
+static int Share ( int tier, int TYPE, int &made )
+{
+
+	int found = 0;
+	std::vector <Mission *> batch;
+	for ( int i = 1; i <= 400; ++i ) {
+		Mission *mission = MissionGenerator::GenerateTierMission ( tier );
+		if ( mission ) {
+			++made;
+			found += mission->TYPE == TYPE;
+			batch.push_back ( mission );
+		}
+		if ( i % 40 != 0 ) continue;
+		for ( size_t j = 0; j < batch.size (); ++j ) {
+			MissionGenerator::RemoveFromTierList ( batch [j] );
+			TakeFromList ( batch [j] );
+			batch [j]->Deleteme ( true );
+		}
+		batch.clear ();
+	}
+	return found;
+
+}
+
 static void ManyShippings ()
 {
 
@@ -618,22 +647,8 @@ static void Ship ( char const *what )
 	else if ( strcmp ( what, "tiers" ) == 0 ) {
 
 		for ( int tier = 3; tier <= 5; tier += 2 ) {
-			int found = 0, made = 0;
-			std::vector <Mission *> batch;
-			for ( int i = 0; i < 400; ++i ) {
-				Mission *mission = MissionGenerator::GenerateTierMission ( tier );
-				if ( !mission ) continue;
-				++made;
-				found += mission->TYPE == MISSION_SHIPPING;
-				batch.push_back ( mission );
-				if ( batch.size () < 40 ) continue;
-				for ( size_t j = 0; j < batch.size (); ++j ) {
-					MissionGenerator::RemoveFromTierList ( batch [j] );
-					TakeFromList ( batch [j] );
-					batch [j]->Deleteme ( true );
-				}
-				batch.clear ();
-			}
+			int made = 0;
+			int const found = Share ( tier, MISSION_SHIPPING, made );
 			printf ( "Driver: check tier %d, %d of %d\n", tier, found, made );
 		}
 
@@ -899,6 +914,169 @@ static void Sniff ( char const *step )
 }
 
 
+// ============================================================================
+// Harvest
+
+
+static Data *Capture ( char const *ip, int size, Date const *date )
+{
+
+	Data *file = new Data ();
+	file->SetTitle ( "capture_000001" );
+	file->SetDetails ( DATATYPE_DATA, size, 0, 0, 0, 1.0f, SOFTWARETYPE_NONE, ( std::string ( ip ) + ";-1;" + Sniffers::Stamp ( date ) ).c_str () );
+	return file;
+
+}
+
+static Mission *NewHarvest ()
+{
+
+	Mission *mission = NULL;
+	while ( !mission || strcmp ( mission->completionB, "4" ) != 0 ) {
+		Company *employer = WorldGenerator::GetRandomCompany ();
+		Computer *target = Jobs::HarvestTarget ( employer );
+		mission = target ? Jobs::Harvest ( employer, target, -1, MINDIFFICULTY_MISSION_HARVEST ) : NULL;
+	}
+	return mission;
+
+}
+
+static Mission *AcceptHarvest ()
+{
+
+	while ( Me ()->missions.size () ) Me ()->RemoveMission ( 0 );
+	Mission *mission = NewHarvest ();
+	TakeFromList ( mission );
+	Me ()->GiveMission ( mission );
+	return mission;
+
+}
+
+static void Harvest ( char const *step )
+{
+
+	static int before = 0;
+	Date const *now = &(game->GetWorld ()->date);
+	Date old;
+	old.SetDate ( now );
+	old.AdvanceDay ( -1 );
+
+	if ( strcmp ( step, "many" ) == 0 ) {
+
+		int made = 0, impossible = 0, twice = 0, smallest = 1000, largest = 0, three = 0;
+		for ( int tries = 0; made < 1000 && tries < 5000; ) {
+			std::vector <Mission *> batch;
+			std::set <std::string> targets;
+			while ( batch.size () < 5 && made < 1000 && tries < 5000 ) {
+				++tries;
+				Company *employer = WorldGenerator::GetRandomCompany ();
+				Computer *target = Jobs::HarvestTarget ( employer );
+				Mission *mission = target ? Jobs::Harvest ( employer, target, -1, MINDIFFICULTY_MISSION_HARVEST ) : NULL;
+				if ( !mission ) continue;
+				++made;
+				batch.push_back ( mission );
+				if ( !targets.insert ( mission->completionA ).second ) ++twice;
+				if ( strcmp ( employer->name, target->companyname ) == 0 || !Sniffers::Possible ( target, -1 ) || !Backdoors::Possible ( target ) ) ++impossible;
+				int const size = game->GetWorld ()->GetCompany ( target->companyname )->size;
+				smallest = std::min ( smallest, size );
+				largest = std::max ( largest, size );
+				three += strcmp ( mission->completionB, "3" ) == 0;
+			}
+			for ( size_t i = 0; i < batch.size (); ++i ) {
+				TakeFromList ( batch [i] );
+				batch [i]->Deleteme ( true );
+			}
+		}
+		printf ( "Driver: check harvests %d, impossible %d, twice %d, size %d to %d, three %d\n", made, impossible, twice, smallest, largest, three );
+
+	}
+	else if ( strcmp ( step, "tiers" ) == 0 ) {
+		int made = 0;
+		int const found = Share ( 4, MISSION_HARVEST, made );
+		printf ( "Driver: check share %d of %d\n", found, made );
+	}
+	else if ( strcmp ( step, "accept" ) == 0 ) {
+		Mission *mission = AcceptHarvest ();
+		int days = 0;
+		Date date;
+		for ( date.SetDate ( now ); days < 100 && date.Before ( mission->GetDueDate () ); date.AdvanceDay ( 1 ) ) ++days;
+		( (LogInRecord *) game->GetWorld ()->GetVLocation ( mission->completionA )->GetComputer ()->recordbank.GetRecordFromName ( RECORDBANK_ADMIN ) )->setPassword ( "rosebud" );
+		before = Me ()->GetBalance ();
+		printf ( "Driver: check agreed %d, days %d\n", mission->payment, days );
+	}
+	else if ( strcmp ( step, "route" ) == 0 ) Route ( Job ()->completionA, 16 );
+	else if ( strcmp ( step, "leave" ) == 0 ) {
+		Leave ();											// The logs would take another visit
+		game->GetWorld ()->GetVLocation ( Job ()->completionA )->GetComputer ()->logbank.empty ();
+		game->GetWorld ()->GetVLocation ( IP_INTERNIC )->GetComputer ()->logbank.empty ();
+	}
+	else if ( strcmp ( step, "report" ) == 0 ) {
+		DataBank &bank = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
+		Data *file = NULL;
+		for ( size_t i = 0; i < bank.GetDataSize (); ++i )
+			if ( bank.GetDataFile (i) && strncmp ( bank.GetDataFile (i)->title, "capture_", 8 ) == 0 ) file = new Data ( bank.GetDataFile (i) );
+		bool const done = Report ( Job (), file );
+		printf ( "Driver: check report %s, paid %d, missions %d\n", done ? "yes" : "no", Me ()->GetBalance () - before, (int) Me ()->missions.size () );
+	}
+	else if ( strcmp ( step, "extra" ) == 0 ) {
+		printf ( "Driver: check extra" );
+		int agreed = 0;
+		for ( int size = 6; size <= 9; size += 3 ) {
+			Mission *mission = AcceptHarvest ();
+			mission->SetPayment ( 7500 );
+			if ( !agreed ) printf ( " %d", agreed = 7500 );
+			int const money = Me ()->GetBalance ();
+			Report ( mission, Capture ( mission->completionA, size, now ) );
+			printf ( " %d", Me ()->GetBalance () - money );
+		}
+		printf ( "\n" );
+	}
+	else if ( strcmp ( step, "little" ) == 0 ) {
+		Mission *mission = AcceptHarvest ();
+		bool const done = Report ( mission, Capture ( mission->completionA, 3, now ) );
+		Message *last = Me ()->messages.get ( Me ()->messages.size () - 1 );
+		printf ( "Driver: check little %s, missing 1 %s, missions %d\n", done ? "yes" : "no",
+				 strstr ( last->GetBody (), "There are 1 missing" ) ? "yes" : "no", (int) Me ()->missions.size () );
+	}
+	else if ( strcmp ( step, "old" ) == 0 || strcmp ( step, "foreign" ) == 0 ) {
+		Mission *mission = AcceptHarvest ();
+		bool const foreign = strcmp ( step, "foreign" ) == 0;
+		bool const done = Report ( mission, Capture ( foreign ? "1.2.3.4" : mission->completionA, 5, foreign ? now : &old ) );
+		printf ( "Driver: check %s %s, missions %d\n", step, done ? "yes" : "no", (int) Me ()->missions.size () );
+	}
+	else if ( strcmp ( step, "found" ) == 0 || strcmp ( step, "safe" ) == 0 ) {
+		bool const safe = strcmp ( step, "safe" ) == 0;
+		Mission *mission = AcceptHarvest ();
+		Go ( IP_INTERNIC );
+		Posts ()->posts.clear ();
+		Posts ()->Install ( game->GetWorld ()->GetVLocation ( mission->completionA )->GetComputer (), -1, 1.0f );
+		Leave ();
+		if ( safe ) Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank.insert ( Capture ( mission->completionA, 4, now ) );
+		int const mails = Mails ( "Mission FAILED" ), score = Me ()->rating.uplinkscore;
+		Pass ( 60 );
+		if ( safe ) {
+			printf ( "Driver: check safe missions %d", (int) Me ()->missions.size () );
+			printf ( ", then %s\n", Me ()->missions.size () && Report ( mission, Capture ( mission->completionA, 4, now ) ) ? "yes" : "no" );
+		}
+		else printf ( "Driver: check found missions %d, mails %d, rating down %s\n", (int) Me ()->missions.size (), Mails ( "Mission FAILED" ) - mails,
+					  Me ()->rating.uplinkscore < score ? "yes" : "no" );
+	}
+	else if ( strcmp ( step, "talk" ) == 0 ) {
+		Mission *mission = NewHarvest ();
+		Computer *comp = game->GetWorld ()->GetComputer ( "Uplink Internal Services System" );
+		Go ( comp->ip );
+		for ( size_t i = 0; i < comp->screens.size (); ++i )
+			if ( comp->screens.valid (i) && comp->screens.get (i)->GetOBJECTID () == OID_BBSSCREEN )
+				game->GetInterface ()->GetRemoteInterface ()->RunScreen ( ( (BBSScreen *) comp->screens.get (i) )->contactpage, comp );
+		ContactScreenInterface *contact = (ContactScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
+		contact->SetTYPE ( CONTACT_TYPE_MISSION );
+		contact->SetMission ( mission );
+	}
+	else printf ( "Driver: check new harvest %s is unknown\n", step );
+
+}
+
+
 void JobCheck ( char const *what, char const *step )
 {
 
@@ -908,6 +1086,7 @@ void JobCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "agent" ) == 0 )		Agent ( atoi ( step ) );
 	else if ( strcmp ( what, "ship" ) == 0 )		Ship ( step );
 	else if ( strcmp ( what, "sniff" ) == 0 )		Sniff ( step );
+	else if ( strcmp ( what, "harvest" ) == 0 )		Harvest ( step );
 	else											printf ( "Driver: check new %s %s is unknown\n", what, step );
 
 }

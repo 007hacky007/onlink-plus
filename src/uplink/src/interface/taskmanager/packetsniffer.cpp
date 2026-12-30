@@ -20,6 +20,8 @@
 #include "app/opengl_interface.h"
 #include "app/serialise.h"
 
+#include "options/options.h"
+
 #include "game/game.h"
 #include "game/data/data.h"
 
@@ -64,6 +66,10 @@ PacketSniffer::PacketSniffer () : WindowTask ( "packetsniffer", "Packet Sniffer"
 	installing = false;
 	bounceid = 0;
 	ticksdone = 0.0f;
+
+	// The known access codes of a login screen stay free
+
+	if ( app->GetOptions ()->GetOptionValue ( "graphics_screenheight" ) >= 700 ) top = 480;
 
 }
 

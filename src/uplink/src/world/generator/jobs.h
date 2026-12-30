@@ -20,6 +20,8 @@
 #include "world/date.h"
 
 class Company;
+class Computer;
+class Data;
 class DataFormat;
 class Message;
 class Mission;
@@ -53,10 +55,15 @@ protected:
 	static void SendHardware ( Sale *sale );
 
 	bool IsComplete_Shipping ( Mission *mission, Person *person, Message *message );
+	bool IsComplete_Harvest ( Mission *mission, Person *person, Message *message );
+
+	static bool Fits ( Mission const *mission, Data const *file );		// Traffic that this client has ordered
 
 public:
 
 	static Mission *Shipping ( Company *employer, int mindifficulty );
+	static Computer *HarvestTarget ( Company *employer );				// For tier 4, or NULL
+	static Mission *Harvest ( Company *employer, Computer *target, int system, int mindifficulty );
 
 	static void Accepted ( Mission *mission );		// By the player.  Sets the due date and what belongs to it
 	bool IsComplete ( Mission *mission, Person *person, Message *message );
@@ -64,6 +71,8 @@ public:
 	static bool InUse ( int TYPE, char const *completionA, char const *completionB );	// By any mission, NULL = does not matter
 
 	static bool IsOffered ( int TYPE, char const *completionB );		// On the list, and not accepted yet
+
+	static void SnifferFound ( std::string const &ip, int system );
 
 	void Update ();
 

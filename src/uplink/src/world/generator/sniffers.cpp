@@ -32,6 +32,7 @@
 #include "world/computer/recordbank.h"
 
 #include "world/generator/backdoors.h"
+#include "world/generator/jobs.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/recordgenerator.h"
 #include "world/generator/sniffers.h"
@@ -74,6 +75,32 @@ bool Sniffers::Possible ( Computer *comp, int system )
 	if ( Detector ( comp ) == 0 ) return false;
 	if ( comp->TYPE != COMPUTER_TYPE_LAN ) return system == -1;
 	return comp->GetOBJECTID () == OID_LANCOMPUTER && ( (LanComputer *) comp )->systems.valid ( system );
+
+}
+
+std::string Sniffers::Stamp ( Date const *date )
+{
+
+	char text [32];
+	UplinkSnprintf ( text, sizeof ( text ), "%04d%02d%02d%02d%02d%02d", date->GetYear (), date->GetMonth (), date->GetDay (),
+					 date->GetHour (), date->GetMinute (), date->GetSecond () );
+	return text;
+
+}
+
+std::string Sniffers::Source ( char const *contents )
+{
+
+	std::string const text = contents;
+	return text.substr ( 0, text.rfind ( ';' ) );
+
+}
+
+std::string Sniffers::Captured ( char const *contents )
+{
+
+	std::string const text = contents;
+	return text.substr ( text.rfind ( ';' ) + 1 );
 
 }
 
@@ -205,10 +232,10 @@ char const *Sniffers::Collect ( char const *ip, int system, std::string &login )
 	char title [SIZE_DATA_TITLE];
 	UplinkSnprintf ( title, sizeof ( title ), "capture_%06d", NumberGenerator::RandomNumber ( 1000000 ) );
 
-	// The text tells the client whose traffic it is
+	// The text tells the client whose traffic it is, and when it was fetched
 
-	char contents [64];
-	UplinkSnprintf ( contents, sizeof ( contents ), "%s;%d", ip, system );
+	char contents [96];
+	UplinkSnprintf ( contents, sizeof ( contents ), "%s;%d;%s", ip, system, Stamp ( &(game->GetWorld ()->date) ).c_str () );
 
 	Data *data = new Data ();
 	data->SetTitle ( title );
@@ -299,8 +326,11 @@ void Sniffers::Update ()
 		}
 
 		if ( posts [i].suspicion >= 100.0f ) {
-			MarkLog ( posts [i].ip.c_str () );
+			std::string const ip = posts [i].ip;
+			int const system = posts [i].system;
+			MarkLog ( ip.c_str () );
 			Erase ( (int) i-- );
+			Jobs::SnifferFound ( ip, system );
 		}
 
 	}
