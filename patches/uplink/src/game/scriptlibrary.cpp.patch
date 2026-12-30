@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/scriptlibrary.cpp
 base-sha256 ccbd94c34fcbcb8cb3291174f9ce191a990d0c4407453f1f79b7e468747aea2f
-result-sha256 16a852da667a96cd4583af9e89c187c9385652419f0ca01c50ad815171ffb2af
+result-sha256 ff2e07dbc04f71457788f882d505de166dbdbc0bd1a462ccedbac918a7f1cd72
 @@ 6 0 4 -
 +
 +#include <sstream>
@@ -14,9 +14,10 @@ result-sha256 16a852da667a96cd4583af9e89c187c9385652419f0ca01c50ad815171ffb2af
 +#include "app/version.h"
 @@ 31 1 1 -
 +#include "interface/localinterface/connection_interface.h"
-@@ 35 0 2 -
+@@ 35 0 3 -
 +#include "interface/remoteinterface/nameserverscreen_interface.h"
 +#include "interface/remoteinterface/medicalscreen_interface.h"
++#include "interface/remoteinterface/freightscreen_interface.h"
 @@ 50 0 1 -
 +#include "world/computer/securitysystem.h"
 @@ 56 0 1 -
@@ -25,9 +26,10 @@ result-sha256 16a852da667a96cd4583af9e89c187c9385652419f0ca01c50ad815171ffb2af
 +#include "world/scheduler/runplotsceneevent.h"
 @@ 80 0 1 ScriptLibrary::RunScript
 +		case 14			:			Script14 ();		break;
-@@ 83 0 2 ScriptLibrary::RunScript
+@@ 83 0 3 ScriptLibrary::RunScript
 +		case 18			:			Script18 ();		break;
 +		case 19			:			Script19 ();		break;
++		case 20			:			Script20 ();		break;
 @@ 118 0 1 ScriptLibrary::RunScript
 +        case 84         :           Script84 ();        break;
 @@ 125 0 5 ScriptLibrary::RunScript
@@ -157,7 +159,7 @@ result-sha256 16a852da667a96cd4583af9e89c187c9385652419f0ca01c50ad815171ffb2af
 +	EclButton *button = EclGetButton ( "name 0 0" );
 @@ 515 1 1 ScriptLibrary::Script17
 +	UplinkAssert ( sssi->ScreenID() == SCREEN_SOCSECSCREEN );
-@@ 517 0 77 ScriptLibrary::Script17
+@@ 517 0 104 ScriptLibrary::Script17
 +
 +}
 +
@@ -185,6 +187,33 @@ result-sha256 16a852da667a96cd4583af9e89c187c9385652419f0ca01c50ad815171ffb2af
 +	UplinkAssert ( screen );
 +	UplinkAssert ( screen->ScreenID() == SCREEN_MEDICALSCREEN );
 +	screen->SetSearchName ( name );
++
++}
++
++void ScriptLibrary::Script20 ()
++{
++
++	/*
++		PURPOSE : To search for a consignment
++
++		OCCURS : The player confirms the search on the
++		International Freight Database
++
++		*/
++
++	EclButton *button = EclGetButton ( "name 0 0" );
++	UplinkAssert ( button );
++
++	char number [128];
++	UplinkStrncpy ( number, button->caption, sizeof ( number ) );
++
++	RemoteInterface *remote = game->GetInterface ()->GetRemoteInterface ();
++	remote->RunScreen ( 6, remote->GetComputerScreen ()->GetComputer () );
++
++	FreightScreenInterface *screen = (FreightScreenInterface *) remote->GetInterfaceScreen ();
++	UplinkAssert ( screen );
++	UplinkAssert ( screen->ScreenID() == SCREEN_FREIGHTSCREEN );
++	screen->SetSearchNumber ( number );
 +
 +}
 +

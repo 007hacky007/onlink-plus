@@ -1,11 +1,11 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/remoteinterface.cpp
 base-sha256 629896857bb58a01b3a4cc55f2bf3eae0be44a36d1a7aef43c479217f952e1cf
-result-sha256 7b04b116909a186ac757632870db189ea6be854773e2c44eff3205f9a8ddf47d
+result-sha256 db7215c3ded7d15e3f51ccf1c6776eb13576625a9dd7da8bb3b73e169ae69f8c
 @@ 25 0 1 -
 +#include "world/computer/securitysystem.h"
 @@ 70 2 0 -
-@@ 76 0 8 -
+@@ 76 0 9 -
 +#include "interface/remoteinterface/gatewayselectscreen_interface.h"
 +#include "interface/remoteinterface/nameserverscreen_interface.h"
 +#include "interface/remoteinterface/medicalscreen_interface.h"
@@ -13,6 +13,7 @@ result-sha256 7b04b116909a186ac757632870db189ea6be854773e2c44eff3205f9a8ddf47d
 +#include "interface/remoteinterface/phonescreen_interface.h"
 +#include "interface/remoteinterface/vdpinscreen_interface.h"
 +#include "interface/remoteinterface/tokenscreen_interface.h"
++#include "interface/remoteinterface/freightscreen_interface.h"
 +#include "interface/remoteinterface/vsecscreen_interface.h"
 @@ 88 0 4 RemoteInterface::RemoteInterface
 +	RemoteInterfaceScreen::InitRemoteVariables ();
@@ -174,9 +175,10 @@ result-sha256 7b04b116909a186ac757632870db189ea6be854773e2c44eff3205f9a8ddf47d
 +			case OID_VSECSCREEN			:			screen = new VsecScreenInterface ();		break;
 @@ 315 2 1 RemoteInterface::RunScreen
 +					case SCREEN_CHANGEGATEWAY	:   screen = new GatewaySelectScreenInterface ( true );	break;
-@@ 320 0 5 RemoteInterface::RunScreen
+@@ 320 0 6 RemoteInterface::RunScreen
 +					case SCREEN_NAMESERVERSCREEN:	screen = new NameServerScreenInterface ();		break;
 +					case SCREEN_MEDICALSCREEN	:	screen = new MedicalScreenInterface ();			break;
++					case SCREEN_FREIGHTSCREEN	:	screen = new FreightScreenInterface ();			break;
 +					case SCREEN_PHONESCREEN		:	screen = new PhoneScreenInterface ();			break;
 +					case SCREEN_GATEWAYSELECT	:	screen = new GatewaySelectScreenInterface ( false );	break;
 +					case SCREEN_MAILSCREEN		:	screen = new MailScreenInterface ();			break;

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/recordbank.cpp
 base-sha256 e79f9a23c223389b8fce5e0a4d21b463a81f597acbda3121ec4dcea2b7ccbe5a
-result-sha256 2f6ebc5845677f137f8dac00a1123ba905b64f4374586a4b4c41c2f6f446aeb0
+result-sha256 95628a7f97d53d9bb8df97171aabaeb9b27383a744704e2a4f869821379246cb
 @@ 12 0 1 -
 +#include "world/scheduler/uplinkevent.h"
 @@ 13 0 1 -
@@ -218,67 +218,96 @@ result-sha256 2f6ebc5845677f137f8dac00a1123ba905b64f4374586a4b4c41c2f6f446aeb0
 +	return GetOBJECTID () > rec->GetOBJECTID ();
 @@ 382 1 1 Record::ChangeField
 +LogInRecord::LogInRecord ()
-@@ 385 16 2 Record::ChangeField
+@@ 385 1 2 Record::ChangeField
 +	strcpy ( pass, "" );
 +	security = 10;
-@@ 404 1 1 Record::ChangeField
+@@ 387 1 1 Record::ChangeField
++}
+@@ 389 4 2 Record::ChangeField
 +char const *LogInRecord::getPassword () const
-@@ 407 16 1 Record::ChangeField
++{
+@@ 394 0 50 Record::ChangeField
 +	return pass;
-@@ 426 1 1 Record::GetField
++
++}
++
 +int LogInRecord::getSecurity () const
-@@ 429 14 1 Record::GetField
++{
++
 +	return security;
-@@ 446 1 1 Record::DeleteField
++
++}
++
 +void LogInRecord::setPassword ( char const *_pass )
-@@ 449 1 5 Record::DeleteField
++{
++
 +	UplinkAssert ( _pass );
 +
 +	CrissCross::System::MutexHolder lock ( &m );
 +	strncpy ( pass, _pass, sizeof ( pass ) );
 +	Dirty ();
-@@ 453 1 1 RecordBank::FindNextRecordIndexNameNotSystemAccount
++
++}
++
 +void LogInRecord::setSecurity ( int newsecurity )
-@@ 456 23 3 RecordBank::FindNextRecordIndexNameNotSystemAccount
++{
++
 +	CrissCross::System::MutexHolder lock ( &m );
 +	security = newsecurity;
 +	Dirty ();
-@@ 482 1 1 Record::Load
++
++}
++
 +LList <char const *> *LogInRecord::getFields ()
-@@ 485 7 5 Record::Load
++{
++
 +	LList <char const *> *fields = new LList <char const *> ();
 +	fields->insert_back ( RECORDBANK_NAME );
 +	fields->insert_back ( RECORDBANK_PASSWORD );
 +	fields->insert_back ( RECORDBANK_SECURITY );
 +	return fields;
-@@ 495 1 1 Record::Save
++
++}
++
 +char const *LogInRecord::getFieldValue ( char const *field )
-@@ 498 5 7 Record::Save
++{
++
 +	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) return getName ();
 +	if ( strcmp ( field, RECORDBANK_PASSWORD ) == 0 ) return getPassword ();
 +	if ( strcmp ( field, RECORDBANK_SECURITY ) == 0 ) {
 +		UplinkSnprintf ( temp, sizeof ( temp ), "%d", security );
 +		return temp;
-+	}
+@@ 395 0 684 Record::ChangeField
 +	return NULL;
-@@ 506 1 1 Record::Print
++
++}
++
 +void LogInRecord::setFieldValue ( char const *field, char const *value )
-@@ 509 16 3 Record::Print
++{
++
 +	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) setName ( value );
 +	else if ( strcmp ( field, RECORDBANK_PASSWORD ) == 0 ) setPassword ( value );
 +	else if ( strcmp ( field, RECORDBANK_SECURITY ) == 0 ) setSecurity ( atoi ( value ) );
-@@ 528 5 1 Record::Update
++
++}
++
 +bool LogInRecord::greater_than ( Record const *rec ) const
-@@ 535 1 4 Record::GetID
++{
++
 +	if ( rec->GetOBJECTID () == GetOBJECTID () )
 +		return security > ((LogInRecord const *) rec)->security;
 +
 +	return GetOBJECTID () > rec->GetOBJECTID ();
-@@ 539 1 1 Record::GetOBJECTID
++
++}
++
 +int LogInRecord::GetOBJECTID () const
-@@ 542 1 1 Record::GetOBJECTID
++{
++
 +	return OID_LOGINRECORD;
-@@ 546 0 1047 -
++
++}
++
 +AcademicRecord::AcademicRecord ()
 +{
 +
@@ -846,53 +875,174 @@ result-sha256 2f6ebc5845677f137f8dac00a1123ba905b64f4374586a4b4c41c2f6f446aeb0
 +
 +}
 +
-+SocialRecord::SocialRecord ()
++FreightRecord::FreightRecord ()
 +{
 +
-+	ssn = -1;
-+	strcpy ( dob, "" );
-+	strcpy ( mstatus, "" );
-+	strcpy ( pstatus, "" );
++	strcpy ( sender, "" );
++	strcpy ( receiver, "" );
++	strcpy ( destination, "" );
++	strcpy ( contents, "" );
++	strcpy ( status, "" );
++	units = 0;
 +
 +}
 +
-+int SocialRecord::getSSN () const
++int FreightRecord::getUnits () const
 +{
 +
-+	return ssn;
++	return units;
 +
 +}
 +
-+char const *SocialRecord::getDOB () const
++Date const *FreightRecord::getDeparture () const
 +{
 +
-+	return dob;
++	return &departure;
 +
 +}
 +
-+char const *SocialRecord::getMaritalStatus () const
-+{
-+
-+	return mstatus;
-+
-+}
-+
-+char const *SocialRecord::getPersonalStatus () const
-+{
-+
-+	return pstatus;
-+
-+}
-+
-+void SocialRecord::setSSN ( int newssn )
++void FreightRecord::setUnits ( int newunits )
 +{
 +
 +	CrissCross::System::MutexHolder lock ( &m );
-+	ssn = newssn;
++	units = newunits;
 +	Dirty ();
 +
 +}
 +
++void FreightRecord::setDeparture ( Date const *newdeparture )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	departure.SetDate ( newdeparture );
++	Dirty ();
++
++}
++
++LList <char const *> *FreightRecord::getFields ()
++{
++
++	LList <char const *> *fields = new LList <char const *> ();
++	fields->insert_back ( RECORDBANK_NAME );
++	fields->insert_back ( "Sender" );
++	fields->insert_back ( "Receiver" );
++	fields->insert_back ( "Destination" );
++	fields->insert_back ( "Contents" );
++	fields->insert_back ( "Units" );
++	fields->insert_back ( "Status" );
++	fields->insert_back ( "Departure" );
++	return fields;
++
++}
++
++char const *FreightRecord::getFieldValue ( char const *field )
++{
++
++	static char text [64];
++
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) return getName ();
++	if ( strcmp ( field, "Sender" ) == 0 ) return sender;
++	if ( strcmp ( field, "Receiver" ) == 0 ) return receiver;
++	if ( strcmp ( field, "Destination" ) == 0 ) return destination;
++	if ( strcmp ( field, "Contents" ) == 0 ) return contents;
++	if ( strcmp ( field, "Status" ) == 0 ) return status;
++	if ( strcmp ( field, "Units" ) == 0 ) {
++		UplinkSnprintf ( text, sizeof ( text ), "%d", units );
++		return text;
++	}
++	if ( strcmp ( field, "Departure" ) == 0 ) return departure.GetShortString ();
++	return NULL;
++
++}
++
++void FreightRecord::setFieldValue ( char const *field, char const *value )
++{
++
++	UplinkAssert ( value );
++
++	if ( strcmp ( field, RECORDBANK_NAME ) == 0 ) setName ( value );
++	else if ( strcmp ( field, "Units" ) == 0 ) setUnits ( atoi ( value ) );
+@@ 397 2 7 Record::ChangeField
++		CrissCross::System::MutexHolder lock ( &m );
++		if ( strcmp ( field, "Sender" ) == 0 ) UplinkStrncpy ( sender, value, sizeof ( sender ) );
++		else if ( strcmp ( field, "Receiver" ) == 0 ) UplinkStrncpy ( receiver, value, sizeof ( receiver ) );
++		else if ( strcmp ( field, "Destination" ) == 0 ) UplinkStrncpy ( destination, value, sizeof ( destination ) );
++		else if ( strcmp ( field, "Contents" ) == 0 ) UplinkStrncpy ( contents, value, sizeof ( contents ) );
++		else if ( strcmp ( field, "Status" ) == 0 ) UplinkStrncpy ( status, value, sizeof ( status ) );
++		Dirty ();
+@@ 404 1 1 Record::ChangeField
++void FreightRecord::Load ( DataFormat *data )
+@@ 407 1 1 Record::ChangeField
++	UplinkObject::Load ( data );
+@@ 409 1 8 Record::ChangeField
++	struct { char const *name; char *value; size_t size; } const texts [] = {
++		{ "name", name, sizeof ( name ) },
++		{ "sender", sender, sizeof ( sender ) },
++		{ "receiver", receiver, sizeof ( receiver ) },
++		{ "destination", destination, sizeof ( destination ) },
++		{ "contents", contents, sizeof ( contents ) },
++		{ "status", status, sizeof ( status ) }
++	};
+@@ 411 4 5 Record::ChangeField
++	for ( size_t i = 0; i < sizeof ( texts ) / sizeof ( texts [0] ); ++i ) {
++		char const *text = data->getData ( texts [i].name );
++		if ( !text ) texts [i].value [0] = '\0';
++		else UplinkStrncpy ( texts [i].value, text, texts [i].size );
++	}
+@@ 416 2 1 Record::ChangeField
++	units = data->getInt ( "units" );
+@@ 419 4 2 Record::ChangeField
++	char const *text = data->getData ( "departure" );
++	if ( text ) departure.SetDate ( text );
+@@ 426 1 1 Record::GetField
++DataFormat *FreightRecord::Save ( bool &children, bool &removed )
+@@ 429 1 1 Record::GetField
++	CrissCross::System::MutexHolder lock ( &m );
+@@ 431 12 10 Record::GetField
++	DataFormat *data = UplinkObject::Save ( children, removed );
++	data->insert ( "name", name, DataFormat::TYPE_STRING );
++	data->insert ( "sender", sender, DataFormat::TYPE_STRING );
++	data->insert ( "receiver", receiver, DataFormat::TYPE_STRING );
++	data->insert ( "destination", destination, DataFormat::TYPE_STRING );
++	data->insert ( "contents", contents, DataFormat::TYPE_STRING );
++	data->insert ( "status", status, DataFormat::TYPE_STRING );
++	data->insert ( "units", units );
++	data->insert ( "departure", departure.GetSaveString (), DataFormat::TYPE_STRING );
++	return data;
+@@ 446 1 1 Record::DeleteField
++int FreightRecord::GetOBJECTID () const
+@@ 449 1 1 Record::DeleteField
++	return OID_FREIGHTRECORD;
+@@ 453 1 1 RecordBank::FindNextRecordIndexNameNotSystemAccount
++SocialRecord::SocialRecord ()
+@@ 456 23 4 RecordBank::FindNextRecordIndexNameNotSystemAccount
++	ssn = -1;
++	strcpy ( dob, "" );
++	strcpy ( mstatus, "" );
++	strcpy ( pstatus, "" );
+@@ 482 1 1 Record::Load
++int SocialRecord::getSSN () const
+@@ 485 7 1 Record::Load
++	return ssn;
+@@ 495 1 1 Record::Save
++char const *SocialRecord::getDOB () const
+@@ 498 5 1 Record::Save
++	return dob;
+@@ 506 1 1 Record::Print
++char const *SocialRecord::getMaritalStatus () const
+@@ 509 16 1 Record::Print
++	return mstatus;
+@@ 528 5 1 Record::Update
++char const *SocialRecord::getPersonalStatus () const
+@@ 535 1 1 Record::GetID
++	return pstatus;
+@@ 539 1 1 Record::GetOBJECTID
++void SocialRecord::setSSN ( int newssn )
+@@ 542 1 3 Record::GetOBJECTID
++	CrissCross::System::MutexHolder lock ( &m );
++	ssn = newssn;
++	Dirty ();
+@@ 546 0 433 -
 +void SocialRecord::setDOB ( char const *newdob )
 +{
 +

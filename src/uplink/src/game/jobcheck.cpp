@@ -24,6 +24,7 @@
 #include "app/app.h"
 #include "app/globals.h"
 #include "app/miscutils.h"
+#include "app/serialise.h"
 
 #include "game/game.h"
 #include "game/data/data.h"
@@ -41,6 +42,9 @@
 #include "world/vlocation.h"
 #include "world/computer/computer.h"
 #include "world/computer/computerscreen/tokenscreen.h"
+#include "world/computer/recordbank.h"
+#include "world/computer/securitysystem.h"
+#include "world/generator/freight.h"
 #include "world/generator/medical.h"
 
 #include "interface/interface.h"
@@ -212,11 +216,76 @@ static void Token ( char const *what )
 }
 
 
+// ============================================================================
+// The freight database
+
+static void FreightCheck ( char const *what )
+{
+
+	static char const *const KNOWN = "FC-000007";
+
+	Date const *now = &(game->GetWorld ()->date);
+	Computer *comp = game->GetWorld ()->GetComputer ( COMPUTERNAME_FREIGHTDATABASE );
+
+	if ( strcmp ( what, "state" ) == 0 ) {
+
+		int computers = 0, waiting = 0, departed = 0, wrong = 0;
+		DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size (); ++i )
+			if ( all->valid (i) && strcmp ( all->get (i)->name, COMPUTERNAME_FREIGHTDATABASE ) == 0 ) ++computers;
+		delete all;
+
+		if ( !comp ) { printf ( "Driver: check freight 0 0 0 0 0 0 0 0\n" ); return; }
+
+		RecordBank &bank = comp->recordbank;
+		for ( int i = bank.FindNextRecord ( OID_FREIGHTRECORD ); i != -1; i = bank.FindNextRecord ( OID_FREIGHTRECORD, i ) ) {
+			FreightRecord *record = (FreightRecord *) bank.GetRecord ( i );
+			if ( record->getDeparture ()->After ( now ) ) ++waiting;
+			else ++departed;
+			if ( !game->GetWorld ()->GetCompany ( record->getFieldValue ( "Sender" ) ) ||
+				 !game->GetWorld ()->GetCompany ( record->getFieldValue ( "Receiver" ) ) ||
+				 !*record->getFieldValue ( "Destination" ) || !*record->getFieldValue ( "Contents" ) || record->getUnits () < 5 ) ++wrong;
+		}
+
+		printf ( "Driver: check freight computers %d, proxy %d, monitor %d, speed %d, waiting %d, departed %d, listed %d, wrong %d\n",
+				 computers, (int) comp->security.GetSystemType ( SECURITY_TYPE_PROXY )->level,
+				 (int) comp->security.GetSystemType ( SECURITY_TYPE_MONITOR )->level, comp->tracespeed, waiting, departed,
+				 game->GetWorld ()->GetVLocation ( comp->ip )->listed, wrong );
+
+	}
+	else if ( strcmp ( what, "known" ) == 0 ) {
+
+		// One that the steps of the test can type, and the password
+
+		int const index = comp->recordbank.FindNextRecord ( OID_FREIGHTRECORD );
+		FreightRecord *record = (FreightRecord *) comp->recordbank.GetRecord ( index );
+		Date departure;
+		departure.SetDate ( now );
+		departure.AdvanceDay ( 5 );
+		record->setName ( KNOWN );
+		record->setDeparture ( &departure );
+
+		LogInRecord *admin = (LogInRecord *) comp->recordbank.GetRecordFromName ( RECORDBANK_ADMIN );
+		Me ()->GiveOrRemoveCode ( comp->ip, RECORDBANK_ADMIN, admin->getPassword () );
+		comp->traceaction = 0;
+
+	}
+	else if ( strcmp ( what, "open" ) == 0 )
+		comp->security.GetSystemType ( SECURITY_TYPE_PROXY )->enabled = false;
+	else if ( strcmp ( what, "depart" ) == 0 )
+		Freight::Find ( KNOWN )->setDeparture ( now );
+	else if ( strcmp ( what, "tell" ) == 0 )
+		printf ( "Driver: check receiver %s\n", Freight::Find ( KNOWN )->getFieldValue ( "Receiver" ) );
+
+}
+
+
 void JobCheck ( char const *what, char const *step )
 {
 
 	if ( strcmp ( what, "faces" ) == 0 )			Faces ();
 	else if ( strcmp ( what, "token" ) == 0 )		Token ( step );
+	else if ( strcmp ( what, "freight" ) == 0 )		FreightCheck ( step );
 	else											printf ( "Driver: check new %s %s is unknown\n", what, step );
 
 }

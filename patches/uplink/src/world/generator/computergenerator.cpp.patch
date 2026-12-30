@@ -1,8 +1,8 @@
 uplink-patch 3
 file uplink/src/world/generator/computergenerator.cpp
 base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-result-sha256 9235c10925659e8ab1b9e820d30e9e6c483a21f9463f4acbd74e29426b60d411
-@@ 1 0 3022 -
+result-sha256 0d96dc0f07f1b5a1787ed3a5b9c57d7e5d36344ae83fc9a4f277fba98439248c
+@@ 1 0 3026 -
 +// ComputerGenerator.cpp: builds the computers of the world and their screens
 +
 +#include <strstream>
@@ -36,6 +36,7 @@ result-sha256 9235c10925659e8ab1b9e820d30e9e6c483a21f9463f4acbd74e29426b60d411
 +#include "world/vlocation.h"
 +#include "world/generator/worldgenerator.h"
 +#include "world/generator/medical.h"
++#include "world/generator/freight.h"
 +#include "world/generator/computergenerator.h"
 +#include "world/generator/missiongenerator.h"
 +#include "world/generator/recordgenerator.h"
@@ -2941,6 +2942,9 @@ result-sha256 9235c10925659e8ab1b9e820d30e9e6c483a21f9463f4acbd74e29426b60d411
 +
 +	else if ( strcmp ( comp->name, COMPUTERNAME_MEDICALDATABASE ) == 0 )
 +	generateGlobalMedicalDatabaseScreens ( comp );
++
++	else if ( strcmp ( comp->name, COMPUTERNAME_FREIGHTDATABASE ) == 0 )
++	generateFreightDatabaseScreens ( comp );
 +
 +	else if ( strcmp ( comp->name, "International Academic Database" ) == 0 )
 +	generateInternationalAcademicDatabaseScreens ( comp );

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/data/data.h
 base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
-result-sha256 1b24bfbbb6f54f25cc999391c0f5891e8bdb0ac4b054f41f59b1af7a7267f8ec
+result-sha256 c6ebc5cdda19441874ae31f581bb893f1286f7cbc4ec7073012e44da4c31dd1e
 @@ 26 2 2 -
 +#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
 +#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
@@ -166,12 +166,13 @@ result-sha256 1b24bfbbb6f54f25cc999391c0f5891e8bdb0ac4b054f41f59b1af7a7267f8ec
 +const ComputerUpgrade *GetSoftwareUpgrade ( char const *name );
 +const ComputerUpgrade *GetHardwareUpgrade ( char const *name );
 +const ComputerUpgrade *GetGenericUpgrade ( char const *name );
-@@ 510 9 9 -
+@@ 510 9 10 -
 +#define		IP_INTERNIC							"208.77.188.101"
 +#define		IP_ACADEMICDATABASE					"165.224.220.253"
 +#define		IP_GLOBALCRIMINALDATABASE			"204.245.162.19"
 +#define		IP_SOCIALSECURITYDATABASE			"199.173.225.5"
 +#define		IP_CENTRALMEDICALDATABASE			"199.173.225.18"
++#define		IP_FREIGHTDATABASE					"199.173.225.31"
 +#define		IP_STOCKMARKETSYSTEM				"204.245.162.32"
 +#define     IP_PROTOVISION                      "164.236.0.65"
 +#define     IP_OCP                              "75.126.99.101"

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/app/serialise.cpp
 base-sha256 c63761d14038a532cc1d7e8cc15740429b3987ffd8018c5a47de90250c99797b
-result-sha256 c5dd375211dd1c0d0fc5820343f33c4d83a5337d2fb961db6291ef7c4bdbc52d
+result-sha256 c37c92288b63401c6483ac18b4e0b619e44326efa71d4377a7e033b91ff81396
 @@ 3 0 4 -
 +
 +#include <algorithm>
@@ -17,7 +17,7 @@ result-sha256 c5dd375211dd1c0d0fc5820343f33c4d83a5337d2fb961db6291ef7c4bdbc52d
 @@ 51 1 0 -
 @@ 54 0 1 -
 +#include "world/scheduler/releasesoftwareevent.h"
-@@ 62 1 920 SaveBTree
+@@ 62 1 922 SaveBTree
 +BTree <int> m_objectIDs;
 +CrissCross::Data::RedBlackTree <int, char const *> m_objectIDStrings;
 +static bool initializedObjectIDMaps = false;
@@ -87,6 +87,7 @@ result-sha256 c5dd375211dd1c0d0fc5820343f33c4d83a5337d2fb961db6291ef7c4bdbc52d
 +	CreateObjectIDMapping ( "shortcutrecord", OID_SHORTCUTRECORD );
 +	CreateObjectIDMapping ( "medicalrecord", OID_MEDICALRECORD );
 +	CreateObjectIDMapping ( "socialrecord", OID_SOCIALRECORD );
++	CreateObjectIDMapping ( "freightrecord", OID_FREIGHTRECORD );
 +	CreateObjectIDMapping ( "worldmap", OID_WORLDMAP );
 +
 +	initializedObjectIDMaps = true;
@@ -161,6 +162,7 @@ result-sha256 c5dd375211dd1c0d0fc5820343f33c4d83a5337d2fb961db6291ef7c4bdbc52d
 +			suboid->insert_back ( OID_SHORTCUTRECORD );
 +			suboid->insert_back ( OID_MEDICALRECORD );
 +			suboid->insert_back ( OID_SOCIALRECORD );
++			suboid->insert_back ( OID_FREIGHTRECORD );
 +			break;
 +
 +	}
@@ -1104,13 +1106,14 @@ result-sha256 c5dd375211dd1c0d0fc5820343f33c4d83a5337d2fb961db6291ef7c4bdbc52d
 +		case OID_HARDWARE				: uo = new Hardware ();				break;
 +
 +		case OID_COMPUTER				: uo = new Computer ( false );				break;
-@@ 826 3 9 CreateUplinkObject
+@@ 826 3 10 CreateUplinkObject
 +		case OID_LOGINRECORD            : uo = new LogInRecord ();		break;
 +		case OID_ACADEMICRECORD         : uo = new AcademicRecord ();		break;
 +		case OID_CRIMINALRECORD         : uo = new CriminalRecord ();		break;
 +		case OID_MEDICALRECORD          : uo = new MedicalRecord ();		break;
 +		case OID_DNSRECORD              : uo = new DNSRecord ();		break;
 +		case OID_SOCIALRECORD           : uo = new SocialRecord ();		break;
++		case OID_FREIGHTRECORD          : uo = new FreightRecord ();		break;
 +		case OID_SHORTCUTRECORD         : uo = new ShortcutRecord ();		break;
 +		case OID_BANKCOMPUTER			: uo = new BankComputer ( false );			break;
 +		case OID_BANKACCOUNT			: uo = new BankAccount ( false );			break;

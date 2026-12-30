@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/app/serialise.h
 base-sha256 96eafbe3ada026aa90aebaeb59c68cc81dce4a984c5c4fc9428a1c5f9a008c9a
-result-sha256 64434b4b15f7e85a7b58417ca331b101cedb5eea197f0c2180fbe314ff359b0e
+result-sha256 3c78b1f3d1de6e9d29a826d8da58bdcec46dca2b9963796c93fb8aa62ec7ce4f
 @@ 18 4 0 -
 @@ 24 5 3 -
 +char const *ObjectIDToString ( int OBJECTID );				// Name of its table in a saved game
@@ -105,7 +105,7 @@ result-sha256 64434b4b15f7e85a7b58417ca331b101cedb5eea197f0c2180fbe314ff359b0e
 +#define OID_INSTALLHWEVENT		75
 @@ 124 0 1 -
 +#define OID_RELEASESOFTWAREEVENT	80
-@@ 125 21 10 -
+@@ 125 21 11 -
 +#define OID_RECORD				85
 +#define OID_LOGINRECORD			86
 +#define OID_ACADEMICRECORD		87
@@ -116,3 +116,4 @@ result-sha256 64434b4b15f7e85a7b58417ca331b101cedb5eea197f0c2180fbe314ff359b0e
 +#define OID_SOCIALRECORD		93
 +#define OID_WORLDMAP			100
 +#define OID_TOKENSCREEN			101
++#define OID_FREIGHTRECORD		102

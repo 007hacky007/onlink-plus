@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/plotgenerator.cpp
 base-sha256 2acb21d56e819e5b970f153d5948c8b8d6549dc8c416f62fe66992519628ff1f
-result-sha256 8aebab4bd10caf5c7ff93a3c01775009d3f227cc8e4aad6a712403888f6d0d48
+result-sha256 6a45f4a80e0c0fa9833a0fcfa8412fd4d3f0721be739afee3c63c3824abe5822
 @@ 2 0 1 -
 +#include <sstream>
 @@ 12 0 1 -
@@ -15,6 +15,8 @@ result-sha256 8aebab4bd10caf5c7ff93a3c01775009d3f227cc8e4aad6a712403888f6d0d48
 +#include "world/computer/securitysystem.h"
 @@ 36 0 1 -
 +#include "world/scheduler/seizegatewayevent.h"
+@@ 38 0 1 -
++#include "world/generator/freight.h"
 @@ 45 0 2 -
 +
 +static CrissCross::System::Mutex plotmu;
@@ -4126,12 +4128,19 @@ result-sha256 8aebab4bd10caf5c7ff93a3c01775009d3f227cc8e4aad6a712403888f6d0d48
 +	data->insert ( "spamwarned", spamwarned );
 @@ 4896 62 1 PlotGenerator::Save
 +	return data;
-@@ 4963 0 8 -
+@@ 4963 0 15 -
 +
 +	darwinia->Update ();
 +	sidestory.Update ( act != 4 && act != 5 );
 +	nagi.Update ( asideonespecreceived && !asideonefailed );
 +	backdoors.Update ();
++
++	static int freightday = 0;
++	if ( game->GetWorld ()->date.GetDay () != freightday ) {
++		freightday = game->GetWorld ()->date.GetDay ();
++		Freight::Update ();
++	}
++
 +	sources.Update ();
 +	surprises.Update ();
 +

@@ -1,7 +1,9 @@
 uplink-patch 1
 file uplink/src/world/computer/recordbank.h
 base-sha256 b4261fe97f5011a0efc70a593f7a4d46dc0d8283d33e602f8d8e6f0cea017f75
-result-sha256 d97d66f58c10ac8e1fd7685d1e86be43549a61c3c1c0298383a4f6daf0a062d7
+result-sha256 bc30414f749128ccfe40012b9cf40b88d9944e4dda83a95a8e6feff6a2da62c9
+@@ 16 0 1 -
++#include "world/date.h"
 @@ 41 0 3 -
 +class LogInRecord;
 +
@@ -78,7 +80,7 @@ result-sha256 d97d66f58c10ac8e1fd7685d1e86be43549a61c3c1c0298383a4f6daf0a062d7
 +	char const *getFieldValue ( char const *field );
 +	void setFieldValue ( char const *field, char const *value );
 +	bool greater_than ( Record const *rec ) const;
-@@ 118 7 223 -
+@@ 118 7 258 -
 +	void Load ( DataFormat *data );
 +	DataFormat *Save ( bool &children, bool &removed );
 +	int  GetOBJECTID () const;
@@ -230,6 +232,41 @@ result-sha256 d97d66f58c10ac8e1fd7685d1e86be43549a61c3c1c0298383a4f6daf0a062d7
 +	char const *getFieldValue ( char const *field );
 +	void setFieldValue ( char const *field, char const *value );
 +	bool greater_than ( Record const *rec ) const;
++
++	// Common functions
++
++	void Load ( DataFormat *data );
++	DataFormat *Save ( bool &children, bool &removed );
++	int  GetOBJECTID () const;
++
++};
++
++class FreightRecord : public Record				// A consignment, its name is the number
++{
++
++protected:
++
++	char sender [64];
++	char receiver [64];
++	char destination [64];
++	char contents [64];
++	char status [64];
++	int  units;
++	Date departure;
++
++public:
++
++	FreightRecord ();
++
++	int getUnits () const;
++	Date const *getDeparture () const;
++
++	void setUnits ( int newunits );
++	void setDeparture ( Date const *newdeparture );
++
++	LList <char const *> *getFields ();
++	char const *getFieldValue ( char const *field );
++	void setFieldValue ( char const *field, char const *value );
 +
 +	// Common functions
 +

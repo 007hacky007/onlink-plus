@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/world.cpp
 base-sha256 e1962905c792663a03a5610f59a0c9e0c2021c3da1387c8980a13783a0d5e482
-result-sha256 e223003e1239f8d22f100b5ba97db8d87750775ae2adc6e21af5f5bee5f26ed1
+result-sha256 e69bd9b3bc4d51074a6544cf08aeef9618aa6d757d5fc6bf15a510216087d7fa
 @@ 8 1 5 -
 +#include <sstream>
 +
@@ -17,6 +17,8 @@ result-sha256 e223003e1239f8d22f100b5ba97db8d87750775ae2adc6e21af5f5bee5f26ed1
 @@ 28 0 2 -
 +#include "world/company/sale.h"
 +#include "world/computer/securitysystem.h"
+@@ 32 0 1 -
++#include "world/generator/freight.h"
 @@ 40 1 0 -
 @@ 44 1 1 -
 +#include "world/scheduler/releasesoftwareevent.h"
@@ -531,7 +533,7 @@ result-sha256 e223003e1239f8d22f100b5ba97db8d87750775ae2adc6e21af5f5bee5f26ed1
 +	g_console->WriteLine ( "Loading people... done" );
 @@ 410 1 1 World::Load
 +	scheduler.Load ();
-@@ 412 1 36 World::Load
+@@ 412 1 38 World::Load
 +	DataFormat *object = app->sync.loadObject ( app->savegameid, "plotgenerator", 1 );
 +	UplinkAssert ( object );
 +	plotgenerator.Load ( object );
@@ -568,6 +570,8 @@ result-sha256 e223003e1239f8d22f100b5ba97db8d87750775ae2adc6e21af5f5bee5f26ed1
 +	}
 +
 +	WorldGenerator::LoadEmailAddresses ();
++
++	Freight::Ensure ();						// An older world does not have it
 @@ 416 1 1 World::Save
 +DataFormat *World::Save ( bool &children, bool &removed )
 @@ 419 1 1 World::Save

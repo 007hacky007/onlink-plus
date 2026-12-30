@@ -1,14 +1,15 @@
 uplink-patch 1
 file uplink/src/game/scriptlibrary.h
 base-sha256 452d114bc295b5e9970aaf77fe325955efe4b5254bdbe9fa45bbd8e800e74c2e
-result-sha256 33a67efe03fa20119d5079a1252261fc65f1f574cbd9deca147cb635f68be547
+result-sha256 9fa4fff4e1523e412f6106da6617c0dc151d3503628a562976b7b6ef91f783d1
 @@ 27 1 1 -
 +	static void DrawConnection ( EclButton *button, bool highlighted, bool clicked );
 @@ 40 0 1 -
 +	static void Script14 ();						// Search a name server
-@@ 43 0 2 -
+@@ 43 0 3 -
 +	static void Script18 ();						// Search for a medical record
 +	static void Script19 ();						// Look up the name of an address
++	static void Script20 ();						// Look up the name of an address
 @@ 82 0 1 -
 +    static void Script84 ();                        // Make a session key of a LAN
 @@ 92 0 5 -

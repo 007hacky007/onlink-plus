@@ -93,7 +93,7 @@ void TokenCloner::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
 
 	EclButton *button = EclGetButton ( uos );
 	UplinkAssert (button);
-	MoveTo ( button->x, button->y + button->height + 50, 1000 );
+	MoveTo ( button->x, button->y + button->height + 130, 1000 );	// Below the buttons of the screens behind the lock
 
 	if ( comp->security.IsRunning_Monitor () )
 		game->GetWorld ()->GetPlayer ()->GetConnection ()->BeginTrace ();
