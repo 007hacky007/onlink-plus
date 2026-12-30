@@ -26,6 +26,7 @@ class DataFormat;
 class LanComputer;
 class Message;
 class Mission;
+class News;
 class Person;
 class Sale;
 
@@ -57,6 +58,10 @@ protected:
 
 	bool IsComplete_Shipping ( Mission *mission, Person *person, Message *message );
 	bool IsComplete_Harvest ( Mission *mission, Person *person, Message *message );
+	bool IsComplete_News ( Mission *mission, Person *person, Message *message );
+
+	static std::string OtherName ( ::News const *story, std::string const &name );	// Who could stand there instead, or empty
+	static void SendStory ( Mission const *mission );								// The file for the player
 
 	static bool Fits ( Mission const *mission, Data const *file );		// Traffic that this client has ordered
 	static bool HasEnough ( Mission const *mission );					// In the memory of the gateway
@@ -68,6 +73,7 @@ public:
 	static Computer *HarvestNetwork ( Company *employer, int level, int &system );	// Level 2 for tier 6, 3 for tier 8
 	static int HarvestSystem ( LanComputer *comp, int level );			// That tools of this version can get to, or -1
 	static Mission *Harvest ( Company *employer, Computer *target, int system, int mindifficulty );
+	static Mission *News ( Company *employer, int mindifficulty );
 
 	static void Accepted ( Mission *mission );		// By the player.  Sets the due date and what belongs to it
 	bool IsComplete ( Mission *mission, Person *person, Message *message );

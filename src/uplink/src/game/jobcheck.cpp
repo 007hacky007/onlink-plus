@@ -1662,6 +1662,235 @@ static void Press ( char const *step )
 }
 
 
+// ============================================================================
+// News jobs
+
+static Mission *AcceptNews ( int kind )
+{
+
+	Jobs::Force ( kind, -1 );
+	Mission *mission = NULL;
+	for ( int i = 0; !mission && i < 5000; ++i ) mission = Jobs::News ( WorldGenerator::GetRandomCompany (), MINDIFFICULTY_MISSION_NEWS );
+	Jobs::Force ( -1, -1 );
+	UplinkAssert ( mission );
+	TakeFromList ( mission );
+	Me ()->GiveMission ( mission );
+	return mission;
+
+}
+
+// Does what the job wants, without the way to it
+
+static void DoNews ( Mission const *mission )
+{
+
+	std::string const reference = mission->completionE;
+	News *story = NewsDatabase::Find ( mission->completionB, reference.substr ( 0, reference.find ( ';' ) ).c_str () );
+	if ( strcmp ( mission->completionC, "withdraw" ) == 0 ) NewsDatabase::Withdraw ( story );
+	else if ( strcmp ( mission->completionC, "name" ) == 0 ) NewsDatabase::ChangeName ( story, mission->completionD );
+	else
+		for ( size_t i = 0; i < Me ()->messages.size (); ++i ) {
+			Data *data = Me ()->messages.get (i)->get ();
+			if ( data && strcmp ( data->title, mission->completionD ) == 0 ) { NewsDatabase::Submit ( data ); return; }
+		}
+
+}
+
+// A month of news about many people and companies
+
+static void ManyNews ()
+{
+
+	while ( Uplink ()->news.size () ) Uplink ()->DeleteNews ( 0 );
+	std::vector <Computer *> mainframes = Sniffable ( COMPUTER_TYPE_CENTRALMAINFRAME, 0, 1000 );
+	for ( int i = 0; i < 60; ++i ) {
+		Computer *comp = mainframes [i % mainframes.size ()];
+		char const kind [2] = { (char) ( '0' + i % 4 ), 0 };
+		if ( i % 3 == 0 )		NewsGenerator::AllFilesStolen ( comp, kind, 40 );
+		else if ( i % 3 == 1 )	NewsGenerator::Arrested ( WorldGenerator::GetRandomPerson (), comp, "hacking" );
+		else					NewsGenerator::Released ( WorldGenerator::GetRandomPerson (), comp, "hacking" );
+		Uplink ()->news.get (0)->date.AdvanceDay ( -( i % 28 ) );
+	}
+
+}
+
+static void NewsCheck ( char const *step )
+{
+
+	static int before = 0;
+	static std::string about;									// In the second story
+
+	World *world = game->GetWorld ();
+	Jobs &jobs = world->plotgenerator.jobs;
+	Computer *comp = world->GetComputer ( COMPUTERNAME_NEWSDATABASE );
+	int const kind = strcmp ( step, "withdraw" ) == 0 ? 0 : strcmp ( step, "name" ) == 0 ? 1 : strcmp ( step, "plant" ) == 0 ? 2 : -1;
+
+	if ( kind != -1 ) {
+
+		int const action = comp->traceaction;
+		Press ( "stories" );
+		comp->traceaction = action;
+		Uplink ()->news.get (0)->date.AdvanceDay ( -14 );			// Too old for a job, so it is the arrest
+
+		Mission *mission = AcceptNews ( kind );
+		std::string const reference = mission->completionE;
+		about = reference.substr ( reference.find ( ';' ) + 1 );
+		if ( kind == 1 ) {
+			about = "Clair Patterson";
+			UplinkStrncpy ( mission->completionD, about.c_str (), sizeof ( mission->completionD ) );
+		}
+		if ( kind == 2 ) {
+			Message *mail = Me ()->messages.get ( Me ()->messages.size () - 1 );
+			Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank.insert ( new Data ( mail->get () ) );
+		}
+		before = Me ()->GetBalance ();
+		printf ( "Driver: check agreed %d\n", mission->payment );
+
+	}
+	else if ( strcmp ( step, "route" ) == 0 ) Route ( comp->ip, 16 );
+	else if ( strcmp ( step, "leave" ) == 0 ) Press ( "leave" );
+	else if ( strcmp ( step, "report" ) == 0 ) {
+		bool const done = Report ( Job (), NULL );
+		printf ( "Driver: check report %s, paid %d, missions %d\n", done ? "yes" : "no", Me ()->GetBalance () - before, (int) Me ()->missions.size () );
+	}
+	else if ( strcmp ( step, "follow" ) == 0 ) {
+		int more = 0;
+		bool right = false;
+		for ( size_t i = 0; i < Uplink ()->news.size (); ++i ) {
+			News *story = Uplink ()->news.get (i);
+			if ( story->NEWSTYPE != NEWS_TYPE_NONE || strcmp ( story->headline, "The whale is back" ) == 0 ) continue;
+			if ( !strstr ( story->headline, about.c_str () ) && !strstr ( story->GetDetails (), about.c_str () ) ) continue;
+			++more;
+			right = strstr ( story->GetDetails (), "#" ) == NULL;
+		}
+		printf ( "Driver: check follow %d more, about the right one %s\n", more, right ? "yes" : "no" );
+	}
+	else if ( strcmp ( step, "late" ) == 0 ) {
+
+		// The mission is gone, and a change afterwards pays nothing
+
+		int const mails = Mails ( "Mission FAILED" );
+		int const balance = Me ()->GetBalance ();
+		bool changed = false;
+		for ( size_t i = 0; i < Uplink ()->news.size () && !changed; ++i ) changed = NewsDatabase::Withdraw ( Uplink ()->news.get (i) );
+		printf ( "Driver: check late missions %d, mails %d, change possible %s, paid %d\n", (int) Me ()->missions.size (), mails, changed ? "yes" : "no",
+				 Me ()->GetBalance () - balance );
+
+	}
+	else if ( strcmp ( step, "many" ) == 0 ) {
+
+		int made = 0, impossible = 0, twice = 0, oldest = 0, kinds [3] = { 0, 0, 0 };
+		ManyNews ();
+		for ( int tries = 0; made < 1000 && tries < 20000; ) {
+
+			std::vector <Mission *> batch;
+			std::set <std::string> stories;
+			while ( batch.size () < 8 && made < 1000 && tries < 20000 ) {
+				++tries;
+				Mission *mission = Jobs::News ( WorldGenerator::GetRandomCompany (), MINDIFFICULTY_MISSION_NEWS );
+				if ( !mission ) continue;
+				++made;
+				batch.push_back ( mission );
+				std::string const reference = mission->completionE;
+				std::string const time = reference.substr ( 0, reference.find ( ';' ) ), name = reference.substr ( reference.find ( ';' ) + 1 );
+				bool const plant = strcmp ( mission->completionC, "plant" ) == 0;
+				if ( !stories.insert ( std::string ( mission->completionB ) + ( plant ? "" : time ) ).second ) ++twice;
+				if ( plant ) {
+					++kinds [2];
+					if ( strncmp ( mission->completionD, "story_", 6 ) != 0 || !world->GetCompany ( name.c_str () ) ) ++impossible;
+					continue;
+				}
+				bool const change = strcmp ( mission->completionC, "name" ) == 0;
+				++kinds [change ? 1 : 0];
+				News *story = NewsDatabase::Find ( mission->completionB, time.c_str () );
+				if ( !story || !NewsDatabase::CanBeEdited ( story ) || NewsDatabase::NameIn ( story ) != name ||
+					 ( change && !world->GetPerson ( mission->completionD ) && !world->GetCompany ( mission->completionD ) ) ) { ++impossible; continue; }
+				int days = 0;
+				Date date;
+				for ( date.SetDate ( &(story->date) ); date.Before ( &(world->date) ) && days < 99; date.AdvanceDay ( 1 ) ) ++days;
+				oldest = std::max ( oldest, days );
+			}
+			for ( size_t i = 0; i < batch.size (); ++i ) {
+				TakeFromList ( batch [i] );
+				batch [i]->Deleteme ( true );
+			}
+
+		}
+		printf ( "Driver: check news %d, impossible %d, twice %d, oldest %d, withdraw %d, name %d, plant %d\n", made, impossible, twice, oldest,
+				 kinds [0], kinds [1], kinds [2] );
+
+	}
+	else if ( strcmp ( step, "duty" ) == 0 ) {
+
+		ManyNews ();
+		Retina &retina = world->plotgenerator.retina;
+		std::string const editor = retina.OnDuty ()->name;
+		Mission *mission = AcceptNews ( 0 );
+		std::string const text = mission->GetFullDetails ();
+		retina.Noticed ();
+		DoNews ( mission );
+		bool const done = Report ( mission, NULL );
+		printf ( "Driver: check duty database named %s, editor named %s, done %s\n", text.find ( COMPUTERNAME_NEWSDATABASE ) != std::string::npos ? "yes" : "no",
+				 text.find ( editor ) != std::string::npos ? "yes" : "no", done ? "yes" : "no" );
+
+	}
+	else if ( strcmp ( step, "days" ) == 0 ) {
+
+		int least = 99, most = 0, big = 0, unfilled = 0;
+		for ( int i = 0; i < 90; ++i ) {
+			if ( i % 20 == 0 ) ManyNews ();
+			Mission *mission = AcceptNews ( i % 3 );
+			DoNews ( mission );
+			if ( !Report ( mission, NULL ) ) { ++unfilled; continue; }
+			Jobs::Story const &story = jobs.stories.back ();
+			int days = 0;
+			Date date;
+			for ( date.SetDate ( &(world->date) ); date.Before ( &(story.date) ) && days < 99; date.AdvanceDay ( 1 ) ) ++days;
+			least = std::min ( least, days );
+			most = std::max ( most, days );
+			big += story.headline.size () >= SIZE_NEWS_HEADLINE;
+			unfilled += ( story.headline + story.details ).find_first_of ( "#~|" ) != std::string::npos;
+		}
+		jobs.stories.clear ();
+		printf ( "Driver: check days %d to %d, too long %d, unfilled %d\n", least, most, big, unfilled );
+
+	}
+	else if ( strcmp ( step, "lost" ) == 0 ) {
+
+		char const *subject = "The story for the news";
+		while ( Mails ( subject ) )
+			for ( size_t i = 0; i < Me ()->messages.size (); ++i )
+				if ( strstr ( Me ()->messages.get (i)->GetSubject (), subject ) ) { Me ()->RemoveMessage ( (int) i ); break; }
+
+		Mission *mission = AcceptNews ( 2 );
+		int const first = Mails ( subject );
+		Message *mail = Me ()->messages.get ( Me ()->messages.size () - 1 );
+		std::string const story = mail->get ()->contents;
+		Report ( mission, NULL );
+		int const kept = Mails ( subject );
+		mail->AttachData ( NULL );
+		Report ( mission, NULL );
+		Message *again = NULL;
+		for ( size_t i = 0; i < Me ()->messages.size (); ++i )
+			if ( strstr ( Me ()->messages.get (i)->GetSubject (), subject ) ) again = Me ()->messages.get (i);
+		printf ( "Driver: check lost before %d, kept %d, lost %d, same story %s\n", first, kept, Mails ( subject ),
+				 again->get () && story == again->get ()->contents ? "yes" : "no" );
+
+	}
+	else if ( strcmp ( step, "tiers" ) == 0 ) {
+
+		for ( int tier = 5; tier <= 7; tier += 2 ) {
+			int made = 0;
+			int const found = Share ( tier, MISSION_NEWS, made );
+			printf ( "Driver: check share %d: %d of %d\n", tier, found, made );
+		}
+
+	}
+	else printf ( "Driver: check new news %s is unknown\n", step );
+
+}
+
+
 void JobCheck ( char const *what, char const *step )
 {
 
@@ -1675,6 +1904,7 @@ void JobCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "lan" ) == 0 )			Lan ( step );
 	else if ( strcmp ( what, "retina" ) == 0 )		RetinaCheck ( step );
 	else if ( strcmp ( what, "press" ) == 0 )		Press ( step );
+	else if ( strcmp ( what, "news" ) == 0 )		NewsCheck ( step );
 	else											printf ( "Driver: check new %s %s is unknown\n", what, step );
 
 }

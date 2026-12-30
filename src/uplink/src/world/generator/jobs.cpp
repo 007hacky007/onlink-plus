@@ -40,7 +40,9 @@
 #include "world/generator/freight.h"
 #include "world/generator/jobs.h"
 #include "world/generator/missiongenerator.h"
+#include "world/generator/newsdatabase.h"
 #include "world/generator/numbergenerator.h"
+#include "world/generator/retina.h"
 #include "world/generator/sniffers.h"
 #include "world/generator/worldgenerator.h"
 #include "world/scheduler/installhardwareevent.h"
@@ -60,6 +62,14 @@ int Jobs::forcedoffer = -1;
 #define NUM_SHIPPINGS			3
 
 static char const *const STATUS_HOLD = "Customs inspection";
+
+// Kinds of news jobs
+
+static char const *const NEWS_WITHDRAW = "withdraw";
+static char const *const NEWS_NAME = "name";
+static char const *const NEWS_PLANT = "plant";
+
+static int const DAYS_NEWSJOB = 7;
 
 
 // ============================================================================
@@ -149,7 +159,7 @@ void Jobs::Update ()
 
 		if ( !game->GetWorld ()->date.After ( &stories [i].date ) ) { ++i; continue; }
 
-		News *news = new News ();
+		::News *news = new ::News ();
 		news->SetHeadline ( stories [i].headline.c_str () );
 		news->SetDetails ( stories [i].details.c_str () );
 		Uplink ()->CreateNews ( news );
@@ -214,6 +224,7 @@ bool Jobs::IsComplete ( Mission *mission, Person *person, Message *message )
 
 		case MISSION_SHIPPING :		return IsComplete_Shipping ( mission, person, message );
 		case MISSION_HARVEST :		return IsComplete_Harvest ( mission, person, message );
+		case MISSION_NEWS :			return IsComplete_News ( mission, person, message );
 
 		default :					UplinkAbort ( "Unknown kind of job" );
 
@@ -426,6 +437,19 @@ void Jobs::Accepted ( Mission *mission )
 		duedate.SetDate ( &(game->GetWorld ()->date) );
 		duedate.AdvanceDay ( DAYS_HARVEST );
 		mission->SetDueDate ( &duedate );
+		return;
+
+	}
+
+	if ( mission->TYPE == MISSION_NEWS ) {
+
+		// Another way in is needed first, and the story still has to be there
+
+		Date duedate;
+		duedate.SetDate ( &(game->GetWorld ()->date) );
+		duedate.AdvanceDay ( DAYS_NEWSJOB );
+		mission->SetDueDate ( &duedate );
+		if ( strcmp ( mission->completionC, NEWS_PLANT ) == 0 ) SendStory ( mission );
 		return;
 
 	}
@@ -804,3 +828,369 @@ void Jobs::SnifferFound ( std::string const &ip, int system )
 	}
 
 }
+
+
+// ============================================================================
+// News
+//
+// completionA: address of the database, B: the first letters of the headline, C: what to
+// do with the story, D: the new name, or the title of the file with the story,
+// E: time of the story and the name in it, or number of a prepared story and its company
+
+static int const NEWS_MAXAGE = 13;					// Days.  With a week on the list and a week for the job it is still in the news
+
+struct PressText { char const *headline; char const *details; };		// # stands for the name
+
+static PressText const PLANTED [] = {
+	{ "# calls back its best product",
+	  "# is asking everybody who has bought its best known product to send it back at once. A spokesman would not say what is wrong with it, "
+	  "only that nobody should open the box again.\n\n"
+	  "Customers have formed long queues in front of the offices of the company. Some of them say that they had complained for months, "
+	  "and that nobody had ever answered.\n\n"
+	  "Experts expect that it will take years until the company is trusted again." },
+	{ "Half of the staff of # has to go",
+	  "Every second desk at # will be empty by the end of the month. The employees learned it this morning from a note next to the coffee machine.\n\n"
+	  "The management explains the step with the high costs of computer security. According to one of the technicians the company has never "
+	  "had any.\n\n"
+	  "No date has been named for the farewell party." },
+	{ "Investigators visit the managers of #",
+	  "Federal Agents have carried several boxes out of the head office of # today. They would not comment on what they were looking for.\n\n"
+	  "It is understood that the books of the last three years do not agree with each other, and that one of them is written in pencil.\n\n"
+	  "The managers are said to be on holiday, in a country that does not extradite anybody." },
+	{ "# kept an accident secret",
+	  "A serious accident at one of the sites of # has been hidden from the public for more than a year, according to papers that have been "
+	  "sent to this newspaper.\n\n"
+	  "Several computers were destroyed when somebody switched off the cooling to save electricity. Data of thousands of customers are lost, "
+	  "and none of them was ever told.\n\n"
+	  "The government has announced that it will take a closer look." }
+};
+static int const NUM_PLANTED = sizeof ( PLANTED ) / sizeof ( PLANTED [0] );
+
+// What follows some days later
+
+static PressText const AFTER_WITHDRAW [] = {
+	{ "The story that never was",
+	  "Readers are asking for a story about # that they remember well, and that is nowhere to be found. The International News Database says "
+	  "that it has never existed.\n\nThe editor on duty that day has been given a few days off." },
+	{ "# thanks the press",
+	  "In an unusual step # has thanked the newspapers for their fair and careful work during the last days. Asked what exactly was meant by "
+	  "that, a friend answered that there was nothing to report, and that this was the point." },
+	{ "Archive has a gap",
+	  "The archive of the International News Database is one story short. A story about # had been read by thousands before it disappeared.\n\n"
+	  "Technicians blame a full disk. The disk has been taken away by people who did not leave their names." }
+};
+
+static PressText const AFTER_NAME [] = {
+	{ "# denies everything",
+	  "# has read the news at breakfast and found the own name there. \"I have never been there, I know nobody of these people, and I do not even "
+	  "understand the story,\" says a statement that was sent to all newspapers today.\n\n"
+	  "Asked how the name could get into the archive, the editors pointed to their computer." },
+	{ "Lawyers of # demand a correction",
+	  "The lawyers of # have sent forty pages to the International News Database. They demand a correction on the front page, in letters of the "
+	  "same size.\n\nThe editors say that they stand by every story in their archive, because it is in their archive." },
+	{ "Mistaken identity, says #",
+	  "It must have been somebody else, says #. Friends confirm it, neighbours are not so sure.\n\n"
+	  "Meanwhile the one who really was in the story seems to have left the country with a very good mood and a new suitcase." }
+};
+
+static PressText const AFTER_PLANT [] = {
+	{ "Nobody knows who wrote about #",
+	  "The recent story about # was written by nobody. None of the editors of the International News Database can remember it, and the name of "
+	  "the author is that of a cat.\n\nThe company says that not one word was true. Its customers say that it sounded very much like it." },
+	{ "# calls the reports an attack",
+	  "# has called the recent reports a planned attack by a rival. It did not say which one, because there are so many.\n\n"
+	  "A reward has been offered to anybody who can explain how the story got into the news." },
+	{ "Journalist looks for the source",
+	  "A well known journalist has tried for days to find out who had supplied the story about #. All traces lead to a public access server, "
+	  "and from there to seven more.\n\n\"Whoever it was knew what they were doing,\" the journalist wrote before giving up." }
+};
+static int const NUM_AFTER = 3;
+
+static std::string Fill ( char const *text, std::string const &name )
+{
+
+	return NewsDatabase::Replaced ( text, "#", name );
+
+}
+
+static void Split ( char const *text, std::string &first, std::string &second )
+{
+
+	std::string const all = text;
+	size_t const end = all.find ( ';' );
+	first = all.substr ( 0, end );
+	second = end == std::string::npos ? "" : all.substr ( end + 1 );
+
+}
+
+static std::string Beginning ( std::string const &headline )
+{
+
+	return headline.substr ( 0, SIZE_MISSION_COMPLETION - 1 );
+
+}
+
+static bool Wanted ( News const *story )
+{
+
+	// Another mission needs this story, or wants it already
+
+	LList <Mission *> &accepted = game->GetWorld ()->GetPlayer ()->missions;
+	for ( size_t i = 0; i < accepted.size (); ++i )
+		if ( accepted.valid (i) && ( strcmp ( accepted.get (i)->completionA, story->data1 ) == 0 || strcmp ( accepted.get (i)->completionB, story->data1 ) == 0 ) )
+			return true;
+
+	std::string const time = NewsDatabase::Stamp ( story ) + ";";
+	LList <Mission *> *lists [] = { &accepted, &Uplink ()->missions };
+	for ( int l = 0; l < 2; ++l )
+		for ( size_t i = 0; i < lists [l]->size (); ++i ) {
+			Mission *mission = lists [l]->valid (i) ? lists [l]->get (i) : NULL;
+			if ( mission && mission->TYPE == MISSION_NEWS && strncmp ( mission->completionE, time.c_str (), time.size () ) == 0 &&
+				 Beginning ( story->headline ) == mission->completionB ) return true;
+		}
+	return false;
+
+}
+
+std::string Jobs::OtherName ( ::News const *story, std::string const &name )
+{
+
+	// A man for a man, or the text would betray it
+
+	World *world = game->GetWorld ();
+	Person *person = world->GetPerson ( name.c_str () );
+	for ( int i = 0; i < 50; ++i ) {
+		std::string other;
+		if ( person ) {
+			Person *candidate = WorldGenerator::GetRandomPerson ();
+			if ( candidate && candidate->GetOBJECTID () == OID_PERSON && candidate->istargetable && candidate->female == person->female ) other = candidate->name;
+		}
+		else other = WorldGenerator::GetRandomCompany ()->name;
+		if ( other.empty () || other == name || other.size () >= SIZE_MISSION_COMPLETION || other == "Uplink" || other == "Government" ||
+			 PlotGenerator::IsPlotCompany ( other.c_str () ) || strstr ( story->GetDetails (), other.c_str () ) ) continue;
+		if ( NewsDatabase::Replaced ( story->headline, name, other ).size () < SIZE_NEWS_HEADLINE ) return other;
+	}
+	return "";
+
+}
+
+Mission *Jobs::News ( Company *employer, int mindifficulty )
+{
+
+	UplinkAssert ( employer );
+
+	Computer *target = game->GetWorld ()->GetComputer ( COMPUTERNAME_NEWSDATABASE );
+	Computer *archive = Retina::Archive ();
+	if ( !target || !archive ) return NULL;
+
+	char const *kinds [] = { NEWS_WITHDRAW, NEWS_NAME, NEWS_PLANT };
+	std::string kind = kinds [forcedkind >= 0 ? forcedkind : NumberGenerator::RandomNumber ( 3 )];
+	std::string headline, wanted, reference, name;
+
+	// A story that names somebody, and that will not leave the news too soon
+
+	if ( kind != NEWS_PLANT ) {
+
+		Date oldest;
+		oldest.SetDate ( &(game->GetWorld ()->date) );
+		oldest.AdvanceDay ( -NEWS_MAXAGE );
+
+		std::vector < ::News * > fitting;
+		LList < ::News * > &news = Uplink ()->news;
+		for ( size_t i = 0; i < news.size (); ++i ) {
+			::News *story = news.valid (i) ? news.get (i) : NULL;
+			if ( !story || story->date.Before ( &oldest ) || !NewsDatabase::CanBeEdited ( story ) || !*story->headline || Wanted ( story ) ) continue;
+			name = NewsDatabase::NameIn ( story );
+			if ( !name.empty () && name.size () < SIZE_MISSION_COMPLETION - 16 && name != employer->name ) fitting.push_back ( story );
+		}
+
+		::News *story = fitting.empty () ? NULL : fitting [NumberGenerator::RandomNumber ( (int) fitting.size () )];
+		if ( story ) {
+			name = NewsDatabase::NameIn ( story );
+			headline = story->headline;
+			reference = NewsDatabase::Stamp ( story ) + ";" + name;
+			if ( kind == NEWS_NAME ) wanted = OtherName ( story, name );
+		}
+		if ( !story || ( kind == NEWS_NAME && wanted.empty () ) ) kind = NEWS_PLANT;
+
+	}
+
+	if ( kind == NEWS_PLANT ) {
+
+		int const number = NumberGenerator::RandomNumber ( NUM_PLANTED );
+		name = WorldGenerator::GetRandomCompany ()->name;
+		headline = Fill ( PLANTED [number].headline, name );
+		char text [SIZE_MISSION_COMPLETION];
+		if ( name == employer->name || name == "Uplink" || name == "Government" || name.size () >= sizeof ( text ) - 4 || headline.size () >= SIZE_NEWS_HEADLINE ||
+			 PlotGenerator::IsPlotCompany ( name.c_str () ) || InUse ( MISSION_NEWS, NULL, Beginning ( headline ).c_str () ) ) return NULL;
+		for ( size_t i = 0; i < Uplink ()->news.size (); ++i )
+			if ( Uplink ()->news.valid (i) && headline == Uplink ()->news.get (i)->headline ) return NULL;
+
+		UplinkSnprintf ( text, sizeof ( text ), "%d;%s", number, name.c_str () );
+		reference = text;
+		UplinkSnprintf ( text, sizeof ( text ), "story_%04d.txt", NumberGenerator::RandomNumber ( 10000 ) );
+		wanted = text;
+
+	}
+
+	char const *description = NULL, *reason = NULL;
+	std::ostringstream task;
+
+	if ( kind == NEWS_WITHDRAW ) {
+		description = "Make a story disappear from the news";
+		reason = "Some people read the archive. We would like them to find nothing.";
+		task << "This story must not be in the news any longer. Withdraw it." << std::endl
+			 << std::endl
+			 << "STORY :" << std::endl
+			 << "   " << headline << std::endl
+			 << "   It is about " << name << std::endl;
+	}
+	else if ( kind == NEWS_NAME ) {
+		description = "Change a name in a story";
+		reason = "It will be somebody else's problem.";
+		task << "The archive names the wrong one, from our point of view. Let the story name somebody else." << std::endl
+			 << std::endl
+			 << "STORY :" << std::endl
+			 << "   " << headline << std::endl
+			 << "   OLD NAME: " << name << std::endl
+			 << "   NEW NAME: " << wanted << std::endl;
+	}
+	else {
+		description = "Plant a story in the news";
+		reason = "Nobody checks what stands in the archive. Everybody copies it.";
+		task << "The world shall read this about one of our rivals. You receive the story with a mail of its own. Submit it as it is." << std::endl
+			 << std::endl
+			 << "STORY :" << std::endl
+			 << "   " << headline << std::endl
+			 << "   FILENAME: " << wanted << std::endl;
+	}
+
+	MissionTerms const terms = MissionGenerator::MakeTerms ( employer, mindifficulty, PAYMENT_MISSION_NEWS );
+
+	std::ostringstream fulldetails;
+	fulldetails << "Thank you for working for " << employer->name << "." << std::endl
+				<< std::endl
+				<< "Break into the " << target->name << ":" << std::endl
+				<< "TARGET COMPUTER DATA :" << std::endl
+				<< "   LOCATION: " << target->name << std::endl
+				<< "   IP      : " << target->ip << std::endl
+				<< std::endl
+				<< task.str ()
+				<< std::endl
+				<< "Only the editor on duty gets in, and a Retina Scanner looks at the eye. The scanner tells you the name. "
+				   "You find a sample of that eye in the " << archive->name << ", and a Retina Printer does the rest. "
+				   "The duty changes every week, and at once when they notice a hacker." << std::endl
+				<< std::endl
+				<< "You have " << DAYS_NEWSJOB << " days." << std::endl
+				<< std::endl
+				<< "Send a notice of completion to" << std::endl
+				<< terms.contact << std::endl
+				<< std::endl
+				<< "END";
+
+	Mission *mission = new Mission ();
+	mission->SetTYPE			( MISSION_NEWS );
+	mission->SetCompletion		( target->ip, Beginning ( headline ).c_str (), kind.c_str (), wanted.empty () ? NULL : wanted.c_str (), reference.c_str () );
+	mission->SetDescription		( description );
+	mission->SetFullDetails		( fulldetails.str ().c_str () );
+	mission->SetWhySoMuchMoney	( reason );
+	mission->SetHowSecure		( "The editors' page is behind a password and a Retina Scanner. You will need a Retina Printer. Expect a proxy, a firewall and a monitor." );
+	mission->SetWhoIsTheTarget	( "The archive that every newspaper copies from." );
+	mission->GiveLink			( target->ip );
+	MissionGenerator::Publish ( mission, employer, terms );
+
+	return mission;
+
+}
+
+void Jobs::SendStory ( Mission const *mission )
+{
+
+	std::string number, company;
+	Split ( mission->completionE, number, company );
+	int const index = atoi ( number.c_str () );
+	if ( index < 0 || index >= NUM_PLANTED ) return;
+
+	Message *message = new Message ();
+	message->SetFrom ( mission->contact );
+	message->SetTo ( "PLAYER" );
+	message->SetSubject ( "The story for the news" );
+	message->SetBody ( ( std::string ( "This is the story for the job you accepted:\n" ) + mission->description + "\n\n"
+						 "Copy it into the memory of your gateway. The editors' page finds it there.\n" ).c_str () );
+	message->AttachData ( NewsDatabase::MakeFile ( mission->completionD, Fill ( PLANTED [index].headline, company ).c_str (),
+												   Fill ( PLANTED [index].details, company ).c_str () ) );
+	message->Send ();
+
+}
+
+bool Jobs::IsComplete_News ( Mission *mission, Person *person, Message *message )
+{
+
+	std::string const kind = mission->completionC;
+	std::string first, name;
+	Split ( mission->completionE, first, name );
+
+	PressText const *after = AFTER_WITHDRAW;
+	std::string about = name;
+
+	if ( kind == NEWS_WITHDRAW ) {
+
+		if ( NewsDatabase::Find ( mission->completionB, first.c_str () ) ) {
+			MissionGenerator::MissionNotCompleted ( mission, person, message, "The story is still in the news." );
+			return false;
+		}
+
+	}
+	else if ( kind == NEWS_NAME ) {
+
+		about = mission->completionD;
+		after = AFTER_NAME;
+		bool changed = false;
+		LList < ::News * > &news = Uplink ()->news;
+		for ( size_t i = 0; i < news.size () && !changed; ++i ) {
+			::News *story = news.valid (i) ? news.get (i) : NULL;
+			if ( !story || !story->GetDetails () || NewsDatabase::Stamp ( story ) != first ) continue;
+			std::string const text = std::string ( story->headline ) + "\n" + story->GetDetails ();
+			changed = text.find ( about ) != std::string::npos && text.find ( name ) == std::string::npos;
+		}
+		if ( !changed ) {
+			MissionGenerator::MissionNotCompleted ( mission, person, message, "The story does not name the one we agreed on." );
+			return false;
+		}
+
+	}
+	else {
+
+		after = AFTER_PLANT;
+		bool found = false;
+		LList < ::News * > &news = Uplink ()->news;
+		for ( size_t i = 0; i < news.size () && !found; ++i )
+			found = news.valid (i) && news.get (i)->NEWSTYPE == NEWS_TYPE_PLANTED && Beginning ( news.get (i)->headline ) == mission->completionB;
+
+		if ( !found ) {
+
+			// Who has lost the file gets it again
+
+			Player *player = game->GetWorld ()->GetPlayer ();
+			bool lost = !player->GetGateway ( GATEWAYSTATUS_FILES )->databank.ContainsData ( mission->completionD );
+			for ( size_t i = 0; i < player->messages.size () && lost; ++i ) {
+				Data *data = player->messages.get (i)->get ();
+				if ( data && strcmp ( data->title, mission->completionD ) == 0 ) lost = false;
+			}
+			if ( lost ) SendStory ( mission );
+			MissionGenerator::MissionNotCompleted ( mission, person, message, lost ? "We cannot find the story in the news. You receive it once more."
+																				   : "We cannot find the story in the news." );
+			return false;
+
+		}
+
+	}
+
+	MissionGenerator::MissionCompleted ( mission, person, message );
+
+	PressText const &text = after [NumberGenerator::RandomNumber ( NUM_AFTER )];
+	Later ( 3 + NumberGenerator::RandomNumber ( 4 ), Fill ( text.headline, about ), Fill ( text.details, about ) );
+	return true;
+
+}
+

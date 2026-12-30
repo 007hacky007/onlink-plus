@@ -50,7 +50,8 @@ bool Retina::CanWork ( char const *name )
 
 	Person *person = game->GetWorld ()->GetPerson ( name );
 	Computer *archive = Archive ();
-	return person && person->GetOBJECTID () == OID_PERSON && person->istargetable && person->GetStatus () == PERSON_STATUS_NONE &&
+	return person && person->GetOBJECTID () == OID_PERSON && person->istargetable && person->photoindex < 1000 &&			// Those are of stories
+		   person->GetStatus () == PERSON_STATUS_NONE &&
 		   archive && archive->recordbank.GetRecordFromName ( name );
 
 }
