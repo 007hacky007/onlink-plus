@@ -44,19 +44,7 @@
 #include "mmgr.h"
 
 
-// What every one of these missions has in common
-
-struct MissionTerms
-{
-	int difficulty;
-	int payment;
-	int minrating;
-	int acceptrating;
-	char contact [SIZE_PERSON_NAME];
-	std::string details;
-};
-
-static MissionTerms MakeTerms ( Company *employer, int mindifficulty, int pay )
+MissionTerms MissionGenerator::MakeTerms ( Company *employer, int mindifficulty, int pay )
 {
 
 	MissionTerms terms;
@@ -83,7 +71,7 @@ static MissionTerms MakeTerms ( Company *employer, int mindifficulty, int pay )
 
 }
 
-static void Publish ( Mission *mission, Company *employer, MissionTerms const &terms )
+void MissionGenerator::Publish ( Mission *mission, Company *employer, MissionTerms const &terms )
 {
 
 	mission->SetEmployer     ( employer->name );

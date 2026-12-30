@@ -32,6 +32,8 @@
 #include "world/computer/computerscreen/tokenscreen.h"
 #include "world/computer/computerscreen/useridscreen.h"
 #include "world/generator/freight.h"
+#include "world/generator/jobs.h"
+#include "world/generator/missiongenerator.h"
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/worldgenerator.h"
@@ -157,6 +159,10 @@ void Freight::Update ()
 	old.SetDate ( now );
 	old.AdvanceDay ( -DAYS_KEPT );
 
+	Date soon;
+	soon.SetDate ( now );
+	soon.AdvanceDay ( 2 );
+
 	int waiting = 0;
 	std::vector <std::string> gone;
 
@@ -164,8 +170,18 @@ void Freight::Update ()
 	for ( size_t i = 0; i < records.size (); ++i ) {
 		if ( !records.valid (i) || records.get (i)->GetOBJECTID () != OID_FREIGHTRECORD ) continue;
 		FreightRecord *record = (FreightRecord *) records.get (i);
+
+		// Nobody has accepted this job yet, so it has to wait.  The departure is set again then
+
+		if ( record->getDeparture ()->Before ( &soon ) && Jobs::IsOffered ( MISSION_SHIPPING, record->getName () ) ) {
+			Date later;
+			later.SetDate ( now );
+			later.AdvanceDay ( 3 );
+			record->setDeparture ( &later );
+		}
+
 		if ( record->getDeparture ()->After ( now ) ) ++waiting;
-		else if ( record->getDeparture ()->Before ( &old ) ) gone.push_back ( record->getName () );
+		else if ( record->getDeparture ()->Before ( &old ) && !Jobs::InUse ( MISSION_SHIPPING, NULL, record->getName () ) ) gone.push_back ( record->getName () );
 	}
 
 	for ( size_t i = 0; i < gone.size (); ++i ) comp->recordbank.RemoveRecord ( gone [i].c_str () );

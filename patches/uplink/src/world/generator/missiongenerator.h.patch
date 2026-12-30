@@ -1,13 +1,33 @@
 uplink-patch 1
 file uplink/src/world/generator/missiongenerator.h
 base-sha256 d61e9cb7945cd99ae6147f1d9287b8666422bb4e026201ad7320f4f64277b0ab
-result-sha256 a6df74514fb1ff48d332f8523d62be267a3ac8ac9ac9acb1c912f88d7f43388b
-@@ 35 0 2 -
+result-sha256 f01a540806cde65c167296f3747245b2699cd17495527f442948e0bb25024adf
+@@ 7 0 2 -
++
++#include <string>
+@@ 35 0 5 -
 +#define		MISSION_CLOSEACCOUNT		11
 +#define		MISSION_PLANTFILE			12
++#define		MISSION_HARVEST				13
++#define		MISSION_SHIPPING			14
++#define		MISSION_NEWS				15
 @@ 37 0 2 -
 +#define		MISSION_CHANGEDNS			21
 +#define		MISSION_FREEAGENT			22
+@@ 39 0 13 -
++
++
++// What the later kinds of missions have in common
++
++struct MissionTerms
++{
++	int difficulty;
++	int payment;
++	int minrating;
++	int acceptrating;
++	char contact [128];
++	std::string details;
++};
 @@ 47 0 3 -
 +	static DArray <int> missionpertier;
 +	static bool newgenerator;								// Missions by tier, not by rating
@@ -51,10 +71,12 @@ result-sha256 a6df74514fb1ff48d332f8523d62be267a3ac8ac9ac9acb1c912f88d7f43388b
 @@ 74 5 2 -
 +	static Mission *Generate_RemoveComputer ( Company *employer, Computer *target, int mindifficulty );
 +	static Mission *Generate_RemoveCompany  ( Company *employer, int mindifficulty );
-@@ 85 0 5 -
+@@ 85 0 7 -
 +	static Mission *Generate_ChangeData_DNSRecord	   ( Company *employer );
 +	static Mission *Generate_ChangeData_MedicalRecord ( Company *employer );
 +	static Mission *Generate_PlantFile ( Company *employer, Computer *target, int mindifficulty );
++	static MissionTerms MakeTerms ( Company *employer, int mindifficulty, int pay );
++	static void Publish ( Mission *mission, Company *employer, MissionTerms const &terms );
 +	static void SendFileToPlant ( Mission *mission, Person *person );		// By mail, when the mission is accepted
 +
 @@ 86 0 7 -

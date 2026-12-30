@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/missiongenerator.cpp
 base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
-result-sha256 c43a0f64a89ac7aff588482737f736f0f63a10de047c82574d7b32e16f7be2b4
+result-sha256 a52125acd1f2f365beeffbb9c3195cfd8441dde66e4c79bb367de6a9519bdd9e
 @@ 11 0 1 -
 +#include <sstream>
 @@ 16 0 1 -
@@ -11,8 +11,9 @@ result-sha256 c43a0f64a89ac7aff588482737f736f0f63a10de047c82574d7b32e16f7be2b4
 +#include "interface/localinterface/localinterface.h"
 +#include "interface/localinterface/hud_interface.h"
 +
-@@ 39 0 1 -
+@@ 39 0 2 -
 +#include "world/generator/computergenerator.h"
++#include "world/generator/jobs.h"
 @@ 40 0 1 -
 +#include "world/generator/contracts.h"
 @@ 55 1 3 -
@@ -312,7 +313,7 @@ result-sha256 c43a0f64a89ac7aff588482737f736f0f63a10de047c82574d7b32e16f7be2b4
 +
 +		default :
 +			App::Output ( "Unrecognized tier" );
-@@ 197 1 295 MissionGenerator::GenerateMission
+@@ 197 1 299 MissionGenerator::GenerateMission
 +	}
 +
 +	if ( mission ) {
@@ -371,10 +372,12 @@ result-sha256 c43a0f64a89ac7aff588482737f736f0f63a10de047c82574d7b32e16f7be2b4
 +Mission *MissionGenerator::GenerateTier3Mission ( Company *employer )
 +{
 +
-+	int types [4] = { MISSION_CHANGEDATA, MISSION_STEALFILE, MISSION_DESTROYFILE, MISSION_PLANTFILE };
-+	int chances [4] = { 45, 20, 15, 20 };
++	int types [5] = { MISSION_CHANGEDATA, MISSION_STEALFILE, MISSION_DESTROYFILE, MISSION_PLANTFILE, MISSION_SHIPPING };
++	int chances [5] = { 35, 18, 12, 15, 20 };
 +
-+	int type = GenerateTierMissionType ( 3, types, chances, 4 );
++	int type = GenerateTierMissionType ( 3, types, chances, 5 );
++
++	if ( type == MISSION_SHIPPING ) return Jobs::Shipping ( employer, MINDIFFICULTY_MISSION_SHIPPING );
 +
 +	if ( type == MISSION_PLANTFILE )
 +	{
@@ -431,10 +434,12 @@ result-sha256 c43a0f64a89ac7aff588482737f736f0f63a10de047c82574d7b32e16f7be2b4
 +Mission *MissionGenerator::GenerateTier5Mission ( Company *employer )
 +{
 +
-+	int types [4] = { MISSION_REMOVECOMPUTER, MISSION_STEALFILE, MISSION_DESTROYFILE, MISSION_PLANTFILE };
-+	int chances [4] = { 35, 20, 25, 20 };
++	int types [5] = { MISSION_REMOVECOMPUTER, MISSION_STEALFILE, MISSION_DESTROYFILE, MISSION_PLANTFILE, MISSION_SHIPPING };
++	int chances [5] = { 32, 18, 22, 18, 10 };
 +
-+	int type = GenerateTierMissionType ( 5, types, chances, 4 );
++	int type = GenerateTierMissionType ( 5, types, chances, 5 );
++
++	if ( type == MISSION_SHIPPING ) return Jobs::Shipping ( employer, MINDIFFICULTY_MISSION_SHIPPING + 2 );
 +
 +	if ( type == MISSION_PLANTFILE )
 +	{
@@ -2429,10 +2434,11 @@ result-sha256 c43a0f64a89ac7aff588482737f736f0f63a10de047c82574d7b32e16f7be2b4
 +		case MISSION_FINDDATA:				return IsMissionComplete_FindData		 ( mission, person, message );		break;
 @@ 2839 0 1 MissionGenerator::IsMissionComplete
 +		case MISSION_CLOSEACCOUNT:			return IsMissionComplete_CloseAccount	( mission, person, message );		break;
-@@ 2840 0 3 MissionGenerator::IsMissionComplete
+@@ 2840 0 4 MissionGenerator::IsMissionComplete
 +		case MISSION_CHANGEDNS:				return IsMissionComplete_ChangeDNS		( mission, person, message );		break;
 +		case MISSION_FREEAGENT:				return IsMissionComplete_FreeAgent		( mission, person, message );		break;
 +		case MISSION_PLANTFILE:				return IsMissionComplete_PlantFile		( mission, person, message );		break;
++		case MISSION_SHIPPING:				return game->GetWorld ()->plotgenerator.jobs.IsComplete ( mission, person, message );	break;
 @@ 2857 1 0 MissionGenerator::IsMissionComplete_StealFile
 @@ 2863 0 1 MissionGenerator::IsMissionComplete_StealFile
 +	Data *msgdata = message->get ();

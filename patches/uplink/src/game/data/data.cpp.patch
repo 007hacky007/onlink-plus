@@ -1,14 +1,17 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 8ec149e3a3376d3be005f1e7fc466df4f4fa3ddbc245670f9b0fd98eb7b94332
+result-sha256 0f745a54d5677266be7299cf04fd16df2f8b5453bb6177ca01df3f42b7c93da5
 @@ 39 1 1 -
 +								"Veteran",			1000,  
-@@ 73 1 4 -
+@@ 73 1 7 -
 +							  -60,					// Remove user
 +							   20,					// Close account
 +								0,					// Plant file
-+								0, 0, 0, 0, 0, 0, 0
++								0,					// Harvest
++							   -5,					// Shipping
++							   -5,					// News
++								0, 0, 0, 0
 @@ 111 1 9 -
 +									"Sydney",					"Australia",		545,		226,
 +									"Buenos Aires",        "Argentina",         199,		229,
