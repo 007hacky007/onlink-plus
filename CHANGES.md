@@ -147,7 +147,7 @@ Bigger companies have more of these. The number is the size of the company from 
 - Token Lock, on the freight database: six digits that change every 5 seconds. The Token Cloner has to hear 5 codes (v1), 4 (v2) or 3 (v3) and then knows the next one. Codes stay good for a day, so two short visits work too. "Use now" tries it with one code less, and fits half of the time.
 - Retina Scanner, on the news database: names the editor on duty and wants to see that person's eye. Copy the sample from the medical or social security record into your memory and use the Retina Printer. Another editor is on duty every week, and after a noticed hack.
 - Route Limiter, on the news database (600 ms), and in new worlds on two banks (600 ms) and a third of the mainframes of companies between size 60 and 71 (400 ms): refuses a connection that takes too long. Nothing is logged and no trace starts. Every link of a route takes 12 ms and more for a long way, so choose servers that are close to each other. The sum stands beside "Connect" on the world map. IP Probe and the client name the limit.
-- Intrusion Detector, on internal servers, local networks and mainframes: finds a Packet Sniffer after some days. The suspicion grows faster on level 2 and 3, and with every hack that is noticed there. You get a warning mail before it is too late.
+- Intrusion Detector, on internal servers, local networks and mainframes: finds a Packet Sniffer after some days. The suspicion grows faster on level 2 and 3, and with every hack that is noticed there. Shortly before that, the administrator may log in while you are there.
 - ARP Guard, on local networks of companies from size 65: the ARP Poisoner has only half of the time.
 - A backdoor account is a login of your own with full rights. They do not help against proxies, firewalls, monitors or locks. They are found after 3 to 7 days (v1), 6 to 14 (v2) or 12 to 28 (v3), sooner when a hack is noticed.
 
@@ -233,7 +233,7 @@ The plot of ARC and Arunmor from 1.55 is still there.
 - The game starts on 24 March 2020 instead of 2010.
 - 120 companies instead of 30, and 13 more with software or internet.
 - 100 men and 100 women instead of 50 men, and 50 rival agents instead of 30.
-- 60 more faces of adults, 32 men and 28 women, all made by a computer. The same face now belongs to two or three people of a new world instead of four to six, and fits the age.
+- 60 more faces of adults, 32 men and 28 women. The same face now belongs to two or three people of a new world instead of four to six, and fits the age.
 - Companies are bigger: size 50 on average instead of 20.
 - 16 cities for your gateway instead of 8. New: Buenos Aires, Brasilia, Cape Town, Cairo, Kuala Lumpur, Geneva, Lima, Beijing.
 - First names: 1218 for men and 3944 for women, instead of 27 for men.

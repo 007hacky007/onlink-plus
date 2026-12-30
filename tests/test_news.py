@@ -227,7 +227,7 @@ GAMES = {
     "late": "check new agent 5\ncheck new news withdraw\ndate 8\npause 1000\ncheck new news late\n",
     "press": PRESS,
     "state": "check new press state\ncheck new press noticed\ncheck new press week\n",
-    "duty": "check new agent 5\ncheck new retina duty\ncheck new retina gone\ncheck new retina time\n",
+    "duty": "check new agent 5\ncheck new retina duty\ncheck new retina gone\ncheck new retina time\ncheck new retina again\n",
     "sample": SAMPLE,
     "social": f"check new retina nomedical\n{SOCIAL}click retina_download\nwait msgbox_text = Copied*\nclick msgbox_close\n",
     "right": "check new agent 5\n" + PRINT.format(who="right", version=1, end="Finished", by="retinaprinter_print *") + "check new retina prints\n",
@@ -247,6 +247,10 @@ def test_editors_change_every_week_and_after_a_noticed_hack(games):
     editors, least, most, noticed, known = numbers(said(games["duty"].result()[0], "check duty")[0])
     assert editors == 12 and (least, most) == (7, 7)
     assert noticed == 1 and known == 0  # another one at once, and none is an agent or from a story
+
+
+def test_scanner_wants_the_eye_at_every_visit(games):
+    assert said(games["duty"].result()[0], "check again") == ["password 1, scanner 10"]
 
 
 def test_editor_who_is_gone_is_replaced(games):

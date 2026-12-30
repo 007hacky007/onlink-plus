@@ -159,6 +159,10 @@ def old_agent(tmp_path_factory, old_save):  # noqa: F811
     with sqlite3.connect(without / USERS / "neo.db") as database:
         for table, column in (("vlocation", "computer"), ("computer", "name")):
             assert database.execute(f"DELETE FROM {table} WHERE {column} = 'Global Medical Database'").rowcount == 1
+        # A world from before it had no jobs and links for it either
+        database.execute("DELETE FROM mission WHERE completionA = '199.173.225.18'")
+        database.execute("DELETE FROM links WHERE content = '199.173.225.18'")
+        database.execute("DELETE FROM dnsrecord WHERE ip = '199.173.225.18'")
 
     def job(name, before, steps):
         report, home = play(folder, name, ENTER + "check new freight shop\n" + steps + LEAVE, before)
@@ -180,4 +184,4 @@ def test_agent_of_1_0_does_all_new_jobs(old_agent, kind, world):
     report, again = old_agent[kind, world].result()
     assert said(report, "check sold") == ["16 versions of new tools"]
     assert said(report, "check report")[-1].startswith("yes")
-    assert said(again, "check press") and said(again, "check freight")
+    assert said(again, "check database") and said(again, "check freight")

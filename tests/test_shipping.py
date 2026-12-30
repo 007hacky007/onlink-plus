@@ -150,6 +150,8 @@ GAMES = {
     "jobs": "check new agent 3\ncheck new ship redirect\ncheck new ship half\ncheck new ship report\ncheck new ship change\n"
             "check new ship report\ncheck new ship papers\ncheck new ship change\ncheck new ship report\n"
             "check new ship papers\ndate 8\npause 500\ncheck new ship late\n",
+    "full": "check new agent 3\ncheck new ship box\ncheck new ship change\ncheck new ship take\ncheck new ship full\n"
+            "check new ship report\ndate 2\npause 1000\ncheck new ship mails\n",
     "box": "check new agent 3\ncheck new ship box\ncheck new ship change\ncheck new ship report\n"
            "check new ship box\ncheck new ship change\ncheck new ship take\ncheck new ship report\n"
            "check new ship early\ndate 2\npause 1000\ncheck new ship mails\ncheck new ship offered\n"
@@ -282,6 +284,13 @@ def test_hardware_comes_instead_of_the_credits(games):
         payment, cost = numbers(line)
         assert payment <= cost <= 1.5 * payment
     assert said(report, "check mails") == ["upgrade complete 1"]
+
+
+def test_box_that_does_not_fit_any_more_is_paid_as_agreed(games):
+    report = games["full"].result()[0]
+    paid, boxes = numbers(said(report, "check report")[0])
+    assert paid == numbers(said(report, "check agreed")[0])[0] and boxes == 0
+    assert said(report, "check mails") == ["upgrade complete 0"]
 
 
 def test_no_box_when_the_client_has_paid_before(games):

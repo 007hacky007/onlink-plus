@@ -92,7 +92,7 @@ check new harvest report
 GAMES = {
     "run": RUN,
     "jobs": "check new agent 5\ncheck new harvest many\ncheck new harvest tiers\ncheck new harvest extra\ncheck new harvest little\n"
-            "check new harvest old\ncheck new harvest foreign\ncheck new harvest found\ncheck new harvest safe\n",
+            "check new harvest old\ncheck new harvest foreign\ncheck new harvest found\ncheck new harvest safe\ncheck new harvest words\n",
     "talk": "check new agent 5\ncheck new harvest talk\nwait contact_question 3 = I want more money*\nwait contact_question 6 = OK, agreed*\n"
             "wait contact_question 7 = No thanks*\nbuttons\npicture talk\n",
     "tool": TOOL,
@@ -100,7 +100,7 @@ GAMES = {
     "keep": "check new sniff place 1\ncheck new sniff install\ncheck new sniff leave\ncheck new sniff state\n"
             "date 3\npause 3000\ncheck new sniff state\n",
     "rest": "check new sniff levels\ncheck new sniff six\ncheck new sniff gone\ncheck new sniff full\ncheck new sniff sentry\n"
-            "check new sniff found\ncheck new sniff noticed\ncheck new sniff warned\ncheck new sniff logins\n",
+            "check new sniff found\ncheck new sniff noticed\ncheck new sniff warned\ncheck new sniff logins\ncheck new sniff others\n",
 }
 
 
@@ -191,6 +191,15 @@ def test_one_capture_in_three_holds_a_login(games):
     captures, logins, usable, short = numbers(said(games["rest"].result()[0], "check logins")[0])
     assert captures == 300 and 70 < logins < 130 and usable == logins
     assert short == 0  # not after a single day
+
+
+def test_login_is_never_that_of_a_customer_or_administrator(games):
+    logins, banks, admins = numbers(said(games["rest"].result()[0], "check others")[0])
+    assert logins > 100 and banks == admins == 0
+
+
+def test_job_says_that_the_traffic_has_to_be_one_file(games):
+    assert "in one file" in said(games["jobs"].result()[0], "check text")[0]
 
 
 def test_administrator_may_be_there_when_the_bar_is_nearly_full(games):
