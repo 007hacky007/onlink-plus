@@ -58,7 +58,8 @@ def test_a_busy_year_stays_small(year):
 
 def test_no_table_grows_for_ever(year):
     half, full = rows(year[180]), rows(year[360])
-    grown = {t: (half.get(t, 0), n) for t, n in full.items() if n > 200 and n > 1.25 * half.get(t, 0)}
+    # By chance there are 200 logs more or less, a table that keeps everything gains 550 and more
+    grown = {t: (half.get(t, 0), n) for t, n in full.items() if n > 200 and n > 1.25 * half.get(t, 0) + 200}
     assert not {t: n for t, n in grown.items() if t not in KEPT}
 
 
