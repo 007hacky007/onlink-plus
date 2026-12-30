@@ -154,7 +154,75 @@ check new press logs
 check new press leave
 """
 
+# A whole job as an agent of tier 5 does it, with bought tools only: the eye first, then the news
+BYPASS = "".join(f"""check run {tool} 3
+pause 300
+click analyser_system {place}
+pause 1300
+""" for tool, place in (("Monitor_Bypass", 2), ("Proxy_Bypass", 0), ("Firewall_Bypass", 1)))
+JOB = f"""
+check new agent 5
+check new news {{kind}}
+{MEDICAL}click retina_download
+wait msgbox_text = Copied*
+click msgbox_close
+gone msgbox_text
+check new news route
+wait messagescreen_click *
+click hud_analyser
+wait analyser_system 2
+pause 1500
+{BYPASS}check trace
+click hud_analyser
+click messagescreen_click *
+wait menuscreentext 1 *
+pause 1300
+click menuscreentext 1 *
+wait highsecurity_systemtitle 0
+click highsecurity_systemtitle 0
+wait useridscreen_code
+check run Password_Breaker 1
+pause 300
+click useridscreen_code
+wait useridscreen_code = rosebud
+pause 200
+click useridscreen_proceed
+wait highsecurity_systemtitle 1
+check trace
+click highsecurity_systemtitle 1
+wait retinascreen_strip
+check run Retina_Printer 1
+click svb_fullincrease 3
+pause 300
+check new retina choose
+pause 300
+click retinaprinter_print *
+wait highsecurity_proceed
+click retinaprinter_close *
+click highsecurity_proceed
+wait menuscreentext 2 *
+check trace
+pause 1300
+click menuscreentext 2 *
+wait newsedit_close
+{{edit}}
+wait msgbox_text = The story*
+click msgbox_close
+check trace
+check new news leave
+check new news report
+date 7
+pause 1000
+check new news follow
+"""
+NAME = EDIT.format(story=1) + "click newsedit_newname\ntype Clair Patterson\nclick newsedit_change"
+
 GAMES = {
+    "withdraw": JOB.format(kind="withdraw", edit=EDIT.format(story=1) + "click newsedit_withdraw"),
+    "name": JOB.format(kind="name", edit=NAME),
+    "plant": JOB.format(kind="plant", edit="click newsedit_submit 0"),
+    "jobs": "check new agent 5\ncheck new news many\ncheck new news duty\ncheck new news days\ncheck new news lost\ncheck new news tiers\n",
+    "late": "check new agent 5\ncheck new news withdraw\ndate 8\npause 1000\ncheck new news late\n",
     "press": PRESS,
     "state": "check new press state\ncheck new press noticed\ncheck new press week\n",
     "duty": "check new agent 5\ncheck new retina duty\ncheck new retina gone\ncheck new retina time\n",
@@ -169,7 +237,7 @@ GAMES = {
 @pytest.fixture(scope="module")
 def games(tmp_path_factory):
     folder = tmp_path_factory.mktemp("news")
-    with ThreadPoolExecutor(6) as pool:
+    with ThreadPoolExecutor(7) as pool:
         yield {name: pool.submit(play_steps, folder, steps, None, name) for name, steps in GAMES.items()}
 
 
@@ -254,3 +322,42 @@ def test_editor_stays_while_the_player_is_there_and_goes_after_a_noticed_hack(ga
     report = games["state"].result()[0]
     assert said(report, "check week") == ["inside same, outside another"]
     assert said(report, "check noticed") == ["another"]
+
+
+def test_thousand_news_jobs_can_be_done(games):
+    line = said(games["jobs"].result()[0], "check news")[0]
+    made, impossible, twice, oldest, withdraw, name, plant = numbers(line)
+    assert made == 1000 and impossible == twice == 0
+    assert oldest <= 13  # days, with a week on the list and a week for the job a story is still there
+    assert min(withdraw, name) > 100 and plant > 250
+
+
+@pytest.mark.parametrize("kind", ["withdraw", "name", "plant"])
+def test_news_job_from_start_to_end(games, kind):
+    report = games[kind].result()[0]
+    agreed = numbers(said(report, "check agreed")[0])[0]
+    assert said(report, "check report") == [f"yes, paid {agreed}, missions 0"]
+    # The bypassed monitor sees nothing, the login of an administrator is always traced, and there is time for all of it
+    assert [line.split(",")[0] for line in said(report, "check trace")] == ["sleeps", "runs", "runs", "runs"]
+    assert said(report, "check follow") == ["1 more, about the right one yes"]
+
+
+def test_editor_changes_during_the_job(games):
+    assert said(games["jobs"].result()[0], "check duty") == ["database named yes, editor named no, done yes"]
+
+
+def test_second_story_follows(games):
+    assert said(games["jobs"].result()[0], "check days") == ["3 to 6, too long 0, unfilled 0"]
+
+
+def test_lost_file_comes_again(games):
+    assert said(games["jobs"].result()[0], "check lost") == ["before 1, kept 1, lost 2, same story yes"]
+
+
+def test_late_news_job_has_failed(games):
+    assert said(games["late"].result()[0], "check late") == ["missions 0, mails 1, change possible yes, paid 0"]
+
+
+def test_news_jobs_have_their_share(games):
+    shares = dict(numbers(line)[:2] for line in said(games["jobs"].result()[0], "check share"))
+    assert 40 <= shares[5] <= 130 and 70 <= shares[7] <= 150
