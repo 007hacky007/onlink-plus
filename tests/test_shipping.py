@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from tests.jobs import numbers, play_steps, said
+from tests.jobs import numbers, old_save, play_steps, said  # noqa: F401
 
 pytestmark = [pytest.mark.container, pytest.mark.inputs, pytest.mark.xdist_group("shipping")]
 
@@ -25,19 +25,86 @@ click tokencloner_close *
 """
 
 
+FREIGHT = "199.173.225.31"
+SEARCH = """
+click menuscreentext 0 *
+wait name 0 0
+click name 0 0
+type fc-000007
+key return
+wait freight_number = FC-000007
+pause 500
+"""
+BACK = "click freight_close\nwait name 0 0\nclick Cancel *\nwait menuscreentext 0 *\npause 500\n"
+CONSIGNMENT = f"""
+check new freight state
+check new freight known
+connect {FREIGHT}
+wait messagescreen_click *
+click messagescreen_click *
+wait menuscreentext 1 *
+pause 500
+{SEARCH}text freight_receiver
+picture public
+buttons
+{BACK}click menuscreentext 1 *
+wait highsecurity_systemtitle 0
+click highsecurity_systemtitle 0
+wait useridscreen_code
+click useridscreen_code 0
+pause 800
+click useridscreen_proceed
+wait highsecurity_systemtitle 1
+check run Token_Cloner 3
+pause 500
+click highsecurity_systemtitle 1
+click tokenscreen_code
+wait highsecurity_proceed
+pause 500
+click highsecurity_proceed
+wait menuscreentext 2 *
+pause 500
+{SEARCH}click freight_receiver
+type Trinity
+pause 300
+picture edit
+click freight_commit
+wait msgbox_text = Denied*
+click msgbox_close
+gone msgbox_text
+check new freight open
+click freight_commit
+wait msgbox_text = Consignment changed*
+click msgbox_close
+gone msgbox_text
+check new freight tell
+check new freight depart
+click freight_receiver
+type Neo
+pause 300
+click freight_commit
+wait msgbox_text = Consignment has*
+click msgbox_close
+gone msgbox_text
+check new freight tell
+click freight_close
+"""
+
 GAMES = {
     "clone": "check give Token_Cloner 1\ncheck new token codes\n" + clone(1) + clone(2) + clone(3) + "check shop\n",
     "early": "check new token early\ncheck new token traced\ncheck run Token_Cloner 1\npause 500\ncheck trace\n"
              "click tokenscreen_code\npause 1500\ncheck trace\ncheck new token leave\n",
     "keep": "check new token lock\ncheck run Token_Cloner 1\npause 500\nclick tokenscreen_code\npause 12000\n"
             "check new token leave\npause 500\ncheck new token state\n",
+    "freight": CONSIGNMENT,
+    "days": "date 3\npause 500\ncheck new freight state\ndate 30\npause 500\ncheck new freight state\n",
 }
 
 
 @pytest.fixture(scope="module")
 def games(tmp_path_factory):
     folder = tmp_path_factory.mktemp("shipping")
-    with ThreadPoolExecutor(3) as pool:
+    with ThreadPoolExecutor(5) as pool:
         yield {name: pool.submit(play_steps, folder, steps, None, name) for name, steps in GAMES.items()}
 
 
@@ -70,3 +137,47 @@ def test_codes_last_over_a_saved_game_but_not_two_days(games, tmp_path):
     assert heard in (2, 3)
     report, _ = play_steps(tmp_path, "check new token state\ndate 2\npause 500\ncheck new token state\n", home)
     assert [numbers(line)[0] for line in said(report, "check token")] == [heard, 0]
+
+
+def database(line):
+    keys = ("computers", "proxy", "monitor", "speed", "waiting", "departed", "listed", "wrong")
+    return dict(zip(keys, numbers(line), strict=True))
+
+
+@pytest.fixture(scope="module")
+def loaded(old_save, tmp_path_factory):  # noqa: F811
+    folder = tmp_path_factory.mktemp("old")
+    first, home = play_steps(folder, "check new freight state\n", old_save, "first")
+    again, _ = play_steps(folder, "check new freight state\n", home, "again")
+    return first, again
+
+
+def test_freight_database_is_in_new_worlds(games):
+    found = database(said(games["freight"].result()[0], "check freight")[0])
+    assert found["computers"] == found["proxy"] == found["monitor"] == found["listed"] == 1
+    assert 13 <= found["speed"] <= 17 and found["waiting"] == 40 and found["wrong"] == 0
+
+
+def test_older_saved_game_gets_it_once(loaded):
+    for report in loaded:
+        found = database(said(report, "check freight")[0])
+        assert found["computers"] == 1 and found["waiting"] == 40 and found["wrong"] == 0
+
+
+def test_departed_consignments_make_room_for_new_ones(games):
+    for line in said(games["days"].result()[0], "check freight"):
+        found = database(line)
+        assert found["waiting"] == 40 and found["departed"] < 60 and found["wrong"] == 0
+
+
+def test_everybody_can_search_but_not_change(games):
+    report = games["freight"].result()[0]
+    shown = next(line for line in report if line.startswith("text freight_receiver"))
+    assert len(shown.split(" = ")[1]) > 2
+    buttons = next(line for line in report if line.startswith("buttons"))
+    assert "freight_close" in buttons and "freight_commit" not in buttons
+
+
+def test_consignment_can_be_changed_until_it_departs(games):
+    before, after = said(games["freight"].result()[0], "check receiver")
+    assert before.endswith("Trinity") and after == before
