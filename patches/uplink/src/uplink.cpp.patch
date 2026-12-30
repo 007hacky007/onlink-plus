@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/uplink.cpp
 base-sha256 edffd042eb4a8251d5011767c5e91ea2e25b3a5d7bc220edd70f0a11cbb245d2
-result-sha256 fb24a8eb4061cbef3d783a32bb81446dc2144051906025ccb6f268e4b09c5159
+result-sha256 8ea6882e19746bbd572d2f5b1824dfd653ee2e988f99df6fe1bcfcc065f91f90
 @@ 17 1 1 -
 +#include "stdafx.h"
 @@ 19 5 1 -
@@ -221,7 +221,7 @@ result-sha256 fb24a8eb4061cbef3d783a32bb81446dc2144051906025ccb6f268e4b09c5159
 +	App::Output ( "\n" );
 +	App::Output ( "=============================\n" );
 +	App::Output ( "=                           =\n" );
-+	App::Output ( "=        O N L I N K        =\n" );
++	App::Output ( "=    UPLINK: RECONNECTED    =\n" );
 +	App::Output ( "=                           =\n" );
 +    App::Output ( "=     - R E L E A S E -     =\n" );
 +	App::Output ( "=                           =\n" );
