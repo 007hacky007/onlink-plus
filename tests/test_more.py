@@ -273,6 +273,21 @@ wait vdpincrack_progress 1 = Error*
 """)
 
 
+def test_broken_code_of_a_lock_writes_nothing_outside_the_grid(run):
+    """The code comes from the saved game, where anything can stand."""
+    assert said(run("check more repair codes\n"), "check codes") == ["outside 0, wrong 0"]
+
+
+@pytest.mark.parametrize("harm", ["broken", "gone"])
+def test_lock_without_its_code_gets_a_new_one(run, harm):
+    report = run(f"check more repair {harm}\n")
+    assert said(report, "check vdpin") == said(report, "check vsec") == [f"{harm}, new code"]
+
+
+def test_mail_about_codes_that_are_gone(run):
+    assert said(run("check more repair mails\n"), "check mails") == ["written, codes in them, empty 0"]
+
+
 def test_newest_version_is_the_best(run):
     assert said(run("check more repair newest\n"), "check newest") == ["3.0"]
 
