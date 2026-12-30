@@ -146,7 +146,10 @@ class Cache:
         limit = time.time() - days * 24 * 3600
         for entry in os.scandir(self.directory):
             if entry.is_file() and entry.name.endswith((".o", ".json")):
-                times = entry.stat()
+                try:
+                    times = entry.stat()
+                except FileNotFoundError:  # another build does the same
+                    continue
                 if max(times.st_atime, times.st_mtime) < limit:
                     Path(entry.path).unlink(missing_ok=True)
 

@@ -127,6 +127,18 @@ def test_prune_keeps_objects_in_use(tree, cache):
     assert build(cache, tree)[0].keys() == used.keys()
 
 
+def test_prune_copes_with_another_build_that_does_the_same(tmp_path, monkeypatch):
+    for name in ("a.o", "b.o"):
+        (tmp_path / name).write_text("")
+        os.utime(tmp_path / name, (0, 0))
+    entries = list(os.scandir(tmp_path))
+    (tmp_path / "a.o").unlink()  # after both have listed it
+    monkeypatch.setattr("modtools.objects.os.scandir", lambda _: entries)
+    monkeypatch.setattr("modtools.objects.Path.is_file", lambda _: True)
+    Cache(tmp_path, "image").prune()
+    assert not (tmp_path / "b.o").exists()
+
+
 def test_game_sources_leave_out_contrib(tmp_path):
     for name in ("lib/part/a.cpp", "uplink/src/b.cpp", "contrib/irclib/irc.cpp", "contrib/unrar/unrar.cpp"):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
