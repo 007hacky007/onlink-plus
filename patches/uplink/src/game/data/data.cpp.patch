@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 0f745a54d5677266be7299cf04fd16df2f8b5453bb6177ca01df3f42b7c93da5
+result-sha256 ea2d1088fcce0fc5d03845906ca3d5adf67c4afaeced50c620d5d6d5b96f327e
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -359,6 +359,25 @@ result-sha256 0f745a54d5677266be7299cf04fd16df2f8b5453bb6177ca01df3f42b7c93da5
 +
 @@ 398 1 1 -
 +                                                                                        "Very difficult to detect.",
+@@ 443 0 18 -
++							"Packet_Sniffer",			4,		9000,	3,		1,	"PACKET SNIFFER V1.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Stays on the system that you are logged in to and captures 1 GigaQuad of its traffic every day\n"
++                                                                                        "Requires administrator access. Run it at home to see what your sniffers have, and come back for it\n"
++                                                                                        "Suits an Intrusion Detector of level 1",
++
++							"Packet_Sniffer",			4,		19000,	3,		2,	"PACKET SNIFFER V2.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Stays on the system that you are logged in to and captures 1 GigaQuad of its traffic every day\n"
++                                                                                        "Requires administrator access. Run it at home to see what your sniffers have, and come back for it\n"
++                                                                                        "Suits an Intrusion Detector up to level 2",
++
++							"Packet_Sniffer",			4,		38000,	4,		3,	"PACKET SNIFFER V3.0\n"
++                                                                                        "TYPE: software.Cracker\n\n"
++                                                                                        "Stays on the system that you are logged in to and captures 1 GigaQuad of its traffic every day\n"
++                                                                                        "Requires administrator access. Run it at home to see what your sniffers have, and come back for it\n"
++                                                                                        "Suits an Intrusion Detector of every level",
++
 @@ 446 1 53 -
 +                                                                                        "Not as fast as a Dictionary Hacker but is guaranteed to find the password eventually",
 +

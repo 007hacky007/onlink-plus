@@ -1,0 +1,79 @@
+
+/*
+
+  Sniffers
+
+	The Packet Sniffers that the player has left on other computers.  Each
+	captures one GigaQuad every day, and every day the Intrusion Detector of
+	that computer gets more suspicious
+
+  */
+
+#ifndef _included_sniffers_h
+#define _included_sniffers_h
+
+#include <string>
+#include <vector>
+
+#include <crisscross/mutex.h>
+
+#include "world/date.h"
+
+class Computer;
+class DataFormat;
+
+
+class Sniffers
+{
+
+public:
+
+	struct Post
+	{
+		std::string ip;
+		int system;								// Index in a local network, otherwise -1
+		float version;
+		int days;								// GigaQuads that wait there
+		float suspicion;						// Found at 100
+		Date nextday;
+	};
+
+protected:
+
+	std::vector <Post> posts;
+	mutable CrissCross::System::Mutex m;			// The list is saved by another thread
+
+protected:
+
+	int Index ( char const *ip, int system ) const;		// -1 = none
+	void Erase ( int index );
+
+	static void MarkLog ( char const *ip );
+	static std::string GiveLogin ( Computer *comp );		// Of another computer of that company, empty = none is left
+
+public:
+
+	static int Detector ( Computer const *comp );			// 1 to 3, 0 = no place for a sniffer
+	static bool Possible ( Computer *comp, int system );
+
+	Post const *Find ( char const *ip, int system ) const;
+	Post const *Get ( size_t index ) const;
+	size_t Count () const;
+
+	// NULL when it worked, otherwise the text for the player
+
+	char const *Install ( Computer *comp, int system, float version );
+	char const *Collect ( char const *ip, int system, std::string &login );	// Into the memory of the gateway, the sniffer stays
+
+	void Remove ( char const *ip, int system );
+	void Noticed ( char const *ip );						// Somebody has seen a hack there and looks closer
+
+	void Update ();											// One step for every day that has passed
+
+	void Load ( DataFormat *data );
+	void Save ( DataFormat *data ) const;
+
+};
+
+
+#endif

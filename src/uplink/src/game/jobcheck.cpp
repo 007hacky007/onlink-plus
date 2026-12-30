@@ -36,6 +36,8 @@
 #include "world/generator/plotgenerator.h"
 #include "world/generator/tokens.h"
 #include "world/generator/jobs.h"
+#include "world/generator/sniffers.h"
+#include "world/generator/surprises.h"
 #include "world/generator/missiongenerator.h"
 #include "interface/taskmanager/tokencloner.h"
 #undef protected
@@ -643,6 +645,260 @@ static void Ship ( char const *what )
 }
 
 
+// ============================================================================
+// Sniffers
+
+
+static Sniffers *Posts ()
+{
+
+	return &game->GetWorld ()->plotgenerator.sniffers;
+
+}
+
+static std::vector <Computer *> Sniffable ( int kind, int smallest, int largest )
+{
+
+	std::vector <Computer *> found;
+	DArray <VLocation *> *places = game->GetWorld ()->locations.ConvertToDArray ();
+	for ( size_t i = 0; i < places->size (); ++i ) {
+		Computer *comp = places->valid (i) ? places->get (i)->GetComputer () : NULL;
+		if ( !comp || comp->TYPE != kind || !Sniffers::Detector ( comp ) || PlotGenerator::IsPlotCompany ( comp->companyname ) ) continue;
+		int const size = game->GetWorld ()->GetCompany ( comp->companyname )->size;
+		if ( size >= smallest && size <= largest ) found.push_back ( comp );
+	}
+	delete places;
+	return found;
+
+}
+
+static Computer *OfLevel ( int level )
+{
+
+	std::vector <Computer *> found = level == 1 ? Sniffable ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, 1, 59 ) :
+									 level == 2 ? Sniffable ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, 60, 1000 ) :
+									 Sniffable ( COMPUTER_TYPE_CENTRALMAINFRAME, 1, 1000 );
+	UplinkAssert ( !found.empty () );
+	return found [0];
+
+}
+
+// As if so many days had passed
+
+static void Pass ( int days )
+{
+
+	for ( size_t i = 0; i < Posts ()->posts.size (); ++i ) {
+		Date &next = Posts ()->posts [i].nextday;
+		next.SetDate ( &(game->GetWorld ()->date) );
+		next.AdvanceDay ( 1 - days );
+		next.AdvanceMinute ( -1 );
+	}
+	Posts ()->Update ();
+
+}
+
+static int Suspicious ( Computer *comp )
+{
+
+	int found = 0;
+	for ( size_t i = 0; i < comp->logbank.logs.size (); ++i ) {
+		AccessLog *log = comp->logbank.logs.valid (i) ? comp->logbank.logs.get (i) : NULL;
+		found += log && log->data1 && strstr ( log->data1, "promiscuous" ) && log->SUSPICIOUS != LOG_NOTSUSPICIOUS;
+	}
+	return found;
+
+}
+
+static void Sniff ( char const *step )
+{
+
+	static Computer *place = NULL;
+	Sniffers *posts = Posts ();
+	std::string login;
+
+	// The log of an installation needs a connection
+
+	bool const quiet = !Me ()->IsConnected () && strcmp ( step, "state" ) != 0 && strcmp ( step, "loaded" ) != 0;
+	if ( quiet ) Go ( IP_INTERNIC );
+
+	if ( strcmp ( step, "all" ) == 0 ) {
+
+		for ( int level = 1; level <= 3; ++level ) {
+			Computer *comp = OfLevel ( level );
+			for ( int version = 1; version <= 3; ++version ) {
+				int early = 0, sum = 0;
+				for ( int run = 0; run < 2000; ++run ) {
+					posts->posts.clear ();
+					posts->Install ( comp, -1, (float) version );
+					int days = 0;
+					while ( posts->Count () ) { Pass ( 1 ); ++days; }
+					early += days <= 4;
+					sum += days;
+					if ( run % 50 == 0 ) comp->logbank.empty ();
+				}
+				comp->logbank.empty ();
+				printf ( "Driver: check sniffer %d version %d runs 2000 early %.1f middle %.2f\n", level, version, early / 20.0, sum / 2000.0 );
+			}
+		}
+
+	}
+	else if ( strcmp ( step, "levels" ) == 0 ) {
+		std::vector <Computer *> found [6];
+		found [0] = Sniffable ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, 1, 59 );
+		found [1] = Sniffable ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, 60, 1000 );
+		found [2] = Sniffable ( COMPUTER_TYPE_LAN, 1, 64 );
+		found [3] = Sniffable ( COMPUTER_TYPE_LAN, 65, 1000 );
+		found [4] = Sniffable ( COMPUTER_TYPE_CENTRALMAINFRAME, 1, 1000 );
+		found [5].push_back ( game->GetWorld ()->GetVLocation ( IP_INTERNIC )->GetComputer () );
+		printf ( "Driver: check levels" );
+		for ( int i = 0; i < 6; ++i ) printf ( " %d", found [i].empty () ? -1 : Sniffers::Detector ( found [i] [0] ) );
+		printf ( "\n" );
+	}
+	else if ( strncmp ( step, "place", 5 ) == 0 || strcmp ( step, "back" ) == 0 ) {
+		if ( strcmp ( step, "back" ) != 0 ) place = OfLevel ( 1 );
+		Go ( place->ip );
+		SecuritySystem *monitor = place->security.GetSystemType ( SECURITY_TYPE_MONITOR );
+		if ( monitor ) monitor->Bypass ();
+		game->GetInterface ()->GetRemoteInterface ()->SetSecurity ( "admin", 1 );
+	}
+	else if ( strcmp ( step, "install" ) == 0 ) posts->Install ( place, -1, 1.0f );
+	else if ( strcmp ( step, "leave" ) == 0 ) {
+		Leave ();											// And nobody has seen anything
+		place->logbank.empty ();
+		game->GetWorld ()->GetVLocation ( IP_INTERNIC )->GetComputer ()->logbank.empty ();
+	}
+	else if ( strcmp ( step, "loaded" ) == 0 ) place = game->GetWorld ()->GetVLocation ( posts->posts [0].ip.c_str () )->GetComputer ();
+	else if ( strcmp ( step, "state" ) == 0 ) {
+		int files = 0, size = 0;
+		DataBank &bank = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
+		for ( size_t i = 0; i < bank.GetDataSize (); ++i )
+			if ( bank.GetDataFile (i) && strncmp ( bank.GetDataFile (i)->title, "capture_", 8 ) == 0 ) { ++files; size += (int) bank.GetDataFile (i)->size; }
+		Sniffers::Post const *post = posts->Get ( 0 );
+		printf ( "Driver: check sniff posts %d, days %d, suspicion %d, files %d of %d, suspicious %d\n", (int) posts->Count (), post ? post->days : 0,
+				 post ? (int) ( post->suspicion * 10 + 0.5f ) : 0, files, size, Suspicious ( place ) );
+	}
+	else if ( strcmp ( step, "shown" ) == 0 ) {
+		Message *last = Me ()->messages.get ( Me ()->messages.size () - 1 );
+		EclButton *title = EclGetButton ( "analyser_remotehost_title" );
+		printf ( "Driver: check shown probe %s, analyser %s\n", strstr ( last->GetBody (), "Intrusion Detector level 1.0" ) ? "yes" : "no",
+				 title && strstr ( title->caption, "Intrusion Detector" ) ? "yes" : "no" );
+	}
+	else if ( strcmp ( step, "six" ) == 0 ) {
+		std::vector <Computer *> found = Sniffable ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, 1, 1000 );
+		char const *answer = NULL;
+		for ( int i = 0; i < 6; ++i ) answer = posts->Install ( found [i], -1, 1.0f );
+		printf ( "Driver: check six %s, posts %d\n", answer ? answer : "worked", (int) posts->Count () );
+	}
+	else if ( strcmp ( step, "gone" ) == 0 ) {
+		posts->posts [0].ip = "250.1.2.3";
+		posts->Update ();
+		printf ( "Driver: check gone posts %d\n", (int) posts->Count () );
+	}
+	else if ( strcmp ( step, "full" ) == 0 ) {
+		posts->posts.resize ( 1 );
+		posts->posts [0].days = 3;
+		DataBank &bank = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
+		std::vector <Data *> fill;
+		for ( bool fits = true; fits; ) {
+			Data *data = new Data ();
+			data->SetTitle ( "fill" );
+			data->SetDetails ( DATATYPE_DATA, 1 );
+			fits = bank.insert ( data );
+			if ( !fits ) data->Deleteme ( true );
+		}
+		char const *answer = posts->Collect ( posts->posts [0].ip.c_str (), -1, login );
+		printf ( "Driver: check full %s, days %d\n", answer ? answer : "worked", posts->posts [0].days );
+		for ( int i = (int) bank.GetDataSize () - 1; i >= 0; --i )
+			if ( bank.GetDataFile (i) && strcmp ( bank.GetDataFile (i)->title, "fill" ) == 0 ) bank.RemoveDataFile ( i );
+	}
+	else if ( strcmp ( step, "sentry" ) == 0 ) {
+		posts->posts.clear ();
+		Computer *comp = OfLevel ( 1 );
+		if ( !comp->security.IsInstalled ( SECURITY_TYPE_SENTRY ) ) comp->security.AddSystem ( SECURITY_TYPE_SENTRY, 5 );
+		int const before = comp->databank.NumDataFiles ();
+		Go ( comp->ip );
+		posts->Install ( comp, -1, 1.0f );
+		Leave ();
+		Go ( comp->ip );
+		posts->Remove ( comp->ip, -1 );
+		Leave ();
+		printf ( "Driver: check sentry posts %d, new files %d\n", (int) posts->Count (), comp->databank.NumDataFiles () - before );
+	}
+	else if ( strcmp ( step, "found" ) == 0 ) {
+		for ( int clean = 0; clean < 2; ++clean ) {
+			posts->posts.clear ();
+			Computer *comp = OfLevel ( 1 );
+			comp->logbank.empty ();
+			posts->Install ( comp, -1, 1.0f );
+			if ( clean ) comp->logbank.empty ();
+			Pass ( 60 );
+			printf ( "Driver: check found posts %d, suspicious %d\n", (int) posts->Count (), Suspicious ( comp ) );
+		}
+	}
+	else if ( strcmp ( step, "noticed" ) == 0 ) {
+		posts->posts.clear ();
+		Computer *comp = OfLevel ( 1 );
+		posts->Install ( comp, -1, 1.0f );
+		int const before = (int) posts->posts [0].suspicion;
+		AccessLog *log = new AccessLog ();
+		log->SetProperties ( &(game->GetWorld ()->date), "1.2.3.4", "PLAYER", LOG_SUSPICIOUS );
+		comp->logbank.empty ();
+		comp->logbank.AddLog ( log );
+		comp->SetTraceAction ( COMPUTER_TRACEACTION_WARNINGMAIL );
+		comp->CheckForSecurityBreaches ();
+		printf ( "Driver: check noticed before %d, after %d\n", before, (int) posts->posts [0].suspicion );
+		comp->logbank.empty ();
+	}
+	else if ( strcmp ( step, "warned" ) == 0 ) {
+		posts->posts.clear ();
+		Computer *comp = OfLevel ( 1 );
+		posts->Install ( comp, -1, 1.0f );
+		Go ( comp->ip );
+		int watched [2] = { 0, 0 };
+		for ( int warn = 0; warn < 2; ++warn ) {
+			posts->posts [0].suspicion = warn ? 85.0f : 75.0f;
+			for ( int i = 0; i < 200; ++i ) {
+				game->GetWorld ()->plotgenerator.surprises.PlayerConnects ();
+				watched [warn] += game->GetWorld ()->plotgenerator.surprises.watching;
+			}
+		}
+		game->GetWorld ()->plotgenerator.surprises.watching = false;
+		Leave ();
+		printf ( "Driver: check warned %d, %d\n", watched [0], watched [1] );
+	}
+	else if ( strcmp ( step, "logins" ) == 0 ) {
+		posts->posts.clear ();
+		std::vector <Computer *> found = Sniffable ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, 1, 59 );
+		DataBank &bank = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
+		int captures = 0, logins = 0, usable = 0, early = 0;
+		posts->Install ( found [0], -1, 1.0f );
+		std::string const ip = found [0]->ip;
+		for ( int i = 0; i < 400; ++i ) {
+			bool const tooshort = i >= 300;
+			posts->posts [0].days = tooshort ? 1 : 3;
+			posts->Collect ( ip.c_str (), -1, login );
+			for ( int j = (int) bank.GetDataSize () - 1; j >= 0; --j )
+				if ( bank.GetDataFile (j) && strncmp ( bank.GetDataFile (j)->title, "capture_", 8 ) == 0 ) bank.RemoveDataFile ( j );
+			if ( tooshort ) { early += !login.empty (); continue; }
+			++captures;
+			if ( login.empty () ) continue;
+			++logins;
+			std::string const other = login.substr ( 0, login.find ( ' ' ) );
+			usable += Me ()->HasAccount ( other.c_str () ) != -1;
+			std::string const name = login.substr ( login.find ( "  " ) + 2, login.find ( " / " ) - login.find ( "  " ) - 2 );
+			Me ()->GiveOrRemoveCode ( other.c_str (), name.c_str (), NULL );
+		}
+		posts->posts.clear ();
+		printf ( "Driver: check logins of %d captures %d, usable %d, short %d\n", captures, logins, usable, early );
+	}
+	else printf ( "Driver: check new sniff %s is unknown\n", step );
+
+	if ( quiet && strcmp ( Me ()->GetConnection ()->GetTarget (), IP_INTERNIC ) == 0 ) Leave ();
+
+}
+
+
 void JobCheck ( char const *what, char const *step )
 {
 
@@ -651,6 +907,7 @@ void JobCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "freight" ) == 0 )		FreightCheck ( step );
 	else if ( strcmp ( what, "agent" ) == 0 )		Agent ( atoi ( step ) );
 	else if ( strcmp ( what, "ship" ) == 0 )		Ship ( step );
+	else if ( strcmp ( what, "sniff" ) == 0 )		Sniff ( step );
 	else											printf ( "Driver: check new %s %s is unknown\n", what, step );
 
 }

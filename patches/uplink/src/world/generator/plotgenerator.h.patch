@@ -1,11 +1,12 @@
 uplink-patch 1
 file uplink/src/world/generator/plotgenerator.h
 base-sha256 de662b151b629af25fc6c43ea0e408c7297bc5484f5f776a9d1c7301f9e321c4
-result-sha256 f35287825a3691a0c6dbc14cd801e4ed7aef6e4b925e13a1661e630ef5bd91db
-@@ 27 0 7 -
+result-sha256 08d11b706ec3d723ba038ea4891723a4a527f0c6a1601aa7401c01a6889d3bc1
+@@ 27 0 8 -
 +#include "world/generator/backdoors.h"
 +#include "world/generator/nagistory.h"
 +#include "world/generator/sidestory.h"
++#include "world/generator/sniffers.h"
 +#include "world/generator/sources.h"
 +#include "world/generator/jobs.h"
 +#include "world/generator/surprises.h"
@@ -42,7 +43,7 @@ result-sha256 f35287825a3691a0c6dbc14cd801e4ed7aef6e4b925e13a1661e630ef5bd91db
 +	bool asideonewarningexpire;
 +	bool asideonefailed;
 +
-@@ 85 0 10 -
+@@ 85 0 11 -
 +	Darwinia *darwinia;
 +	SideStory sidestory;
 +	NagiStory nagi;
@@ -51,6 +52,7 @@ result-sha256 f35287825a3691a0c6dbc14cd801e4ed7aef6e4b925e13a1661e630ef5bd91db
 +	Surprises surprises;
 +	Tokens tokens;
 +	Jobs jobs;
++	Sniffers sniffers;
 +	bool spamwarned;												// Uplink has told the player about viruses
 +
 @@ 98 0 23 -

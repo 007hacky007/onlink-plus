@@ -266,6 +266,14 @@ void Surprises::PlayerConnects ()
 
 	}
 
+	// Somebody there has seen strange traffic
+
+	Sniffers const &sniffers = game->GetWorld ()->plotgenerator.sniffers;
+	for ( size_t i = 0; !watching && i < sniffers.Count (); ++i ) {
+		Sniffers::Post const *post = sniffers.Get (i);
+		if ( post->ip == target && post->suspicion >= SNIFFER_WARNING && NumberGenerator::RandomNumber ( 2 ) == 0 ) Watch ();
+	}
+
 }
 
 void Surprises::Watch ()

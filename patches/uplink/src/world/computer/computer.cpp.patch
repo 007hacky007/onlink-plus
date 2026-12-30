@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/computer.cpp
 base-sha256 68beb1a819b3f69f1723735b8c292d1bca8b9dc3f76c6c14207811de6664a759
-result-sha256 27d274f0b9376b095f68506e27545655c13ac726a5924fed4169fb9862006ef2
+result-sha256 cf1f68938f7d04c2b0fb3cb342b2af04fc189c7c55a3860a9d5d826cd1ea1702
 @@ 12 0 3 -
 +#include "world/generator/puzzle.h"
 +#include "world/generator/recordgenerator.h"
@@ -325,8 +325,11 @@ result-sha256 27d274f0b9376b095f68506e27545655c13ac726a5924fed4169fb9862006ef2
 +						Mission *m = game->GetWorld ()->GetPlayer ()->missions.get (l);
 @@ 257 1 1 Computer::CheckForSecurityBreaches
 +						if ( m->TYPE == MISSION_TRACEUSER && strcmp ( m->completionA, ip ) == 0 ) 
-@@ 267 1 1 Computer::CheckForSecurityBreaches
-+					if ( strcmp ( al->fromname, "PLAYER" ) == 0 ) game->GetWorld ()->plotgenerator.backdoors.Noticed ( ip );
+@@ 267 1 4 Computer::CheckForSecurityBreaches
++					if ( strcmp ( al->fromname, "PLAYER" ) == 0 ) {
++						game->GetWorld ()->plotgenerator.backdoors.Noticed ( ip );
++						game->GetWorld ()->plotgenerator.sniffers.Noticed ( ip );
++					}
 @@ 286 1 0 Computer::CheckForSecurityBreaches
 @@ 299 1 1 Computer::CheckForSecurityBreaches
 +		char const *softwaretype [4] = { "SCIENTIFIC", "CORPORATE", "CUSTOMER", "SOFTWARE" };
