@@ -268,7 +268,18 @@ static void FreightCheck ( char const *what )
 	Date const *now = &(game->GetWorld ()->date);
 	Computer *comp = game->GetWorld ()->GetComputer ( COMPUTERNAME_FREIGHTDATABASE );
 
-	if ( strcmp ( what, "state" ) == 0 ) {
+	if ( strcmp ( what, "shop" ) == 0 ) {						// The new tools that Uplink really sells in this world
+		char const *const tools [] = { "Token_Cloner", "Packet_Sniffer", "ARP_Poisoner", "Retina_Printer", "Latency_Masker", "Ping" };
+		int versions = 0;
+		LList <Sale *> &sales = ( (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" ) )->sw_sales;
+		for ( size_t i = 0; i < sales.size (); ++i )
+			for ( int j = 0; j < 6; ++j )
+				if ( strcmp ( sales.get (i)->title, tools [j] ) == 0 )
+					for ( size_t k = 0; k < sales.get (i)->versions.size (); ++k )
+						versions += sales.get (i)->versions.valid (k) && sales.get (i)->versions.get (k)->data > 0;		// The first one is empty
+		printf ( "Driver: check sold %d versions of new tools\n", versions );
+	}
+	else if ( strcmp ( what, "state" ) == 0 ) {
 
 		int computers = 0, waiting = 0, departed = 0, wrong = 0;
 		DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
