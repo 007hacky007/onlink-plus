@@ -26,6 +26,8 @@
 #include "world/computer/databank.h"
 #include "world/computer/gateway.h"
 #include "world/computer/recordbank.h"
+#include "world/computer/computerscreen/highsecurityscreen.h"
+#include "world/computer/computerscreen/menuscreen.h"
 
 #include "world/generator/medical.h"
 #include "world/generator/newsdatabase.h"
@@ -99,6 +101,25 @@ void Retina::Change ()
 		editor = others.empty () ? "" : others [NumberGenerator::RandomNumber ( (int) others.size () )];
 	}
 	game->GetWorld ()->plotgenerator.Dirty ();
+
+}
+
+void Retina::Lock ( Computer *comp )
+{
+
+	UplinkAssert ( comp );
+
+	// The page with the locks keeps what was opened
+
+	for ( size_t i = 0; i < comp->screens.size (); ++i ) {
+		ComputerScreen *page = comp->GetComputerScreen ( (int) i );
+		if ( !page || page->GetOBJECTID () != OID_HIGHSECURITYSCREEN ) continue;
+		LList <MenuScreenOption *> &systems = ( (HighSecurityScreen *) page )->systems;
+		for ( size_t j = 0; j < systems.size (); ++j ) {
+			ComputerScreen *lock = comp->GetComputerScreen ( systems.get (j)->nextpage );
+			if ( lock && lock->GetOBJECTID () == OID_RETINASCREEN ) systems.get (j)->SetSecurity ( 10 );
+		}
+	}
 
 }
 

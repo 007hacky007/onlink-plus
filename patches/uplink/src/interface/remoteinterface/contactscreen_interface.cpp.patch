@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/contactscreen_interface.cpp
 base-sha256 277049a4dccd91aab785aa20b9295ddd16ae83a084d60cb6c059c2e4be75a0a0
-result-sha256 d972ab6bc1361ffaafb7ea4696e149ed6ae3f16ed162f4cbb47823e7c3b16134
+result-sha256 87f7325dd33950080b34a1601b45b17ae6f73a9bfbee80a2b06d7d95bad579f5
 @@ 6 1 1 -
 +#include <sstream>
 @@ 11 0 2 -
@@ -79,9 +79,8 @@ result-sha256 d972ab6bc1361ffaafb7ea4696e149ed6ae3f16ed162f4cbb47823e7c3b16134
 +	button_assignbitmaps ( name1, "menuscreenoption.png", "menuscreenoption_h.png", "menuscreenoption_c.png" );
 @@ 305 1 1 ContactScreenInterface::AskQuestion
 +			int indexmission = cu->missions.find ( thisint->mission );
-@@ 385 0 10 ContactScreenInterface::AskQuestion
-+					Computer *limited = Routes::Limited ( thisint->mission );
-+					if ( limited ) {
+@@ 385 0 9 ContactScreenInterface::AskQuestion
++					if ( Computer *limited = Routes::Limited ( thisint->mission ) ) {
 +
 +						char limittext [64];
 +						UplinkSnprintf ( limittext, sizeof ( limittext ), "It accepts no route slower than %d ms.", Routes::Limit ( limited ) );

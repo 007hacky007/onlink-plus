@@ -26,6 +26,7 @@
 #include "world/computer/computerscreen/messagescreen.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/plotgenerator.h"
+#include "world/generator/retina.h"
 #include "world/generator/routes.h"
 #include "world/generator/worldgenerator.h"
 
@@ -180,6 +181,7 @@ bool Routes::Open ()
 
 	int delay, limit;
 	if ( Accepts ( connection, delay, limit ) ) {
+		if ( Target ( connection ) ) Retina::Lock ( Target ( connection ) );
 		connection->Connect ();
 		remote->RunNewLocation ();
 		return true;

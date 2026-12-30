@@ -43,6 +43,7 @@ protected:
 
 public:
 
+	static void Lock ( Computer *comp );				// Whoever comes back needs the eye again
 	static Computer *Archive ();					// Whose records come with a sample, can be NULL
 
 	Person *OnDuty ();								// NULL only in a world without people

@@ -71,6 +71,8 @@
 #include "world/computer/computerscreen/passwordscreen.h"
 #include "world/computer/computerscreen/tokenscreen.h"
 #include "world/computer/computerscreen/genericscreen.h"
+#include "world/computer/computerscreen/highsecurityscreen.h"
+#include "world/computer/computerscreen/menuscreen.h"
 #include "world/computer/computerscreen/retinascreen.h"
 #include "world/computer/recordbank.h"
 #include "world/computer/securitysystem.h"
@@ -648,6 +650,16 @@ static void Ship ( char const *what )
 		if ( city != std::string::npos ) Freight::Change ( KNOWN, "Destination", field.substr ( city + 1 ).c_str () );
 	}
 	else if ( strcmp ( what, "take" ) == 0 ) Freight::Change ( KNOWN, "Units", std::string ( Job ()->completionE ).substr ( 0, strchr ( Job ()->completionE, ';' ) - Job ()->completionE ).c_str () );
+	else if ( strcmp ( what, "full" ) == 0 ) {
+
+		// Since the job was accepted the gateway has got the best of everything
+
+		Gateway *gateway = Me ()->GetGateway ( GATEWAYSTATUS_PURCHASES );
+		for ( size_t i = 0; i < gateway->hardware.size (); ++i ) gateway->hardware.get (i)->value = 100000;
+		gateway->memorysize = gateway->curgatewaydef->maxmemory * 8;
+		gateway->modemspeed = 1000;
+
+	}
 	else if ( strcmp ( what, "report" ) == 0 ) {
 		bool const done = Report ( Job (), NULL );
 		printf ( "Driver: check report %s, paid %d, boxes %d\n", done ? "yes" : "no", Me ()->GetBalance () - before, Mails ( "A box is missing" ) );
@@ -931,8 +943,17 @@ static void Sniff ( char const *step )
 		std::vector <Computer *> found = Sniffable ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, 1, 59 );
 		DataBank &bank = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
 		int captures = 0, logins = 0, usable = 0, early = 0;
-		posts->Install ( found [0], -1, 1.0f );
-		std::string const ip = found [0]->ip;
+
+		// A company where somebody else than an administrator has a login
+
+		size_t company = 0;
+		std::string login;
+		while ( company < found.size () && ( login = posts->GiveLogin ( found [company] ) ).empty () ) ++company;
+		if ( company == found.size () ) { printf ( "Driver: check logins of 0 captures 0, usable 0, short 0\n" ); return; }
+		Me ()->GiveOrRemoveCode ( login.substr ( 0, login.find ( ' ' ) ).c_str (),
+								  login.substr ( login.find ( "  " ) + 2, login.find ( " / " ) - login.find ( "  " ) - 2 ).c_str (), NULL );
+		posts->Install ( found [company], -1, 1.0f );
+		std::string const ip = found [company]->ip;
 		for ( int i = 0; i < 400; ++i ) {
 			bool const tooshort = i >= 300;
 			posts->posts [0].days = tooshort ? 1 : 3;
@@ -950,6 +971,33 @@ static void Sniff ( char const *step )
 		}
 		posts->posts.clear ();
 		printf ( "Driver: check logins of %d captures %d, usable %d, short %d\n", captures, logins, usable, early );
+	}
+	else if ( strcmp ( step, "others" ) == 0 ) {
+
+		// No account of a bank's customer, and never the administrator
+
+		std::vector <Computer *> found = Sniffable ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, 1, 1000 );
+		int banks = 0, admins = 0, given = 0;
+		DArray <Company *> *all = game->GetWorld ()->companies.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size (); ++i ) {
+			Computer *comp = all->valid (i) && all->get (i)->TYPE == COMPANYTYPE_FINANCIAL ?
+							 game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( all->get (i)->name ) ) : NULL;
+			if ( comp ) found.push_back ( comp );
+		}
+		delete all;
+		for ( size_t i = 0; i < found.size (); ++i )
+			for ( int j = 0; j < 5; ++j ) {
+				std::string const gift = posts->GiveLogin ( found [i] );
+				if ( gift.empty () ) continue;
+				++given;
+				std::string const ip = gift.substr ( 0, gift.find ( ' ' ) );
+				std::string const user = gift.substr ( gift.find ( "  " ) + 2, gift.find ( " / " ) - gift.find ( "  " ) - 2 );
+				banks += game->GetWorld ()->GetVLocation ( ip.c_str () )->GetComputer ()->TYPE == COMPUTER_TYPE_PUBLICBANKSERVER;
+				admins += user == RECORDBANK_ADMIN;
+				Me ()->GiveOrRemoveCode ( ip.c_str (), user.c_str (), NULL );
+			}
+		printf ( "Driver: check others of %d logins %d of banks, %d of administrators\n", given, banks, admins );
+
 	}
 	else printf ( "Driver: check new sniff %s is unknown\n", step );
 
@@ -1120,6 +1168,11 @@ static void Harvest ( char const *step )
 		}
 		else printf ( "Driver: check found missions %d, mails %d, rating down %s\n", (int) Me ()->missions.size (), Mails ( "Mission FAILED" ) - mails,
 					  Me ()->rating.uplinkscore < score ? "yes" : "no" );
+	}
+	else if ( strcmp ( step, "words" ) == 0 ) {
+		std::string text = NewHarvest ()->GetFullDetails ();
+		std::replace ( text.begin (), text.end (), '\n', ' ' );
+		printf ( "Driver: check text %s\n", text.c_str () );
 	}
 	else if ( strcmp ( step, "talk" ) == 0 ) Talk ( NewHarvest () );
 	else printf ( "Driver: check new harvest %s is unknown\n", step );
@@ -1339,7 +1392,8 @@ static void Lan ( char const *step )
 		LanScan *scan = (LanScan *) SvbGetTask ( "LAN_Scan" );
 		char name [32];
 		UplinkSnprintf ( name, sizeof ( name ), "lanscan_title %d", SvbLookupPID ( scan ) );
-		LanScan::GoClick ( EclGetButton ( name ) );
+		if ( scan && EclGetButton ( name ) )	LanScan::GoClick ( EclGetButton ( name ) );
+		else									printf ( "Driver: check no window of the LAN Scan\n" );
 	}
 	else printf ( "Driver: check new lan %s is unknown\n", step );
 
@@ -1356,6 +1410,8 @@ static bool Replaced ( Retina &retina, std::string const &gone )
 	return next && gone != next->name && std::find ( retina.editors.begin (), retina.editors.end (), gone ) == retina.editors.end ();
 
 }
+
+static void RouteCheck ( char const *step );
 
 static void RetinaCheck ( char const *step )
 {
@@ -1519,6 +1575,18 @@ static void RetinaCheck ( char const *step )
 				game->GetInterface ()->GetTaskManager ()->SetProgramTarget ( &memory, "memory_title", (int) i );
 				break;
 			}
+
+	}
+	else if ( strcmp ( step, "again" ) == 0 ) {
+
+		// Passed once, then the player has gone and comes back
+
+		Computer *comp = world->GetComputer ( COMPUTERNAME_NEWSDATABASE );
+		HighSecurityScreen *security = (HighSecurityScreen *) comp->GetComputerScreen ( 3 );
+		for ( size_t i = 0; i < security->systems.size (); ++i ) security->systems.get (i)->security = 1;
+		RouteCheck ( "open" );
+		printf ( "Driver: check again password %d, scanner %d\n", security->systems.get (0)->security, security->systems.get (1)->security );
+		Leave ();
 
 	}
 	else if ( strcmp ( step, "state" ) == 0 )

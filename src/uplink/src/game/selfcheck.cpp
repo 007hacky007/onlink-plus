@@ -227,6 +227,8 @@ static void CheckShop ()
 		ComputerUpgrade const &item = SOFTWARE_UPGRADES [i];
 		if ( !item.name || !item.description || item.cost <= 0 || item.data < 1 ) ++wrong;
 		else if ( i && strcmp ( item.name, SOFTWARE_UPGRADES [i - 1].name ) == 0 ) wrong += item.data <= SOFTWARE_UPGRADES [i - 1].data;
+		else
+			for ( int j = 0; j < i - 1; ++j ) wrong += item.name && strcmp ( item.name, SOFTWARE_UPGRADES [j].name ) == 0;		// Would be sold in two places
 	}
 	printf ( "Driver: check shop %d items, %d wrong, last %s\n", NUM_STARTINGSOFTWAREUPGRADES, wrong, SOFTWARE_UPGRADES [NUM_STARTINGSOFTWAREUPGRADES - 1].name );
 

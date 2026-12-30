@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 cd242266e819be0a5f7bc41db4764de079678a7fbcbd52608074d9ea46aac52a
+result-sha256 76c8b45be34051aed0fe6fb37b0256c2813faddbb4261cb274ae4354339b1d29
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -375,10 +375,8 @@ result-sha256 cd242266e819be0a5f7bc41db4764de079678a7fbcbd52608074d9ea46aac52a
 +							"LAN_Force",				9,		25000,	4,		3,	"LAN FORCE V3.0\n"
 @@ 381 1 1 -
 +                                                                                        "This tool will force open nearly any lock system you might\n"
-@@ 383 2 2 -
+@@ 383 2 17 -
 +                                                                                        "The sysadmin will probably notice this.",
-+
-@@ 389 0 15 -
 +
 +							"Latency_Masker",			5,		7000,	2,		1,	"LATENCY MASKER V1.0\n"
 +                                                                                        "TYPE: software.Bypasser\n\n"
@@ -394,6 +392,7 @@ result-sha256 cd242266e819be0a5f7bc41db4764de079678a7fbcbd52608074d9ea46aac52a
 +                                                                                        "TYPE: software.Bypasser\n\n"
 +                                                                                        "Hides 300 ms of your route from a Route Limiter\n"
 +                                                                                        "It has to run as long as you are connected",
++
 @@ 398 1 1 -
 +                                                                                        "Very difficult to detect.",
 @@ 443 0 18 -

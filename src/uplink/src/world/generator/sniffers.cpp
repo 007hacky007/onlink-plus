@@ -197,13 +197,14 @@ std::string Sniffers::GiveLogin ( Computer *comp )
 		Computer *other = places->valid (i) ? places->get (i)->GetComputer () : NULL;
 		if ( !other || other == comp || !other->isrunning || strcmp ( other->companyname, comp->companyname ) != 0 ) continue;
 		if ( !Backdoors::Possible ( other ) || player->HasAccount ( other->ip ) != -1 ) continue;
+		if ( other->TYPE == COMPUTER_TYPE_PUBLICBANKSERVER ) continue;					// Those are the accounts of its customers
 
-		// Somebody who works there, and the administrator only when there is nobody else
+		// Somebody who works there, never the administrator
 
 		LogInRecord *login = NULL;
 		for ( int j = other->recordbank.FindNextRecord ( OID_LOGINRECORD ); j != -1; j = other->recordbank.FindNextRecord ( OID_LOGINRECORD, j ) ) {
 			LogInRecord *record = (LogInRecord *) other->recordbank.GetRecord ( j );
-			if ( !login || login->getSecurity () == 1 ) login = record;
+			if ( !login && record->getSecurity () != 1 && strcmp ( record->getName (), RECORDBANK_ADMIN ) != 0 ) login = record;
 		}
 		if ( !login ) continue;
 		others.push_back ( other );

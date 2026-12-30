@@ -363,10 +363,13 @@ static Sale *HardwareSale ( char const *title )
 
 }
 
-Sale *Jobs::FindHardware ( int payment )
+// The same questions as in the shop, and it must be an improvement
+
+static bool FitsGateway ( Sale const *sale )
 {
 
-	// The same questions as in the shop, and it must be an improvement
+	SaleVersion *version = sale ? sale->GetVersion ( 1 ) : NULL;
+	if ( !version ) return false;
 
 	Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_PURCHASES );
 	GatewayDef *gd = gateway->curgatewaydef;
@@ -380,25 +383,25 @@ Sale *Jobs::FindHardware ( int payment )
 		if ( item->TYPE == GATEWAYUPGRADETYPE_RAM && ( smallest < 0 || value < smallest ) ) smallest = value;
 	}
 
+	switch ( sale->swhwTYPE ) {
+		case GATEWAYUPGRADETYPE_CPU :		return version->data > slowest;
+		case GATEWAYUPGRADETYPE_RAM :		return version->data > smallest;
+		case GATEWAYUPGRADETYPE_MEMORY :	return (int) gateway->memorysize + version->data <= gd->maxmemory * 8;
+		case GATEWAYUPGRADETYPE_MODEM :		return version->data > (int) gateway->modemspeed && version->data <= gd->bandwidth;
+	}
+	return false;
+
+}
+
+Sale *Jobs::FindHardware ( int payment )
+{
+
 	std::vector <Sale *> fitting;
 	LList <Sale *> &sales = Uplink ()->hw_sales;
 
 	for ( size_t i = 0; i < sales.size (); ++i ) {
-
-		Sale *sale = sales.get (i);
-		SaleVersion *version = sale ? sale->GetVersion ( 1 ) : NULL;
-		if ( !version || version->cost < payment || version->cost > payment * 1.5f ) continue;
-
-		bool fits = false;
-		switch ( sale->swhwTYPE ) {
-			case GATEWAYUPGRADETYPE_CPU :		fits = version->data > slowest;											break;
-			case GATEWAYUPGRADETYPE_RAM :		fits = version->data > smallest;											break;
-			case GATEWAYUPGRADETYPE_MEMORY :	fits = (int) gateway->memorysize + version->data <= gd->maxmemory * 8;		break;
-			case GATEWAYUPGRADETYPE_MODEM :		fits = version->data > (int) gateway->modemspeed && version->data <= gd->bandwidth;
-																														break;
-		}
-		if ( fits ) fitting.push_back ( sale );
-
+		SaleVersion *version = sales.get (i) ? sales.get (i)->GetVersion ( 1 ) : NULL;
+		if ( version && version->cost >= payment && version->cost <= payment * 1.5f && FitsGateway ( sales.get (i) ) ) fitting.push_back ( sales.get (i) );
 	}
 
 	return fitting.empty () ? NULL : fitting [NumberGenerator::RandomNumber ( (int) fitting.size () )];
@@ -535,7 +538,7 @@ bool Jobs::IsComplete_Shipping ( Mission *mission, Person *person, Message *mess
 	char const *separator = strchr ( mission->completionE, ';' );
 	if ( separator && record->getUnits () == atoi ( mission->completionE ) ) {
 		Sale *sale = HardwareSale ( separator + 1 );
-		if ( sale ) {
+		if ( FitsGateway ( sale ) ) {				// Otherwise the client pays the credits
 			SendHardware ( sale );
 			mission->SetPayment ( 0 );
 			Message *mail = new Message ();
@@ -724,7 +727,7 @@ Mission *Jobs::Harvest ( Company *employer, Computer *target, int system, int mi
 				   "sniffer, the traffic is lost." << std::endl
 				<< std::endl
 				<< ( name.empty () ? "" : "An ARP Poisoner gets you between this system and the rest of the network, for the first visit and for the second.\n\n" )
-				<< "Send the captured file to" << std::endl
+				<< "Send the captured traffic in one file to" << std::endl
 				<< terms.contact << std::endl
 				<< std::endl
 				<< "END";
