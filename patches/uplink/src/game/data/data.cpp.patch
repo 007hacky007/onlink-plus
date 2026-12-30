@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 ea2d1088fcce0fc5d03845906ca3d5adf67c4afaeced50c620d5d6d5b96f327e
+result-sha256 5b6489b3de70b3844fe2a261393ecc5a2c929d0cb3632d92eb9d7823b26757f0
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -29,7 +29,28 @@ result-sha256 ea2d1088fcce0fc5d03845906ca3d5adf67c4afaeced50c620d5d6d5b96f327e
 +		SOFTWARETYPE_HUDUPGRADE	11
 +		SOFTWARETYPE_SYSUPGRADE	13
 +		SOFTWARETYPE_OTHER		15
-@@ 142 1 51 -
+@@ 142 1 72 -
++							"ARP_Poisoner",				9,		18000,	3,		1,	"ARP POISONER V1.0\n"
++                                                                                        "TYPE: Software.LAN\n\n"
++                                                                                        "Leads the traffic of a system on the network through you. Its password comes along,\n"
++                                                                                        "and a Packet Sniffer can listen. The sysadmin will notice when the time is over.\n"
++                                                                                        "Works on level 1 systems only, and holds the link for 40 seconds.\n"
++                                                                                        "An ARP Guard halves the time.",
++
++							"ARP_Poisoner",				9,		28000,	3,		2,	"ARP POISONER V2.0\n"
++                                                                                        "TYPE: Software.LAN\n\n"
++                                                                                        "Leads the traffic of a system on the network through you. Its password comes along,\n"
++                                                                                        "and a Packet Sniffer can listen. The sysadmin will notice when the time is over.\n"
++                                                                                        "Works on level 1 and 2 systems, and holds the link for 60 seconds.\n"
++                                                                                        "An ARP Guard halves the time.",
++
++							"ARP_Poisoner",				9,		42000,	4,		3,	"ARP POISONER V3.0\n"
++                                                                                        "TYPE: Software.LAN\n\n"
++                                                                                        "Leads the traffic of a system on the network through you. Its password comes along,\n"
++                                                                                        "and a Packet Sniffer can listen. The sysadmin will notice when the time is over.\n"
++                                                                                        "Works on all LAN systems, and holds the link for 90 seconds.\n"
++                                                                                        "An ARP Guard halves the time.",
++
 +							"B.Monitor_Bypass",			5,		8000,	1,		1,	"BANDWIDTH MONITOR BYPASS V1.0\n"
 +                                                                                        "TYPE: software.Bypasser\n\n"
 +                                                                                        "Actively bypasses bandwidth monitors with a security level of 1\n"

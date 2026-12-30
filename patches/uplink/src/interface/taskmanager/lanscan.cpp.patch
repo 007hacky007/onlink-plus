@@ -1,7 +1,10 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/lanscan.cpp
 base-sha256 b4bc65b585e7e606a6ee452b635596d544f0d1ba487b8a5bd342d7fad147677a
-result-sha256 6cfedfcee28bcaf4cd32a54b7f781bd4f0473832b935578cce257c8fcdb50b3c
+result-sha256 bdc2a47392164d0eec1a364b3ddc79c0639da4335ff62b94fe547ecd2272c7f4
+@@ 29 0 2 -
++#include "world/computer/lanmonitor.h"
++#include "world/vlocation.h"
 @@ 34 1 0 -
 @@ 38 3 0 LanScan::LanScan
 @@ 48 69 1 LanScan::BorderDraw
@@ -22,6 +25,15 @@ result-sha256 6cfedfcee28bcaf4cd32a54b7f781bd4f0473832b935578cce257c8fcdb50b3c
 +                            SgPlaySound ( "sounds/done.wav", true );
 @@ 229 1 1 LanScan::Tick
 +                            SgPlaySound ( "sounds/done.wav", true );
+@@ 246 1 8 LanScan::Tick
++
++			// The router tells about it
++
++			VLocation *vl = game->GetWorld ()->GetVLocation ( ip );
++			Computer *comp = vl ? vl->GetComputer () : NULL;
++			bool const guard = comp && comp->GetOBJECTID () == OID_LANCOMPUTER && LanMonitor::HasArpGuard ( (LanComputer *) comp );
++
++			EclRegisterCaptionChange ( sprogress, guard ? "ARP Guard detected" : "Finished...", 0 );
 @@ 275 1 1 LanScan::CreateInterface
 +		button_assignbitmap ( stitle, "software/go.png" );
 @@ 285 1 1 LanScan::CreateInterface

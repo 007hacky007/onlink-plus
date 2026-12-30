@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <algorithm>
+
 #include "vanbakel.h"
 #include "eclipse.h"
 #include "gucci.h"
@@ -18,6 +20,8 @@
 #include "app/globals.h"
 #include "app/miscutils.h"
 #include "app/opengl_interface.h"
+
+#include "options/options.h"
 
 #include "interface/taskmanager/windowtask.h"
 
@@ -115,10 +119,13 @@ void WindowTask::MoveTo ( int x, int y, int time_ms )
 
 	if ( !IsInterfaceVisible () ) return;
 
-	left = x;
-	top = y;
+	// Always on the screen, and never on the bar at the top
+
+	Options *options = app->GetOptions ();
+	left = std::max ( 0, std::min ( x, options->GetOptionValue ( "graphics_screenwidth" ) - width ) );
+	top = std::max ( 20, std::min ( y, options->GetOptionValue ( "graphics_screenheight" ) - 100 ) );
 	for ( size_t i = 0; i < parts.size (); ++i ) {
-		EclRegisterMovement ( parts [i].name.c_str (), x + parts [i].x, y + parts [i].y, time_ms );
+		EclRegisterMovement ( parts [i].name.c_str (), left + parts [i].x, top + parts [i].y, time_ms );
 		EclButtonBringToFront ( parts [i].name.c_str () );
 	}
 

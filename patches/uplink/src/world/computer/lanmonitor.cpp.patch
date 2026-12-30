@@ -1,18 +1,28 @@
 uplink-patch 1
 file uplink/src/world/computer/lanmonitor.cpp
 base-sha256 ae30119caeab982ab41ca3b9e51243f6d92730099007d3a53d11adbc3c8781e9
-result-sha256 e39b7d79f74407e901cd81ecc0100556224a9406a06b3622400b6cf4bfeddba9
-@@ 10 0 2 -
-+
+result-sha256 a20ca01a63fd0617b9fc72e4ee26c8c7d409db2e97e41201f49d8f7cdd05cff6
+@@ 11 0 2 -
 +#include "world/company/mission.h"
-@@ 41 0 3 -
++
+@@ 12 0 1 -
++#include "game/data/data.h"
+@@ 19 0 1 -
++#include "world/company/company.h"
+@@ 40 0 7 -
++int LanMonitor::poisoned = -1;
++Date LanMonitor::poisoneduntil;
++int LanMonitor::lost = -1;
++int LanMonitor::lostuntil = 0;
++
 +bool LanMonitor::spiked = false;
 +bool LanMonitor::reported = false;
+@@ 63 0 5 LanMonitor::BeginAttack
++	poisoned = -1;
++	lost = -1;
 +
-@@ 64 0 3 LanMonitor::BeginAttack
 +	spiked = false;
 +	reported = false;
-+
 @@ 72 0 2 LanMonitor::BeginAttack
 +        if ( lanComputer->generate ) lanComputer->GenerateLan ();
 +
@@ -28,7 +38,9 @@ result-sha256 e39b7d79f74407e901cd81ecc0100556224a9406a06b3622400b6cf4bfeddba9
 +        lanComputer->systems.get ( ourFirstLink )->IncreaseVisibility( LANSYSTEMVISIBLE_TYPE );
 @@ 125 1 1 LanMonitor::ResetAll
 +	connection.empty ();
-@@ 132 0 2 LanMonitor::ResetAll
+@@ 132 0 4 LanMonitor::ResetAll
++	poisoned = -1;
++	lost = -1;
 +	spiked = false;
 +	reported = false;
 @@ 168 2 2 LanMonitor::ExtendConnection
@@ -80,6 +92,50 @@ result-sha256 e39b7d79f74407e901cd81ecc0100556224a9406a06b3622400b6cf4bfeddba9
 +        for ( size_t i = 0; i < newSystem->validSubnets.size (); ++i ) {
 +			if ( newSystem->validSubnets.valid ( i ) ) {
 +				int thisSubnet = newSystem->validSubnets.get (i);
+@@ 365 0 30 LanMonitor::Update
++bool LanMonitor::HasArpGuard ( LanComputer const *comp )
++{
++
++	UplinkAssert ( comp );
++	Company *company = game->GetWorld ()->GetCompany ( comp->companyname );
++	return company && company->size >= MINCOMPANYSIZE_ARPGUARD;
++
++}
++
++void LanMonitor::Poison ( int system, int seconds )
++{
++
++	poisoned = system;
++	poisoneduntil.SetDate ( &(game->GetWorld ()->date) );
++	poisoneduntil.AdvanceSecond ( seconds );
++	lost = -1;
++
++}
++
++int LanMonitor::PoisonSeconds ()
++{
++
++	Date const &now = game->GetWorld ()->date;
++	if ( poisoned == -1 || !poisoneduntil.After ( &now ) ) return 0;
++
++	int const until = poisoneduntil.GetHour () * 3600 + poisoneduntil.GetMinute () * 60 + poisoneduntil.GetSecond ();
++	return ( until - now.GetHour () * 3600 - now.GetMinute () * 60 - now.GetSecond () + 24 * 3600 ) % ( 24 * 3600 );
++
++}
++
+@@ 367 0 12 LanMonitor::Update
++
++	if ( poisoned != -1 && PoisonSeconds () == 0 ) {
++
++		// Two computers with one address.  Somebody has a look at it
++
++		lost = poisoned;
++		lostuntil = (int) EclGetAccurateTime () + 2000;
++		poisoned = -1;
++		SysAdminAwaken ();
++
++	}
++	if ( lost != -1 && (int) EclGetAccurateTime () >= lostuntil ) lost = -1;
 @@ 375 2 2 LanMonitor::Update
 +        EclSuperHighlight ( "hud_lanview", 0 );
 +        SgPlaySound ( "sounds/siren.wav", true );

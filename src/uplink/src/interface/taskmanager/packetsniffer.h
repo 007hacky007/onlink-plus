@@ -14,6 +14,8 @@
 #include <string>
 #include <vector>
 
+#include "world/date.h"
+
 #include "interface/taskmanager/windowtask.h"
 
 class Computer;
@@ -36,13 +38,17 @@ protected:
 	int messageend;
 	int nextline;									// When the traffic goes on
 
-	bool installing;
-	unsigned long bounceid;							// Connection of the installation
-	float ticksdone;
+	enum { NOTHING, INSTALL, COLLECT, REMOVE };
+
+	int action;										// What is going on
+	std::string actionplace;						// Where, it ends when the player is somewhere else
+	float ticksdone;								// Of an installation
+	Date actionend;									// In a local network everything takes some seconds
 
 protected:
 
-	static Computer *Place ();						// Where the player is and a sniffer can stay, or NULL
+	static Computer *Place ( int &system );			// Where the player is and a sniffer can stay, or NULL
+	static std::string PlaceName ();				// Of this connection, empty = none
 	std::string View () const;
 
 	void CreateParts ();
@@ -53,9 +59,8 @@ protected:
 	void AddLine ( std::string const &text, int colour );
 	void Traffic ();
 
-	void Install ();
-	void Collect ();
-	void RemovePost ();
+	void Begin ( int newaction );
+	void Finish ();
 
 	static void LineDraw ( EclButton *button, bool highlighted, bool clicked );
 	static void InstallClick ( EclButton *button );

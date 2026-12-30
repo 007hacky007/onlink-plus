@@ -23,6 +23,7 @@ class Company;
 class Computer;
 class Data;
 class DataFormat;
+class LanComputer;
 class Message;
 class Mission;
 class Person;
@@ -58,11 +59,14 @@ protected:
 	bool IsComplete_Harvest ( Mission *mission, Person *person, Message *message );
 
 	static bool Fits ( Mission const *mission, Data const *file );		// Traffic that this client has ordered
+	static bool HasEnough ( Mission const *mission );					// In the memory of the gateway
 
 public:
 
 	static Mission *Shipping ( Company *employer, int mindifficulty );
 	static Computer *HarvestTarget ( Company *employer );				// For tier 4, or NULL
+	static Computer *HarvestNetwork ( Company *employer, int level, int &system );	// Level 2 for tier 6, 3 for tier 8
+	static int HarvestSystem ( LanComputer *comp, int level );			// That tools of this version can get to, or -1
 	static Mission *Harvest ( Company *employer, Computer *target, int system, int mindifficulty );
 
 	static void Accepted ( Mission *mission );		// By the player.  Sets the due date and what belongs to it

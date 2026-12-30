@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include <algorithm>
+#include <set>
 #include <sstream>
 
 #include "gucci.h"
@@ -32,7 +33,10 @@
 #include "world/computer/databank.h"
 #include "world/computer/gateway.h"
 #include "world/computer/gatewaydef.h"
+#include "world/computer/lancomputer.h"
+#include "world/computer/lanmonitor.h"
 #include "world/computer/recordbank.h"
+#include "world/vlocation.h"
 #include "world/generator/freight.h"
 #include "world/generator/jobs.h"
 #include "world/generator/missiongenerator.h"
@@ -40,6 +44,8 @@
 #include "world/generator/sniffers.h"
 #include "world/generator/worldgenerator.h"
 #include "world/scheduler/installhardwareevent.h"
+
+#include "interface/localinterface/lan_interface.h"
 
 #include "mmgr.h"
 
@@ -126,6 +132,18 @@ void Jobs::Later ( int days, std::string const &headline, std::string const &det
 
 void Jobs::Update ()
 {
+
+	// Nobody can listen to a network that is not there any more
+
+	Player *player = game->GetWorld ()->GetPlayer ();
+	for ( size_t i = 0; i < player->missions.size (); ++i ) {
+		Mission *mission = player->missions.get (i);
+		if ( !mission || mission->TYPE != MISSION_HARVEST ) continue;
+		VLocation *vl = game->GetWorld ()->GetVLocation ( mission->completionA );
+		if ( ( vl && vl->GetComputer () && vl->GetComputer ()->isrunning ) || HasEnough ( mission ) ) continue;
+		MissionGenerator::MissionFailed ( mission, player, "The computer with this traffic is gone." );
+		player->RemoveMission ( (int) i-- );
+	}
 
 	for ( size_t i = 0; i < stories.size (); ) {
 
@@ -563,6 +581,98 @@ Computer *Jobs::HarvestTarget ( Company *employer )
 
 }
 
+int Jobs::HarvestSystem ( LanComputer *comp, int level )
+{
+
+	if ( comp->generate ) comp->GenerateLan ();
+
+	// Everything that tools of this version can get to from the router.  A lock opens by force
+	// or by the system that controls it, an address is taken from a system that is known
+
+	std::set <int> reached;
+	for ( size_t i = 0; i < comp->systems.size (); ++i )
+		if ( comp->systems.valid (i) && comp->systems.get (i)->TYPE == LANSYSTEM_ROUTER ) reached.insert ( (int) i );
+
+	for ( bool more = true; more; ) {
+
+		more = false;
+
+		for ( size_t i = 0; i < comp->links.size (); ++i ) {
+
+			LanComputerLink *link = comp->links.valid (i) ? comp->links.get (i) : NULL;
+			if ( !link || link->security > level ) continue;
+			bool const from = reached.count ( link->from ) != 0, to = reached.count ( link->to ) != 0;
+			if ( from == to ) continue;
+
+			int const next = from ? link->to : link->from;
+			if ( !comp->systems.valid ( next ) ) continue;
+			LanComputerSystem *system = comp->systems.get ( next );
+			if ( system->TYPE == LANSYSTEM_MAINSERVER ) continue;
+
+			if ( system->TYPE == LANSYSTEM_LOCK && system->data1 == 1 && system->security > level ) {
+				bool controlled = false;
+				for ( std::set <int>::iterator j = reached.begin (); j != reached.end (); ++j ) {
+					LanComputerSystem *other = comp->systems.get ( *j );
+					if ( other->TYPE == LANSYSTEM_AUTHENTICATION && ( other->data1 == next || other->data2 == next || other->data3 == next ) ) controlled = true;
+					if ( other->TYPE == LANSYSTEM_ISOLATIONBRIDGE && other->data2 == next ) controlled = true;
+				}
+				if ( !controlled ) continue;
+			}
+
+			if ( system->validSubnets.size () > 0 ) {
+				bool address = false;
+				for ( size_t j = 0; j < system->validSubnets.size (); ++j ) {
+					int const other = system->validSubnets.valid (j) ? system->validSubnets.get (j) : -1;
+					if ( reached.count ( other ) && comp->systems.get ( other )->security <= level ) address = true;
+				}
+				if ( !address ) continue;
+			}
+
+			reached.insert ( next );
+			more = true;
+
+		}
+
+	}
+
+	std::vector <int> found;
+	for ( std::set <int>::iterator i = reached.begin (); i != reached.end (); ++i ) {
+		LanComputerSystem *system = comp->systems.get ( *i );
+		if ( system->security == level && ( system->TYPE == LANSYSTEM_TERMINAL || system->TYPE == LANSYSTEM_AUTHENTICATION || system->TYPE == LANSYSTEM_HUB ) )
+			found.push_back ( *i );
+	}
+	return found.empty () ? -1 : found [NumberGenerator::RandomNumber ( (int) found.size () )];
+
+}
+
+Computer *Jobs::HarvestNetwork ( Company *employer, int level, int &system )
+{
+
+	Sniffers const &sniffers = game->GetWorld ()->plotgenerator.sniffers;
+
+	for ( int i = 0; i < 40; ++i ) {
+
+		// Up to size 64, or 65 to 71
+
+		Computer *target = level < 3 ? WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_LAN, employer->name, 65, -1 ) :
+									   WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_LAN, employer->name, 72, 65 );
+		if ( !target ) return NULL;
+		if ( target->GetOBJECTID () != OID_LANCOMPUTER || InUse ( MISSION_HARVEST, target->ip, NULL ) ||
+			 PlotGenerator::IsPlotCompany ( target->companyname ) ) continue;
+
+		bool listening = false;
+		for ( size_t j = 0; j < sniffers.Count (); ++j ) listening = listening || sniffers.Get (j)->ip == target->ip;
+		if ( listening ) continue;
+
+		system = HarvestSystem ( (LanComputer *) target, level );
+		if ( system != -1 && Sniffers::Possible ( target, system ) ) return target;
+
+	}
+
+	return NULL;
+
+}
+
 Mission *Jobs::Harvest ( Company *employer, Computer *target, int system, int mindifficulty )
 {
 
@@ -572,6 +682,7 @@ Mission *Jobs::Harvest ( Company *employer, Computer *target, int system, int mi
 
 	int const amount = NumberGenerator::RandomNumber ( 3 ) == 0 ? 3 : 4;
 	int const extra = (int) ( SNIFFER_EXTRAPAY * 100 + 0.5f );
+	std::string const name = system < 0 ? "" : LanInterface::SystemName ( (LanComputer *) target, system );
 	MissionTerms const terms = MissionGenerator::MakeTerms ( employer, mindifficulty, system < 0 ? PAYMENT_MISSION_HARVEST : PAYMENT_MISSION_HARVEST_LAN );
 
 	std::ostringstream fulldetails;
@@ -581,29 +692,36 @@ Mission *Jobs::Harvest ( Company *employer, Computer *target, int system, int mi
 				<< "TARGET COMPUTER DATA :" << std::endl
 				<< "   LOCATION: " << target->name << std::endl
 				<< "   IP      : " << target->ip << std::endl
+				<< ( name.empty () ? "" : "   SYSTEM  : " + name + "\n" )
 				<< "   TRAFFIC : " << amount << " GigaQuads" << std::endl
 				<< std::endl
 				<< "It captures 1 GigaQuad every day. For more than we have ordered you get another " << extra << " percent each, up to "
 				<< SNIFFER_MAXEXTRA << " GigaQuads. But every day makes their Intrusion Detector more suspicious, and when it finds the "
 				   "sniffer, the traffic is lost." << std::endl
 				<< std::endl
+				<< ( name.empty () ? "" : "An ARP Poisoner gets you between this system and the rest of the network, for the first visit and for the second.\n\n" )
 				<< "Send the captured file to" << std::endl
 				<< terms.contact << std::endl
 				<< std::endl
 				<< "END";
 
-	char ordered [16], place [16], secure [160];
+	char ordered [16], place [16], secure [256];
 	UplinkSnprintf ( ordered, sizeof ( ordered ), "%d", amount );
 	UplinkSnprintf ( place, sizeof ( place ), "%d", system );
 	UplinkSnprintf ( secure, sizeof ( secure ), "They have an Intrusion Detector of level %d. You will need a Packet Sniffer, better one that suits it.",
 					 Sniffers::Detector ( target ) );
 
+	if ( system >= 0 )
+		UplinkSnprintf ( secure, sizeof ( secure ), "The system has security level %d, and there is an Intrusion Detector of level %d. You will need an ARP Poisoner and "
+						 "a Packet Sniffer that suit them.%s", ( (LanComputer *) target )->systems.get ( system )->security, Sniffers::Detector ( target ),
+						 LanMonitor::HasArpGuard ( (LanComputer *) target ) ? " They have an ARP Guard as well." : "" );
+
 	std::string const who = std::string ( "The " ) + target->name + ". They are a rival of ours.";
 
 	Mission *mission = new Mission ();
 	mission->SetTYPE			( MISSION_HARVEST );
-	mission->SetCompletion		( target->ip, ordered, place, NULL, NULL );
-	mission->SetDescription		( "Collect internal traffic of a rival" );
+	mission->SetCompletion		( target->ip, ordered, place, name.empty () ? NULL : name.c_str (), NULL );
+	mission->SetDescription		( system < 0 ? "Collect internal traffic of a rival" : "Collect traffic inside a local network" );
 	mission->SetFullDetails		( fulldetails.str ().c_str () );
 	mission->SetWhySoMuchMoney	( "It takes some days, and you have to come back." );
 	mission->SetHowSecure		( secure );
@@ -654,11 +772,22 @@ bool Jobs::IsComplete_Harvest ( Mission *mission, Person *person, Message *messa
 
 }
 
+bool Jobs::HasEnough ( Mission const *mission )
+{
+
+	DataBank const &memory = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
+	for ( size_t i = 0; i < memory.GetDataSize (); ++i ) {
+		Data *file = memory.GetDataFile (i);
+		if ( file && Fits ( mission, file ) && (int) file->size >= atoi ( mission->completionB ) ) return true;
+	}
+	return false;
+
+}
+
 void Jobs::SnifferFound ( std::string const &ip, int system )
 {
 
 	Player *player = game->GetWorld ()->GetPlayer ();
-	DataBank const &memory = player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
 
 	for ( size_t i = 0; i < player->missions.size (); ++i ) {
 
@@ -667,12 +796,7 @@ void Jobs::SnifferFound ( std::string const &ip, int system )
 
 		// Who has enough of it at home already can still send it
 
-		bool enough = false;
-		for ( size_t j = 0; j < memory.GetDataSize (); ++j ) {
-			Data *file = memory.GetDataFile ( j );
-			if ( file && Fits ( mission, file ) && (int) file->size >= atoi ( mission->completionB ) ) enough = true;
-		}
-		if ( enough ) continue;
+		if ( HasEnough ( mission ) ) continue;
 
 		MissionGenerator::MissionFailed ( mission, player, "They have found your Packet Sniffer and everything it had captured." );
 		player->RemoveMission ( (int) i-- );

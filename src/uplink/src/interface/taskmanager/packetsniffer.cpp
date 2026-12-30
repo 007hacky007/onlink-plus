@@ -31,6 +31,7 @@
 #include "world/vlocation.h"
 #include "world/company/company.h"
 #include "world/computer/computer.h"
+#include "world/computer/lanmonitor.h"
 #include "world/computer/recordbank.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/sniffers.h"
@@ -63,32 +64,61 @@ PacketSniffer::PacketSniffer () : WindowTask ( "packetsniffer", "Packet Sniffer"
 
 	messageend = 0;
 	nextline = 0;
-	installing = false;
-	bounceid = 0;
+	action = NOTHING;
 	ticksdone = 0.0f;
 
 	// The known access codes of a login screen stay free
 
-	if ( app->GetOptions ()->GetOptionValue ( "graphics_screenheight" ) >= 700 ) top = 480;
+	int const screenheight = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" );
+	if ( screenheight >= 700 ) {
+		top = 480;
+		Player *player = game->GetWorld ()->GetPlayer ();
+		if ( player->IsConnected () && player->GetRemoteHost ()->GetComputer ()->TYPE == COMPUTER_TYPE_LAN ) {
+			left = 300;											// Below the view of the network
+			top = screenheight * 370 / 480 + 40;
+		}
+	}
 
 }
 
-Computer *PacketSniffer::Place ()
+Computer *PacketSniffer::Place ( int &system )
 {
+
+	system = -1;
 
 	Player *player = game->GetWorld ()->GetPlayer ();
 	if ( !player->IsConnected () ) return NULL;
 	Computer *comp = player->GetRemoteHost ()->GetComputer ();
 	UplinkAssert ( comp );
-	return Sniffers::Possible ( comp, -1 ) ? comp : NULL;
+
+	// In a local network the traffic has to come along here first
+
+	if ( comp->TYPE == COMPUTER_TYPE_LAN ) {
+		system = LanMonitor::poisoned;
+		if ( system == -1 ) return NULL;
+	}
+	return Sniffers::Possible ( comp, system ) ? comp : NULL;
+
+}
+
+std::string PacketSniffer::PlaceName ()
+{
+
+	int system;
+	Computer *comp = Place ( system );
+	if ( !comp ) return "";
+	char text [64];
+	UplinkSnprintf ( text, sizeof ( text ), "%s;%d;%d", comp->ip, system, game->GetWorld ()->GetPlayer ()->GetConnection ()->bounceid );
+	return text;
 
 }
 
 std::string PacketSniffer::View () const
 {
 
-	Computer *comp = Place ();
-	if ( comp ) return std::string ( comp->ip ) + ( Posts ().Find ( comp->ip, -1 ) ? " +" : " -" );
+	int system;
+	Computer *comp = Place ( system );
+	if ( comp ) return PlaceName () + ( Posts ().Find ( comp->ip, system ) ? " +" : " -" );
 
 	std::string text = "list";
 	for ( size_t i = 0; i < Posts ().Count (); ++i ) text += " " + Posts ().Get (i)->ip;
@@ -100,7 +130,8 @@ void PacketSniffer::CreateParts ()
 {
 
 	view = View ();
-	Computer *comp = Place ();
+	int system;
+	Computer *comp = Place ( system );
 	if ( !comp ) {
 		CreateList ();
 		return;
@@ -119,7 +150,7 @@ void PacketSniffer::CreateParts ()
 	EclRegisterButtonCallbacks ( PartName ( "progress" ).c_str (), ProgressDraw, NULL, NULL, NULL );
 	y += 15;
 
-	bool const installed = Posts ().Find ( comp->ip, -1 ) != NULL;
+	bool const installed = Posts ().Find ( comp->ip, system ) != NULL;
 	int const buttons = installed ? 120 : 60;
 	AddPart ( "status", 0, 0, y, WIDTH - buttons, 15, "", "" );
 	EclRegisterButtonCallbacks ( PartName ( "status" ).c_str (), PanelDraw, NULL, NULL, NULL );
@@ -192,7 +223,8 @@ void PacketSniffer::ShowState ()
 {
 
 	char text [128];
-	Computer *comp = Place ();
+	int system;
+	Computer *comp = Place ( system );
 
 	if ( !comp ) {
 
@@ -204,13 +236,19 @@ void PacketSniffer::ShowState ()
 			SetText ( "post", (int) i, text );
 			SetWidth ( "bar", (int) i, std::min ( BAR, (int) ( BAR * post->suspicion / 100 ) ) );
 		}
-		UplinkSnprintf ( text, sizeof ( text ), Posts ().Count () ? "%d of %d sniffers" : "No sniffers yet", (int) Posts ().Count (), SNIFFER_MAXPOSTS );
+		Player *player = game->GetWorld ()->GetPlayer ();
+		if ( player->IsConnected () && player->GetRemoteHost ()->GetComputer ()->TYPE == COMPUTER_TYPE_LAN )
+			UplinkSafeStrcpy ( text, "Poison a link of this network first" )
+		else
+			UplinkSnprintf ( text, sizeof ( text ), Posts ().Count () ? "%d of %d sniffers" : "No sniffers yet", (int) Posts ().Count (), SNIFFER_MAXPOSTS );
 
 	}
 	else {
 
-		Sniffers::Post const *post = Posts ().Find ( comp->ip, -1 );
-		if ( installing )	UplinkSafeStrcpy ( text, "Installing..." )
+		Sniffers::Post const *post = Posts ().Find ( comp->ip, system );
+		if ( action == INSTALL )		UplinkSafeStrcpy ( text, "Installing..." )
+		else if ( action == COLLECT )	UplinkSafeStrcpy ( text, "Copying..." )
+		else if ( action == REMOVE )	UplinkSafeStrcpy ( text, "Removing..." )
 		else if ( !post )	UplinkSnprintf ( text, sizeof ( text ), "Detector level %d", Sniffers::Detector ( comp ) );
 		else				UplinkSnprintf ( text, sizeof ( text ), "Collecting, %d GQ", post->days );
 
@@ -248,7 +286,8 @@ void PacketSniffer::Traffic ()
 
 	static char const *const KINDS [] = { "SYN", "ACK", "PSH", "FIN", "UDP", "ARP" };
 
-	Computer *comp = Place ();
+	int system;
+	Computer *comp = Place ( system );
 	UplinkAssert ( comp );
 	int const now = (int) EclGetAccurateTime ();
 	if ( now < nextline ) return;
@@ -287,75 +326,95 @@ void PacketSniffer::Traffic ()
 void PacketSniffer::InstallClick ( EclButton *button )
 {
 
-	( (PacketSniffer *) FromButton ( button ) )->Install ();
+	( (PacketSniffer *) FromButton ( button ) )->Begin ( INSTALL );
 
 }
 
 void PacketSniffer::CollectClick ( EclButton *button )
 {
 
-	( (PacketSniffer *) FromButton ( button ) )->Collect ();
+	( (PacketSniffer *) FromButton ( button ) )->Begin ( COLLECT );
 
 }
 
 void PacketSniffer::RemoveClick ( EclButton *button )
 {
 
-	( (PacketSniffer *) FromButton ( button ) )->RemovePost ();
+	( (PacketSniffer *) FromButton ( button ) )->Begin ( REMOVE );
 
 }
 
-void PacketSniffer::Install ()
+void PacketSniffer::Begin ( int newaction )
 {
 
-	Computer *comp = Place ();
-	if ( installing || !comp ) return;
+	int system;
+	Computer *comp = Place ( system );
+	if ( action != NOTHING || !comp ) return;
 
-	if ( game->GetInterface ()->GetRemoteInterface ()->security_level != 1 ) {
-		Say ( "Error: Not admin" );
-		return;
+	action = newaction;
+	actionplace = PlaceName ();
+	ticksdone = 0.0f;
+
+	if ( system != -1 ) {
+
+		// Nobody has to log in there, but it must be done before the link is lost
+
+		if ( LanMonitor::PoisonSeconds () < ARP_INSTALLSECONDS ) {
+			action = NOTHING;
+			Say ( "Not enough time" );
+			return;
+		}
+		actionend.SetDate ( &(game->GetWorld ()->date) );
+		actionend.AdvanceSecond ( ARP_INSTALLSECONDS );
+
+	}
+	else {
+
+		if ( game->GetInterface ()->GetRemoteInterface ()->security_level != 1 ) {
+			action = NOTHING;
+			Say ( "Error: Not admin" );
+			return;
+		}
+		if ( action != INSTALL ) {
+			Finish ();
+			return;
+		}
+		if ( comp->security.IsRunning_Monitor () ) game->GetWorld ()->GetPlayer ()->GetConnection ()->BeginTrace ();
+
 	}
 
-	Connection *connection = game->GetWorld ()->GetPlayer ()->GetConnection ();
-	installing = true;
-	bounceid = connection->bounceid;
-	ticksdone = 0.0f;
-	if ( comp->security.IsRunning_Monitor () ) connection->BeginTrace ();
 	SgPlaySound ( "sounds/runsoftware.wav", true );
 
 }
 
-void PacketSniffer::Collect ()
+void PacketSniffer::Finish ()
 {
 
-	Computer *comp = Place ();
-	if ( !comp ) return;
-	if ( game->GetInterface ()->GetRemoteInterface ()->security_level != 1 ) {
-		Say ( "Error: Not admin" );
-		return;
+	int system;
+	Computer *comp = Place ( system );
+	UplinkAssert ( comp );
+
+	int const done = action;
+	action = NOTHING;
+
+	if ( done == INSTALL ) {
+		char const *problem = Posts ().Install ( comp, system, version );
+		if ( problem ) Say ( problem );
+		SetWidth ( "progress", 0, 0 );
 	}
-
-	std::string login;
-	char const *problem = Posts ().Collect ( comp->ip, -1, login );
-	Say ( problem ? problem : "Copied to memory" );
-	if ( problem || login.empty () ) return;
-
-	AddLine ( login, 2 );
-	nextline = (int) EclGetAccurateTime () + 6000;			// Time to read it
-
-}
-
-void PacketSniffer::RemovePost ()
-{
-
-	Computer *comp = Place ();
-	if ( !comp ) return;
-	if ( game->GetInterface ()->GetRemoteInterface ()->security_level != 1 ) {
-		Say ( "Error: Not admin" );
-		return;
+	else if ( done == COLLECT ) {
+		std::string login;
+		char const *problem = Posts ().Collect ( comp->ip, system, login );
+		Say ( problem ? problem : "Copied to memory" );
+		if ( !problem && !login.empty () ) {
+			AddLine ( login, 2 );
+			nextline = (int) EclGetAccurateTime () + 6000;		// Time to read it
+		}
 	}
-	Posts ().Remove ( comp->ip, -1 );
-	Say ( "Removed" );
+	else if ( done == REMOVE ) {
+		Posts ().Remove ( comp->ip, system );
+		Say ( "Removed" );
+	}
 
 }
 
@@ -364,24 +423,23 @@ void PacketSniffer::Tick ( int n )
 
 	if ( !IsInterfaceVisible () ) return;
 
-	Computer *comp = Place ();
-	Connection *connection = game->GetWorld ()->GetPlayer ()->GetConnection ();
+	if ( action != NOTHING ) {
 
-	if ( installing ) {
-
-		if ( !comp || (unsigned long) connection->bounceid != bounceid ) installing = false;
+		int system;
+		if ( PlaceName () != actionplace ) action = NOTHING;
+		else if ( Place ( system ) && system != -1 ) {
+			if ( game->GetWorld ()->date.After ( &actionend ) ) Finish ();
+		}
 		else {
 			ticksdone += n;
 			SetWidth ( "progress", 0, std::min ( WIDTH, (int) ( WIDTH * ticksdone / TICKS ) ) );
-			if ( ticksdone >= TICKS ) {
-				installing = false;
-				char const *problem = Posts ().Install ( comp, -1, version );
-				if ( problem ) Say ( problem );
-				SetWidth ( "progress", 0, 0 );
-			}
+			if ( ticksdone >= TICKS ) Finish ();
 		}
 
 	}
+
+	int system;
+	Computer *comp = Place ( system );
 
 	// Another place, or a sniffer more or less
 
@@ -392,7 +450,7 @@ void PacketSniffer::Tick ( int n )
 		for ( size_t i = 0; i < lines.size (); ++i ) SetText ( "line", (int) i, lines [i].text.c_str () );
 	}
 
-	if ( comp && Posts ().Find ( comp->ip, -1 ) ) Traffic ();
+	if ( comp && Posts ().Find ( comp->ip, system ) ) Traffic ();
 	ShowState ();
 
 }

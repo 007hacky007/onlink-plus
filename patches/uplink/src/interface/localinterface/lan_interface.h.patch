@@ -1,7 +1,10 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/lan_interface.h
 base-sha256 ee4139ad6df0a9a7c0593e4cb38afda4554201dde6070e1cf780808e56944d32
-result-sha256 2eefd1bd3565217e2de47e5a9b96671a8e69044b165bd164ec08383cd644228f
+result-sha256 eb3960f90d5ce98d0d8c54c3ae93bbc54eac190f7a3f4de707f3085f509d7f2a
+@@ 16 0 2 -
++
++#include <string>
 @@ 61 2 2 -
 +    static void TitleDraw           ( EclButton *button, bool highlighted, bool clicked );
 +    static void PanelBackgroundDraw ( EclButton *button, bool highlighted, bool clicked );
@@ -26,6 +29,9 @@ result-sha256 2eefd1bd3565217e2de47e5a9b96671a8e69044b165bd164ec08383cd644228f
 @@ 82 2 0 -
 @@ 88 1 1 -
 +    static void ScrollClick ( EclButton *button );
+@@ 99 0 2 -
++
++	static std::string SystemName ( LanComputer *comp, int index );		// With a number when there are more of that kind
 @@ 114 1 1 -
 +	virtual bool IsVisible () const;
 @@ 116 1 1 -

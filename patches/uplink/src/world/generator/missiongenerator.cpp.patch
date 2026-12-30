@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/missiongenerator.cpp
 base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
-result-sha256 0d8304d8e52b8e7b68e5fd05feba547ee68bb44b6cc2f2e6aada76024afea30a
+result-sha256 e567ddde4d168326fdd75a97358b959077b69e1e61012790f173b1954f8b94b4
 @@ 11 0 1 -
 +#include <sstream>
 @@ 16 0 1 -
@@ -313,7 +313,7 @@ result-sha256 0d8304d8e52b8e7b68e5fd05feba547ee68bb44b6cc2f2e6aada76024afea30a
 +
 +		default :
 +			App::Output ( "Unrecognized tier" );
-@@ 197 1 306 MissionGenerator::GenerateMission
+@@ 197 1 322 MissionGenerator::GenerateMission
 +	}
 +
 +	if ( mission ) {
@@ -419,7 +419,7 @@ result-sha256 0d8304d8e52b8e7b68e5fd05feba547ee68bb44b6cc2f2e6aada76024afea30a
 +	if ( type == MISSION_HARVEST ) {
 +
 +		Computer *target = Jobs::HarvestTarget ( employer );
-+		return target ? Jobs::Harvest ( employer, target, -1, MINDIFFICULTY_MISSION_HARVEST ) : NULL;
++		if ( target ) return Jobs::Harvest ( employer, target, -1, MINDIFFICULTY_MISSION_HARVEST );
 +
 +	}
 +
@@ -480,10 +480,18 @@ result-sha256 0d8304d8e52b8e7b68e5fd05feba547ee68bb44b6cc2f2e6aada76024afea30a
 +Mission *MissionGenerator::GenerateTier6Mission ( Company *employer )
 +{
 +
-+	int types [3] = { MISSION_REMOVECOMPUTER, MISSION_STEALFILE, MISSION_DESTROYFILE };
-+	int chances [3] = { 39, 32, 29 };
++	int types [4] = { MISSION_REMOVECOMPUTER, MISSION_STEALFILE, MISSION_DESTROYFILE, MISSION_HARVEST };
++	int chances [4] = { 30, 24, 22, 24 };
 +
-+	int type = GenerateTierMissionType ( 6, types, chances, 3 );
++	int type = GenerateTierMissionType ( 6, types, chances, 4 );
++
++	if ( type == MISSION_HARVEST ) {
++
++		int system;
++		Computer *target = Jobs::HarvestNetwork ( employer, 2, system );
++		if ( target ) return Jobs::Harvest ( employer, target, system, 7 );			// Not every world has one, then it is another kind
++
++	}
 +
 +	if ( type == MISSION_REMOVECOMPUTER )
 +	{
@@ -540,10 +548,18 @@ result-sha256 0d8304d8e52b8e7b68e5fd05feba547ee68bb44b6cc2f2e6aada76024afea30a
 +Mission *MissionGenerator::GenerateTier8Mission ( Company *employer )
 +{
 +
-+	int types [3] = { MISSION_REMOVECOMPUTER, MISSION_STEALFILE, MISSION_DESTROYFILE };
-+	int chances [3] = { 40, 25, 35 };
++	int types [4] = { MISSION_REMOVECOMPUTER, MISSION_STEALFILE, MISSION_DESTROYFILE, MISSION_HARVEST };
++	int chances [4] = { 32, 20, 28, 20 };
 +
-+	int type = GenerateTierMissionType ( 8, types, chances, 3 );
++	int type = GenerateTierMissionType ( 8, types, chances, 4 );
++
++	if ( type == MISSION_HARVEST ) {
++
++		int system;
++		Computer *target = Jobs::HarvestNetwork ( employer, 3, system );
++		if ( target ) return Jobs::Harvest ( employer, target, system, 9 );			// Not every world has one, then it is another kind
++
++	}
 +
 +	if ( type == MISSION_REMOVECOMPUTER )
 +	{

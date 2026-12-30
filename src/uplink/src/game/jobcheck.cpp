@@ -40,6 +40,9 @@
 #include "world/generator/surprises.h"
 #include "world/generator/missiongenerator.h"
 #include "interface/taskmanager/tokencloner.h"
+#include "interface/taskmanager/arppoisoner.h"
+#include "interface/taskmanager/lanscan.h"
+#include "interface/localinterface/lan_interface.h"
 #undef protected
 
 #include "world/world.h"
@@ -57,6 +60,9 @@
 #include "world/computer/databank.h"
 #include "world/computer/gateway.h"
 #include "world/computer/gatewaydef.h"
+#include "world/computer/lancomputer.h"
+#include "world/computer/lanmonitor.h"
+#include "world/computer/computerscreen/passwordscreen.h"
 #include "world/computer/computerscreen/tokenscreen.h"
 #include "world/computer/recordbank.h"
 #include "world/computer/securitysystem.h"
@@ -66,6 +72,7 @@
 #include "world/generator/worldgenerator.h"
 
 #include "interface/interface.h"
+#include "interface/localinterface/localinterface.h"
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/remoteinterface/remoteinterfacescreen.h"
 #include "interface/remoteinterface/contactscreen_interface.h"
@@ -1077,6 +1084,224 @@ static void Harvest ( char const *step )
 }
 
 
+// ============================================================================
+// Local networks
+
+
+static void Lan ( char const *step )
+{
+
+	static LanComputer *lan = NULL;
+	static int system = -1, before = 0;
+	static bool atserver = false;
+	static int version = 0;
+
+	LocalInterface *panel = game->GetInterface ()->GetLocalInterface ();
+
+	if ( strncmp ( step, "accept", 6 ) == 0 ) {
+
+		int const tier = atoi ( step + 6 );
+		Mission *mission = NULL;
+		for ( int i = 0; !mission; ++i ) {
+			Company *employer = WorldGenerator::GetRandomCompany ();
+			Computer *target = Jobs::HarvestNetwork ( employer, tier == 6 ? 2 : 3, system );
+			if ( !target && i > 20 ) {						// This world has none, so that one gets a better system
+				std::vector <Computer *> all = Sniffable ( COMPUTER_TYPE_LAN, tier == 6 ? 1 : 65, tier == 6 ? 64 : 71 );
+				LanComputer *comp = (LanComputer *) all [i % all.size ()];
+				system = Jobs::HarvestSystem ( comp, tier == 6 ? 1 : 2 );
+				if ( system != -1 ) comp->systems.get ( system )->security = tier == 6 ? 2 : 3;
+				continue;
+			}
+			if ( target ) mission = Jobs::Harvest ( employer, target, system, tier == 6 ? 7 : 9 );
+		}
+		TakeFromList ( mission );
+		Me ()->GiveMission ( mission );
+		lan = (LanComputer *) game->GetWorld ()->GetVLocation ( mission->completionA )->GetComputer ();
+		before = Me ()->GetBalance ();
+		atserver = false;
+		printf ( "Driver: check agreed %d for %s\n", mission->payment, mission->completionD );
+
+	}
+	else if ( strcmp ( step, "open" ) == 0 ) {
+
+		// As if everything was found and opened, and the player went straight to the system
+
+		if ( lan->security.GetSystemType ( SECURITY_TYPE_SESSIONKEY ) ) lan->security.GetSystemType ( SECURITY_TYPE_SESSIONKEY )->Bypass ();
+		lan->isexternallyopen = true;
+		Go ( lan->ip );
+		std::map <int, int> camefrom;
+		std::vector <int> open ( 1, LanMonitor::currentSystem );
+		camefrom [open [0]] = -1;
+		for ( size_t i = 0; i < open.size (); ++i )
+			for ( size_t j = 0; j < lan->links.size (); ++j ) {
+				if ( !lan->links.valid (j) ) continue;
+				LanComputerLink *link = lan->links.get (j);
+				link->IncreaseVisibility ( LANLINKVISIBLE_AWARE );
+				int const next = link->from == open [i] ? link->to : link->to == open [i] ? link->from : -1;
+				if ( next == -1 || camefrom.count ( next ) || lan->systems.get ( next )->TYPE == LANSYSTEM_MAINSERVER ) continue;
+				camefrom [next] = open [i];
+				open.push_back ( next );
+			}
+		for ( size_t i = 0; i < lan->systems.size (); ++i )
+			if ( lan->systems.valid (i) ) lan->systems.get (i)->IncreaseVisibility ( LANSYSTEMVISIBLE_TYPE );
+		std::vector <int> way;
+		for ( int i = system; i != LanMonitor::currentSystem; i = camefrom [i] ) way.push_back ( i );
+		for ( size_t i = way.size (); i-- > 0; ) LanMonitor::ForceExtendConnection ( way [i] );
+		panel->RunScreen ( SCREEN_LAN );
+
+	}
+	else if ( strcmp ( step, "aim" ) == 0 ) {
+		char name [32];
+		UplinkSnprintf ( name, sizeof ( name ), "lansystem %d", system );
+		( (LanInterface *) panel->GetInterfaceScreen () )->SelectSystem ( system );
+		game->GetInterface ()->GetTaskManager ()->SetProgramTarget ( lan, name, system );
+	}
+	else if ( strcmp ( step, "password" ) == 0 ) {
+		char const *password = ArpPoisoner::Password ( lan, system );
+		BTree <char *> *codes = Me ()->codes.find ( lan->ip );
+		char *code = codes ? codes->find ( "Unused" ) : NULL;
+		printf ( "Driver: check password %s\n", password && code && strcmp ( code, password ) == 0 ? "known" : "missing" );
+	}
+	else if ( strcmp ( step, "leave" ) == 0 ) {
+		if ( LanMonitor::currentSystem != -1 && lan->systems.get ( LanMonitor::currentSystem )->TYPE == LANSYSTEM_MAINSERVER ) atserver = true;
+		Leave ();
+		lan->logbank.empty ();
+		game->GetWorld ()->GetVLocation ( IP_INTERNIC )->GetComputer ()->logbank.empty ();
+	}
+	else if ( strcmp ( step, "report" ) == 0 ) {
+		DataBank &bank = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
+		Data *file = NULL;
+		for ( size_t i = 0; i < bank.GetDataSize (); ++i )
+			if ( bank.GetDataFile (i) && strncmp ( bank.GetDataFile (i)->title, "capture_", 8 ) == 0 ) file = new Data ( bank.GetDataFile (i) );
+		bool const done = Report ( Job (), file );
+		printf ( "Driver: check report %s, paid %d, missions %d\n", done ? "yes" : "no", Me ()->GetBalance () - before, (int) Me ()->missions.size () );
+		printf ( "Driver: check main server %s\n", atserver ? "visited" : "never" );
+	}
+	else if ( strcmp ( step, "seconds" ) == 0 ) {
+		printf ( "Driver: check seconds" );
+		for ( int guard = 0; guard < 2; ++guard )
+			for ( int i = 1; i <= 3; ++i ) printf ( " %d", ArpPoisoner::Seconds ( (float) i, guard != 0 ) );
+		printf ( "\n" );
+	}
+	else if ( strcmp ( step, "jobs" ) == 0 ) {
+
+		for ( int tier = 6; tier <= 8; tier += 2 ) {
+			int made = 0, impossible = 0, least = 9, greatest = 0, smallest = 1000, largest = 0;
+			for ( int tries = 0; made < 200 && tries < 1000; ++tries ) {
+				Company *employer = WorldGenerator::GetRandomCompany ();
+				int which;
+				Computer *target = Jobs::HarvestNetwork ( employer, tier == 6 ? 2 : 3, which );
+				if ( !target && tries == 50 ) {				// See above
+					Lan ( tier == 6 ? "accept6" : "accept8" );
+					Me ()->RemoveMission ( Me ()->missions.size () - 1 );
+				}
+				Mission *mission = target ? Jobs::Harvest ( employer, target, which, tier == 6 ? 7 : 9 ) : NULL;
+				if ( !mission ) continue;
+				++made;
+				LanComputer *network = (LanComputer *) target;
+				int const wanted = atoi ( mission->completionC ), size = game->GetWorld ()->GetCompany ( target->companyname )->size;
+				if ( !network->systems.valid ( wanted ) || !strstr ( mission->GetFullDetails (), LanInterface::SystemName ( network, wanted ).c_str () ) ||
+					 network->systems.get ( wanted )->TYPE == LANSYSTEM_MAINSERVER ) ++impossible;
+				else {
+					least = std::min ( least, network->systems.get ( wanted )->security );
+					greatest = std::max ( greatest, network->systems.get ( wanted )->security );
+				}
+				smallest = std::min ( smallest, size );
+				largest = std::max ( largest, size );
+				TakeFromList ( mission );
+				mission->Deleteme ( true );
+			}
+			printf ( "Driver: check network jobs %d, made %d, impossible %d, level %d to %d, size %d to %d\n", tier, made, impossible, least, greatest, smallest, largest );
+		}
+
+	}
+	else if ( strcmp ( step, "tiers" ) == 0 ) {
+		for ( int tier = 6; tier <= 8; tier += 2 ) {
+			int made = 0;
+			int const found = Share ( tier, MISSION_HARVEST, made );
+			printf ( "Driver: check tier %d, %d of %d\n", tier, found, made );
+		}
+	}
+	else if ( strcmp ( step, "names" ) == 0 ) {
+		std::vector <Computer *> all = Sniffable ( COMPUTER_TYPE_LAN, 1, 1000 );
+		bool different = true, single = true;
+		for ( size_t i = 0; i < all.size (); ++i ) {
+			LanComputer *comp = (LanComputer *) all [i];
+			if ( comp->generate ) comp->GenerateLan ();
+			std::set <std::string> names;
+			for ( size_t j = 0; j < comp->systems.size (); ++j ) {
+				if ( !comp->systems.valid (j) ) continue;
+				std::string const name = LanInterface::SystemName ( comp, (int) j );
+				different = names.insert ( name ).second && different;
+				if ( comp->systems.get (j)->TYPE == LANSYSTEM_ROUTER ) single = single && name == "Router";
+			}
+		}
+		printf ( "Driver: check names different %s, single without a number %s\n", different ? "yes" : "no", single ? "yes" : "no" );
+	}
+	else if ( strcmp ( step, "gone" ) == 0 ) {
+		while ( Me ()->missions.size () ) Me ()->RemoveMission ( 0 );
+		Lan ( "accept6" );
+		Go ( IP_INTERNIC );
+		Posts ()->Install ( lan, system, 2.0f );
+		Leave ();
+		int const mails = Mails ( "Mission FAILED" );
+		lan->SetIsRunning ( false );
+		game->GetWorld ()->plotgenerator.jobs.Update ();
+		Posts ()->Update ();
+		printf ( "Driver: check gone missions %d, mails %d, sniffers %d\n", (int) Me ()->missions.size (), Mails ( "Mission FAILED" ) - mails, (int) Posts ()->Count () );
+	}
+	else if ( strcmp ( step, "levels" ) == 0 ) {
+		Lan ( "accept8" );
+		Lan ( "open" );
+	}
+	else if ( strncmp ( step, "try", 3 ) == 0 ) {
+
+		// Systems of level 1 to 3, with one version.
+
+		version = atoi ( step + 3 );
+		game->GetInterface ()->GetTaskManager ()->RunSoftware ( "ARP_Poisoner", (float) version );
+	}
+	else if ( strcmp ( step, "tried" ) == 0 ) {
+		ArpPoisoner *tool = (ArpPoisoner *) SvbGetTask ( "ARP_Poisoner" );
+		std::string text;
+		for ( int security = 1; security <= 3; ++security ) {
+			LanMonitor::poisoned = -1;
+			lan->systems.get ( system )->security = security;
+			tool->state = ArpPoisoner::IDLE;
+			Lan ( "aimtool" );
+			tool->Tick ( TICKSREQUIRED_SPOOFLANSYSTEM );
+			text += LanMonitor::poisoned == system ? " yes" : " no";
+		}
+		LanMonitor::poisoned = -1;
+		printf ( "Driver: check tried version %d:%s\n", version, text.c_str () );
+		SvbRemoveTask ( SvbLookupPID ( tool ) );
+	}
+	else if ( strcmp ( step, "aimtool" ) == 0 ) {
+		char name [32];
+		UplinkSnprintf ( name, sizeof ( name ), "lansystem %d", system );
+		( (ArpPoisoner *) SvbGetTask ( "ARP_Poisoner" ) )->SetTarget ( lan, name, system );
+	}
+	else if ( strcmp ( step, "over" ) == 0 ) {
+		Lan ( "accept8" );
+		Lan ( "open" );
+		LanMonitor::Poison ( system, 1 );
+		before = LanMonitor::sysAdminState;
+	}
+	else if ( strcmp ( step, "admin" ) == 0 )
+		printf ( "Driver: check admin before %d, after %d, link %s\n", before, LanMonitor::sysAdminState, LanMonitor::poisoned == -1 ? "closed" : "open" );
+	else if ( strcmp ( step, "scan" ) == 0 ) {
+		LanMonitor::SysAdminSleep ();
+		game->GetInterface ()->GetTaskManager ()->RunSoftware ( "LAN_Scan", 3.0f );
+		LanScan *scan = (LanScan *) SvbGetTask ( "LAN_Scan" );
+		char name [32];
+		UplinkSnprintf ( name, sizeof ( name ), "lanscan_title %d", SvbLookupPID ( scan ) );
+		LanScan::GoClick ( EclGetButton ( name ) );
+	}
+	else printf ( "Driver: check new lan %s is unknown\n", step );
+
+}
+
+
 void JobCheck ( char const *what, char const *step )
 {
 
@@ -1087,6 +1312,7 @@ void JobCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "ship" ) == 0 )		Ship ( step );
 	else if ( strcmp ( what, "sniff" ) == 0 )		Sniff ( step );
 	else if ( strcmp ( what, "harvest" ) == 0 )		Harvest ( step );
+	else if ( strcmp ( what, "lan" ) == 0 )			Lan ( step );
 	else											printf ( "Driver: check new %s %s is unknown\n", what, step );
 
 }

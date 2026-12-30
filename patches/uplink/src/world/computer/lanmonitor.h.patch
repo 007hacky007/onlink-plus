@@ -1,10 +1,21 @@
 uplink-patch 1
 file uplink/src/world/computer/lanmonitor.h
 base-sha256 ce52de8a5e9e9e3e1ad347e08d388bcf0f03c5a703be560237f7fdbe4c4e34ee
-result-sha256 7754971c82330509dbd0d63f6687757fd76cc6ec88d9ff426b5a61b55becbf79
-@@ 38 0 3 -
+result-sha256 c8d4bc76f18e7f9f0d19f12ed18dfc115478e3c097cf1ed10a513fe71c491ac7
+@@ 15 0 2 -
++
++#include "world/date.h"
+@@ 38 0 7 -
++	static int poisoned;										// The system whose traffic comes along here, or -1
++	static Date poisoneduntil;
++	static int lost;											// It was open until now, or -1
++	static int lostuntil;
 +	static bool spiked;											// Its systems were stopped from outside
 +	static bool reported;										// The attack is known to the owner
 +
-@@ 53 0 1 -
+@@ 53 0 5 -
 +	static void SetCurrentSpike		( bool newCurrentSpike );
++
++	static bool HasArpGuard ( LanComputer const *comp );		// A bigger company watches who answers for whom
++	static void Poison ( int system, int seconds );
++	static int  PoisonSeconds ();								// That are left

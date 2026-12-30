@@ -1,7 +1,11 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/lan_interface.cpp
 base-sha256 4d380d94c218b120a2edb58402d2cc2d2f263e5aba100d43223d609b1b2f094b
-result-sha256 db2ccada6e4b6fcc570d730f0fc73d3537e034b9e950d1ec873df4017fcc6707
+result-sha256 10a1f59241dcfb2edc30e97fa71e0ab8b0fd59ef02a6004911e928bf61864814
+@@ 23 0 1 -
++#include "world/company/mission.h"
+@@ 27 0 1 -
++#include "world/generator/missiongenerator.h"
 @@ 44 16 16 -
 +    "Router",                   "lan/router.png",           48, 32, "A router.\n\nThe public entry point to this LAN. The main external Internet connection runs through here.",
 +    "Hub",                      "lan/hub.png",              48, 20, "A hub.\n\nConnects numerous seperate systems together.",
@@ -48,6 +52,15 @@ result-sha256 db2ccada6e4b6fcc570d730f0fc73d3537e034b9e950d1ec873df4017fcc6707
 +                LanComputerSystem *from = lancomp->systems.get( link->from );
 +                LanComputerSystem *to = lancomp->systems.get( link->to );
 @@ 234 2 0 LanInterface::LanBackgroundDraw
+@@ 280 1 6 LanInterface::LanBackgroundDraw
++					bool const open = LanMonitor::poisoned != -1 && ( link->from == LanMonitor::poisoned || link->to == LanMonitor::poisoned );
++					bool const lost = LanMonitor::lost != -1 && ( link->from == LanMonitor::lost || link->to == LanMonitor::lost );
++					if ( open )			glColor4f ( 1.0f, 1.0f, 0.2f, 1.0f );
++					else if ( lost )	glColor4f ( 1.0f, 0.0f, 0.0f, 1.0f );
++
++                    glLineWidth ( open || lost ? 6.0f : 2.0f );
+@@ 282 0 1 LanInterface::LanBackgroundDraw
++					glColor4f ( 0.0f, 0.5f, 0.6f, 1.0f );
 @@ 329 1 1 LanInterface::LanBackgroundDraw
 +    for ( size_t h = 0; h < thisInt->highlights.size (); ++h ) {
 @@ 331 1 1 LanInterface::LanBackgroundDraw
@@ -142,6 +155,8 @@ result-sha256 db2ccada6e4b6fcc570d730f0fc73d3537e034b9e950d1ec873df4017fcc6707
 +        system = lancomp->systems.get(systemIndex);
 @@ 924 6 0 LanInterface::SelectSystem
 @@ 931 1 0 LanInterface::SelectSystem
+@@ 937 1 1 LanInterface::SelectSystem
++    EclRegisterCaptionChange ( "lan_systemname", SystemName ( lancomp, systemIndex ).c_str () );
 @@ 944 2 2 LanInterface::SelectSystem
 +    while ( highlights.valid(0) ) {
 +        LanInterfaceHighlight *lih = highlights.get(0);
@@ -167,10 +182,44 @@ result-sha256 db2ccada6e4b6fcc570d730f0fc73d3537e034b9e950d1ec873df4017fcc6707
 +            if ( system->data1 != -1 )      highlights.insert( new LanInterfaceHighlight ( system->data1, "GuardedBy" ) );
 +            if ( system->data2 != -1 )      highlights.insert( new LanInterfaceHighlight ( system->data2, "GuardedBy" ) );
 +            if ( system->data3 != -1 )      highlights.insert( new LanInterfaceHighlight ( system->data3, "GuardedBy" ) );
-@@ 980 3 3 LanInterface::SelectSystem
+@@ 980 3 37 LanInterface::SelectSystem
 +    for ( size_t i = 0; i < system->validSubnets.size (); ++i ) 
 +		if ( system->validSubnets.valid ( i ) )
 +			highlights.insert( new LanInterfaceHighlight ( system->validSubnets.get(i), "Valid Subnet" ) );
++
++	// The system that a client wants to listen to, once it is found
++
++	LList <Mission *> &missions = game->GetWorld ()->GetPlayer ()->missions;
++	for ( size_t i = 0; i < missions.size (); ++i ) {
++		Mission *mission = missions.get (i);
++		if ( mission->TYPE != MISSION_HARVEST || strcmp ( mission->completionA, lancomp->ip ) != 0 ) continue;
++		int const wanted = atoi ( mission->completionC );
++		if ( lancomp->systems.valid ( wanted ) && lancomp->systems.get ( wanted )->visible > LANSYSTEMVISIBLE_AWARE )
++			highlights.insert ( new LanInterfaceHighlight ( wanted, "Ordered" ) );
++	}
++
++}
++
++std::string LanInterface::SystemName ( LanComputer *comp, int index )
++{
++
++	UplinkAssert ( comp->systems.valid ( index ) );
++	int const TYPE = comp->systems.get ( index )->TYPE;
++
++	int number = 0, all = 0;
++	for ( size_t i = 0; i < comp->systems.size (); ++i ) {
++		if ( !comp->systems.valid (i) || comp->systems.get (i)->TYPE != TYPE ) continue;
++		++all;
++		if ( (int) i <= index ) ++number;
++	}
++
++	std::string name = lanInterfaceObjects [TYPE].name;
++	if ( all > 1 ) {
++		char text [16];
++		UplinkSnprintf ( text, sizeof ( text ), " %d", number );
++		name += text;
++	}
++	return name;
 @@ 1000 1 1 LanInterface::CreateLayout
 +        EclButton *background = EclGetButton ( "lan_background" );
 @@ 1006 2 2 LanInterface::CreateLayout

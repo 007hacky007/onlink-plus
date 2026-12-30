@@ -529,7 +529,7 @@ static void DoStory ( char const *word )
 	if ( strcmp ( word, "tell" ) == 0 )
 		printf ( "Driver: check story scene %d side %d | %s | %s | %s | shares %d\n", story->GetScene (), story->GetSide (), 
 				 mission ? mission->description : "no mission", LastMail ()->GetSubject (),
-				 uplink->GetNews ( 0 )->headline,
+				 uplink->GetNews ( 0 ) ? uplink->GetNews ( 0 )->headline : "no news",
 				 game->GetWorld ()->GetCompany ( STORYCOMPANY_DRUGS )->GetSharePrice () );
 
 	else if ( strcmp ( word, "wait" ) == 0 )			story->Hurry ();

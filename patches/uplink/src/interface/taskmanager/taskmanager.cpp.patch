@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/taskmanager.cpp
 base-sha256 3de4d4664de77019e52f34ea9080b2db7b132cc8778e4e553619420117c9ef26
-result-sha256 af0b9edeed64f919cbea47f0b0cd151a582e22d8d2d36299b712545c35ba352d
+result-sha256 ea8d2a7c609456966737b07eee58cb8f4bfe7da9a231b0b87c4386e7448fa5fa
 @@ 5 0 1 -
 +#include "app/opengl_interface.h"
 @@ 10 0 4 -
@@ -26,10 +26,11 @@ result-sha256 af0b9edeed64f919cbea47f0b0cd151a582e22d8d2d36299b712545c35ba352d
 +#include "interface/taskmanager/tracejammer.h"
 +#include "interface/taskmanager/darwinmonitor.h"
 +#include "interface/taskmanager/compiler.h"
-@@ 42 0 5 -
+@@ 42 0 6 -
 +#include "interface/taskmanager/lanagent.h"
 +#include "interface/taskmanager/lanspike.h"
 +#include "interface/taskmanager/backdoor.h"
++#include "interface/taskmanager/arppoisoner.h"
 +#include "interface/taskmanager/packetsniffer.h"
 +#include "interface/taskmanager/tokencloner.h"
 @@ 47 0 3 -
@@ -110,7 +111,7 @@ result-sha256 af0b9edeed64f919cbea47f0b0cd151a582e22d8d2d36299b712545c35ba352d
 @@ 122 0 2 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Agent" ) == 0 ) {	task = new LanAgent ();
 +																task->SetFollowMouse ( true ); }
-@@ 124 0 41 TaskManager::RunSoftware
+@@ 124 0 42 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Spike" ) == 0 ) {	task = new LanSpike ();
 +																task->SetFollowMouse ( true ); }
 +	else if ( strcmp ( name, "Decompressor" ) == 0 ) {	task = new Decompressor ();
@@ -139,6 +140,7 @@ result-sha256 af0b9edeed64f919cbea47f0b0cd151a582e22d8d2d36299b712545c35ba352d
 +	else if ( strcmp ( name, "VSEC_Cracker" ) == 0 ) {	task = new VsecCrack (); }
 +	else if ( strcmp ( name, "Trace_Jammer" ) == 0 ) {	task = new TraceJammer (); }
 +	else if ( strcmp ( name, "Backdoor" ) == 0 ) {	task = new BackdoorTask (); }
++	else if ( strcmp ( name, "ARP_Poisoner" ) == 0 ) {	task = new ArpPoisoner (); }
 +	else if ( strcmp ( name, "Packet_Sniffer" ) == 0 ) {	task = new PacketSniffer (); }
 +	else if ( strcmp ( name, "Token_Cloner" ) == 0 ) {	task = new TokenCloner (); }
 +	else if ( strcmp ( name, "Note_Viewer" ) == 0 ) {			task = new NoteViewer (); }
