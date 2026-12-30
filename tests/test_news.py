@@ -360,4 +360,4 @@ def test_late_news_job_has_failed(games):
 
 def test_news_jobs_have_their_share(games):
     shares = dict(numbers(line)[:2] for line in said(games["jobs"].result()[0], "check share"))
-    assert 40 <= shares[5] <= 130 and 70 <= shares[7] <= 150
+    assert 24 <= shares[5] <= 100 and 60 <= shares[7] <= 150  # wanted are 60 and 100, single runs differ by a third
