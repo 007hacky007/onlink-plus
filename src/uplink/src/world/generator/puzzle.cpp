@@ -448,6 +448,26 @@ void VSEC::generateRecord ( Computer *computer )
 
 }
 
+bool VSEC::isPuzzle ( char const *text )
+{
+
+	int puzzle;
+	char more;
+	return sscanf ( text, "%d%c", &puzzle, &more ) == 1 && puzzle >= 0 && puzzle <= 0xffff;
+
+}
+
+LogInRecord *VSEC::getRecord ( Computer *computer )
+{
+
+	computer->Generate ();
+
+	LogInRecord *record = (LogInRecord *) computer->recordbank.GetRecordFromName ( "vsec" );
+	if ( !record || !isPuzzle ( record->getPassword () ) ) generateRecord ( computer );
+	return (LogInRecord *) computer->recordbank.GetRecordFromName ( "vsec" );
+
+}
+
 char *VDPIN::generate ( int difficulty )
 {
 
@@ -480,6 +500,16 @@ void VDPIN::clickTile ( unsigned char *grid, int tile, int difficulty )
 
 }
 
+bool VDPIN::isCode ( char const *code )
+{
+
+	for ( int i = 0; i < 8; ++i )
+		if ( code [i] < 1 || code [i] > 25 ) return false;
+
+	return code [8] == 0;
+
+}
+
 void VDPIN::setGrid ( unsigned char *grid, char const *code, int difficulty )
 {
 
@@ -489,6 +519,8 @@ void VDPIN::setGrid ( unsigned char *grid, char const *code, int difficulty )
 
 	if ( difficulty >= 500 ) before [0] = 3;
 	else before [0] = difficulty < 250 ? 1 : 2;
+
+	if ( !isCode ( code ) ) return;
 
 	for ( int i = 0; i < 8; ++i ) {
 
@@ -536,5 +568,16 @@ void VDPIN::generateRecord ( Computer *computer )
 		record->setSecurity ( screen->difficulty );
 
 	}
+
+}
+
+LogInRecord *VDPIN::getRecord ( Computer *computer )
+{
+
+	computer->Generate ();
+
+	LogInRecord *record = (LogInRecord *) computer->recordbank.GetRecordFromName ( "vdpin" );
+	if ( !record || !isCode ( record->getPassword () ) ) generateRecord ( computer );
+	return (LogInRecord *) computer->recordbank.GetRecordFromName ( "vdpin" );
 
 }

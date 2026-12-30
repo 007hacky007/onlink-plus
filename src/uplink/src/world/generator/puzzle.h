@@ -13,6 +13,7 @@
 
 
 class Computer;
+class LogInRecord;
 
 
 // Lights on a grid of 4 x 4 that has no border.  All have to be on, or all off
@@ -57,7 +58,9 @@ public:
 	static char *solvePattern ( int puzzle, int type, int difficulty );		// NULL if it did not find a way
 	static int   generate     ( int difficulty, int type );
 
+	static bool isPuzzle      ( char const *text );				// One from a saved game can be anything
 	static void generateRecord ( Computer *computer );			// Does nothing without such a screen
+	static LogInRecord *getRecord ( Computer *computer );		// Made again when it is lost or broken. NULL without such a screen
 
 };
 
@@ -78,8 +81,10 @@ public:
 
 	static void clickTile ( unsigned char *grid, int tile, int difficulty );
 	static void setGrid   ( unsigned char *grid, char const *code, int difficulty );
+	static bool isCode    ( char const *code );					// One from a saved game can be anything
 
 	static void generateRecord ( Computer *computer );			// Does nothing without such a screen
+	static LogInRecord *getRecord ( Computer *computer );		// Made again when it is lost or broken. NULL without such a screen
 
 };
 

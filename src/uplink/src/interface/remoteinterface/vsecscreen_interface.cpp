@@ -287,8 +287,8 @@ void VsecScreenInterface::Create ( ComputerScreen *newcs )
 
 		// The puzzle belongs to the computer
 
-		comp->Generate ();
-		LogInRecord *rec = (LogInRecord *) comp->recordbank.GetRecordFromName ( "vsec" );
+		LogInRecord *rec = VSEC::getRecord ( comp );
+		UplinkAssert (rec);
 		sscanf ( rec->getPassword (), "%d", &puzzle );
 
 		// In a world from before it can need more clicks than there are now

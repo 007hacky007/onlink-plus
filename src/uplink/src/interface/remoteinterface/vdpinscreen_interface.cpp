@@ -189,9 +189,8 @@ void VdpinScreenInterface::Create ( ComputerScreen *newcs )
 		// The code belongs to the computer
 
 		Computer *comp = player->GetRemoteHost ()->GetComputer ();
-		comp->Generate ();
-
-		LogInRecord *rec = (LogInRecord *) comp->recordbank.GetRecordFromName ( "vdpin" );
+		LogInRecord *rec = VDPIN::getRecord ( comp );
+		UplinkAssert (rec);
 		VDPIN::setGrid ( LightsStats, rec->getPassword (), rec->getSecurity () );
 		HackDiff = rec->getSecurity ();
 

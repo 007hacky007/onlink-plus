@@ -112,6 +112,35 @@ void MailGenerator::RemoveOldSecurityMail ( Company *company, Person *person )
 
 }
 
+static void WriteVdpin ( std::ostream &body, Computer *computer )
+{
+
+	LogInRecord *record = VDPIN::getRecord ( computer );
+	if ( !record || !VDPIN::isCode ( record->getPassword () ) ) return;
+
+	for ( char const *code = record->getPassword (); *code; ++code ) {
+		char letter = *code + '@';
+		if ( letter > 'P' ) ++letter;							// There is no Q
+		body << " " << letter;
+	}
+
+}
+
+static void WriteVsec ( std::ostream &body, Computer *computer )
+{
+
+	LogInRecord *record = VSEC::getRecord ( computer );
+	if ( !record ) return;
+
+	char const *solution = VSEC::solvePattern ( atoi ( record->getPassword () ), record->getSecurity (), 500 );
+
+	for ( ; solution && *solution; ++solution ) {
+		char tile = *solution - 1;
+		body << " " << (char) ( tile > 9 ? tile + '7' : tile + '0' );
+	}
+
+}
+
 void MailGenerator::GenerateSecurityMail ( Company *company, Person *person )
 {
 
@@ -141,26 +170,11 @@ void MailGenerator::GenerateSecurityMail ( Company *company, Person *person )
 			body << "Gateway Security System:" << std::endl;
 			body << "  your VDPIN:";
 
-			computer->Generate ();
-
-			char const *vdpin = ( (LogInRecord *) computer->recordbank.GetRecordFromName ( "vdpin" ) )->getPassword ();
-
-			for ( int i = 0; i < 8; ++i ) {
-				char letter = vdpin [i] + '@';
-				if ( letter > 'P' ) ++letter;							// There is no Q
-				body << " " << letter;
-			}
+			WriteVdpin ( body, computer );
 
 			body << std::endl << "  your Vsec code:";
 
-			LogInRecord *vsec = (LogInRecord *) computer->recordbank.GetRecordFromName ( "vsec" );
-			int type = vsec->getSecurity ();
-			char *solution = VSEC::solvePattern ( atoi ( vsec->getPassword () ), type, 500 );
-
-			for ( int i = 0; solution [i]; ++i ) {
-				char tile = solution [i] - 1;
-				body << " " << (char) ( tile > 9 ? tile + '7' : tile + '0' );
-			}
+			WriteVsec ( body, computer );
 
 			body << std::endl << std::endl;
 
@@ -178,15 +192,7 @@ void MailGenerator::GenerateSecurityMail ( Company *company, Person *person )
 			body << "Main Lifting Server:" << std::endl;
 			body << "  your VDPIN:";
 
-			computer->Generate ();
-
-			char const *vdpin = ( (LogInRecord *) computer->recordbank.GetRecordFromName ( "vdpin" ) )->getPassword ();
-
-			for ( int i = 0; i < 8; ++i ) {
-				char letter = vdpin [i] + '@';
-				if ( letter > 'P' ) ++letter;							// There is no Q
-				body << " " << letter;
-			}
+			WriteVdpin ( body, computer );
 
 			body << std::endl << std::endl;
 
@@ -204,15 +210,7 @@ void MailGenerator::GenerateSecurityMail ( Company *company, Person *person )
 			body << "Backup Lifting Server:" << std::endl;
 			body << "  your VDPIN:";
 
-			computer->Generate ();
-
-			char const *vdpin = ( (LogInRecord *) computer->recordbank.GetRecordFromName ( "vdpin" ) )->getPassword ();
-
-			for ( int i = 0; i < 8; ++i ) {
-				char letter = vdpin [i] + '@';
-				if ( letter > 'P' ) ++letter;							// There is no Q
-				body << " " << letter;
-			}
+			WriteVdpin ( body, computer );
 
 			body << std::endl << std::endl;
 
@@ -230,27 +228,12 @@ void MailGenerator::GenerateSecurityMail ( Company *company, Person *person )
 			body << "Access Control System:" << std::endl;
 			body << "  your VDPIN:";
 
-			computer->Generate ();
-
-			char const *vdpin = ( (LogInRecord *) computer->recordbank.GetRecordFromName ( "vdpin" ) )->getPassword ();
-
-			for ( int i = 0; i < 8; ++i ) {
-				char letter = vdpin [i] + '@';
-				if ( letter > 'P' ) ++letter;							// There is no Q
-				body << " " << letter;
-			}
+			WriteVdpin ( body, computer );
 
 			body << std::endl;
 			body << "  your Vsec code:";
 
-			LogInRecord *vsec = (LogInRecord *) computer->recordbank.GetRecordFromName ( "vsec" );
-			int type = vsec->getSecurity ();
-			char *solution = VSEC::solvePattern ( atoi ( vsec->getPassword () ), type, 500 );
-
-			for ( int i = 0; solution [i]; ++i ) {
-				char tile = solution [i] - 1;
-				body << " " << (char) ( tile > 9 ? tile + '7' : tile + '0' );
-			}
+			WriteVsec ( body, computer );
 
 			body << std::endl << std::endl;
 

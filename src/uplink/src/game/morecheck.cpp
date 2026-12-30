@@ -50,6 +50,7 @@
 #include "mainmenu/audiooptions_interface.h"
 #undef protected
 
+#include "world/generator/puzzle.h"
 #include "world/message.h"
 #include "world/player.h"
 #include "world/vlocation.h"
@@ -810,6 +811,119 @@ static void Presets ()
 
 }
 
+static Computer *WithScreen ( int kind, int &index )
+{
+
+	Computer *found = NULL;
+	DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+	for ( size_t i = 0; i < all->size () && !found; ++i )
+		if ( all->valid (i) )
+			for ( int s = 0; s < all->get (i)->screens.size () && !found; ++s )
+				if ( all->get (i)->screens.valid (s) && all->get (i)->screens.get (s)->GetOBJECTID () == kind ) {
+					found = all->get (i);
+					index = s;
+				}
+	delete all;
+	return found;
+
+}
+
+static bool GoodCode ( char const *code )
+{
+
+	int length = 0;
+	for ( ; code [length]; ++length )
+		if ( code [length] < 1 || code [length] > 25 ) return false;
+	return length == 8;
+
+}
+
+// Codes as somebody could write them into a saved game
+static void Codes ()
+{
+
+	char const *const BROKEN [] = { "", "\x01", "ABCDEFGH", "\x1a\x1a\x1a\x1a\x1a\x1a\x1a\x1a",
+									"\x7f\x7f\x7f\x7f\x7f\x7f\x7f\x7f", "\x80\x80\xff\xff\xe0\xf0\xfb\xfc" };
+	int const DIFFICULTIES [] = { 100, 300, 600 };
+	int outside = 0, wrong = 0;
+
+	for ( size_t c = 0; c < sizeof ( BROKEN ) / sizeof ( BROKEN [0] ); ++c )
+		for ( int d = 0; d < 3; ++d ) {
+			unsigned char around [600], code [16];
+			memset ( around, 2, sizeof ( around ) );
+			memset ( around + 300, 0, 25 );
+			memset ( code, 0x1b, sizeof ( code ) );				// What stands behind the end of a short one
+			strcpy ( (char *) code, BROKEN [c] );
+			VDPIN::setGrid ( around + 300, (char *) code, DIFFICULTIES [d] );
+			for ( int i = 0; i < 600; ++i ) {
+				if ( i >= 300 && i < 325 ) wrong += around [i] > 3;
+				else outside += around [i] != 2;
+			}
+		}
+
+	printf ( "Driver: check codes outside %d, wrong %d\n", outside, wrong );
+
+}
+
+// A lock whose code is broken or gone gets a new one
+static void LostCode ( char const *name, int kind, bool gone )
+{
+
+	int index = 0;
+	Computer *comp = WithScreen ( kind, index );
+	if ( !comp ) { printf ( "Driver: check no %s\n", name ); return; }
+
+	comp->Generate ();
+	LogInRecord *record = (LogInRecord *) comp->recordbank.GetRecordFromName ( name );
+	if ( gone ) record->setName ( "lost" );
+	else record->setPassword ( "nonsense" );
+
+	Go ( comp->ip );
+	comp->traceaction = 0;
+	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( index );
+
+	record = (LogInRecord *) comp->recordbank.GetRecordFromName ( name );
+	bool good = record && ( kind == OID_VDPINSCREEN ? GoodCode ( record->getPassword () ) : atoi ( record->getPassword () ) > 0 );
+	printf ( "Driver: check %s %s, %s\n", name, gone ? "gone" : "broken", good ? "new code" : "no code" );
+
+}
+
+// The mail about the codes of a company, when they are gone from its computers
+static void MailOfLostCodes ()
+{
+
+	DArray <Company *> *all = game->GetWorld ()->companies.ConvertToDArray ();
+	int written = 0, codes = 0, empty = 0;
+	for ( size_t i = 0; i < all->size (); ++i ) {
+		if ( !all->valid (i) || all->get (i)->size < 83 ) continue;
+		DArray <Computer *> *computers = game->GetWorld ()->computers.ConvertToDArray ();
+		for ( size_t c = 0; c < computers->size (); ++c )
+			if ( computers->valid (c) && strcmp ( computers->get (c)->companyname, all->get (i)->name ) == 0 ) {
+				computers->get (c)->Generate ();
+				char const *const NAMES [] = { "vdpin", "vsec" };
+				for ( int n = 0; n < 2; ++n ) {
+					Record *record = computers->get (c)->recordbank.GetRecordFromName ( NAMES [n] );
+					if ( record ) record->setName ( "lost" );
+				}
+			}
+		delete computers;
+		Person *boss = game->GetWorld ()->GetPerson ( all->get (i)->boss );
+		size_t before = boss->messages.size ();
+		MailGenerator::GenerateSecurityMail ( all->get (i), boss );
+		if ( boss->messages.size () == before ) continue;
+		++written;
+		std::string body = boss->messages.get ( before )->GetBody ();
+		for ( size_t at = 0; ( at = body.find ( "your VDPIN:", at ) ) != std::string::npos; ) {
+			at += strlen ( "your VDPIN:" );
+			empty += body.substr ( at, body.find ( '\n', at ) - at ).size () != 16;		// Eight letters
+			++codes;
+		}
+	}
+	delete all;
+	printf ( "Driver: check mails %s, codes %s, empty %d\n", written ? "written" : "none", codes ? "in them" : "none", empty );
+
+}
+
 static void Repair ( char const *what )
 {
 
@@ -960,21 +1074,20 @@ static void Repair ( char const *what )
 		printf ( "Driver: check marked%s\n", marked.c_str () );
 
 	}
+	else if ( strcmp ( what, "codes" ) == 0 ) Codes ();
+	else if ( strcmp ( what, "broken" ) == 0 || strcmp ( what, "gone" ) == 0 ) {
+
+		LostCode ( "vdpin", OID_VDPINSCREEN, *what == 'g' );
+		LostCode ( "vsec", OID_VSECSCREEN, *what == 'g' );
+
+	}
+	else if ( strcmp ( what, "mails" ) == 0 ) MailOfLostCodes ();
 	else if ( strcmp ( what, "lights" ) == 0 ) {
 
 		// A lock that nothing shows, so the cracker cannot see it
 
-		DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
-		Computer *comp = NULL;
 		int index = 0;
-		for ( size_t i = 0; i < all->size () && !comp; ++i )
-			if ( all->valid (i) )
-				for ( int s = 0; s < all->get (i)->screens.size (); ++s )
-					if ( all->get (i)->screens.valid (s) && all->get (i)->screens.get (s)->GetOBJECTID () == OID_VDPINSCREEN ) {
-						comp = all->get (i);
-						index = s;
-					}
-		delete all;
+		Computer *comp = WithScreen ( OID_VDPINSCREEN, index );
 		if ( !comp ) { printf ( "Driver: check no lights\n" ); return; }
 		Go ( comp->ip );
 		comp->traceaction = 0;
