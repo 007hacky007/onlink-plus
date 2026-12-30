@@ -27,6 +27,7 @@
 #include "world/generator/missiongenerator.h"
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
+#include "world/generator/offers.h"
 #include "world/generator/relations.h"
 #include "world/generator/worldgenerator.h"
 
@@ -196,6 +197,14 @@ int Relations::Level ( Company const *company )
 	if ( opinion >= RELATION_TRUSTS )		return TRUSTS;
 	if ( opinion >= RELATION_FRIENDLY )		return FRIENDLY;
 	return NEUTRAL;
+
+}
+
+int Relations::Character ( Company const *company )
+{
+
+	if ( !Ordinary ( company ) ) return 0;
+	return company->alignment >= ALIGNMENT_HONOURABLE ? 1 : company->alignment <= ALIGNMENT_RUTHLESS ? -1 : 0;
 
 }
 
@@ -527,8 +536,10 @@ Computer *Relations::Target ( int TYPE, Company const *employer, int maxsize, in
 int Relations::Bonus ( Company const *client )
 {
 
-	int const level = Level ( client );
-	return std::min ( level == TRUSTS ? BONUS_TRUSTS : level == FRIENDLY ? BONUS_FRIENDLY : 0, BONUS_STANDING_MAX );
+	int const level = Level ( client ), character = Character ( client );
+	int bonus = level == TRUSTS ? BONUS_TRUSTS : level == FRIENDLY ? BONUS_FRIENDLY : 0;
+	if ( character != 0 && character == Offers::Side () ) bonus += BONUS_REPUTATION;
+	return std::min ( bonus, BONUS_STANDING_MAX );
 
 }
 
@@ -561,6 +572,10 @@ char const *Relations::Refuses ( Company const *client )
 	if ( !Ordinary ( client ) ) return NULL;
 	if ( game->GetWorld ()->plotgenerator.relations.Blacklisted ( client ) ) return "Your name is on a list that we got from a partner. No.";
 	if ( Level ( client ) == HOSTILE ) return "We remember what you did to us. Find another client.";
+
+	int const character = Character ( client ), points = game->GetWorld ()->GetPlayer ()->rating.neuromancerscore;
+	if ( character == 1 && points < REPUTATION_BAD ) return "We have heard about your methods. Not with us.";
+	if ( character == -1 && points >= REPUTATION_GOOD ) return "We have heard about your methods. You are too honest for us.";
 	return NULL;
 
 }

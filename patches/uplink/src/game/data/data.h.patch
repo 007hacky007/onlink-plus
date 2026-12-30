@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/data/data.h
 base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
-result-sha256 cd4261dbc8fd636513ee0255a47aa4f6550fdef81623fed83d8265aebc33c161
+result-sha256 ad9eb1c80a3733cbc45475404ea2cc168bf65d4f929933c698e5bf9fc4ed0465
 @@ 26 2 2 -
 +#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
 +#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
@@ -171,7 +171,7 @@ result-sha256 cd4261dbc8fd636513ee0255a47aa4f6550fdef81623fed83d8265aebc33c161
 +#define RELATION_DISTRUSTS -20
 +#define RELATION_FRIENDLY 20
 +#define RELATION_TRUSTS 50
-@@ 417 0 26 -
+@@ 417 0 34 -
 +#define RELATION_CIRCLE 40								// Percent of the new jobs are of companies that like the player
 +#define RELATION_CIRCLE_LEAST 3						// As soon as there are so many
 +#define RELATION_RIVAL_TARGET 50						// Percent of the targets are rivals of the client
@@ -188,6 +188,14 @@ result-sha256 cd4261dbc8fd636513ee0255a47aa4f6550fdef81623fed83d8265aebc33c161
 +#define BLACKLIST_DAYS 10
 +#define BLACKLIST_SIZE 6								// Partners, and their partners
 +#define BLACKLIST_OPINION -15							// Counts for those on the list
++
++#define ALIGNMENT_HONOURABLE 14						// From here on, about one company in five
++#define ALIGNMENT_RUTHLESS -14
++#define REPUTATION_BAD -128							// Points of the Neuromancer rating: below this, honourable companies refuse
++#define REPUTATION_RUTHLESS -32						// Below this, ruthless ones pay more
++#define REPUTATION_HONOURABLE 64						// From here on, honourable ones pay more
++#define REPUTATION_GOOD 256							// From here on, ruthless ones refuse
++#define BONUS_REPUTATION 10
 +
 +#define FILEHINT_CHANCE 8								// One file in so many says something useful
 +#define FILEHINT_DAYS 30								// Between two of one company

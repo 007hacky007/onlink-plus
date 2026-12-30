@@ -239,7 +239,7 @@ bool ContractGenerator::PlayerWrites ( Message *message )
 		}
 		delete all;
 
-		if ( !employer || !GivePart ( employer, rival, 1, parts, bonus ) ) {
+		if ( !employer || Relations::Refuses ( employer ) || !GivePart ( employer, rival, 1, parts, bonus ) ) {
 			offer->SetSubject ( ( std::string ( "Contract withdrawn: " ) + rival ).c_str () );
 			Write ( message->to, "Contract withdrawn", "The matter has been settled in the meantime. We will contact you again.\n" );
 		}

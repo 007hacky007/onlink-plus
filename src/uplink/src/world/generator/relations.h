@@ -80,6 +80,7 @@ public:
 	static void Learn ( std::string const &company, std::string const &rival );
 
 	static int Level ( Company const *company );
+	static int Character ( Company const *company );						// -1 ruthless, 1 honourable
 	static char const *Word ( int level );
 	static void Change ( Company *company, int amount );
 

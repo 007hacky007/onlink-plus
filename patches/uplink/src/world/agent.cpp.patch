@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/agent.cpp
 base-sha256 d924feed419042b760088b25fee5ea1f6af99f76c79f5e69f4f34a6b25be8e60
-result-sha256 0edc5c2301c5cfab2659b77d95754920856a50f00a5681f5ea616b5d0c0883a7
+result-sha256 81dc439485d4c2b8d904767807e1750cc5a77d12e1432f3a50e5b915586b5929
 @@ 19 0 1 -
 +#include "eclipse.h"
 @@ 20 0 1 -
@@ -437,6 +437,8 @@ result-sha256 0edc5c2301c5cfab2659b77d95754920856a50f00a5681f5ea616b5d0c0883a7
 +	if ( !missions.get (0) ) return;
 @@ 845 1 1 Agent::EstablishConnection
 +void Agent::Connect ( char const *ip )
+@@ 881 1 1 Agent::EstablishConnection
++	// Cover our tracks on 1 system (not the target). The new log keeps the old one, as with a Log Deleter
 @@ 893 2 1 Agent::EstablishConnection
 +	if ( comp->logbank.generate ) generateRandomLogs ( &comp->logbank );
 @@ 896 2 6 Agent::EstablishConnection
@@ -473,15 +475,13 @@ result-sha256 0edc5c2301c5cfab2659b77d95754920856a50f00a5681f5ea616b5d0c0883a7
 @@ 937 1 1 Agent::EstablishConnection
 +						comp->logbank.AddLog ( al, il );
 @@ 944 1 1 Agent::EstablishConnection
-+					delete comp->logbank.logs.get (il);
-@@ 947 0 1 Agent::EstablishConnection
-+
++					// Blank the log
+@@ 946 1 0 Agent::EstablishConnection
 @@ 950 1 1 Agent::EstablishConnection
 +					comp->logbank.AddLog ( al, il );
 @@ 955 1 1 Agent::EstablishConnection
-+					delete comp->logbank.logs.get (il);
-@@ 958 0 1 Agent::EstablishConnection
-+
++					// Delete the log, leave marker
+@@ 957 1 0 Agent::EstablishConnection
 @@ 961 2 1 Agent::EstablishConnection
 +					comp->logbank.AddLog ( al, il );
 @@ 972 0 11 Agent::EstablishConnection

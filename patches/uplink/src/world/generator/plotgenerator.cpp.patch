@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/plotgenerator.cpp
 base-sha256 2acb21d56e819e5b970f153d5948c8b8d6549dc8c416f62fe66992519628ff1f
-result-sha256 10074c07420a01210a05b7f346b4d623aa842de9b7f4c5a0108343695151b8fd
+result-sha256 e20ce1e6ad2949666ae1735c7e93543240cdcbd5f0b10c6ab7af965aeeb378e6
 @@ 2 0 1 -
 +#include <sstream>
 @@ 12 0 1 -
@@ -3988,7 +3988,7 @@ result-sha256 10074c07420a01210a05b7f346b4d623aa842de9b7f4c5a0108343695151b8fd
 +void PlotGenerator::Load ( DataFormat *data )
 @@ 4800 1 1 PlotGenerator::Load
 +	saveid = data->getID ();
-@@ 4802 2 10 PlotGenerator::Load
+@@ 4802 2 11 PlotGenerator::Load
 +	sidestory.Load ( data );
 +	nagi.Load ( data );
 +	backdoors.Load ( data );
@@ -3998,6 +3998,7 @@ result-sha256 10074c07420a01210a05b7f346b4d623aa842de9b7f4c5a0108343695151b8fd
 +	retina.Load ( data );
 +	filetexts.Load ( data );
 +	relations.Load ( data );
++	offers.Load ( data );
 +	spamwarned = ( data->getInt ( "spamwarned" ) != 0 );
 @@ 4805 21 81 PlotGenerator::Load
 +	act = data->getInt ( "act" );
@@ -4091,7 +4092,7 @@ result-sha256 10074c07420a01210a05b7f346b4d623aa842de9b7f4c5a0108343695151b8fd
 +	DataFormat *data = new DataFormat ( "plotgenerator", saveid );
 @@ 4888 3 1 PlotGenerator::Save
 +	CrissCross::System::MutexHolder lock ( &plotmu );
-@@ 4892 3 49 PlotGenerator::Save
+@@ 4892 3 50 PlotGenerator::Save
 +	data->insert ( "act", act );
 +	data->insert ( "scene", scene );
 +	data->insert ( "act1scene3agent", act1scene3agent, DataFormat::TYPE_STRING );
@@ -4140,10 +4141,11 @@ result-sha256 10074c07420a01210a05b7f346b4d623aa842de9b7f4c5a0108343695151b8fd
 +	retina.Save ( data );
 +	filetexts.Save ( data );
 +	relations.Save ( data );
++	offers.Save ( data );
 +	data->insert ( "spamwarned", spamwarned );
 @@ 4896 62 1 PlotGenerator::Save
 +	return data;
-@@ 4963 0 19 -
+@@ 4963 0 20 -
 +
 +	darwinia->Update ();
 +	sidestory.Update ( act != 4 && act != 5 );
@@ -4157,6 +4159,7 @@ result-sha256 10074c07420a01210a05b7f346b4d623aa842de9b7f4c5a0108343695151b8fd
 +	}
 +	sniffers.Update ();
 +	relations.Update ();
++	offers.Update ();
 +	jobs.Update ();
 +	Routes::Update ();
 +

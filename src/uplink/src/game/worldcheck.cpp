@@ -57,6 +57,7 @@
 #include "world/generator/namegenerator.h"
 #include "world/generator/newsgenerator.h"
 #include "world/generator/numbergenerator.h"
+#include "world/generator/offers.h"
 #include "world/generator/relations.h"
 #include "world/generator/retina.h"
 #include "world/generator/routes.h"
@@ -1270,6 +1271,160 @@ static void Strikes ( char const *step )
 
 }
 
+// ============================================================================
+// Reputation and private offers
+
+static Company *WithCharacter ( int character )
+{
+
+	std::vector <Company *> const companies = Companies ();
+	for ( size_t i = 0; i < companies.size (); ++i ) if ( Relations::Character ( companies [i] ) == character ) return companies [i];
+	return NULL;
+
+}
+
+static void Points ( int points )
+{
+
+	Me ()->rating.ChangeNeuromancerScore ( points - Me ()->rating.neuromancerscore );
+
+}
+
+static Message *LastMail ()
+{
+
+	return Me ()->messages.get ( Me ()->messages.size () - 1 );
+
+}
+
+static void Reply ( char const *to, char const *subject )			// As the mail program does it
+{
+
+	Message *answer = new Message ();
+	answer->SetTo ( to );
+	answer->SetFrom ( "PLAYER" );
+	answer->SetSubject ( "Re" );
+	answer->SetBody ( ( std::string ( "OK.\n\n----------\n" ) + subject ).c_str () );
+	game->GetWorld ()->plotgenerator.offers.PlayerWrites ( answer );
+	answer->Deleteme ( true );
+
+}
+
+static void ReputationCheck ( char const *step )
+{
+
+	World *world = game->GetWorld ();
+	Offers &offers = world->plotgenerator.offers;
+	int const number = strchr ( step, ':' ) ? atoi ( strchr ( step, ':' ) + 1 ) : 0;
+
+	if ( strcmp ( step, "shares" ) == 0 ) {
+		std::vector <Company *> const companies = Companies ();
+		int good = 0, bad = 0;
+		for ( size_t i = 0; i < companies.size (); ++i ) {
+			if ( Relations::Character ( companies [i] ) > 0 ) ++good;
+			if ( Relations::Character ( companies [i] ) < 0 ) ++bad;
+		}
+		printf ( "Driver: check reputation shares %d %d of %d\n", good, bad, (int) companies.size () );
+	}
+	else if ( strncmp ( step, "points:", 7 ) == 0 ) {				// Ruthless, neither, honourable: percent more, or no
+		Forget ();
+		Points ( number );
+		printf ( "Driver: check reputation points %d:", number );
+		for ( int i = -1; i <= 1; ++i ) {
+			Company *company = WithCharacter ( i );
+			if ( Relations::Refuses ( company ) ) printf ( " no" );
+			else printf ( " %d", Relations::Bonus ( company ) );
+		}
+		int open = 0;
+		for ( int i = 0; i < 1000; ++i ) if ( !Relations::Refuses ( Relations::Client () ) ) ++open;
+		printf ( ", open %d\n", open );
+	}
+	else if ( strcmp ( step, "together" ) == 0 ) {					// Of a company that trusts the player as well
+		Forget ();
+		Points ( 100 );
+		WithCharacter ( 1 )->SetOpinion ( 60 );
+		printf ( "Driver: check reputation together %d\n", Relations::Bonus ( WithCharacter ( 1 ) ) );
+	}
+	else if ( strncmp ( step, "page:", 5 ) == 0 ) {
+		Computer *comp = world->GetComputer ( NameGenerator::GeneratePublicAccessServerName ( WithCharacter ( number )->name ) );
+		Go ( comp->ip );
+		for ( size_t i = 0; i < comp->screens.size (); ++i )
+			if ( comp->screens.valid (i) && comp->screens.get (i)->GetOBJECTID () == OID_GENERICSCREEN && ( (GenericScreen *) comp->screens.get (i) )->SCREEN_TYPE == SCREEN_COMPANYINFO )
+				game->GetInterface ()->GetRemoteInterface ()->RunScreen ( (int) i, comp );
+	}
+	else if ( strncmp ( step, "offers:", 7 ) == 0 ) {				// 30 of them, all accepted
+		Forget ();
+		Points ( number );
+		Me ()->rating.SetUplinkRating ( 8 );
+		while ( !offers.Waiting ().empty () ) { world->date.AdvanceDay ( 6 ); offers.Update (); }
+		for ( int i = 0; i < 30; ++i ) {
+			if ( !offers.Send () ) { printf ( "Driver: check offers none\n" ); break; }
+			std::string const from = LastMail ()->from, subject = LastMail ()->GetSubject (), company = offers.Waiting ();
+			int const kind = offers.Kind ();
+			size_t const list = Uplink ()->missions.size (), mine = Me ()->missions.size ();
+			Reply ( from.c_str (), subject.c_str () );
+			bool const got = Me ()->missions.size () == mine + 1;
+			Mission *mission = got ? Me ()->missions.get ( mine ) : NULL;
+			int const base = got ? mission->maxpayment * 100 / mission->payment : 0;
+			printf ( "Driver: check offers job %d %d %d;%s;%s;%s;%s\n", kind, got ? mission->TYPE : -1, Relations::Character ( Named ( company ) ), got && PageSays ( mission ) && base >= 105 && base <= 115 ? "paid" : "wrong",
+					 Uplink ()->missions.size () == list ? "same" : "changed", got && mission->race == Mission::RACE_NEVER ? "never" : "race", LastMail ()->GetSubject () );
+			if ( got ) Me ()->missions.remove ( mine );
+		}
+	}
+	else if ( strcmp ( step, "quarter" ) == 0 ) {					// The payment of a job, and of the same one for a private client
+		Mission *mission = TestMission ( WithCharacter ( 1 ), MISSION_DESTROYFILE );
+		mission->SetPayment ( 4000, 4400 );
+		Relations::Pay ( mission, BONUS_MAX );
+		printf ( "Driver: check offers quarter %d %d\n", mission->payment, mission->maxpayment );
+		mission->Deleteme ( true );
+	}
+	else if ( strncmp ( step, "quiet:", 6 ) == 0 ) {				// 40 days, with a rating of 3 or with these points
+		Points ( number ? number : 200 );
+		Me ()->rating.SetUplinkRating ( number ? 8 : 3 );
+		size_t const mails = Me ()->messages.size ();
+		for ( int i = 0; i < 40; ++i ) { world->date.AdvanceDay ( 1 ); offers.Update (); }
+		printf ( "Driver: check offers quiet %d\n", (int) ( Me ()->messages.size () - mails ) );
+	}
+	else if ( strcmp ( step, "rhythm" ) == 0 ) {					// 100 days
+		Points ( 200 );
+		Me ()->rating.SetUplinkRating ( 8 );
+		size_t const mails = Me ()->messages.size ();
+		for ( int i = 0; i < 100; ++i ) { world->date.AdvanceDay ( 1 ); offers.Update (); }
+		printf ( "Driver: check offers rhythm %d\n", (int) ( Me ()->messages.size () - mails ) );
+	}
+	else if ( strcmp ( step, "answers" ) == 0 ) {					// Twice, and six days late
+		Points ( 200 );
+		Me ()->rating.SetUplinkRating ( 8 );
+		for ( int late = 0; late < 2; ++late ) {
+			while ( !offers.Waiting ().empty () ) { world->date.AdvanceDay ( 6 ); offers.Update (); }
+			while ( !offers.Send () ) ;
+			Message *offer = LastMail ();
+			std::string const from = offer->from;
+			if ( late ) { world->date.AdvanceDay ( 6 ); }
+			for ( int i = 0; i < 2 - late; ++i ) {
+				size_t const mine = Me ()->missions.size ();
+				Reply ( from.c_str (), offer->GetSubject () );
+				printf ( "Driver: check offers answer %s: %d jobs, %s\n", late ? "late" : i ? "second" : "first", (int) ( Me ()->missions.size () - mine ), LastMail ()->GetSubject () );
+			}
+		}
+	}
+	else if ( strcmp ( step, "leave" ) == 0 ) {						// One to be answered after loading
+		Points ( 200 );
+		Me ()->rating.SetUplinkRating ( 8 );
+		while ( !offers.Waiting ().empty () ) { world->date.AdvanceDay ( 6 ); offers.Update (); }
+		while ( !offers.Send () ) ;
+	}
+	else if ( strcmp ( step, "take" ) == 0 ) {
+		size_t const mine = Me ()->missions.size ();
+		std::string from, subject;
+		for ( size_t i = 0; i < Me ()->messages.size (); ++i )
+			if ( strcmp ( Me ()->messages.get (i)->GetSubject (), "Private offer" ) == 0 ) { from = Me ()->messages.get (i)->from; subject = "Private offer"; }
+		Reply ( from.c_str (), subject.c_str () );
+		printf ( "Driver: check offers taken %d jobs, %s\n", (int) ( Me ()->missions.size () - mine ), LastMail ()->GetSubject () );
+	}
+
+}
+
 void WorldCheck ( char const *what, char const *step )
 {
 
@@ -1279,6 +1434,7 @@ void WorldCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "relations" ) == 0 )	RelationsCheck ( step );
 	else if ( strcmp ( what, "clients" ) == 0 )		Clients ( step );
 	else if ( strcmp ( what, "strikes" ) == 0 )		Strikes ( step );
+	else if ( strcmp ( what, "reputation" ) == 0 )	ReputationCheck ( step );
 	else if ( strcmp ( what, "files" ) == 0 )		Files ( step );
 	else if ( strcmp ( what, "biometrics" ) == 0 )	Biometrics ( step );
 	else if ( strcmp ( what, "pccontrol" ) == 0 )	PcControl ( step );
