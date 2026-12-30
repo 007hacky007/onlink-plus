@@ -140,6 +140,7 @@ def test_other_numbers_are_those_of_the_design(number):
     ("Token_Cloner", 4, [4000, 9000, 16000], [2, 2, 3]),
     ("Packet_Sniffer", 4, [9000, 19000, 38000], [3, 3, 4]),
     ("ARP_Poisoner", 9, [18000, 28000, 42000], [3, 3, 4]),
+    ("Retina_Printer", 15, [12000, 20000, 32000], [4, 4, 5]),
 ])
 def test_shop_has_the_new_tools(tool, kind, costs, sizes):
     text = (DATA / "data.cpp").read_text(encoding="latin-1")
