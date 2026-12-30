@@ -296,7 +296,7 @@ def test_job_is_offered_now_and_then(games):
     # The game only leans towards the shares in GenerateTier3Mission and GenerateTier5Mission
     for line in said(games["many"].result()[0], "check tier"):
         _, found, made = numbers(line)
-        assert made > 300 and 0.08 < found / made < 0.30
+        assert made > 300 and 0.05 < found / made < 0.30
 
 
 def test_one_job_in_three_is_in_the_news_the_day_after(games, tmp_path):

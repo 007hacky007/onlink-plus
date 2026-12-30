@@ -141,8 +141,10 @@ def test_other_numbers_are_those_of_the_design(number):
     ("Packet_Sniffer", 4, [9000, 19000, 38000], [3, 3, 4]),
     ("ARP_Poisoner", 9, [18000, 28000, 42000], [3, 3, 4]),
     ("Retina_Printer", 15, [12000, 20000, 32000], [4, 4, 5]),
+    ("Ping", 15, [1000], [1]),
+    ("Latency_Masker", 5, [7000, 14000, 26000], [2, 3, 3]),
 ])
 def test_shop_has_the_new_tools(tool, kind, costs, sizes):
     text = (DATA / "data.cpp").read_text(encoding="latin-1")
     rows = re.findall(rf'"{tool}",\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),', text)
-    assert [tuple(map(int, row)) for row in rows] == [(kind, *row) for row in zip(costs, sizes, (1, 2, 3), strict=True)]
+    assert [tuple(map(int, row)) for row in rows] == [(kind, *row) for row in zip(costs, sizes, range(1, 4), strict=False)]
