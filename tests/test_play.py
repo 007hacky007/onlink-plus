@@ -125,7 +125,7 @@ pause 3500
 click scrolldown swsales_scroll
 click scrolldown swsales_scroll
 click scrolldown swsales_scroll
-click SWsale 35
+click SWsale 36
 pause 800
 text swsales_details
 click swsales_accept
@@ -411,7 +411,7 @@ FIRST_HACK = (
     + at("The best place to buy") + link(UPLINK) + told("Unlike most sites")
     + at("You can either type") + CODE + told("We're in.", "This computer system provides")
     + told("You can access Uplink") + at("We want to upgrade") + choose("Software")
-    + told("This screen lists", "The first tool you") + at("Scroll down the list") + LITTLE + buy(35)
+    + told("This screen lists", "The first tool you") + at("Scroll down the list") + LITTLE + buy(36)
     + told("That software tool") + at("Disconnect from here") + OFF
     + link(TEST_MACHINE) + "click messagescreen_click 1*\n" + told("We want to run our")
     + at("Click on the software Run") + "click hud_software\npause 800\n"
@@ -552,7 +552,7 @@ def test_first_mission(games, easy):
     way = detour(home, address)
     row = rows(home, "neo", FILES.format(title)).index((title,))
     script = (
-        ENTER + link(2) + CODE + choose("Software") + buy(33) + LITTLE + buy(35) + "click swsales_exit\n"
+        ENTER + link(2) + CODE + choose("Software") + buy(33) + LITTLE + buy(36) + "click swsales_exit\n"
         + choose("Mission") + f"click BBmessage {mission}\npause 1000\nclick bbs_accept\npause 3000\n"
         + OFF + f"connect {way}\npause 1000\n" + run("Crackers", "Password_Breaker")
         + f"click useridscreen_code\nwait useridscreen_code = {code}\npause 200\n"

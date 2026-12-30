@@ -74,7 +74,7 @@ void SelfCheck ( char const *what ) __attribute__ (( weak ));	// The improved ve
 static int const WORLD_DATE = 808;		// Where the world has its calendar
 static int const WORLD_PLOT = 952;		// and its plot
 static int const LAN_ROOM = 4096;		// More than the class needs
-static int const LAN_SYSTEMS = 1152;	// Where it counts its systems
+static int const LAN_SYSTEMS = 1216;	// Where it counts its systems
 
 extern "C" int __real_SDL_PollEvent ( SDL_Event *event );
 
