@@ -1,10 +1,11 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/ipprobe.cpp
 base-sha256 c8ecd60996d7d0cecf0c122f15c0ddd020e6d6fbbd15b02a07d4f24a7aef7940
-result-sha256 435ee97b57a41bcb25890989c0142ca57f5cd20c6db3507a7187d6a74af26a02
+result-sha256 99fc0a07cf7aaf2e823382a01892fef2fed7018795742d2f5a72b9032986bb56
 @@ 6 1 1 -
 +#include <sstream>
-@@ 31 0 1 -
+@@ 31 0 2 -
++#include "world/generator/routes.h"
 +#include "world/generator/sniffers.h"
 @@ 34 23 1 IPProbe::DisplayDraw
 +void IPProbe::GoClick ( EclButton *button )
@@ -70,7 +71,7 @@ result-sha256 435ee97b57a41bcb25890989c0142ca57f5cd20c6db3507a7187d6a74af26a02
 @@ 153 0 2 IPProbe::Tick
 +
 +							body << std::endl;
-@@ 158 1 9 IPProbe::Tick
+@@ 158 1 13 IPProbe::Tick
 +					// Follows from the kind of the computer, no tool can be aimed at it
 +
 +					int const detector = Sniffers::Detector ( comp );
@@ -79,6 +80,10 @@ result-sha256 435ee97b57a41bcb25890989c0142ca57f5cd20c6db3507a7187d6a74af26a02
 +						if ( version >= 2.0 ) body << " level " << detector << ".0";
 +						if ( version == 3.0 ) body << std::endl << "enabled";
 +						body << std::endl;
++					}
++					if ( Routes::Limit ( comp ) ) {
++						body << "Route Limiter " << Routes::Limit ( comp ) << " ms" << std::endl;
++						comp->SetRouteKnown ();
 +					}
 @@ 165 1 1 IPProbe::Tick
 +					msg->SetBody ( body.str ().c_str () );

@@ -316,12 +316,17 @@ void generateNewsDatabaseScreens ( Computer *comp )
 void NewsDatabase::Ensure ()
 {
 
-	if ( game->GetWorld ()->GetComputer ( COMPUTERNAME_NEWSDATABASE ) ) return;
+	Computer *comp = game->GetWorld ()->GetComputer ( COMPUTERNAME_NEWSDATABASE );
+	if ( comp ) {
+		if ( !comp->routelimit ) comp->SetRouteLimit ( ROUTELIMIT_NEWS );
+		return;
+	}
 
-	Computer *comp = CreatePublicDatabase ( COMPUTERNAME_NEWSDATABASE, IP_NEWSDATABASE, TRACESPEED_NEWSDATABASE );
+	comp = CreatePublicDatabase ( COMPUTERNAME_NEWSDATABASE, IP_NEWSDATABASE, TRACESPEED_NEWSDATABASE );
 	comp->security.AddSystem ( SECURITY_TYPE_PROXY, 3 );
 	comp->security.AddSystem ( SECURITY_TYPE_FIREWALL, 3 );
 	comp->security.AddSystem ( SECURITY_TYPE_MONITOR, 3 );
+	comp->SetRouteLimit ( ROUTELIMIT_NEWS );
 	generateNewsDatabaseScreens ( comp );
 
 }

@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/plotgenerator.cpp
 base-sha256 2acb21d56e819e5b970f153d5948c8b8d6549dc8c416f62fe66992519628ff1f
-result-sha256 2c6a6488ad45943a48ea82ec9dc3e71834a0dfc549685864a98430feee01ce76
+result-sha256 ffaedb831ee216d752f2d63adb09294b4d2f4f68bad24237796600dc6aa68f22
 @@ 2 0 1 -
 +#include <sstream>
 @@ 12 0 1 -
@@ -13,6 +13,8 @@ result-sha256 2c6a6488ad45943a48ea82ec9dc3e71834a0dfc549685864a98430feee01ce76
 +#include "world/generator/recordgenerator.h"
 +#include "world/company/sale.h"
 +#include "world/computer/securitysystem.h"
+@@ 35 0 1 -
++#include "world/generator/routes.h"
 @@ 36 0 1 -
 +#include "world/scheduler/seizegatewayevent.h"
 @@ 38 0 1 -
@@ -2521,16 +2523,17 @@ result-sha256 2c6a6488ad45943a48ea82ec9dc3e71834a0dfc549685864a98430feee01ce76
 @@ 2695 1 1 PlotGenerator::Run_Act5Scene2
 +        for ( size_t i = 0; i < 3; ++i ) {
 @@ 2697 3 1 PlotGenerator::Run_Act5Scene2
-+            Computer *comp = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME, NULL, 72 );
++            Computer *comp = Routes::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME, NULL, 72 );
 @@ 2758 1 1 PlotGenerator::Run_Act5Scene3
 +                       "arrested staff members suspected of involvement. A number of computer systems were also siezed. "
 @@ 2788 1 1 PlotGenerator::Run_Act5Scene4
 +                       "major computer systems around the world. A massive amount of damage has been done, and reports "
 @@ 2794 1 1 PlotGenerator::Run_Act5Scene4
 +                       "arrested staff members suspected of involvement. A number of computer systems were also siezed. "
-@@ 2828 3 2 PlotGenerator::Run_Act5Scene5
-+                                                                 COMPUTER_TYPE_CENTRALMAINFRAME,
-+                                                                 NULL, 72 );
+@@ 2827 4 3 PlotGenerator::Run_Act5Scene5
++            Computer *comp = Routes::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE |
++                                                         COMPUTER_TYPE_CENTRALMAINFRAME,
++                                                         NULL, 72 );
 @@ 2851 1 1 PlotGenerator::Run_Act5Scene5
 +            if ( infected.size () > 0 ) {
 @@ 2853 2 2 PlotGenerator::Run_Act5Scene5
@@ -3282,6 +3285,8 @@ result-sha256 2c6a6488ad45943a48ea82ec9dc3e71834a0dfc549685864a98430feee01ce76
 @@ 3633 1 0 PlotGenerator::GenerateMission_SaveItForTheJury
 @@ 3639 1 0 PlotGenerator::GenerateMission_SaveItForTheJury
 @@ 3641 1 0 PlotGenerator::GenerateMission_SaveItForTheJury
+@@ 3648 1 1 PlotGenerator::GenerateMission_SaveItForTheJury
++    BankComputer *bank = (BankComputer *) Routes::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER );
 @@ 3651 1 7 PlotGenerator::GenerateMission_SaveItForTheJury
 +
 +	{
@@ -4134,7 +4139,7 @@ result-sha256 2c6a6488ad45943a48ea82ec9dc3e71834a0dfc549685864a98430feee01ce76
 +	data->insert ( "spamwarned", spamwarned );
 @@ 4896 62 1 PlotGenerator::Save
 +	return data;
-@@ 4963 0 17 -
+@@ 4963 0 18 -
 +
 +	darwinia->Update ();
 +	sidestory.Update ( act != 4 && act != 5 );
@@ -4148,6 +4153,7 @@ result-sha256 2c6a6488ad45943a48ea82ec9dc3e71834a0dfc549685864a98430feee01ce76
 +	}
 +	sniffers.Update ();
 +	jobs.Update ();
++	Routes::Update ();
 +
 +	sources.Update ();
 +	surprises.Update ();

@@ -28,6 +28,7 @@
 #include "world/generator/missiongenerator.h"
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
+#include "world/generator/routes.h"
 #include "world/generator/sidestory.h"
 #include "world/generator/worldgenerator.h"
 
@@ -112,8 +113,8 @@ bool ContractGenerator::MakeOffer ( Company *employer )
 	int const rating = game->GetWorld ()->GetPlayer ()->rating.uplinkrating;
 	int const maxsize = rating < 7 ? 54 : rating < 10 ? 64 : rating < 13 ? 71 : -1;
 
-	Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_CENTRALMAINFRAME, employer->name, maxsize );
-	if ( !target || ( maxsize != -1 && game->GetWorld ()->GetCompany ( target->companyname )->size >= maxsize ) ) return false;
+	Computer *target = Routes::GetRandomComputer ( COMPUTER_TYPE_CENTRALMAINFRAME, employer->name, maxsize );
+	if ( !target || Routes::Limit ( target ) || ( maxsize != -1 && game->GetWorld ()->GetCompany ( target->companyname )->size >= maxsize ) ) return false;
 
 	std::string const rival = target->companyname;
 	if ( rival == employer->name || rival.size () > 38 || !RivalComputer ( rival.c_str (), false ) ) return false;

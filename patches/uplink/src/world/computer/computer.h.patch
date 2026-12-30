@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/computer.h
 base-sha256 4e43c32ef5a81fdd6c567ac68153a32eaa5e5429f2eda1ef4177f6839ecf71ea
-result-sha256 92752b35d2102bfc962c1da7e89303e0ee3172abe00e5e8fb6888a42165dbd59
+result-sha256 d2ecb4483582b2da664cc46604cbe9450e644220af9ace55468a9ad222258d63
 @@ 32 8 17 -
 +#define COMPUTER_TYPE_PUBLICACCESSSERVER       0x1
 +#define COMPUTER_TYPE_PUBLICSALESSERVER        0x2
@@ -35,9 +35,12 @@ result-sha256 92752b35d2102bfc962c1da7e89303e0ee3172abe00e5e8fb6888a42165dbd59
 +	bool generateEmails;
 @@ 91 0 1 -
 +	Date reopendate;								// Locked until then
-@@ 99 0 3 -
+@@ 99 0 6 -
 +	long iTSR;										// Programs that stay on this computer, one bit each
 +	long iTSR_wait;									// Start with the next LoadTSR
++
++	int routelimit;									// Milliseconds, 0 = none
++	bool routeknown;								// To the player
 +
 @@ 101 1 1 -
 +	Computer ( bool dirtychildren = true );				// Pass false when it is going to be loaded
@@ -51,6 +54,9 @@ result-sha256 92752b35d2102bfc962c1da7e89303e0ee3172abe00e5e8fb6888a42165dbd59
 @@ 110 0 2 -
 +	void SetGenerateSecurity	( bool value );
 +	void SetGenerateMails		( bool value );
+@@ 114 0 2 -
++	void SetRouteLimit			( int newlimit );
++	void SetRouteKnown			();
 @@ 118 2 13 -
 +	void SetLockdown ( int minutes, int hours, int days );
 +

@@ -97,7 +97,7 @@ void WindowTask::SetWidth ( char const *part, int number, int newwidth )
 
 }
 
-void WindowTask::PanelDraw ( EclButton *button, bool highlighted, bool clicked )
+void WindowTask::PanelBackground ( EclButton *button )
 {
 
 	UplinkAssert (button);
@@ -108,8 +108,14 @@ void WindowTask::PanelDraw ( EclButton *button, bool highlighted, bool clicked )
 		glColor3ub ( 8, 20, 0 );		glVertex2i ( button->x + button->width, button->y );
 		glColor3ub ( 8, 20, 124 );		glVertex2i ( button->x + button->width, button->y + button->height );
 	glEnd ();
-
 	glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f );
+
+}
+
+void WindowTask::PanelDraw ( EclButton *button, bool highlighted, bool clicked )
+{
+
+	PanelBackground ( button );
 	GciDrawText ( button->x + 5, button->y + button->height / 2 + 3, button->caption, HELVETICA_10 );
 
 }

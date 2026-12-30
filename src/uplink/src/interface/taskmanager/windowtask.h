@@ -44,6 +44,7 @@ protected:
 	virtual void CreateParts () = 0;				// Everything below the title
 
 	static WindowTask *FromButton ( EclButton *button, int *number = 0 );
+	static void PanelBackground ( EclButton *button );
 	static void PanelDraw ( EclButton *button, bool highlighted, bool clicked );	// Text on the blue of the Voice Analyser
 
 public:

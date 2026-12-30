@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/computer.cpp
 base-sha256 68beb1a819b3f69f1723735b8c292d1bca8b9dc3f76c6c14207811de6664a759
-result-sha256 b61b33e7fad233e7add035bd8753204fa55d959da018a8b0dd20ae0c4ac49146
+result-sha256 c75f70c63f4a8d0d2229b88881597e7be0b4523278e7921f65db1ce02496626d
 @@ 12 0 3 -
 +#include "world/generator/puzzle.h"
 +#include "world/generator/recordgenerator.h"
@@ -11,8 +11,9 @@ result-sha256 b61b33e7fad233e7add035bd8753204fa55d959da018a8b0dd20ae0c4ac49146
 +#include "world/computer/computerscreen/vdpinscreen.h"
 @@ 25 0 1 -
 +#include "world/generator/computergenerator.h"
-@@ 28 0 1 -
+@@ 28 0 2 -
 +#include "world/generator/newsdatabase.h"
++#include "world/generator/routes.h"
 @@ 37 0 1 -
 +static CrissCross::System::Mutex m;
 @@ 38 1 2 Computer::Computer
@@ -28,10 +29,13 @@ result-sha256 b61b33e7fad233e7add035bd8753204fa55d959da018a8b0dd20ae0c4ac49146
 @@ 52 0 2 Computer::Computer
 +	generateEmails = true;
 +	generateSecurity = true;
-@@ 56 0 11 Computer::Computer
+@@ 56 0 14 Computer::Computer
 +
 +	iTSR = 0;
 +	iTSR_wait = 0;
++
++	routelimit = 0;
++	routeknown = false;
 +
 +	if ( dirtychildren ) {
 +		databank.Dirty ();
@@ -148,7 +152,24 @@ result-sha256 b61b33e7fad233e7add035bd8753204fa55d959da018a8b0dd20ae0c4ac49146
 +	Dirty ();
 @@ 134 0 1 Computer::SetIsRunning
 +	CrissCross::System::MutexHolder lock ( &m );
-@@ 135 0 10 Computer::SetIsRunning
+@@ 135 0 27 Computer::SetIsRunning
++	Dirty ();
++
++}
++
++void Computer::SetRouteLimit ( int newlimit )
++{
++
++	routelimit = newlimit;
++	Dirty ();
++
++}
++
++void Computer::SetRouteKnown ()
++{
++
++	if ( routeknown ) return;
++	routeknown = true;
 +	Dirty ();
 +
 +}
@@ -576,7 +597,7 @@ result-sha256 b61b33e7fad233e7add035bd8753204fa55d959da018a8b0dd20ae0c4ac49146
 +	text = data->getData ( "gatewayip" );
 +	if ( !text ) gatewayip [0] = '\0';
 +	else UplinkStrncpy ( gatewayip, text, sizeof ( gatewayip ) );
-@@ 560 1 65 Computer::Load
+@@ 560 1 68 Computer::Load
 +	gwid = data->getInt ( "gwid" );
 +	tracespeed = data->getInt ( "tracespeed" );
 +	traceaction = data->getInt ( "traceaction" );
@@ -602,6 +623,9 @@ result-sha256 b61b33e7fad233e7add035bd8753204fa55d959da018a8b0dd20ae0c4ac49146
 +	stmp = data->getData ( "iTSR_wait" );
 +	UplinkAssert ( stmp );
 +	sscanf ( stmp, "%ld", &iTSR_wait );
++
++	routelimit = data->getInt ( "routelimit" );						// Older games do not have it
++	routeknown = ( data->getInt ( "routeknown" ) != 0 );
 +
 +	lastaudit.SetDate ( data->getData ( "lastaudit" ) );
 +	infectiondate.SetDate ( data->getData ( "infectiondate" ) );
@@ -674,9 +698,11 @@ result-sha256 b61b33e7fad233e7add035bd8753204fa55d959da018a8b0dd20ae0c4ac49146
 @@ 578 3 2 Computer::Save
 +	sprintf ( tmp, "%ld", iTSR );
 +	data->insert ( "iTSR", tmp, DataFormat::TYPE_STRING );
-@@ 582 4 2 Computer::Save
+@@ 582 4 4 Computer::Save
 +	sprintf ( tmp, "%ld", iTSR_wait );
 +	data->insert ( "iTSR_wait", tmp, DataFormat::TYPE_STRING );
++	data->insert ( "routelimit", routelimit );
++	data->insert ( "routeknown", routeknown );
 @@ 587 7 7 Computer::Save
 +	data->insert ( "databank", databank.saveid );
 +	data->insert ( "lastaudit", lastaudit.GetSaveString (), DataFormat::TYPE_STRING );
@@ -688,10 +714,10 @@ result-sha256 b61b33e7fad233e7add035bd8753204fa55d959da018a8b0dd20ae0c4ac49146
 @@ 595 1 1 Computer::Save
 +	return data;
 @@ 599 18 0 Computer::Print
-@@ 634 1 1 Computer::Update
+@@ 634 3 3 Computer::Update
 +            Computer *comp1 = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, NULL, 72 );
-@@ 636 1 1 Computer::Update
-+                                                                  COMPUTER_TYPE_CENTRALMAINFRAME, NULL, 72 );
++            Computer *comp2 = Routes::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE |
++                                                          COMPUTER_TYPE_CENTRALMAINFRAME, NULL, 72 );
 @@ 649 1 1 Computer::Update
 +	        logbank.empty ();
 @@ 658 1 0 Computer::Update

@@ -42,6 +42,7 @@
 #include "world/computer/computer.h"
 #include "world/computer/gateway.h"
 #include "world/computer/recordbank.h"
+#include "world/generator/routes.h"
 
 #include "interface/interface.h"
 
@@ -313,8 +314,7 @@ void ConnectionInterface::DialNumber ( int x, int y, char const *number, int sce
 void ConnectionInterface::DialConnect ()
 {
 
-	game->GetWorld ()->GetPlayer ()->GetConnection ()->Connect ();
-	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+	Routes::Open ();
 
 }
 
@@ -325,8 +325,7 @@ void ConnectionInterface::DialReconnect ()
 
 		game->GetWorld ()->GetPlayer ()->GetConnection ()->Disconnect ();
 		game->GetWorld ()->GetPlayer ()->GetConnection ()->AddVLocation ( ip );
-		game->GetWorld ()->GetPlayer ()->GetConnection ()->Connect ();
-		game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+		Routes::Open ();
 
 	}
 
@@ -340,8 +339,7 @@ void ConnectionInterface::DialAccountConnect ()
 
 	game->GetWorld ()->GetPlayer ()->GetConnection ()->Disconnect ();
 	game->GetWorld ()->GetPlayer ()->GetConnection ()->AddVLocation ( ip );
-	game->GetWorld ()->GetPlayer ()->GetConnection ()->Connect ();
-	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+	if ( !Routes::Open () ) return;
 
 	Computer *bank = game->GetWorld ()->GetVLocation ( ip )->GetComputer ();
 	UplinkAssert ( bank );
@@ -592,8 +590,7 @@ void ConnectionInterface::DirectClick ( EclButton *button )
 	if ( game->GetWorld ()->GetVLocation ( ip ) ) {
 
 		game->GetWorld ()->GetPlayer ()->GetConnection ()->AddVLocation ( ip );
-		game->GetWorld ()->GetPlayer ()->GetConnection ()->Connect ();
-		game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+		Routes::Open ();
 
 	}
 	else if ( strchr ( ip, '-' ) )
@@ -635,8 +632,7 @@ void ConnectionInterface::BounceClick ( EclButton *button )
 		connection->RemoveVLocation ( ip );
 		connection->AddVLocation ( ip );
 
-		game->GetWorld ()->GetPlayer ()->GetConnection ()->Connect ();
-		game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+		Routes::Open ();
 
 	}
 	else {

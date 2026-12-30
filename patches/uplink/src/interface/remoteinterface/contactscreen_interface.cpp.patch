@@ -1,11 +1,18 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/contactscreen_interface.cpp
 base-sha256 277049a4dccd91aab785aa20b9295ddd16ae83a084d60cb6c059c2e4be75a0a0
-result-sha256 ad740bed9cbb9638bf59a77c5658ce3136253530374c67c4c397a042a058ca64
+result-sha256 d972ab6bc1361ffaafb7ea4696e149ed6ae3f16ed162f4cbb47823e7c3b16134
 @@ 6 1 1 -
 +#include <sstream>
+@@ 11 0 2 -
++
++#include "gucci.h"
 @@ 25 0 1 -
 +#include "world/generator/missiongenerator.h"
+@@ 26 0 1 -
++#include "world/generator/routes.h"
+@@ 35 0 1 -
++#define		WIDTH_MESSAGE	380						// Pixels of a line
 @@ 56 1 1 ContactScreenInterface::BorderDraw
 +void ContactScreenInterface::BorderDraw ( EclButton *button, bool highlighted, bool clicked )
 @@ 64 1 1 ContactScreenInterface::MessageDraw
@@ -29,11 +36,24 @@ result-sha256 ad740bed9cbb9638bf59a77c5658ce3136253530374c67c4c397a042a058ca64
 @@ 132 2 2 ContactScreenInterface::PutMessage
 +	if ( userid != 0 ) fullmessage << thisint->users.get (userid) << " : ";
 +	fullmessage << message;
-@@ 138 7 4 ContactScreenInterface::PutMessage
+@@ 136 1 1 ContactScreenInterface::PutMessage
++	// Add the message to the queue, a long one in several lines
+@@ 138 4 2 ContactScreenInterface::PutMessage
 +	std::string text = fullmessage.str ();
-+	char *msg = new char [strlen ( text.c_str () ) + 1];
-+	UplinkSafeStrcpy ( msg, text.c_str () );
-+	thisint->messagequeue.insert_back ( msg );
++	while ( true ) {
+@@ 143 2 12 ContactScreenInterface::PutMessage
++		size_t length = text.size ();
++		while ( GciTextWidth ( text.substr ( 0, length ).c_str () ) > WIDTH_MESSAGE ) {
++			size_t const space = text.rfind ( ' ', length - 1 );
++			if ( space == std::string::npos || space == 0 ) break;
++			length = space;
++		}
++
++		thisint->messagequeue.insert_back ( cc_newstr ( text.substr ( 0, length ).c_str () ) );
++		if ( length == text.size () ) break;
++		text.erase ( 0, length + 1 );
++
++	}
 @@ 168 1 1 ContactScreenInterface::SetMission
 +	UplinkAssert ( TYPE == 1 );
 @@ 187 1 1 ContactScreenInterface::SetMission
@@ -59,6 +79,17 @@ result-sha256 ad740bed9cbb9638bf59a77c5658ce3136253530374c67c4c397a042a058ca64
 +	button_assignbitmaps ( name1, "menuscreenoption.png", "menuscreenoption_h.png", "menuscreenoption_c.png" );
 @@ 305 1 1 ContactScreenInterface::AskQuestion
 +			int indexmission = cu->missions.find ( thisint->mission );
+@@ 385 0 10 ContactScreenInterface::AskQuestion
++					Computer *limited = Routes::Limited ( thisint->mission );
++					if ( limited ) {
++
++						char limittext [64];
++						UplinkSnprintf ( limittext, sizeof ( limittext ), "It accepts no route slower than %d ms.", Routes::Limit ( limited ) );
++						PutMessage ( 0, limittext );
++						limited->SetRouteKnown ();
++
++					}
++
 @@ 455 1 2 ContactScreenInterface::AskQuestion
 +							PutMessage ( 2, "I think we can do that. In exchange, we expect the" );
 +							PutMessage ( 0, "mission to be done within 48 hours." );

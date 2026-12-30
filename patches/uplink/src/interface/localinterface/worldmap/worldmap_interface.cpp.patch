@@ -1,12 +1,13 @@
 uplink-patch 2
 file uplink/src/interface/localinterface/worldmap/worldmap_interface.cpp
 base-sha256 820cc063deda547665c99d85c50f4c32a47b743d3e0719562743a619cd589140
-result-sha256 cd9aa1711a15f8dbb65c000d903cc53ec8afd572359541727191d6382c7deeeb
+result-sha256 e89006de3daeee6ed91bf6328b93a5419c0dde1c17bb7955c93b750f41d3d631
 @@ 34 1 2 -
 +#include "interface/localinterface/connection_interface.h"
 +#include "interface/localinterface/keymapper_interface.h"
-@@ 38 0 1 -
+@@ 38 0 2 -
 +#include "world/generator/numbergenerator.h"
++#include "world/generator/routes.h"
 @@ 67 0 3 -
 +static bool updateLayout = false;					// Links were added or taken away
 +static int mapindex = 0;							// The world map of the options that is loaded
@@ -95,6 +96,51 @@ result-sha256 cd9aa1711a15f8dbb65c000d903cc53ec8afd572359541727191d6382c7deeeb
 +void WorldMapInterface::SaveConnectionClick ( EclButton *button )
 @@ 266 1 1 WorldMapInterface::LoadConnectionClick
 +void WorldMapInterface::LoadConnectionClick ( EclButton *button )
+@@ 275 0 44 WorldMapInterface::DrawAllObjects
++// Red when the target will refuse the route
++
++static bool TooSlow ()
++{
++
++    int delay, limit;
++    Connection *connection = game->GetWorld ()->GetPlayer ()->GetConnection ();
++    return !Routes::Accepts ( connection, delay, limit ) && game->GetWorld ()->GetVLocation ( connection->GetTarget () )->GetComputer ()->routeknown;
++
++}
++
++static void DelayDraw ( EclButton *button, bool highlighted, bool clicked )
++{
++
++    UplinkAssert ( button );
++
++    clear_draw ( button->x, button->y, button->width, button->height );
++    if ( TooSlow () )   glColor4f ( 1.0f, 0.2f, 0.2f, 1.0f );
++    else                glColor4f ( 1.0f, 1.0f, 1.0f, 1.0f );
++    GciDrawText ( button->x + button->width - GciTextWidth ( button->caption, HELVETICA_10 ) - 3, button->y + 10, button->caption, HELVETICA_10 );
++
++}
++
++static void UpdateDelay ()
++{
++
++    EclButton *button = EclGetButton ( "worldmap_delay" );
++    if ( !button ) return;
++
++    char caption [32] = "";
++    Connection *connection = game->GetWorld ()->GetPlayer ()->GetConnection ();
++    if ( connection->GetSize () > 1 ) {
++        int delay, limit;
++        Routes::Accepts ( connection, delay, limit );
++        if ( limit && game->GetWorld ()->GetVLocation ( connection->GetTarget () )->GetComputer ()->routeknown )
++            UplinkSnprintf ( caption, sizeof ( caption ), "%d / %d ms", delay, limit );
++        else
++            UplinkSnprintf ( caption, sizeof ( caption ), "%d ms", delay );
++    }
++    if ( strcmp ( button->caption, caption ) != 0 ) button->SetCaption ( caption );
++    EclDirtyButton ( "worldmap_delay" );
++
++}
++
 @@ 277 2 2 WorldMapInterface::DrawAllObjects
 +    DArray <WorldMapInterfaceLocation *> &locations = layout->GetLocations();
 +    DArray <WorldMapInterfaceLabel *> &labels = layout->GetLabels();
@@ -183,6 +229,27 @@ result-sha256 cd9aa1711a15f8dbb65c000d903cc53ec8afd572359541727191d6382c7deeeb
 @@ 608 2 2 WorldMapInterface::DrawWorldMapLarge
 +                 connection->traceprogress == (int) (connection->vlocations.size () - i - 1) &&
 +                 game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->SYSActive ( SYSUPGRADE_MAPSHOWTRACE ) ) {
+@@ 621 0 20 WorldMapInterface::DrawWorldMapLarge
++
++    // With Ping the time of every link
++
++    if ( SvbGetTask ( "Ping" ) ) {
++
++        glColor4f ( 1.0f, 1.0f, 0.6f, 1.0f );
++
++        for ( size_t i = 1; i < connection->vlocations.size (); ++i ) {
++
++            VLocation *from = game->GetWorld ()->GetVLocation ( connection->vlocations.get ( i - 1 ) );
++            VLocation *to = game->GetWorld ()->GetVLocation ( connection->vlocations.get (i) );
++            char delay [16];
++            UplinkSnprintf ( delay, sizeof ( delay ), "%d", Routes::LinkDelay ( from->ip, to->ip ) );
++            GciDrawText ( button->x + ( GetScaledX ( from->x, WORLDMAP_LARGE ) + GetScaledX ( to->x, WORLDMAP_LARGE ) ) / 2,
++                          button->y + ( GetScaledY ( from->y, WORLDMAP_LARGE ) + GetScaledY ( to->y, WORLDMAP_LARGE ) ) / 2, delay, HELVETICA_10 );
++
++        }
++
++    }
++
 @@ 627 1 1 WorldMapInterface::DrawLocation
 +void WorldMapInterface::DrawLocation ( EclButton *button, bool highlighted, bool clicked )
 @@ 648 4 22 WorldMapInterface::DrawLocation
@@ -301,11 +368,17 @@ result-sha256 cd9aa1711a15f8dbb65c000d903cc53ec8afd572359541727191d6382c7deeeb
 +	char filename [255];
 +	UplinkSnprintf ( filename, sizeof ( filename ), "worldmaplarge%s.png", maps [option->value] );
 +	button_assignbitmap ( "worldmap_largemap", filename );
-@@ 1197 1 6 WorldMapInterface::CreateWorldMapInterface_Large
+@@ 1177 1 1 WorldMapInterface::CreateWorldMapInterface_Large
++	EclRegisterButton ( 235, y1 + fullsizeY + 3, screenw < 940 ? screenw - 600 : 340, 25, "", "", "worldmap_texthelp" ); 
+@@ 1197 1 10 WorldMapInterface::CreateWorldMapInterface_Large
 +	if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->SYSActive ( SYSUPGRADE_CHAOSLIB ) ) {
 +		EclRegisterButton ( screenw - 260, y1 + fullsizeY + 5, 70, 15, "Generate", "Generates a random jump path", "worldmap_random" );
 +		EclRegisterButtonCallback ( "worldmap_random", RandomClick );
 +	}
++
++    EclRegisterButton ( screenw - ( EclGetButton ( "worldmap_random" ) ? 362 : 287 ), y1 + fullsizeY + 5, 97, 15, "", "The time of your route, and the limit of its target if you know it", "worldmap_delay" );
++    EclRegisterButtonCallbacks ( "worldmap_delay", DelayDraw, NULL, NULL, NULL );
++    UpdateDelay ();
 +
 +    EclRegisterButton ( screenw - 185, y1 + fullsizeY + 5, 70, 15, "Cancel", "Cancels changes made to your connection", "worldmap_cancel" );
 @@ 1200 1 1 WorldMapInterface::CreateWorldMapInterface_Large
@@ -318,8 +391,9 @@ result-sha256 cd9aa1711a15f8dbb65c000d903cc53ec8afd572359541727191d6382c7deeeb
 @@ 1213 1 1 WorldMapInterface::CreateWorldMapInterface_Large
 +        VLocation *vl = game->GetWorld ()->GetVLocation ( links->get (i) );
 @@ 1234 1 0 WorldMapInterface::CreateWorldMapInterface_Large
-@@ 1285 0 1 WorldMapInterface::RemoveWorldMapInterface
+@@ 1285 0 2 WorldMapInterface::RemoveWorldMapInterface
 +            EclRemoveButton ( "worldmap_random" );
++            EclRemoveButton ( "worldmap_delay" );
 @@ 1295 1 1 WorldMapInterface::RemoveWorldMapInterface
 +            for ( size_t i = 0; i < links->size (); ++i ) {
 @@ 1297 1 1 WorldMapInterface::RemoveWorldMapInterface
@@ -388,6 +462,8 @@ result-sha256 cd9aa1711a15f8dbb65c000d903cc53ec8afd572359541727191d6382c7deeeb
 +	EclButton *button = NULL;
 @@ 1716 1 1 WorldMapInterface::UpdateAccessLevel
 +				button->nameend = game->GetWorld ()->GetPlayer ()->HasAccount ( vl->ip );
+@@ 1757 0 1 WorldMapInterface::Update
++                UpdateDelay ();
 @@ 1782 1 1 WorldMapInterface::Update
 +            EclButton *worldmap = EclGetButton ( "worldmap_largemap" );
 @@ 1818 1 1 WorldMapInterface::IsVisible

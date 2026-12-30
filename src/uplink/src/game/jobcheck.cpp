@@ -10,7 +10,9 @@
 
 #ifndef MOD_PORT
 
+#include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <algorithm>
@@ -78,6 +80,9 @@
 #include "world/generator/medical.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/worldgenerator.h"
+#include "world/generator/contracts.h"
+#include "world/generator/namegenerator.h"
+#include "world/generator/routes.h"
 
 #include "interface/interface.h"
 #include "interface/localinterface/localinterface.h"
@@ -438,18 +443,31 @@ static void Route ( char const *ip, int hops )
 	connection->AddVLocation ( Me ()->localhost );
 	connection->AddVLocation ( IP_INTERNIC );
 
+	std::vector <char const *> servers;
 	DArray <VLocation *> *all = game->GetWorld ()->locations.ConvertToDArray ();
-	for ( size_t i = 0; i < all->size () && connection->GetSize () < hops + 1; ++i ) {
+	for ( size_t i = 0; i < all->size (); ++i ) {
 		if ( !all->valid (i) || !all->get (i)->listed || strcmp ( all->get (i)->ip, ip ) == 0 ) continue;
 		Computer *comp = all->get (i)->GetComputer ();
-		if ( comp && comp->TYPE == COMPUTER_TYPE_PUBLICACCESSSERVER && Me ()->HasAccount ( comp->ip ) == -1 &&
-			 !connection->LocationIncluded ( comp->ip ) ) connection->AddVLocation ( comp->ip );
+		if ( comp && comp->TYPE == COMPUTER_TYPE_PUBLICACCESSSERVER && Me ()->HasAccount ( comp->ip ) == -1 ) servers.push_back ( comp->ip );
 	}
 	delete all;
 
+	// With a Route Limiter always the nearest one, a little in the direction of the target
+
+	bool const planned = Routes::Limit ( game->GetWorld ()->GetVLocation ( ip )->GetComputer () ) != 0;
+	while ( connection->GetSize () < hops + 1 && !servers.empty () ) {
+		size_t best = 0;
+		int way = 0;
+		for ( size_t i = 0; i < ( planned ? servers.size () : 1 ); ++i ) {
+			int const next = 4 * Routes::LinkDelay ( connection->GetTarget (), servers [i] ) + Routes::LinkDelay ( servers [i], ip );
+			if ( i == 0 || next < way ) { best = i; way = next; }
+		}
+		connection->AddVLocation ( servers [best] );
+		servers.erase ( servers.begin () + best );
+	}
+
 	connection->AddVLocation ( ip );
-	connection->Connect ();
-	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+	if ( !Routes::Open () ) printf ( "Driver: check route refused, %d ms\n", Routes::Delay ( connection ) );
 	printf ( "Driver: check route of %d places, trace of %d seconds\n", connection->GetSize (), Me ()->TimeRemaining () );
 
 }
@@ -967,6 +985,22 @@ static Mission *AcceptHarvest ()
 
 }
 
+// The page where the client is asked about a job
+
+static void Talk ( Mission *mission )
+{
+
+	Computer *comp = game->GetWorld ()->GetComputer ( "Uplink Internal Services System" );
+	Go ( comp->ip );
+	for ( size_t i = 0; i < comp->screens.size (); ++i )
+		if ( comp->screens.valid (i) && comp->screens.get (i)->GetOBJECTID () == OID_BBSSCREEN )
+			game->GetInterface ()->GetRemoteInterface ()->RunScreen ( ( (BBSScreen *) comp->screens.get (i) )->contactpage, comp );
+	ContactScreenInterface *contact = (ContactScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
+	contact->SetTYPE ( CONTACT_TYPE_MISSION );
+	contact->SetMission ( mission );
+
+}
+
 static void Harvest ( char const *step )
 {
 
@@ -1076,20 +1110,11 @@ static void Harvest ( char const *step )
 		else printf ( "Driver: check found missions %d, mails %d, rating down %s\n", (int) Me ()->missions.size (), Mails ( "Mission FAILED" ) - mails,
 					  Me ()->rating.uplinkscore < score ? "yes" : "no" );
 	}
-	else if ( strcmp ( step, "talk" ) == 0 ) {
-		Mission *mission = NewHarvest ();
-		Computer *comp = game->GetWorld ()->GetComputer ( "Uplink Internal Services System" );
-		Go ( comp->ip );
-		for ( size_t i = 0; i < comp->screens.size (); ++i )
-			if ( comp->screens.valid (i) && comp->screens.get (i)->GetOBJECTID () == OID_BBSSCREEN )
-				game->GetInterface ()->GetRemoteInterface ()->RunScreen ( ( (BBSScreen *) comp->screens.get (i) )->contactpage, comp );
-		ContactScreenInterface *contact = (ContactScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
-		contact->SetTYPE ( CONTACT_TYPE_MISSION );
-		contact->SetMission ( mission );
-	}
+	else if ( strcmp ( step, "talk" ) == 0 ) Talk ( NewHarvest () );
 	else printf ( "Driver: check new harvest %s is unknown\n", step );
 
 }
+
 
 
 // ============================================================================
@@ -1891,6 +1916,179 @@ static void NewsCheck ( char const *step )
 }
 
 
+// ============================================================================
+// Route limiters
+
+
+// A route to the news database that takes so many milliseconds, and is not used yet
+
+static void LayRoute ( int least, int most )
+{
+
+	Connection *connection = Me ()->GetConnection ();
+	if ( connection->Connected () ) connection->Disconnect ();
+	connection->Reset ();
+
+	DArray <VLocation *> *all = game->GetWorld ()->locations.ConvertToDArray ();
+	for ( size_t i = 0; i < all->size (); ++i ) {
+		if ( !all->valid (i) || !all->get (i)->listed ) continue;
+		Computer *comp = all->get (i)->GetComputer ();
+		if ( !comp || comp->TYPE != COMPUTER_TYPE_PUBLICACCESSSERVER || !comp->isrunning || connection->LocationIncluded ( comp->ip ) ) continue;
+		int const whole = Routes::Delay ( connection ) + Routes::LinkDelay ( connection->GetTarget (), comp->ip ) + Routes::LinkDelay ( comp->ip, IP_NEWSDATABASE );
+		if ( whole <= most ) connection->AddVLocation ( comp->ip );
+		if ( Routes::Delay ( connection ) + Routes::LinkDelay ( connection->GetTarget (), IP_NEWSDATABASE ) > least ) break;
+	}
+	delete all;
+	connection->AddVLocation ( IP_NEWSDATABASE );
+
+}
+
+static void TellLimits ()
+{
+
+	int news = 0, banks = 0, own = 0, limited = 0, mainframes = 0, guarded = 0, others = 0;
+	DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+	for ( size_t i = 0; i < all->size (); ++i ) {
+		if ( !all->valid (i) ) continue;
+		Computer *comp = all->get (i);
+		int const limit = Routes::Limit ( comp );
+		int const size = game->GetWorld ()->GetCompany ( comp->companyname )->size;
+		bool const mainframe = comp->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME && comp->istargetable && !PlotGenerator::IsPlotCompany ( comp->companyname );
+		if ( mainframe && ( limit || ( size >= 60 && size <= 71 ) ) ) ++mainframes;		// Some have grown since then
+		if ( !limit ) continue;
+		if ( strcmp ( comp->ip, IP_NEWSDATABASE ) == 0 )											news = limit;
+		else if ( comp->TYPE == COMPUTER_TYPE_PUBLICBANKSERVER && limit == ROUTELIMIT_BANK )		++( strcmp ( comp->companyname, "Uplink" ) == 0 ? own : banks );
+		else if ( comp->security.IsRunning_AccessControl () )										++guarded;
+		else if ( mainframe && size >= 55 && limit == ROUTELIMIT_MAINFRAME )						++limited;
+		else																						++others;
+	}
+	delete all;
+	printf ( "Driver: check where news %d, banks %d, own %d, limited %d of %d, guarded %d, others %d\n", news, banks, own, limited, mainframes, guarded, others );
+
+}
+
+static void RouteCheck ( char const *step )
+{
+
+	Connection *connection = Me ()->GetConnection ();
+
+	if ( strcmp ( step, "far" ) == 0 ) {
+		LayRoute ( 620, 880 );
+		printf ( "Driver: check far %d places, %d ms\n", connection->GetSize (), Routes::Delay ( connection ) );
+	}
+	else if ( strcmp ( step, "near" ) == 0 ) LayRoute ( 480, 590 );
+	else if ( strcmp ( step, "open" ) == 0 ) {
+		LayRoute ( 200, 590 );
+		Routes::Open ();
+	}
+	else if ( strcmp ( step, "state" ) == 0 ) {
+		LogBank &logs = game->GetWorld ()->GetVLocation ( IP_NEWSDATABASE )->GetComputer ()->logbank;
+		int mine = 0;
+		for ( size_t i = 0; i < logs.logs.size (); ++i )
+			mine += logs.logs.valid (i) && strcmp ( logs.logs.get (i)->fromname, "PLAYER" ) == 0;
+		printf ( "Driver: check state connected %s, logs %d, trace %s, route kept %s\n", Me ()->IsConnected () ? "yes" : "no", mine,
+				 connection->TraceInProgress () ? "yes" : "no", connection->GetSize () > 3 ? "yes" : "no" );
+	}
+	else if ( strcmp ( step, "links" ) == 0 )
+		printf ( "Driver: check links %d, %d\n", connection->GetSize () - 1, Routes::Delay ( connection ) );
+
+	else if ( strcmp ( step, "formula" ) == 0 ) {
+		DArray <VLocation *> *all = game->GetWorld ()->locations.ConvertToDArray ();
+		int difference = 0;
+		for ( int route = 0; route < 500; ++route ) {
+			connection->Reset ();
+			int wanted = 0;
+			VLocation *last = game->GetWorld ()->GetVLocation ( Me ()->localhost );
+			for ( int hop = 0; hop < 1 + route % 20; ) {
+				int const index = NumberGenerator::RandomNumber ( (int) all->size () );
+				if ( !all->valid ( index ) || connection->LocationIncluded ( all->get ( index )->ip ) ) continue;
+				VLocation *next = all->get ( index );
+				double const x = next->x - last->x, y = next->y - last->y;
+				wanted += (int) floor ( 12 + 0.32 * sqrt ( x * x + y * y ) + 0.5 );
+				connection->AddVLocation ( next->ip );
+				last = next;
+				++hop;
+			}
+			difference += abs ( wanted - Routes::Delay ( connection ) );
+		}
+		delete all;
+		connection->Reset ();
+		printf ( "Driver: check formula %d routes, difference %d\n", 500, difference );
+	}
+	else if ( strcmp ( step, "told" ) == 0 ) {
+		EclButton *message = EclGetButton ( "messagescreen_message" );
+		std::string text = message ? message->caption : "";
+		for ( size_t i = 0; i < text.size (); ++i ) if ( text [i] == '\r' || text [i] == '\n' ) text [i] = ' ';		// The box breaks the lines
+		printf ( "Driver: check told %s\n", text.c_str () );
+	}
+	else if ( strcmp ( step, "where" ) == 0 ) TellLimits ();
+	else if ( strcmp ( step, "place" ) == 0 ) {
+		DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();		// Again, some have grown since the first time
+		for ( size_t i = 0; i < all->size (); ++i )
+			if ( all->valid (i) && strcmp ( all->get (i)->ip, IP_NEWSDATABASE ) != 0 ) all->get (i)->SetRouteLimit ( 0 );
+		delete all;
+		Routes::PlaceLimits ();
+		TellLimits ();
+	}
+
+	else if ( strcmp ( step, "text" ) == 0 ) {
+		Mission *mission = NULL;
+		std::string told [2];
+		for ( int kind = 0; kind < 2; ++kind ) {
+			do mission = MissionGenerator::GenerateTierMission ( kind ? 3 : 7 );
+			while ( !mission || mission->TYPE != ( kind ? MISSION_SHIPPING : MISSION_NEWS ) );
+			game->GetInterface ()->GetRemoteInterface ();
+			Computer *limited = Routes::Limited ( mission );
+			char text [64] = "-";
+			if ( limited ) UplinkSnprintf ( text, sizeof ( text ), "%d ms", Routes::Limit ( limited ) );
+			told [kind] = text;
+		}
+		Message *last = Me ()->messages.get ( Me ()->messages.size () - 1 );
+		printf ( "Driver: check text news %s, shipping %s, probe %s\n", told [0].c_str (), told [1].c_str (),
+				 strstr ( last->GetBody (), "Route Limiter 600 ms" ) ? "yes" : "no" );
+	}
+	else if ( strcmp ( step, "talk" ) == 0 ) {
+		Mission *mission;
+		do mission = MissionGenerator::GenerateTierMission ( 7 );
+		while ( !mission || mission->TYPE != MISSION_NEWS );
+		Talk ( mission );
+	}
+	else if ( strcmp ( step, "chat" ) == 0 ) {
+		for ( int i = 0; ; ++i ) {
+			char name [32];
+			UplinkSnprintf ( name, sizeof ( name ), "contact_text %d", i );
+			EclButton *line = EclGetButton ( name );
+			if ( !line ) break;
+			std::string text = line->caption;
+			if ( GciTextWidth ( line->caption ) > line->width - 10 ) text += "|";		// Goes on in a line that cannot be seen
+			printf ( "Driver: check chat %s\n", text.c_str () );
+		}
+	}
+	else if ( strcmp ( step, "contracts" ) == 0 ) {
+		int made = 0, limited = 0, stories = 0;
+		for ( int rating = 4; made < 300; rating = rating == 15 ? 4 : rating + 1 ) {
+			Me ()->rating.SetUplinkRating ( rating );
+			Company *employer = WorldGenerator::GetRandomCompany ();
+			if ( strcmp ( employer->name, "Uplink" ) == 0 || !ContractGenerator::MakeOffer ( employer ) ) continue;
+			++made;
+			size_t const last = Me ()->messages.size () - 1;
+			std::string const rival = strchr ( Me ()->messages.get ( last )->GetSubject (), ':' ) + 2;
+			limited += Routes::Limit ( game->GetWorld ()->GetComputer ( NameGenerator::GenerateCentralMainframeName ( rival.c_str () ) ) ) != 0;
+			Me ()->messages.remove ( last );
+		}
+		for ( int i = 0; i < 300; ++i ) {
+			stories += Routes::Limit ( Routes::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME, NULL, 72 ) ) != 0;
+			stories += Routes::Limit ( Routes::GetRandomComputer ( COMPUTER_TYPE_PUBLICBANKSERVER ) ) != 0;
+		}
+		char const *const plot [] = { "ARC", "Arunmor", "Government" };
+		for ( int i = 0; i < 3; ++i ) stories += Routes::Limit ( game->GetWorld ()->GetComputer ( NameGenerator::GenerateCentralMainframeName ( plot [i] ) ) ) != 0;
+		printf ( "Driver: check contracts %d, limited %d, stories limited %d\n", made, limited, stories );
+	}
+	else printf ( "Driver: check new route %s is unknown\n", step );
+
+}
+
+
 void JobCheck ( char const *what, char const *step )
 {
 
@@ -1905,6 +2103,7 @@ void JobCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "retina" ) == 0 )		RetinaCheck ( step );
 	else if ( strcmp ( what, "press" ) == 0 )		Press ( step );
 	else if ( strcmp ( what, "news" ) == 0 )		NewsCheck ( step );
+	else if ( strcmp ( what, "route" ) == 0 )		RouteCheck ( step );
 	else											printf ( "Driver: check new %s %s is unknown\n", what, step );
 
 }

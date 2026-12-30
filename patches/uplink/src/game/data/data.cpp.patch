@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 48a0d73f8abdcc0f7d8770c92d80326d9c7f6c75567fa58a98a014102f3c551c
+result-sha256 cd242266e819be0a5f7bc41db4764de079678a7fbcbd52608074d9ea46aac52a
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -378,6 +378,22 @@ result-sha256 48a0d73f8abdcc0f7d8770c92d80326d9c7f6c75567fa58a98a014102f3c551c
 @@ 383 2 2 -
 +                                                                                        "The sysadmin will probably notice this.",
 +
+@@ 389 0 15 -
++
++							"Latency_Masker",			5,		7000,	2,		1,	"LATENCY MASKER V1.0\n"
++                                                                                        "TYPE: software.Bypasser\n\n"
++                                                                                        "Hides 100 ms of your route from a Route Limiter\n"
++                                                                                        "It has to run as long as you are connected",
++
++							"Latency_Masker",			5,		14000,	3,		2,	"LATENCY MASKER V2.0\n"
++                                                                                        "TYPE: software.Bypasser\n\n"
++                                                                                        "Hides 200 ms of your route from a Route Limiter\n"
++                                                                                        "It has to run as long as you are connected",
++
++							"Latency_Masker",			5,		26000,	3,		3,	"LATENCY MASKER V3.0\n"
++                                                                                        "TYPE: software.Bypasser\n\n"
++                                                                                        "Hides 300 ms of your route from a Route Limiter\n"
++                                                                                        "It has to run as long as you are connected",
 @@ 398 1 1 -
 +                                                                                        "Very difficult to detect.",
 @@ 443 0 18 -
@@ -399,7 +415,7 @@ result-sha256 48a0d73f8abdcc0f7d8770c92d80326d9c7f6c75567fa58a98a014102f3c551c
 +                                                                                        "Requires administrator access. Run it at home to see what your sniffers have, and come back for it\n"
 +                                                                                        "Suits an Intrusion Detector of every level",
 +
-@@ 446 1 53 -
+@@ 446 1 57 -
 +                                                                                        "Not as fast as a Dictionary Hacker but is guaranteed to find the password eventually",
 +
 +							"Password_Breaker",			4,		9000,	3,		2,	"PASSWORD BREAKER V2.0\n"
@@ -453,6 +469,10 @@ result-sha256 48a0d73f8abdcc0f7d8770c92d80326d9c7f6c75567fa58a98a014102f3c551c
 +							"PC_SHA-512Crack",			10,		17000,	2,		1,	"SHA-512 CRACK V1.0\n"
 +                                                                                        "TYPE: software.PCTool\n\n"
 +                                                                                        "Brute forces an SHA-512 hash, commonly used for root access",
++
++							"Ping",					15,		1000,	1,		1,	"PING V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Shows the time of every link of your route, also on the world map",
 @@ 473 2 2 -
 +							"Proxy_Disable",			6,		3000,	1,		1,	"PROXY DISABLE V1.0\n"
 +                                                                                        "TYPE: software.Disabler\n\n"
