@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/data/data.h
 base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
-result-sha256 a6585960a5cfe8c899ff979c251cc365e2c0fc2daf5b24367b46b3a1301dc75b
+result-sha256 fecc9ec793933c40295f17971d59e972f66ceae43798f7fc6287a1b2bf4ca18a
 @@ 26 2 2 -
 +#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
 +#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
@@ -171,7 +171,17 @@ result-sha256 a6585960a5cfe8c899ff979c251cc365e2c0fc2daf5b24367b46b3a1301dc75b
 +#define RELATION_DISTRUSTS -20
 +#define RELATION_FRIENDLY 20
 +#define RELATION_TRUSTS 50
-@@ 417 0 9 -
+@@ 417 0 19 -
++#define RELATION_CIRCLE 40								// Percent of the new jobs are of companies that like the player
++#define RELATION_CIRCLE_LEAST 3						// As soon as there are so many
++#define RELATION_RIVAL_TARGET 50						// Percent of the targets are rivals of the client
++#define RELATION_REDRAWS 3								// When the client would refuse the player
++#define BONUS_FRIENDLY 5								// Percent of the payment
++#define BONUS_TRUSTS 10
++#define BONUS_STANDING_MAX 15							// Opinion and reputation together
++#define BONUS_MAX 25									// Everything together
++#define PROB_CONTRACT_TRUSTS 40						// Percent, after a mission
++
 +#define FILEHINT_CHANCE 8								// One file in so many says something useful
 +#define FILEHINT_DAYS 30								// Between two of one company
 +

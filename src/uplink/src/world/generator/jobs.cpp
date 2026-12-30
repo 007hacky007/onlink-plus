@@ -42,6 +42,7 @@
 #include "world/generator/missiongenerator.h"
 #include "world/generator/newsdatabase.h"
 #include "world/generator/numbergenerator.h"
+#include "world/generator/relations.h"
 #include "world/generator/retina.h"
 #include "world/generator/sniffers.h"
 #include "world/generator/worldgenerator.h"
@@ -596,7 +597,7 @@ Computer *Jobs::HarvestTarget ( Company *employer )
 
 		// A company of size 45 to 59 has a detector of level 1
 
-		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, employer->name, 60, 45 );
+		Computer *target = Relations::Target ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, employer, 60, 45 );
 		if ( !target ) return NULL;
 		if ( !Sniffers::Possible ( target, -1 ) || sniffers.Find ( target->ip, -1 ) || InUse ( MISSION_HARVEST, target->ip, NULL ) ||
 			 PlotGenerator::IsPlotCompany ( target->companyname ) ) continue;
@@ -681,8 +682,8 @@ Computer *Jobs::HarvestNetwork ( Company *employer, int level, int &system )
 
 		// Up to size 64, or 65 to 71
 
-		Computer *target = level < 3 ? WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_LAN, employer->name, 65, -1 ) :
-									   WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_LAN, employer->name, 72, 65 );
+		Computer *target = level < 3 ? Relations::Target ( COMPUTER_TYPE_LAN, employer, 65, -1 ) :
+									   Relations::Target ( COMPUTER_TYPE_LAN, employer, 72, 65 );
 		if ( !target ) return NULL;
 		if ( target->GetOBJECTID () != OID_LANCOMPUTER || InUse ( MISSION_HARVEST, target->ip, NULL ) ||
 			 PlotGenerator::IsPlotCompany ( target->companyname ) ) continue;

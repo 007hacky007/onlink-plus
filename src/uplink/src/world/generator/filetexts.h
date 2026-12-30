@@ -38,6 +38,7 @@ protected:
 
 	int counter;									// Texts come in turn, so that none is back soon
 	int jobcounter;
+	int researchcounter, datacounter;				// Of the jobs that copy one file
 
 protected:
 
@@ -57,6 +58,7 @@ public:
 	static void Mark ( Data *file, Computer *source );			// Only where nothing is noted yet
 	static bool Readable ( Data const *data );					// Neither encrypted nor compressed nor damaged
 	static std::string Read ( Data const *data );
+	static void Opened ( Data const *data );					// The player has read it
 	static int Hint ( Data const *data, std::string &note );	// What "Copy to notes" writes, NOTHING = there is no such button
 
 	void Load ( DataFormat *data );

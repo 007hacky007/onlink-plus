@@ -1,12 +1,34 @@
 uplink-patch 2
 file uplink/src/interface/remoteinterface/bbsscreen_interface.cpp
 base-sha256 6a92f914fc65f0e06e5be5540311c3099c576886a33c2f95466e724cf9ba46a0
-result-sha256 8f2f2c0c5bc226877c2d83df267ed542432b500347de6329576964cd0d009bb3
-@@ 51 1 1 BBSScreenInterface::ClickBBSButton
+result-sha256 9bcba4cff0c99631d50d22e632416fb2e7540c8f83c9962bd356d8c37c49269f
+@@ 11 0 2 -
++
++#include <string>
+@@ 34 0 1 -
++#include "world/generator/relations.h"
+@@ 51 1 3 BBSScreenInterface::ClickBBSButton
++static std::string Page ( Mission const *mission );
++
 +void BBSScreenInterface::ClickBBSButton ( EclButton *button )
 @@ 55 1 1 BBSScreenInterface::ClickBBSButton
 +	sscanf ( button->name, "%*s %d", &index );
-@@ 81 1 1 BBSScreenInterface::DrawBBSButton
+@@ 72 1 1 BBSScreenInterface::ClickBBSButton
++			EclRegisterCaptionChange ( "bbs_details", Page ( cu->GetMission (index) ).c_str (), 2000 );
+@@ 81 1 14 BBSScreenInterface::DrawBBSButton
++// The page of a job, and how its client stands to the player
++
++static std::string Page ( Mission const *mission )
++{
++
++	std::string text = mission->GetDetails () ? mission->GetDetails () : "";
++	char const *const line = Relations::ClientLine ( mission );
++	if ( !line ) return text;
++	while ( !text.empty () && ( text [text.size () - 1] == '\n' || text [text.size () - 1] == ' ' ) ) text.erase ( text.size () - 1 );
++	return text + "\n" + line;
++
++}
++
 +void BBSScreenInterface::DrawBBSButton ( EclButton *button, bool highlighted, bool clicked )
 @@ 85 1 1 BBSScreenInterface::DrawBBSButton
 +	sscanf ( button->name, "%*s %d", &index );
@@ -42,6 +64,13 @@ result-sha256 8f2f2c0c5bc226877c2d83df267ed542432b500347de6329576964cd0d009bb3
 @@ 238 2 2 BBSScreenInterface::AcceptClick
 +		if ( mission->TYPE == MISSION_TRACEUSER && mission->completionC &&
 +			 strcmp ( mission->completionC, "PLAYER" ) == 0 ) {
+@@ 248 0 6 BBSScreenInterface::AcceptClick
++		char const *const refusal = Relations::Refuses ( game->GetWorld ()->GetCompany ( mission->employer ) );
++		if ( refusal ) {
++			EclRegisterCaptionChange ( "bbs_details", refusal );
++			return;
++		}
++
 @@ 250 0 1 BBSScreenInterface::AcceptClick
 +			cu->RemoveMission ( currentselect );
 @@ 251 5 19 BBSScreenInterface::AcceptClick
@@ -61,7 +90,7 @@ result-sha256 8f2f2c0c5bc226877c2d83df267ed542432b500347de6329576964cd0d009bb3
 +			if ( cu->GetMission ( currentselect ) ) {
 +
 +				if ( game->GetWorld ()->GetPlayer ()->rating.uplinkrating >= cu->GetMission (currentselect)->minuplinkrating )
-+					EclRegisterCaptionChange ( "bbs_details", cu->GetMission (currentselect)->GetDetails (), 2000 );
++					EclRegisterCaptionChange ( "bbs_details", Page ( cu->GetMission (currentselect) ).c_str (), 2000 );
 =74 3
 +			}
 @@ 269 1 1 BBSScreenInterface::ContactClick

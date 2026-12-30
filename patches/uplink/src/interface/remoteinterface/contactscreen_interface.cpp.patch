@@ -1,12 +1,14 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/contactscreen_interface.cpp
 base-sha256 277049a4dccd91aab785aa20b9295ddd16ae83a084d60cb6c059c2e4be75a0a0
-result-sha256 87f7325dd33950080b34a1601b45b17ae6f73a9bfbee80a2b06d7d95bad579f5
+result-sha256 d451d007e93620d8279947a669f8fc38517fbacbe8423797c3c53b8a14734075
 @@ 6 1 1 -
 +#include <sstream>
 @@ 11 0 2 -
 +
 +#include "gucci.h"
+@@ 22 0 1 -
++#include "world/generator/relations.h"
 @@ 25 0 1 -
 +#include "world/generator/missiongenerator.h"
 @@ 26 0 1 -
@@ -62,6 +64,16 @@ result-sha256 87f7325dd33950080b34a1601b45b17ae6f73a9bfbee80a2b06d7d95bad579f5
 +	char const *crimrec = rec->getConviction ();
 @@ 194 1 1 ContactScreenInterface::SetMission
 +	char const *currentconviction = strchr ( crimrec, '\n' );
+@@ 202 1 9 ContactScreenInterface::SetMission
++	char const *const refusal = Relations::Refuses ( game->GetWorld ()->GetCompany ( mission->employer ) );
++
++	if ( refusal ) {
++
++		PutMessage ( 2, refusal );
++		AddQuestion ( "OK, Fine", 7 );
++
++	}
++	else if ( game->GetWorld ()->GetPlayer ()->rating.uplinkrating == mission->minuplinkrating &&
 @@ 226 4 6 ContactScreenInterface::SetMission
 +		if ( mission->TYPE != MISSION_HARVEST ) {				// Payment in advance would leave no time to collect anything
 +			AddQuestion ( "I want half the money now" );
@@ -79,6 +91,12 @@ result-sha256 87f7325dd33950080b34a1601b45b17ae6f73a9bfbee80a2b06d7d95bad579f5
 +	button_assignbitmaps ( name1, "menuscreenoption.png", "menuscreenoption_h.png", "menuscreenoption_c.png" );
 @@ 305 1 1 ContactScreenInterface::AskQuestion
 +			int indexmission = cu->missions.find ( thisint->mission );
+@@ 313 0 5 ContactScreenInterface::AskQuestion
++
++			// Somebody who distrusts the player pays only for work that is done
++
++			Company const *client = game->GetWorld ()->GetCompany ( thisint->mission->employer );
++			bool const distrusts = indexmission != -1 && Relations::Ordinary ( client ) && Relations::Level ( client ) <= Relations::DISTRUSTS;
 @@ 385 0 9 ContactScreenInterface::AskQuestion
 +					if ( Computer *limited = Routes::Limited ( thisint->mission ) ) {
 +
@@ -89,12 +107,44 @@ result-sha256 87f7325dd33950080b34a1601b45b17ae6f73a9bfbee80a2b06d7d95bad579f5
 +
 +					}
 +
+@@ 393 0 6 ContactScreenInterface::AskQuestion
++
++					}
++					else if ( distrusts ) {
++
++						PutMessage ( 2, "After all we have heard about you? No." );
++						thisint->askedpayment = true;
+@@ 444 0 6 ContactScreenInterface::AskQuestion
++					else if ( distrusts ) {
++
++						PutMessage ( 2, "We pay when the work is done. Not a credit before." );
++						thisint->askedpaymentmethod = true;
++
++					}
 @@ 455 1 2 ContactScreenInterface::AskQuestion
 +							PutMessage ( 2, "I think we can do that. In exchange, we expect the" );
 +							PutMessage ( 0, "mission to be done within 48 hours." );
+@@ 479 0 6 ContactScreenInterface::AskQuestion
++					else if ( distrusts ) {
++
++						PutMessage ( 2, "We pay when the work is done. Not a credit before." );
++						thisint->askedpaymentmethod = true;
++
++					}
 @@ 490 1 2 ContactScreenInterface::AskQuestion
 +							PutMessage ( 2, "You do have an excellent record. We'll give you the full" );
 +							PutMessage ( 0, "payment up front as long as the mission is completed within 24 hours." );
+@@ 510 0 10 ContactScreenInterface::AskQuestion
++					// They may have learned something in the meantime
++
++					char const *const refusal = Relations::Refuses ( client );
++					if ( refusal ) {
++						PutMessage ( 2, refusal );
++						thisint->mission->payment = thisint->origionalpayment;
++						thisint->mission->paymentmethod = thisint->origionalpaymentmethod;
++						break;
++					}
++
 @@ 512 1 5 ContactScreenInterface::AskQuestion
 +					// Payment in advance leaves less time
 +

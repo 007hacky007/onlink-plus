@@ -26,6 +26,7 @@
 #include "world/generator/filetexts.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/numbergenerator.h"
+#include "world/generator/relations.h"
 #include "world/generator/sniffers.h"
 
 #include "mmgr.h"
@@ -33,7 +34,7 @@
 static char const *const HEAD = "TEXT;";
 
 // In the texts: {c} the company, {b} its boss, {a} its administrator, {e} who paid for the job,
-// {n} a small number, {m} money, {w} a day of the week
+// {p} a partner of the company, {n} a small number, {m} money, {w} a day of the week
 
 
 // ============================================================================
@@ -46,12 +47,12 @@ static char const *const MEMOS [] = {
 	"We are {n} percent over budget. Travel needs my signature again, even if it is only one city away.",
 	"Passwords do not belong on yellow notes. The cleaners have now reported {n} of them.",
 	"The backup of last week cannot be read. Please do not delete anything until {a} says so.",
-	"{c} had a good quarter. Thank you all. There is cake on {w}.",
+	"{c} had a good quarter, and so had {p}. Thank you all. There is cake on {w}.",
 	"Somebody has asked for our network plan by telephone. The answer is no, whoever is calling.",
 	"The archive moves on {w}. Files without an owner go into the shredder.",
 	"Please log off when you go home. {a} found {n} open terminals last night.",
 	"The new door code is not the year in which {c} was founded. Not any more.",
-	"All contracts above {m} credits go over my desk first. There was one that did not.",
+	"All contracts above {m} credits go over my desk first, those with {p} as well.",
 	"The lights in the server room stay on. They are there for the people, not for the machines.",
 };
 
@@ -59,7 +60,7 @@ static char const *const MAILS [] = {
 	"The logs are clean again. I would still like to know who needed them on a Sunday.",
 	"I can keep the old server alive until {w}. After that I need {m} credits or a miracle.",
 	"Your account was locked after {n} wrong passwords. If that was not you, call me. If it was, call me too.",
-	"The auditors have been here. They liked the plants and nothing else.",
+	"The people from {p} have been here. They liked the plants and nothing else.",
 	"I have moved your files. The old folder is still there, please do not use it.",
 	"You asked why the network was slow on {w}. Somebody was copying everything, and it was one of us.",
 	"The monitor is running again. It was switched off for {n} days and nobody has missed it.",
@@ -74,7 +75,7 @@ static char const *const LISTS [] = {
 	"TO DO\n- replace disk {n}\n- change the code of the back door\n- ask {b} about the budget\n- sleep",
 	"KEYS HANDED OUT\nServer room: {a}\nArchive: {b}\nRoof: nobody, please ask around",
 	"STOCK\nTerminals: {n}\nCables, short: too many\nCables, long: none\nCoffee: see cables, long",
-	"INVITED FOR {w}\n{b}\n{a}\nThe lawyers, both of them\nNobody from the press",
+	"INVITED FOR {w}\n{b}\n{a}\nThe lawyers of {p}, both of them\nNobody from the press",
 	"WHO CALLED\n{n} times: no name given\nTwice: the bank\nOnce: a journalist, call back never",
 	"HARDWARE TO THROW AWAY\nTwo monitors\nA modem of 9600 baud\nThe old gateway, wipe the memory first",
 	"SHIFTS\nMorning: {a}\nEvening: {a}\nNight: whoever loses",
@@ -86,12 +87,12 @@ static char const *const LISTS [] = {
 };
 
 static char const *const ACCOUNTS [] = {
-	"Consulting: {m} credits\nWhat was consulted: see other file\nOther file: missing",
+	"Consulting by {p}: {m} credits\nWhat was consulted: see other file\nOther file: missing",
 	"Hardware: {m} credits\nRepair of the same hardware: {m} credits",
 	"Income of the month: {m} credits\nExpenses: paid by {b}, no receipt",
 	"Cleaning: {n} credits an hour\nCleaning of the records: {m} credits, once",
 	"Electricity: {m} credits\nNote: this is {n} times as much as last year. Ask {a} what is running down there.",
-	"Dinner with the ministry: {m} credits\nGuests: {n}\nBooked as: research",
+	"Dinner with {p}: {m} credits\nGuests: {n}\nBooked as: research",
 	"Security, planned: {m} credits\nSecurity, spent: 0 credits\nCarried over to next year.",
 	"Bonus for {b}: {m} credits\nBonus for all others: a card",
 	"Licences: {n} bought, {n}0 in use\nTo be settled before anybody counts.",
@@ -238,6 +239,7 @@ FileTexts::FileTexts ()
 
 	counter = NumberGenerator::RandomNumber ( 4 * EACH );
 	jobcounter = NumberGenerator::RandomNumber ( JOBKINDS * JOBEACH );
+	researchcounter = datacounter = jobcounter;
 
 }
 
@@ -282,8 +284,19 @@ bool FileTexts::DrawHint ( Company *company, Computer *source, Mark_ &mark )
 	if ( NumberGenerator::RandomNumber ( FILEHINT_CHANCE ) != 0 ) return false;
 	if ( company->hinted && game->GetWorld ()->date.DaysSince ( company->hintdate ) < FILEHINT_DAYS ) return false;
 
+	// A rival that the player does not know, or a login
+
+	std::vector <std::string> rivals = Relations::Rivals ( company );
+	for ( size_t i = rivals.size (); i-- > 0; ) if ( Relations::Knows ( company->name, rivals [i] ) ) rivals.erase ( rivals.begin () + i );
+
 	std::string ip, name, code;
-	if ( !Sniffers::FindLogin ( source, ip, name, code ) ) return false;
+	bool const login = Sniffers::FindLogin ( source, ip, name, code );
+	if ( !rivals.empty () && ( !login || NumberGenerator::RandomNumber ( 2 ) == 0 ) ) {
+		mark.hint = RIVAL;
+		mark.argument = rivals [NumberGenerator::RandomNumber ( (int) rivals.size () )];
+		return true;
+	}
+	if ( !login ) return false;
 	mark.hint = LOGIN;
 	mark.argument = ip + "," + name + "," + code;
 	return true;
@@ -315,7 +328,7 @@ void FileTexts::Mark ( Data *file, Computer *source )
 	}
 	else if ( kind == -1 && job ) {
 		bool const research = strstr ( job->description, "research" ) != NULL;			// Or software
-		int const step = texts.jobcounter % ( 2 * JOBEACH );
+		int const step = ( research ? texts.researchcounter++ : texts.datacounter++ ) % ( 2 * JOBEACH );
 		mark.hint = JOB;
 		mark.argument = Number ( !research ? JOBEACH + step : step < JOBEACH ? step : 2 * JOBEACH + step );
 	}
@@ -379,6 +392,8 @@ std::string FileTexts::Compose ( Mark_ const &mark )
 	Company *company = game->GetWorld ()->GetCompany ( mark.company.c_str () );
 	Replace ( text, "{c}", mark.company.empty () ? "The company" : mark.company );
 	Replace ( text, "{b}", company && *company->boss ? company->boss : "the management" );
+	std::vector <std::string> const partners = Relations::Partners ( company );
+	Replace ( text, "{p}", partners.empty () ? "a partner" : partners [mark.seed / 2 % partners.size ()] );
 	Replace ( text, "{a}", company && *company->administrator ? company->administrator : "the administrator" );
 
 	for ( size_t at = text.find ( "{n}" ); at != std::string::npos; at = text.find ( "{n}" ) ) text.replace ( at, 3, Number ( 2 + dice.Roll ( 8 ) ) );
@@ -435,6 +450,14 @@ std::string FileTexts::Read ( Data const *data )
 
 }
 
+void FileTexts::Opened ( Data const *data )
+{
+
+	Mark_ mark;
+	if ( Readable ( data ) && Parse ( data, mark ) && mark.hint == RIVAL ) Relations::Learn ( mark.company, mark.argument );
+
+}
+
 int FileTexts::Hint ( Data const *data, std::string &note )
 {
 
@@ -463,6 +486,8 @@ void FileTexts::Load ( DataFormat *data )
 
 	counter = data->getInt ( "filetexts" );
 	jobcounter = data->getInt ( "filetextsjobs" );
+	researchcounter = data->getInt ( "filetextsresearch" );
+	datacounter = data->getInt ( "filetextsdata" );
 
 }
 
@@ -471,5 +496,7 @@ void FileTexts::Save ( DataFormat *data ) const
 
 	data->insert ( "filetexts", counter );
 	data->insert ( "filetextsjobs", jobcounter );
+	data->insert ( "filetextsresearch", researchcounter );
+	data->insert ( "filetextsdata", datacounter );
 
 }

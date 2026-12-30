@@ -16,6 +16,8 @@
 #include "game/data/data.h"
 
 #include "world/world.h"
+#include "world/player.h"
+#include "world/vlocation.h"
 #include "world/company/company.h"
 #include "world/company/mission.h"
 #include "world/computer/computer.h"
@@ -24,6 +26,7 @@
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/relations.h"
+#include "world/generator/worldgenerator.h"
 
 #include "mmgr.h"
 
@@ -145,6 +148,35 @@ std::vector <std::string> Relations::Rivals ( Company const *company )
 
 }
 
+static std::string Pair ( std::string const &company, std::string const &rival )
+{
+
+	return company < rival ? company + ";" + rival : rival + ";" + company;
+
+}
+
+bool Relations::Knows ( std::string const &company, std::string const &rival )
+{
+
+	return game->GetWorld ()->plotgenerator.relations.known.count ( Pair ( company, rival ) ) != 0;
+
+}
+
+void Relations::Learn ( std::string const &company, std::string const &rival )
+{
+
+	std::vector <std::string> const rivals = Rivals ( Find ( company ) );
+	if ( std::find ( rivals.begin (), rivals.end (), rival ) == rivals.end () || Knows ( company, rival ) ) return;
+
+	Relations &relations = game->GetWorld ()->plotgenerator.relations;
+	{
+		CrissCross::System::MutexHolder lock ( &relations.m );
+		relations.known.insert ( Pair ( company, rival ) );
+	}
+	game->GetWorld ()->plotgenerator.Dirty ();
+
+}
+
 // ============================================================================
 // Opinions
 
@@ -158,6 +190,15 @@ int Relations::Level ( Company const *company )
 	if ( opinion >= RELATION_TRUSTS )		return TRUSTS;
 	if ( opinion >= RELATION_FRIENDLY )		return FRIENDLY;
 	return NEUTRAL;
+
+}
+
+char const *Relations::Word ( int level )
+{
+
+	static char const *const words [] = { "Hostile", "Distrusts you", "Neutral", "Friendly", "Trusts you" };
+	UplinkAssert ( level >= HOSTILE && level <= TRUSTS );
+	return words [level];
 
 }
 
@@ -246,6 +287,127 @@ void Relations::Discovered ( Computer const *comp )
 
 }
 
+// ============================================================================
+// Jobs
+
+
+Company *Relations::Client ()
+{
+
+	std::vector <Company *> circle;
+	DArray <Company *> *all = game->GetWorld ()->companies.ConvertToDArray ();
+	for ( size_t i = 0; i < all->size (); ++i )
+		if ( all->valid (i) && all->get (i)->opinion > 0 && Ordinary ( all->get (i) ) ) circle.push_back ( all->get (i) );
+	delete all;
+
+	Company *client = NULL;
+	for ( int i = 0; i <= RELATION_REDRAWS; ++i ) {
+		bool const known = (int) circle.size () >= RELATION_CIRCLE_LEAST && NumberGenerator::RandomNumber ( 100 ) < RELATION_CIRCLE;
+		client = known ? circle [NumberGenerator::RandomNumber ( (int) circle.size () )] : WorldGenerator::GetRandomCompany ();
+		if ( !Refuses ( client ) ) break;
+	}
+	return client;
+
+}
+
+Computer *Relations::Target ( int TYPE, Company const *employer, int maxsize, int minsize )
+{
+
+	UplinkAssert ( employer );
+	std::vector <std::string> const rivals = Rivals ( employer );
+
+	if ( !rivals.empty () && NumberGenerator::RandomNumber ( 100 ) < RELATION_RIVAL_TARGET ) {
+
+		// The same conditions as for all others, see WorldGenerator::GetRandomComputer
+
+		std::vector <Computer *> fitting;
+		DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size (); ++i ) {
+			Computer *comp = all->valid (i) ? all->get (i) : NULL;
+			if ( !comp || !( comp->TYPE & TYPE ) || !comp->istargetable || !comp->isrunning ) continue;
+			if ( std::find ( rivals.begin (), rivals.end (), comp->companyname ) == rivals.end () ) continue;
+			int const size = Find ( comp->companyname )->size;
+			if ( ( maxsize != -1 && size >= maxsize ) || size < minsize || MissionGenerator::IsIPTargetOfMissions ( comp->ip ) ) continue;
+			fitting.push_back ( comp );
+		}
+		delete all;
+		if ( !fitting.empty () ) return fitting [NumberGenerator::RandomNumber ( (int) fitting.size () )];
+
+	}
+	return WorldGenerator::GetRandomComputer ( TYPE, employer->name, maxsize, minsize );
+
+}
+
+int Relations::Bonus ( Company const *client )
+{
+
+	int const level = Level ( client );
+	return std::min ( level == TRUSTS ? BONUS_TRUSTS : level == FRIENDLY ? BONUS_FRIENDLY : 0, BONUS_STANDING_MAX );
+
+}
+
+void Relations::Pay ( Mission *mission, int percent )
+{
+
+	UplinkAssert ( mission );
+	if ( percent <= 0 || mission->payment <= 0 ) return;
+
+	int const before = mission->payment, most = mission->maxpayment;
+	int const payment = ( before * ( 100 + percent ) + 5000 ) / 10000 * 100;
+	mission->SetPayment ( std::max ( payment, before ), std::max ( ( most * ( 100 + percent ) + 5000 ) / 10000 * 100, most ) );
+
+	// The page of the job says it as well
+
+	char old [32], now [32];
+	UplinkSnprintf ( old, sizeof ( old ), "is %d credits", before );
+	UplinkSnprintf ( now, sizeof ( now ), "is %d credits", mission->payment );
+	std::string details = mission->GetDetails () ? mission->GetDetails () : "";
+	size_t const at = details.find ( old );
+	if ( at == std::string::npos ) return;
+	details.replace ( at, strlen ( old ), now );
+	mission->SetDetails ( details.c_str () );
+
+}
+
+char const *Relations::Refuses ( Company const *client )
+{
+
+	if ( !Ordinary ( client ) ) return NULL;
+	if ( Level ( client ) == HOSTILE ) return "We remember what you did to us. Find another client.";
+	return NULL;
+
+}
+
+char const *Relations::ClientLine ( Mission const *mission )
+{
+
+	UplinkAssert ( mission );
+	Company const *client = Find ( mission->employer );
+	if ( !Counts ( mission ) || !Ordinary ( client ) ) return NULL;
+
+	switch ( Level ( client ) ) {
+		case TRUSTS		:	return "The client trusts you.";
+		case FRIENDLY	:	return "The client has worked with you before.";
+		case DISTRUSTS	:
+		case HOSTILE	:	return "The client has heard bad things about you.";
+		default			:	return NULL;
+	}
+
+}
+
+void Relations::Accepted ( Mission const *mission )
+{
+
+	UplinkAssert ( mission );
+	VLocation *vl = game->GetWorld ()->GetVLocation ( mission->completionA );
+	Computer *comp = vl ? vl->GetComputer () : NULL;
+	if ( comp && Counts ( mission ) ) Learn ( mission->employer, comp->companyname );
+
+}
+
+// ============================================================================
+
+
 void Relations::Update ()
 {
 
@@ -290,6 +452,7 @@ void Relations::Load ( DataFormat *data )
 {
 
 	found.clear ();
+	known.clear ();
 	char const *text = data->getData ( "relations" );
 	std::string rest = text ? text : "";
 
@@ -308,6 +471,7 @@ void Relations::Load ( DataFormat *data )
 
 		if ( fields.size () >= 2 && fields [0] == "decay" )			nextdecay.SetDate ( fields [1].c_str () );
 		else if ( fields.size () >= 3 && fields [0] == "found" )	found [fields [1]].SetDate ( fields [2].c_str () );
+		else if ( fields.size () >= 3 && fields [0] == "known" )	known.insert ( fields [1] + ";" + fields [2] );
 
 	}
 
@@ -321,6 +485,8 @@ void Relations::Save ( DataFormat *data ) const
 	std::string text = "decay;" + std::string ( nextdecay.GetSaveString () ) + ";\n";
 	for ( std::map <std::string, Date>::const_iterator i = found.begin (); i != found.end (); ++i )
 		text += "found;" + i->first + ";" + i->second.GetSaveString () + ";\n";
+
+	for ( std::set <std::string>::const_iterator i = known.begin (); i != known.end (); ++i ) text += "known;" + *i + ";\n";
 
 	data->insert ( "relations", text.c_str (), DataFormat::TYPE_STRING );
 

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/agent.cpp
 base-sha256 d924feed419042b760088b25fee5ea1f6af99f76c79f5e69f4f34a6b25be8e60
-result-sha256 5ce9c8d516544f574f597f35923f50a1b5178d849e76c89a591ad36c1f352e66
+result-sha256 0edc5c2301c5cfab2659b77d95754920856a50f00a5681f5ea616b5d0c0883a7
 @@ 19 0 1 -
 +#include "eclipse.h"
 @@ 20 0 1 -
@@ -10,7 +10,8 @@ result-sha256 5ce9c8d516544f574f597f35923f50a1b5178d849e76c89a591ad36c1f352e66
 +#include "world/computer/gateway.h"
 @@ 41 0 1 -
 +#include "world/generator/namegenerator.h"
-@@ 43 0 1 -
+@@ 43 0 2 -
++#include "world/generator/relations.h"
 +#include "world/generator/jobs.h"
 @@ 51 0 4 -
 +static CrissCross::System::Mutex m;
@@ -86,12 +87,13 @@ result-sha256 5ce9c8d516544f574f597f35923f50a1b5178d849e76c89a591ad36c1f352e66
 +	InsertItem ( (LList <UplinkObject *> *) &missions, missions.size (), mission, this );
 @@ 88 0 1 Agent::GiveMission
 +	if ( mission->payment > 0 ) {
-@@ 90 0 5 Agent::GiveMission
+@@ 90 0 6 Agent::GiveMission
 +	}
 +
 +	// The other agents never look at their links and codes again
 +
 +	if ( strcmp ( name, "PLAYER" ) != 0 ) return;
++	Relations::Accepted ( mission );
 @@ 95 2 2 Agent::GiveMission
 +	for ( size_t li = 0; li < mission->links.size (); ++li )
 +		GiveLink ( mission->links.get (li) );

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/localinterface.cpp
 base-sha256 2344c8bbb294b3541c13349812faa3131453987aa2b1ed47646c86e630574631
-result-sha256 0ed7582834d39636f7aeef58d23ff41747d36857fc92a33b4fbff62bf8ded36a
+result-sha256 8630abecdca0310153121471ab76c9b57c2224c8767ab5ae242314084f465a52
 @@ 16 0 4 -
 +#include "world/world.h"
 +#include "world/scheduler/uplinkevent.h"
@@ -16,13 +16,14 @@ result-sha256 0ed7582834d39636f7aeef58d23ff41747d36857fc92a33b4fbff62bf8ded36a
 @@ 30 1 1 -
 +#include "interface/localinterface/connection_interface.h"
 @@ 38 1 0 -
-@@ 42 0 9 -
+@@ 42 0 10 -
 +#include "interface/localinterface/admin_interface.h"
 +#include "interface/localinterface/inbox_interface.h"
 +#include "interface/localinterface/keymapper_interface.h"
 +#include "interface/localinterface/music_interface.h"
 +#include "interface/localinterface/biometrics_interface.h"
 +#include "interface/localinterface/pccontrol_interface.h"
++#include "interface/localinterface/relations_interface.h"
 +#include "interface/localinterface/linkoptions_interface.h"
 +#include "interface/localinterface/notepad_interface.h"
 +#include "interface/localinterface/pcforce_interface.h"
@@ -118,7 +119,7 @@ result-sha256 0ed7582834d39636f7aeef58d23ff41747d36857fc92a33b4fbff62bf8ded36a
 +			screen = new TodoInterface ();
 +			break;
 +
-@@ 186 2 14 LocalInterface::RunScreen
+@@ 186 2 18 LocalInterface::RunScreen
 +		case SCREEN_KEYMAPPER:
 +			screen = new KeyMapperInterface ();
 +			break;
@@ -133,6 +134,10 @@ result-sha256 0ed7582834d39636f7aeef58d23ff41747d36857fc92a33b4fbff62bf8ded36a
 +
 +		case SCREEN_PCCONTROL:
 +			screen = new PcControlInterface ();
++			break;
++
++		case SCREEN_RELATIONS:
++			screen = new RelationsInterface ();
 @@ 202 1 1 LocalInterface::VerifyScreen
 +void LocalInterface::RunShortcut ( char const *name )
 @@ 205 1 1 LocalInterface::VerifyScreen

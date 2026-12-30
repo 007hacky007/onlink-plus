@@ -163,6 +163,7 @@ void FileViewer::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
 	title = data->title;
 	SetText ( "file", 0, title.c_str () );
 	shown = FileTexts::Read ( data );
+	FileTexts::Opened ( data );
 	ShowText ();
 
 }
@@ -183,6 +184,7 @@ void FileViewer::Tick ( int n )
 
 	std::string const text = FileTexts::Read ( data );
 	if ( text != shown ) {
+		FileTexts::Opened ( data );
 		shown = text;
 		ShowText ();
 	}

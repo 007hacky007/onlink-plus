@@ -1,10 +1,12 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/companyinfoscreen_interface.cpp
 base-sha256 c712ff416fb942cee90f77e8cffe2f66c01420f0987ddc7b3e3bbf2c29d1b15d
-result-sha256 328897adf472434723bd3d46a96c1d83e9e089defcc478947103651343b66892
-@@ 17 0 2 -
+result-sha256 0b8b0405341fa661bd072ac0f4ac39c32a5c1983d30c4a0e5756c27647598237
+@@ 17 0 4 -
 +
++#include "world/company/company.h"
 +#include "world/generator/namegenerator.h"
++#include "world/generator/relations.h"
 @@ 37 1 1 CompanyInfoScreenInterface::MdAddClick
 +void CompanyInfoScreenInterface::MdAddClick ( EclButton *button )
 @@ 57 1 1 CompanyInfoScreenInterface::AdminAddClick
@@ -21,6 +23,28 @@ result-sha256 328897adf472434723bd3d46a96c1d83e9e089defcc478947103651343b66892
 +			button_assignbitmaps ( "companyscreen_mdadd", "add.png", "add_h.png", "add_c.png" );
 @@ 182 1 1 CompanyInfoScreenInterface::Create
 +			button_assignbitmaps ( "companyscreen_adminadd", "add.png", "add_h.png", "add_c.png" );
+@@ 195 0 16 CompanyInfoScreenInterface::Create
++
++		// Its rivals have to be found out
++
++		std::vector <std::string> const partners = Relations::Partners ( company );
++		if ( !partners.empty () ) {
++
++			EclRegisterButton ( 50, 240, 150, 15, "PARTNERS", " ", "companyscreen_partnerstitle" );
++			EclRegisterButtonCallbacks ( "companyscreen_partnerstitle", textbutton_draw, NULL, NULL, NULL );
++			for ( size_t i = 0; i < partners.size (); ++i ) {
++				char name [64];
++				UplinkSnprintf ( name, sizeof ( name ), "companyscreen_partner %d", (int) i );
++				EclRegisterButton ( 50, 260 + (int) i * 20, 240, 15, partners [i].c_str (), " ", name );
++				EclRegisterButtonCallbacks ( name, textbutton_draw, NULL, NULL, NULL );
++			}
++
++		}
+@@ 231 0 4 CompanyInfoScreenInterface::Remove
++		EclRemoveButton ( "companyscreen_partnerstitle" );
++		EclRemoveButton ( "companyscreen_partner 0" );
++		EclRemoveButton ( "companyscreen_partner 1" );
++
 @@ 240 1 1 CompanyInfoScreenInterface::IsVisible
 +bool CompanyInfoScreenInterface::IsVisible () const
 @@ 248 1 1 CompanyInfoScreenInterface::ScreenID

@@ -1,11 +1,12 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/status_interface.h
 base-sha256 a7fac1c1e9fe05468625b9e26e7bccf8c6fc05ae5a3bbaf56b0543919275f21e
-result-sha256 ed89885c7668dee0a43df96fb23469ec72d0ccbc0a38fcb9c1cf414c059826c5
+result-sha256 5984ed6f61c75f36db67d70e13340db1920c09018f1f08bfe2906b6d5bd9ed8d
 @@ 17 1 1 -
 +	static void MiniTitleDraw ( EclButton *button, bool highlighted, bool clicked );
-@@ 19 1 1 -
+@@ 19 1 2 -
 +	static void TitleClick ( EclButton *button );
++	static void RelationsClick ( EclButton *button );
 @@ 26 1 1 -
 +	bool IsVisible () const;
 @@ 28 1 1 -

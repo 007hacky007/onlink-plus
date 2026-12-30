@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/hud_interface.cpp
 base-sha256 4f664cc7c2f0035a173f89be6af962da5cd8c1ffd25b5f06cbb7cdcd3120acae
-result-sha256 5f4d483c987a4ae235fa68425326eb3126e2314dc66f9dbdde4704a803d058d7
+result-sha256 21e10a96fb71ac37d7414a0ab853102a37c92fd45cd4880a1776e9b2f6cf54f4
 @@ 31 0 1 -
 +#include "interface/localinterface/keymapper_interface.h"
 @@ 41 0 1 -
@@ -402,7 +402,7 @@ result-sha256 5f4d483c987a4ae235fa68425326eb3126e2314dc66f9dbdde4704a803d058d7
 +		case SCREEN_MISSION:			 HighlightToolbarButton ( "hud_todo" );				break;
 +		case SCREEN_SENDMAIL:			 HighlightToolbarButton ( "hud_inbox" );				break;
 +		case SCREEN_INBOX:			 HighlightToolbarButton ( "hud_inbox" );				break;
-@@ 397 5 11 HUDInterface::MoveSelecter
+@@ 397 5 12 HUDInterface::MoveSelecter
 +		case SCREEN_IRC:			HighlightToolbarButton ( "hud_ircclient" );				break;
 +		case SCREEN_LAN:			HighlightToolbarButton ( "hud_lanview" );				break;
 +		case SCREEN_PCFORCE:		HighlightToolbarButton ( "hud_pcforce" );				break;
@@ -411,6 +411,7 @@ result-sha256 5f4d483c987a4ae235fa68425326eb3126e2314dc66f9dbdde4704a803d058d7
 +		case SCREEN_KEYMAPPER:		HighlightToolbarButton ( "hud_keymap" );				break;
 +		case SCREEN_TODO:			 HighlightToolbarButton ( "hud_todo" );				break;
 +		case SCREEN_MUSIC:			HighlightToolbarButton ( "hud_music" );					break;
++		case SCREEN_RELATIONS:		HighlightToolbarButton ( "hud_status" );				break;
 +		case SCREEN_BIOMETRICS:		HighlightToolbarButton ( "hud_bio" );					break;
 +		case SCREEN_PCCONTROL:		HighlightToolbarButton ( "hud_pc" );					break;
 +		case SCREEN_NOTEPAD:

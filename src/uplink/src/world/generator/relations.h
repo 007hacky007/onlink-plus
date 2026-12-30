@@ -12,6 +12,7 @@
 #define _included_relations_h
 
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -36,6 +37,7 @@ protected:
 
 	Date nextdecay;
 	std::map <std::string, Date> found;				// Companies that have found the player, and when
+	std::set <std::string> known;					// "A;B": rivals that the player has heard of, both in the order of the alphabet
 	mutable CrissCross::System::Mutex m;			// All this is saved by another thread
 
 protected:
@@ -54,13 +56,27 @@ public:
 	static std::vector <std::string> Partners ( Company const *company );	// Only those that still exist
 	static std::vector <std::string> Rivals ( Company const *company );
 
+	static bool Knows ( std::string const &company, std::string const &rival );	// The player knows that they are rivals
+	static void Learn ( std::string const &company, std::string const &rival );
+
 	static int Level ( Company const *company );
+	static char const *Word ( int level );
 	static void Change ( Company *company, int amount );
 
 	static void Done ( Mission const *mission );
 	static void ContractDone ( Company *employer );
 	static void Failed ( Mission const *mission );
 	static void Discovered ( Computer const *comp );						// Once a day for each company
+
+	// Jobs
+
+	static Company *Client ();												// Who orders the next one
+	static Computer *Target ( int TYPE, Company const *employer, int maxsize = -1, int minsize = -1 );	// Of a rival, or any other
+	static int Bonus ( Company const *client );								// Percent
+	static void Pay ( Mission *mission, int percent );						// So much more, also in its text
+	static char const *Refuses ( Company const *client );					// What the client says, NULL when they take the player
+	static char const *ClientLine ( Mission const *mission );				// How the client stands to the player, NULL for neutral
+	static void Accepted ( Mission const *mission );
 
 	void Update ();
 

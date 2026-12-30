@@ -114,7 +114,8 @@ bool ContractGenerator::MakeOffer ( Company *employer )
 	int const rating = game->GetWorld ()->GetPlayer ()->rating.uplinkrating;
 	int const maxsize = rating < 7 ? 54 : rating < 10 ? 64 : rating < 13 ? 71 : -1;
 
-	Computer *target = Routes::GetRandomComputer ( COMPUTER_TYPE_CENTRALMAINFRAME, employer->name, maxsize );
+	Computer *target = Relations::Target ( COMPUTER_TYPE_CENTRALMAINFRAME, employer, maxsize );
+	if ( !target || Routes::Limit ( target ) ) target = Routes::GetRandomComputer ( COMPUTER_TYPE_CENTRALMAINFRAME, employer->name, maxsize );
 	if ( !target || Routes::Limit ( target ) || ( maxsize != -1 && game->GetWorld ()->GetCompany ( target->companyname )->size >= maxsize ) ) return false;
 
 	std::string const rival = target->companyname;
@@ -292,6 +293,7 @@ void ContractGenerator::MissionCompleted ( Mission const *mission )
 
 	if ( mission->TYPE == MISSION_SPECIAL || mission->TYPE >= 20 || game->GetWorld ()->plotgenerator.IsPlotCompany ( mission->employer ) ) return;
 	if ( player->rating.uplinkrating < MINRATING_CONTRACT || employer->TYPE == COMPANYTYPE_GOVERNMENT ) return;
-	if ( NumberGenerator::RandomNumber ( 100 ) < PROB_CONTRACT ) MakeOffer ( employer );
+	int const chance = Relations::Level ( employer ) == Relations::TRUSTS ? PROB_CONTRACT_TRUSTS : PROB_CONTRACT;
+	if ( !Relations::Refuses ( employer ) && NumberGenerator::RandomNumber ( 100 ) < chance ) MakeOffer ( employer );
 
 }

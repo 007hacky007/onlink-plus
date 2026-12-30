@@ -44,6 +44,7 @@
 #include "world/company/mission.h"
 #include "world/company/news.h"
 #include "world/computer/computer.h"
+#include "world/computer/computerscreen/genericscreen.h"
 #include "world/computer/databank.h"
 #include "world/computer/gateway.h"
 #include "world/computer/lancomputer.h"
@@ -582,7 +583,7 @@ static void Files ( char const *step )
 			useful = NewFile ( comp );
 			useful->SetTitle ( "Useful-data-1" );
 			FileTexts::Mark ( useful, comp );
-			if ( FileTexts::Hint ( useful, note ) == FileTexts::NOTHING ) { useful->Deleteme ( true ); useful = NULL; }
+			if ( FileTexts::Hint ( useful, note ) != FileTexts::LOGIN ) { useful->Deleteme ( true ); useful = NULL; }
 		}
 		Data *locked = new Data ( useful );
 		locked->SetTitle ( "Locked-data-1" );
@@ -606,7 +607,7 @@ static void Files ( char const *step )
 		size_t place = 0;
 		Data *file = NewFile ( servers [0] );
 		file->SetTitle ( "Copied-data-1" );
-		while ( place < servers.size () && ( Routes::Limit ( servers [place] ) || !servers [place]->databank.insert ( file ) ) ) ++place;	// Any route, some room
+		while ( place < servers.size () && ( servers [place]->TYPE != COMPUTER_TYPE_INTERNALSERVICESMACHINE || Routes::Limit ( servers [place] ) || !servers [place]->databank.insert ( file ) ) ) ++place;	// Any route, some room
 		UplinkAssert ( place < servers.size () );
 		Computer *comp = servers [place];
 		Route ( comp, 3 );
@@ -907,6 +908,226 @@ static void RelationsCheck ( char const *step )
 
 }
 
+// ============================================================================
+// Clients
+
+static Mission *JobOf ( Company *client, int tier )					// Not left in the list
+{
+
+	Mission *mission = NULL;
+	for ( int i = 0; !mission && i < 50; ++i ) mission = MissionGenerator::GenerateTierMission ( tier, client );
+	UplinkAssert ( mission );
+	Uplink ()->RemoveMission ( Uplink ()->missions.find ( mission ) );
+	return mission;
+
+}
+
+static bool PageSays ( Mission const *mission )						// The payment of the list and of the page are the same
+{
+
+	char text [64];
+	UplinkSnprintf ( text, sizeof ( text ), "Payment for this job is %d credits", mission->payment );
+	return strstr ( mission->GetDetails (), text ) != NULL;
+
+}
+
+static void Go ( char const *ip )
+{
+
+	Connection *connection = Me ()->GetConnection ();
+	if ( connection->Connected () ) connection->Disconnect ();
+	connection->Reset ();
+	connection->AddVLocation ( Me ()->localhost );
+	connection->AddVLocation ( IP_INTERNIC );
+	connection->AddVLocation ( ip );
+	connection->Connect ();
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+
+}
+
+static void ShowList ()
+{
+
+	Computer *comp = game->GetWorld ()->GetComputer ( "Uplink Internal Services System" );
+	Go ( comp->ip );
+	for ( size_t i = 0; i < comp->screens.size (); ++i )
+		if ( comp->screens.valid (i) && comp->screens.get (i)->GetOBJECTID () == OID_BBSSCREEN )
+			game->GetInterface ()->GetRemoteInterface ()->RunScreen ( (int) i, comp );
+
+}
+
+static void Clients ( char const *step )
+{
+
+	World *world = game->GetWorld ();
+	std::vector <Company *> const companies = Companies ();
+	Company *company = companies [0];
+	int const number = strchr ( step, ':' ) ? atoi ( strchr ( step, ':' ) + 1 ) : 0;
+	int const internal = COMPUTER_TYPE_INTERNALSERVICESMACHINE;
+
+	if ( strcmp ( step, "neutral" ) == 0 ) {
+		int bonus = 0, lines = 0, pages = 0;
+		Forget ();
+		for ( int i = 0; i < 400; ++i ) {
+			Mission *mission = JobOf ( NULL, i % 10 + 1 );
+			if ( Relations::Bonus ( Named ( mission->employer ) ) != 0 ) ++bonus;
+			if ( Relations::ClientLine ( mission ) ) ++lines;
+			if ( !PageSays ( mission ) ) ++pages;
+			mission->Deleteme ( true );
+		}
+		printf ( "Driver: check clients neutral 400 jobs, %d with a bonus, %d with a line, %d with another payment\n", bonus, lines, pages );
+	}
+	else if ( strncmp ( step, "circle:", 7 ) == 0 ) {
+		Forget ();
+		for ( int i = 0; i < number; ++i ) companies [i]->SetOpinion ( 10 );
+		int friends = 0;
+		for ( int i = 0; i < 2000; ++i ) if ( Relations::Client ()->opinion > 0 ) ++friends;
+		printf ( "Driver: check clients circle %d: %d of 2000\n", number, friends );
+	}
+	else if ( strcmp ( step, "targets" ) == 0 ) {
+		std::vector <std::string> const rivals = Relations::Rivals ( company );
+		Computer *first = world->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( rivals [0].c_str () ) );
+		Computer *second = world->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( rivals [1].c_str () ) );
+		for ( int round = 0; round < 3; ++round ) {					// Both can be taken, one, none
+			if ( round == 1 ) first->SetIsRunning ( false );
+			if ( round == 2 ) second->SetIsRunning ( false );
+			int of = 0, own = 0, stopped = 0, off = 0;
+			for ( int i = 0; i < 2000; ++i ) {
+				Computer *comp = Relations::Target ( internal, company );
+				if ( Has ( rivals, comp->companyname ) ) ++of;
+				if ( strcmp ( comp->companyname, company->name ) == 0 ) ++own;
+				if ( !comp->isrunning || !comp->istargetable ) ++stopped;
+				if ( comp->TYPE != internal ) ++off;
+			}
+			printf ( "Driver: check clients targets %d of 2000, %d own, %d stopped, %d other kinds\n", of, own, stopped, off );
+		}
+		first->SetIsRunning ( true );
+		second->SetIsRunning ( true );
+		int wrong = 0;
+		for ( int i = 0; i < 500; ++i ) {
+			Computer *comp = Relations::Target ( internal, companies [i % companies.size ()], 19, -1 );
+			if ( Named ( comp->companyname )->size >= 19 ) ++wrong;
+			comp = Relations::Target ( internal, companies [i % companies.size ()], 59, 45 );
+			if ( Named ( comp->companyname )->size >= 59 || Named ( comp->companyname )->size < 45 ) ++wrong;
+		}
+		printf ( "Driver: check clients sizes %d wrong of 1000\n", wrong );
+	}
+	else if ( strcmp ( step, "busy" ) == 0 ) {						// Computers with a job against them are not taken for another one
+		int twice = 0, jobs = 0;
+		Forget ();
+		while ( Uplink ()->missions.size () > 0 ) Uplink ()->RemoveMission ( 0 );
+		for ( int i = 0; i < 400 && jobs < 10; ++i ) {
+			Mission *mission = MissionGenerator::GenerateTierMission ( 6, company );
+			if ( !mission || mission->TYPE != MISSION_REMOVECOMPUTER ) continue;
+			++jobs;
+			for ( size_t j = 0; j < Uplink ()->missions.size (); ++j ) {
+				Mission const *other = Uplink ()->missions.get (j);
+				if ( other != mission && other->TYPE == MISSION_STEALFILE && strcmp ( other->completionA, mission->completionA ) == 0 ) ++twice;
+			}
+		}
+		printf ( "Driver: check clients busy %d jobs, %d twice\n", jobs, twice );
+	}
+	else if ( strncmp ( step, "bonus:", 6 ) == 0 ) {				// The same job for a neutral player and for one with this opinion
+		Forget ();
+		srand ( 5 );
+		Mission *neutral = JobOf ( company, 1 );
+		company->SetOpinion ( number );
+		srand ( 5 );
+		Mission *other = JobOf ( company, 1 );
+		char const *const line = Relations::ClientLine ( other );
+		printf ( "Driver: check clients bonus %d: %d %d, %d %d, page %s, %s\n", number, neutral->payment, neutral->maxpayment, other->payment, other->maxpayment,
+				 PageSays ( other ) ? "same" : "differs", line ? line : "nothing" );
+	}
+	else if ( strncmp ( step, "list:", 5 ) == 0 || strncmp ( step, "chat:", 5 ) == 0 ) {	// The only job of the list, of a client with this opinion
+		Forget ();
+		Mission *mission = NULL;
+		do {
+			while ( Uplink ()->missions.size () > 0 ) Uplink ()->RemoveMission ( 0 );
+			mission = MissionGenerator::GenerateTierMission ( 1, company );
+		} while ( !mission );
+		company->SetOpinion ( number );
+		Me ()->rating.SetUplinkRating ( 12 );
+		mission->SetMinRating ( 1 );
+		mission->SetAcceptRating ( 1 );
+		printf ( "Driver: check clients client %s\n", company->name );
+		ShowList ();
+	}
+	else if ( strcmp ( step, "state" ) == 0 ) {
+		Mission *mission = Uplink ()->GetMission ( 0 );
+		printf ( "Driver: check clients state %d in the list, %d mine", (int) Uplink ()->missions.size (), (int) Me ()->missions.size () );
+		if ( mission ) printf ( ", terms %s %d", mission->payment == mission->maxpayment ? "changed" : "same", mission->paymentmethod );
+		printf ( "\n" );
+	}
+	else if ( strcmp ( step, "disliked" ) == 0 ) {					// One company in five is hostile
+		Forget ();
+		for ( size_t i = 0; i < companies.size (); i += 5 ) companies [i]->SetOpinion ( -60 );
+		int open = 0;
+		for ( int i = 0; i < 1000; ++i ) if ( !Relations::Refuses ( Relations::Client () ) ) ++open;
+		printf ( "Driver: check clients open %d of 1000\n", open );
+	}
+	else if ( strncmp ( step, "many:", 5 ) == 0 ) {					// So many with an opinion, the first with the best
+		Forget ();
+		for ( int i = 0; i < number; ++i ) companies [i]->SetOpinion ( i == 0 ? 60 : i == 1 ? -60 : i % 2 ? 25 : -25 );
+		std::string const rival = Relations::Rivals ( company ) [0];
+		if ( number == 4 ) Relations::Learn ( company->name, rival );
+		printf ( "Driver: check clients first %s;%s;%s;%s\n", company->name, Relations::Partners ( company ) [0].c_str (), rival.c_str (), Relations::Rivals ( company ) [1].c_str () );
+	}
+	else if ( strcmp ( step, "learn" ) == 0 ) {						// By an accepted job against a rival, by reading, and after nothing
+		std::vector <std::string> const rivals = Relations::Rivals ( company );
+		bool const before = Relations::Knows ( company->name, rivals [0] );
+		Mission *mission = TestMission ( company, MISSION_DESTROYFILE );
+		mission->SetCompletion ( world->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( rivals [0].c_str () ) )->ip, "nothing", NULL, NULL, NULL );
+		Me ()->GiveMission ( mission );
+		Relations::Learn ( company->name, Relations::Partners ( company ) [0] );
+		printf ( "Driver: check clients learn %d %d %d %d\n", before, Relations::Knows ( rivals [0], company->name ), Relations::Knows ( company->name, rivals [1] ),
+				 Relations::Knows ( company->name, Relations::Partners ( company ) [0] ) );
+	}
+	else if ( strcmp ( step, "read" ) == 0 ) {						// A file that names a rival, seen on the server and then opened
+		Computer *comp = world->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( company->name ) );
+		std::string note;
+		Data *file = NULL;
+		while ( !file ) {
+			company->hinted = false;
+			file = NewFile ( comp );
+			FileTexts::Mark ( file, comp );
+			if ( FileTexts::Hint ( file, note ) != FileTexts::RIVAL ) { file->Deleteme ( true ); file = NULL; }
+		}
+		std::vector <std::string> const rivals = Relations::Rivals ( company );
+		int before = 0, after = 0;
+		for ( size_t i = 0; i < rivals.size (); ++i ) if ( Relations::Knows ( company->name, rivals [i] ) ) ++before;
+		file->SetEncryption ( 1 );
+		FileTexts::Opened ( file );
+		for ( size_t i = 0; i < rivals.size (); ++i ) if ( Relations::Knows ( company->name, rivals [i] ) ) --after;
+		file->SetEncryption ( 0 );
+		FileTexts::Opened ( file );
+		for ( size_t i = 0; i < rivals.size (); ++i ) if ( Relations::Knows ( company->name, rivals [i] ) ) ++after;
+		bool const named = note.find ( rivals [0] ) != std::string::npos || note.find ( rivals [1] ) != std::string::npos;
+		printf ( "Driver: check clients read %d %d, names a rival %s\n", before, after, named ? "yes" : "no" );
+		file->Deleteme ( true );
+	}
+	else if ( strcmp ( step, "known" ) == 0 ) printf ( "Driver: check clients known %d\n", Relations::Knows ( company->name, Relations::Rivals ( company ) [0] ) );
+	else if ( strcmp ( step, "long" ) == 0 ) {						// The longest name there can be
+		std::string const name ( 60, 'W' );
+		Company *other = new Company ();
+		other->SetName ( name.c_str () );
+		other->SetTYPE ( COMPANYTYPE_COMMERCIAL );
+		world->CreateCompany ( other );
+		other->SetNeighbours ( companies [1]->name + std::string ( ";" ) + companies [2]->name, companies [3]->name + std::string ( ";" ) + companies [4]->name );
+		Forget ();
+		other->SetOpinion ( 70 );
+	}
+	else if ( strcmp ( step, "page" ) == 0 ) {						// Of the company, on its public server
+		std::vector <std::string> const partners = Relations::Partners ( company ), rivals = Relations::Rivals ( company );
+		Computer *comp = world->GetComputer ( NameGenerator::GeneratePublicAccessServerName ( company->name ) );
+		Go ( comp->ip );
+		for ( size_t i = 0; i < comp->screens.size (); ++i )
+			if ( comp->screens.valid (i) && comp->screens.get (i)->GetOBJECTID () == OID_GENERICSCREEN && ( (GenericScreen *) comp->screens.get (i) )->SCREEN_TYPE == SCREEN_COMPANYINFO )
+				game->GetInterface ()->GetRemoteInterface ()->RunScreen ( (int) i, comp );
+		printf ( "Driver: check clients page %s;%s;%s;%s\n", partners [0].c_str (), partners [1].c_str (), rivals [0].c_str (), rivals [1].c_str () );
+	}
+
+}
+
 void WorldCheck ( char const *what, char const *step )
 {
 
@@ -914,6 +1135,7 @@ void WorldCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "pcforce" ) == 0 )		PcForce ( step );
 	else if ( strcmp ( what, "music" ) == 0 )		Music ();
 	else if ( strcmp ( what, "relations" ) == 0 )	RelationsCheck ( step );
+	else if ( strcmp ( what, "clients" ) == 0 )		Clients ( step );
 	else if ( strcmp ( what, "files" ) == 0 )		Files ( step );
 	else if ( strcmp ( what, "biometrics" ) == 0 )	Biometrics ( step );
 	else if ( strcmp ( what, "pccontrol" ) == 0 )	PcControl ( step );
