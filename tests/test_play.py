@@ -20,7 +20,7 @@ pytestmark = [
     pytest.mark.inputs,
     pytest.mark.xdist_group("play"),  # the later tests need the agent of the first one
 ]
-NO_SCREEN = "SDL: Couldn't open X11 display"  # now and then with SDL 1.2, the cause is not known
+NO_SCREEN = "SDL: Couldn't open X11 display"  # half of the time with an old image, see container/run/start.sh
 USERS = ".uplink-reconnected/users"
 
 FORM = """

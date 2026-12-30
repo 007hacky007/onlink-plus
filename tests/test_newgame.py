@@ -15,7 +15,7 @@ pytestmark = [
     pytest.mark.xdist_group("newgame"),  # one start for all tests
 ]
 SECONDS = 20  # a world is made in under a second, also with five starts side by side
-NO_SCREEN = "SDL: Couldn't open X11 display"  # now and then with SDL 1.2, the cause is not known
+NO_SCREEN = "SDL: Couldn't open X11 display"  # half of the time with an old image, see container/run/start.sh
 SAVE = ".uplink-reconnected/users/newsave.db"
 OPTIONS = ".uplink-reconnected/options.db"
 

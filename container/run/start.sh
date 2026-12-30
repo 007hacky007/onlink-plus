@@ -5,7 +5,9 @@
 set -u
 limit=$1
 
-Xvfb :1 -screen 0 1280x1024x24 -nolisten tcp > /tmp/xvfb 2>&1 &
+# SDL opens the screen once to try it. Without -noreset the server starts anew after
+# that, and half of the programs come too early for the second time.
+Xvfb :1 -screen 0 1280x1024x24 -nolisten tcp -noreset > /tmp/xvfb 2>&1 &
 export DISPLAY=:1
 for _ in {1..100}; do
 	[ -S /tmp/.X11-unix/X1 ] && break
