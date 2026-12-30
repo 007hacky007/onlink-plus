@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/data/data.h
 base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
-result-sha256 4c8d3eaa6ab1b3ca720cce8038ee06a40f23b7bd878456d25537a1fffe8eb8a0
+result-sha256 51124973fc13100a451ece7ab5a347913889ff15a782d6abedc92f90a625465b
 @@ 26 2 2 -
 +#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
 +#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
@@ -28,13 +28,21 @@ result-sha256 4c8d3eaa6ab1b3ca720cce8038ee06a40f23b7bd878456d25537a1fffe8eb8a0
 +#define		TICKSREQUIRED_DICTIONARYHACKER	0.005f				// (Num ticks required to test 1 word)
 @@ 100 0 1 -
 +#define		TICKSREQUIRED_DISABLESECURITY	90
+@@ 106 0 1 -
++#define		TICKSREQUIRED_PRINTRETINA		5400
+@@ 133 0 2 -
++#define		TRACESPEED_FREIGHTDATABASE							15
++#define		TRACESPEED_NEWSDATABASE								10
+@@ 181 0 2 -
++#define		HACKDIFFICULTY_FREIGHTDATABASE							90
++#define		HACKDIFFICULTY_NEWSDATABASE								120
 @@ 193 2 5 -
 +#define     MINCOMPANYSIZE_PROXY                        20
 +#define     MINCOMPANYSIZE_FIREWALL                     28
 +#define     MINCOMPANYSIZE_SENTRY                       36
 +#define     MINCOMPANYSIZE_ENCRYPTION                   50
 +#define     MINCOMPANYSIZE_BANDWIDTHMONITOR             60
-@@ 196 2 11 -
+@@ 196 2 12 -
 +// Companies above these sizes own the computer as well
 +
 +#define     MINCOMPANYSIZE_EBS                          45
@@ -43,6 +51,7 @@ result-sha256 4c8d3eaa6ab1b3ca720cce8038ee06a40f23b7bd878456d25537a1fffe8eb8a0
 +#define     MINCOMPANYSIZE_LIFTER                       65
 +#define     MINCOMPANYSIZE_ACCESSCONTROL                72
 +#define     MINCOMPANYSIZE_LIFTER2                      82
++#define     MINCOMPANYSIZE_ARPGUARD                     65				// Halves the time of the ARP Poisoner
 +
 +#define     MAXCOMPANYSIZE_WARNINGMAIL                  10
 +#define     MAXCOMPANYSIZE_FINE                         24
@@ -55,10 +64,14 @@ result-sha256 4c8d3eaa6ab1b3ca720cce8038ee06a40f23b7bd878456d25537a1fffe8eb8a0
 @@ 258 0 2 -
 +#define		PAYMENT_MISSION_FINDDATA_PERSONALCOMPUTER	700
 +#define		PAYMENT_MISSION_FINDDATA_BANKACCOUNT		1500
-@@ 263 0 3 -
+@@ 263 0 7 -
 +#define		PAYMENT_MISSION_CHANGEDATA_DNS				700
 +#define		PAYMENT_MISSION_CHANGEDATA_MEDICAL			1300
 +#define		PAYMENT_MISSION_PLANTFILE					1100
++#define		PAYMENT_MISSION_SHIPPING					1200
++#define		PAYMENT_MISSION_NEWS						1700
++#define		PAYMENT_MISSION_HARVEST						1500
++#define		PAYMENT_MISSION_HARVEST_LAN					1600
 @@ 266 0 1 -
 +#define		PAYMENT_MISSION_FREEAGENT					2000
 @@ 267 0 1 -
@@ -66,19 +79,71 @@ result-sha256 4c8d3eaa6ab1b3ca720cce8038ee06a40f23b7bd878456d25537a1fffe8eb8a0
 @@ 310 0 2 -
 +#define		MINDIFFICULTY_MISSION_FINDDATA_PERSONALCOMPUTER	3
 +#define		MINDIFFICULTY_MISSION_FINDDATA_BANKACCOUNT		10
-@@ 315 0 3 -
+@@ 315 0 6 -
 +#define		MINDIFFICULTY_MISSION_CHANGEDATA_DNS			3
 +#define		MINDIFFICULTY_MISSION_CHANGEDATA_MEDICAL		4
 +#define		MINDIFFICULTY_MISSION_PLANTFILE					4
++#define		MINDIFFICULTY_MISSION_SHIPPING					4
++#define		MINDIFFICULTY_MISSION_NEWS						6
++#define		MINDIFFICULTY_MISSION_HARVEST					5
 @@ 318 2 4 -
 +#define		MINDIFFICULTY_MISSION_FREEAGENT					6
 +#define		MINDIFFICULTY_MISSION_TRACEUSER_BANKFRAUD		7
 +#define		MINDIFFICULTY_MISSION_CHANGEACCOUNT				8
 +#define		MINDIFFICULTY_MISSION_CLOSEACCOUNT				8
-@@ 322 1 3 -
+@@ 322 1 52 -
 +#define		MINDIFFICULTY_MISSION_REMOVEUSER				5
 +
 +#define		MAXDIFFICULTY_VSEC								75				// Not more than five clicks
++
++
++
++/*  ===========================================================================
++	Sniffers that the player leaves behind
++
++	The suspicion of the administrator grows every day by
++	BASE + PERLEVEL * detector - PERVERSION * (version - 1), at least LEAST,
++	times a random factor from LOW to HIGH.  At 100 the sniffer is found
++
++	*/
++
++#define		SNIFFER_BASE									13
++#define		SNIFFER_PERLEVEL								4
++#define		SNIFFER_PERVERSION								4
++#define		SNIFFER_LEAST									4
++#define		SNIFFER_LOW										0.3f
++#define		SNIFFER_HIGH									1.7f
++#define		SNIFFER_NOTICED									25				// Added when a hack was noticed there
++#define		SNIFFER_WARNING									80				// The administrator may be there
++#define		SNIFFER_MAXPOSTS								5
++#define		SNIFFER_MAXEXTRA								3				// GigaQuads that are paid on top
++#define		SNIFFER_EXTRAPAY								0.15f			// For each of them
++#define		DAYS_HARVEST									14
++
++#define		ARP_PASSWORDSECONDS								15
++#define		ARP_INSTALLSECONDS								5
++
++
++/*  ===========================================================================
++	Token locks, retina scanners and route limiters
++
++	*/
++
++#define		TOKENLOCK_SECONDS								5				// A code is good for
++#define		TOKENLOCK_KEEPHOURS								24				// Codes that were heard are good for
++
++#define		NUM_EDITORS										12
++#define		DAYS_EDITORDUTY									7
++#define		DAYS_PRINTKEPT									7
++
++#define		ROUTE_HOPMS										12
++#define		ROUTE_POINTMS									0.32f			// For each point of the world map
++#define		ROUTELIMIT_NEWS									600
++#define		ROUTELIMIT_BANK									600
++#define		ROUTELIMIT_MAINFRAME							400
++#define		ROUTE_GRACESECONDS								10				// Without the Latency Masker
++
++#define		PROB_HARDWAREOFFER								8				// One shipping job in
 @@ 386 2 2 -
 +#define		FREQUENCY_GENERATENEWMISSION		(int) NumberGenerator::RandomNormalNumber ( 360.0f, 120.0f )		// Minutes
 +#define		FREQUENCY_CHECKFORSECURITYBREACHES	(int) NumberGenerator::RandomNormalNumber ( 240.0f, 120.0f )
