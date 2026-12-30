@@ -118,18 +118,18 @@ with versions and prices.
 
 | | |
 |---|---|
-| **Software** | 149 entries in the shop instead of 73. VSEC Cracker, Trace Jammer, Backdoor, LAN Agent, faster password breakers, compressors, and tools against each new kind of security. |
+| **Software** | 165 entries in the shop instead of 73. Packet Sniffer, Token Cloner, Retina Printer, ARP Poisoner, VSEC Cracker, Trace Jammer, Backdoor, faster password breakers, compressors, and tools against each new kind of security. |
 | **Compilers** | Steal source code and turn it into better tools than the shop sells. |
 | **Hardware** | Processors up to 500 GHz, satellite and qBit modems, RAM, liquid nitrogen cooling. Uplink Laboratories sells the rarest things. |
 | **Gateways** | Up to five for one agent. |
-| **Security** | Sentries, bandwidth monitors, active server encryption, VDPIN and VSEC locks, session keys. No lock has to be solved by hand. |
-| **Computers** | A Global Medical Database, name servers, personal computers of people, backup and lifting servers. |
-| **Missions** | Plant a file, change a medical record or a DNS record, find or close a bank account, free an agent. |
+| **Security** | Sentries, bandwidth monitors, active server encryption, VDPIN and VSEC locks, session keys, token locks, retina scanners, route limiters. No lock has to be solved by hand. |
+| **Computers** | A Global Medical Database, an International Freight Database, an International News Database, name servers, personal computers of people, backup and lifting servers. |
+| **Missions** | Redirect a consignment, change what is in the news, collect the traffic of a company for some days, plant a file, change a medical record or a DNS record, find or close a bank account, free an agent. |
 | **Contracts** | A client writes to you with several jobs against one rival, and pays a bonus at the end. |
 | **Surprises** | The administrator logs in, the file has moved, or the client did not tell you everything. |
 | **Stories** | Two new ones beside the one you know: a dead agent of Uplink, and a dangerous medicine. Each has two ends, and you decide. |
 | **Desktop** | Notes, a mission list, a mail archive, a connection manager and your own keyboard shortcuts. |
-| **World** | 120 companies instead of 30, thousands of names, spam in your mail, and only addresses that a server could really have. |
+| **World** | 120 companies instead of 30, thousands of names, 110 faces instead of 50, spam in your mail, and only addresses that a server could really have. |
 | **Saved games** | A damaged one can still be played, and a crash while saving does not destroy the last one. |
 
 [KNOWN_BUGS.md](KNOWN_BUGS.md) lists the bugs that still wait for somebody.

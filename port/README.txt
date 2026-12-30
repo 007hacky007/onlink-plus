@@ -12,17 +12,23 @@ What is new
   account, free an agent. Contracts have several jobs against one rival, paid with a bonus
   at the end. Reply to the mail to accept.
 - Two side stories, each with two ends. Watch the news and your mail.
+- New jobs: redirect a consignment before it departs, collect a company's traffic for some
+  days, change what is in the news.
 - Missions can go wrong: the administrator logs in, the file has moved, or the client has
   not told you everything.
 - Software: twice as many entries in the shop, among them VSEC Cracker, Trace Jammer,
   Backdoor and LAN Agent.
+- Tools for the new jobs: Token Cloner, Packet Sniffer, ARP Poisoner, Retina Printer, Ping
+  and Latency Masker.
 - Backdoors leave an account on a computer where you are the administrator. Somebody will
   find it after some days or weeks.
 - Compilers: software companies keep source code and patches on their internal servers.
   With the compilers of the shop they become better programs than those that are sold.
 - Hardware: faster processors and modems, RAM, cooling, and up to five gateways.
-- Security: sentries, bandwidth monitors, server encryption, VDPIN and VSEC locks.
-- Computers: a Global Medical Database, name servers, personal computers.
+- Security: sentries, bandwidth monitors, server encryption, VDPIN and VSEC locks, token
+  locks, retina scanners, and servers that refuse a slow route.
+- Computers: databases of medical records, freight and news, name servers, personal
+  computers.
 - Desktop: notes, a mission list, a mail archive, a connection manager, keyboard shortcuts.
 - Mail from strangers. Be careful with their files.
 

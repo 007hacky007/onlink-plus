@@ -136,15 +136,70 @@ def test_other_numbers_are_those_of_the_design(number):
     assert {name: number(name) for name in design} == design
 
 
-@pytest.mark.parametrize(("tool", "kind", "costs", "sizes"), [
+SHOP = [
     ("Token_Cloner", 4, [4000, 9000, 16000], [2, 2, 3]),
     ("Packet_Sniffer", 4, [9000, 19000, 38000], [3, 3, 4]),
     ("ARP_Poisoner", 9, [18000, 28000, 42000], [3, 3, 4]),
     ("Retina_Printer", 15, [12000, 20000, 32000], [4, 4, 5]),
     ("Ping", 15, [1000], [1]),
     ("Latency_Masker", 5, [7000, 14000, 26000], [2, 3, 3]),
-])
+]
+
+
+@pytest.mark.parametrize(("tool", "kind", "costs", "sizes"), SHOP)
 def test_shop_has_the_new_tools(tool, kind, costs, sizes):
     text = (DATA / "data.cpp").read_text(encoding="latin-1")
     rows = re.findall(rf'"{tool}",\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),', text)
     assert [tuple(map(int, row)) for row in rows] == [(kind, *row) for row in zip(costs, sizes, range(1, 4), strict=False)]
+    assert costs == sorted(set(costs))
+
+
+def test_shop_has_165_rows(number):
+    assert number("NUM_STARTINGSOFTWAREUPGRADES") == 149 + sum(len(costs) for _, _, costs, _ in SHOP) == 165
+
+
+def price(tool, version, owned=0):
+    """What a version costs whoever gives back an older one."""
+    costs = next(costs for name, _, costs, _ in SHOP if name == tool)
+    return costs[version - 1] - (0.75 * costs[owned - 1] if owned else 0)
+
+
+@pytest.mark.parametrize(("kind", "tier", "tools", "most"), [
+    ("SHIPPING", 3, [("Token_Cloner", 1)], 3),
+    ("HARVEST", 4, [("Packet_Sniffer", 1)], 3),
+    ("NEWS", 5, [("Retina_Printer", 1)], 3),
+    ("HARVEST_LAN", 6, [("ARP_Poisoner", 2), ("Packet_Sniffer", 2, 1)], 4),
+    ("HARVEST_LAN", 8, [("ARP_Poisoner", 3, 2), ("Packet_Sniffer", 3, 2)], 4),
+])
+def test_tools_soon_pay_for_themselves(number, kind, tier, tools, most):
+    pay = number(f"PAYMENT_MISSION_{kind}") * OLD[tier][0][1]
+    assert sum(price(*tool) for tool in tools) <= most * pay
+
+
+# ============================================================================
+# Is there enough time?
+
+
+def trace(number, computer, hops, account):
+    """Seconds until a trace has passed the places on the way."""
+    slower = number(f"TRACESPEED_MODIFIER_{'HASACCOUNT' if account else 'NOACCOUNT'}")
+    return hops * max(2, int(number(f"TRACESPEED_{computer}") * slower))
+
+
+def test_beginner_hears_the_token_lock_in_two_visits(number):
+    codes = 5  # version 1
+    before = 4  # seconds until the lock is on the screen, the password is known
+    visit = trace(number, "FREIGHTDATABASE", 10, False)
+    assert visit >= 20 and 2 * int((20 - before) / number("TOKENLOCK_SECONDS")) >= codes
+    assert trace(number, "FREIGHTDATABASE", 10, True) > codes * number("TOKENLOCK_SECONDS") + 20
+
+
+def printing(number, ghz, version=1):
+    faster = {1: 1.0, 2: 1.6, 3: 2.4}[version]
+    return number("TICKSREQUIRED_PRINTRETINA") / faster / (ghz / 2)  # half of the processor
+
+
+def test_retina_print_is_ready_before_the_trace(number):
+    assert printing(number, 200) <= 60 < trace(number, "NEWSDATABASE", 10, True)
+    assert printing(number, 200, 3) <= 25  # without a single account on the way
+    assert printing(number, 400, 3) < trace(number, "NEWSDATABASE", 10, False)

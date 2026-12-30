@@ -217,8 +217,10 @@ check new news follow
 """
 NAME = EDIT.format(story=1) + "click newsedit_newname\ntype Clair Patterson\nclick newsedit_change"
 
+NEWS_WITHDRAWN = JOB.format(kind="withdraw", edit=EDIT.format(story=1) + "click newsedit_withdraw")
+
 GAMES = {
-    "withdraw": JOB.format(kind="withdraw", edit=EDIT.format(story=1) + "click newsedit_withdraw"),
+    "withdraw": NEWS_WITHDRAWN,
     "name": JOB.format(kind="name", edit=NAME),
     "plant": JOB.format(kind="plant", edit="click newsedit_submit 0"),
     "jobs": "check new agent 5\ncheck new news many\ncheck new news duty\ncheck new news days\ncheck new news lost\ncheck new news tiers\n",

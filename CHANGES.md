@@ -5,7 +5,7 @@ half of that as RAM. The [README](README.md) has the short version.
 
 ## Software
 
-Uplink's shop has 149 entries instead of 73 (an entry is one version of one program). Every software company sells 5 more, and Uplink Laboratories 15. No program of 1.55 costs more or less than before.
+Uplink's shop has 165 entries instead of 73 (an entry is one version of one program). Every software company sells 5 more, and Uplink Laboratories 15. No program of 1.55 costs more or less than before.
 
 ### Sold by Uplink
 
@@ -16,6 +16,12 @@ Uplink's shop has 149 entries instead of 73 (an entry is one version of one prog
 | Sentry Bypass | v1-5: 5000, 6500, 8000, 13000, 15000 | 1 | gets past a sentry |
 | Sentry Disable | v1-5: 2500, 4000, 6000, 8000, 10000 | 1, 1, 1, 2, 3 | switches a sentry off |
 | B.Monitor Bypass | v1-5: 8000, 11000, 14000, 17000, 22000 | 1 | gets past a bandwidth monitor |
+| Token Cloner | v1-3: 4000, 9000, 16000 | 2, 2, 3 | listens to a Token Lock and opens it, see "Security systems" |
+| Retina Printer | v1-3: 12000, 20000, 32000 | 4, 4, 5 | draws a copied eye on a Retina Scanner. v2 is 1.6 and v3 2.4 times as fast, and both keep a print for a week |
+| Packet Sniffer | v1-3: 9000, 19000, 38000 | 3, 3, 4 | stays on a company's server and collects its traffic, 1 Gq a day. Newer ones are found later |
+| ARP Poisoner | v1-3: 18000, 28000, 42000 | 3, 3, 4 | takes over the line between two systems of a local network for 40, 60 or 90 seconds. v2 and v3 work against higher levels |
+| Ping | v1: 1000 | 1 | shows the time of every link of your route |
+| Latency Masker | v1-3: 7000, 14000, 26000 | 2, 3, 3 | hides 100, 200 or 300 ms of your route from a Route Limiter while it runs |
 | B.Monitor Disable | v1-5: 4000, 5000, 6000, 7000, 8500 | 1, 1, 1, 2, 3 | switches a bandwidth monitor off |
 | VDPIN Cracker | v1-3: 20000, 30000, 50000 | 3, 4, 6 | opens VDPIN locks. Harder locks need v2 or v3 |
 | VSEC Cracker | v1: 20000 | 3 | opens VSEC locks |
@@ -138,11 +144,19 @@ Bigger companies have more of these. The number is the size of the company from 
 - Lifting servers (from 65, two from 82): a computer that you shut down comes back after some minutes. Take down the lifting servers first.
 - Company gateway server (from 55): stands before the mainframe. Shutting it down opens the way.
 - Bosses and administrators of big companies get mails "Security Update" with the VDPIN and VSEC codes. Read them on their personal computers. New codes follow after an attack.
+- Token Lock, on the freight database: six digits that change every 5 seconds. The Token Cloner has to hear 5 codes (v1), 4 (v2) or 3 (v3) and then knows the next one. Codes stay good for a day, so two short visits work too. "Use now" tries it with one code less, and fits half of the time.
+- Retina Scanner, on the news database: names the editor on duty and wants to see that person's eye. Copy the sample from the medical or social security record into your memory and use the Retina Printer. Another editor is on duty every week, and after a noticed hack.
+- Route Limiter, on the news database (600 ms), and in new worlds on two banks (600 ms) and a third of the mainframes of companies between size 60 and 71 (400 ms): refuses a connection that takes too long. Nothing is logged and no trace starts. Every link of a route takes 12 ms and more for a long way, so choose servers that are close to each other. The sum stands beside "Connect" on the world map. IP Probe and the client name the limit.
+- Intrusion Detector, on internal servers, local networks and mainframes: finds a Packet Sniffer after some days. The suspicion grows faster on level 2 and 3, and with every hack that is noticed there. You get a warning mail before it is too late.
+- ARP Guard, on local networks of companies from size 65: the ARP Poisoner has only half of the time.
 - A backdoor account is a login of your own with full rights. They do not help against proxies, firewalls, monitors or locks. They are found after 3 to 7 days (v1), 6 to 14 (v2) or 12 to 28 (v3), sooner when a hack is noticed.
 
 ## Computers and what you can do there
 
 - Global Medical Database: search for people and change their psychology, medical history and medication. Behind a user ID, a cypher, a proxy and a monitor. Only in new worlds.
+- International Freight Database: search for a consignment by its number, and as an administrator change receiver, contents and status until it departs. Behind a password, a Token Lock, a proxy and a monitor.
+- International News Database: everybody can read the news of the last month. Editors change, withdraw and submit stories. Behind a password, a Retina Scanner, a proxy, a firewall, a monitor and a Route Limiter.
+- Both are added to older worlds too.
 - A name server for each company: logs, links, and the DNS records of its computers with owner and contacts.
 - InterNIC: its administrators can search DNS records now.
 - International Telephone Database: a list of phone numbers. Its administrators can search DNS records.
@@ -167,6 +181,10 @@ Bigger companies have more of these. The number is the size of the company from 
 - New: free an arrested agent, after an experienced one was caught.
 - New: plant a file on somebody else's file server. The file comes by mail.
 - New: change a medical record. Only in new worlds.
+- New: shipping. Send a consignment to somebody else, change its papers or hold it at the customs before it departs. One in eight clients offers a piece of hardware instead of the credits, if you change the number of units as well.
+- New: harvest. Leave a Packet Sniffer on a company's server or in its local network, come back after some days and send what it has collected. Up to 3 Gq more than ordered are paid with 15% each, but the longer it stays, the sooner it is found.
+- New: news. Withdraw a story, let it accuse somebody else, or plant one that never happened. Some days later the news have a second story about it.
+- The client's long answers are shown in full.
 - Contracts: from rating Confident on, a content client may write and offer 3 to 5 linked jobs against one rival, with a bonus at the end. You accept by answering the mail. 14 days per job. One contract at a time.
 - Surprise: the administrator logs in 30 to 90 seconds after you, and 20 seconds later a trace starts.
 - Surprise: the file has moved to another computer of the company. The client writes and pays a fifth more.
@@ -215,6 +233,7 @@ The plot of ARC and Arunmor from 1.55 is still there.
 - The game starts on 24 March 2020 instead of 2010.
 - 120 companies instead of 30, and 13 more with software or internet.
 - 100 men and 100 women instead of 50 men, and 50 rival agents instead of 30.
+- 60 more faces of adults, 32 men and 28 women, all made by a computer. The same face now belongs to two or three people of a new world instead of four to six, and fits the age.
 - Companies are bigger: size 50 on average instead of 20.
 - 16 cities for your gateway instead of 8. New: Buenos Aires, Brasilia, Cape Town, Cairo, Kuala Lumpur, Geneva, Lima, Beijing.
 - First names: 1218 for men and 3944 for women, instead of 27 for men.

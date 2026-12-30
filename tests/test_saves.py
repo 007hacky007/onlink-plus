@@ -6,8 +6,12 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
+from tests.jobs import old_save, said  # noqa: F401
+from tests.test_harvest import RUN as HARVEST
 from tests.test_improved import NEW_GAME
+from tests.test_news import MEDICAL, NEWS_WITHDRAWN, SOCIAL
 from tests.test_play import ENTER, LEAVE, USERS, play, rows
+from tests.test_shipping import HOLD as SHIPPING
 
 pytestmark = [pytest.mark.container, pytest.mark.inputs, pytest.mark.xdist_group("saves")]
 
@@ -144,3 +148,36 @@ def test_credits_machine_of_an_older_agent_has_its_new_name(tmp_path):
                      "text messagescreen_message\npause 3000\npicture credits\n" + LEAVE, saved)
     assert "text messagescreen_maintitle = Uplink: Reconnected" in report
     assert next(tmp_path.rglob("credits.ppm")).stat().st_size
+
+
+@pytest.fixture(scope="module")
+def old_agent(tmp_path_factory, old_save):  # noqa: F811
+    """The new jobs in a world of 1.0, once as it is and once without the medical database."""
+    folder = tmp_path_factory.mktemp("old")
+    without = folder / "without"
+    shutil.copytree(old_save, without)
+    with sqlite3.connect(without / USERS / "neo.db") as database:
+        for table, column in (("vlocation", "computer"), ("computer", "name")):
+            assert database.execute(f"DELETE FROM {table} WHERE {column} = 'Global Medical Database'").rowcount == 1
+
+    def job(name, before, steps):
+        report, home = play(folder, name, ENTER + "check new freight shop\n" + steps + LEAVE, before)
+        again, _ = play(folder, f"{name}-again", ENTER + "check new press state\ncheck new freight state\n" + LEAVE, home)
+        return report, again
+
+    jobs = {"shipping": SHIPPING, "harvest": HARVEST, "news": NEWS_WITHDRAWN}
+    with ThreadPoolExecutor(3) as pool:
+        yield {
+            (kind, world): pool.submit(job, f"{kind}-{world}", {"as it is": old_save, "without": without}[world].resolve(),
+                                       steps if world == "as it is" else steps.replace(MEDICAL, SOCIAL))
+            for world in ("as it is", "without") for kind, steps in jobs.items()
+        }
+
+
+@pytest.mark.parametrize("world", ["as it is", "without"])
+@pytest.mark.parametrize("kind", ["shipping", "harvest", "news"])
+def test_agent_of_1_0_does_all_new_jobs(old_agent, kind, world):
+    report, again = old_agent[kind, world].result()
+    assert said(report, "check sold") == ["16 versions of new tools"]
+    assert said(report, "check report")[-1].startswith("yes")
+    assert said(again, "check press") and said(again, "check freight")
