@@ -1,15 +1,16 @@
 """Helpers for the tests of the new jobs, their tools and people."""
 
 import re
+import sqlite3
 
 import pytest
 
 from modtools.inputs import workspace
 from tests.test_fixes import said
 from tests.test_improved import NEW_GAME
-from tests.test_play import ENTER, LEAVE, play
+from tests.test_play import ENTER, LEAVE, USERS, play
 
-__all__ = ["numbers", "old_save", "play_steps", "said"]
+__all__ = ["numbers", "old_save", "play_steps", "said", "sizes"]
 OLD_SAVE = workspace() / "private/saves/1.0"
 
 
@@ -28,3 +29,13 @@ def play_steps(folder, steps, before=None, name="jobs"):
 
 def numbers(line):
     return [float(n) if "." in n else int(n) for n in re.findall(r"-?\d+(?:\.\d+)?", line)]
+
+
+def sizes(home, name="neo"):
+    """Bytes of the saved game, and rows and bytes of each of its tables."""
+    file = home / USERS / f"{name}.db"
+    with sqlite3.connect(file) as database:
+        tables = [t for (t,) in database.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
+        used = dict(database.execute("SELECT name, sum(pgsize) FROM dbstat GROUP BY name"))
+        rows = {t: database.execute(f'SELECT count(*) FROM "{t}"').fetchone()[0] for t in tables}
+    return file.stat().st_size, {t: (rows[t], used.get(t, 0)) for t in tables}

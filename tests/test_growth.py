@@ -1,0 +1,97 @@
+"""The saved game stays small, however long somebody plays."""
+
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
+
+import pytest
+
+from tests.jobs import play_steps, sizes
+from tests.test_play import USERS
+
+pytestmark = [
+    pytest.mark.container,
+    pytest.mark.inputs,
+    pytest.mark.xdist_group("growth"),
+]
+MB = 1 << 20
+# Mails that the player has not deleted. The local networks appear with the first visit, at most
+# once for each of the 147 in the world
+KEPT = ("message", "lan-system", "lan-link", "subnets")
+LOADS = 10
+
+
+@pytest.fixture(scope="module")
+def year(tmp_path_factory):
+    """The homes of one busy agent after 0, 180 and 360 days, and of the one of day 180 who saved 50
+    times ("again"), or came back LOADS times ("loaded")."""
+    folder = tmp_path_factory.mktemp("growth")
+
+    def busy(day, before):
+        report, home = play_steps(folder, "check world busy 180\n", before, f"day{day}")
+        line = next(line for line in report if line.startswith("check busy"))
+        assert int(line.split()[4]) > 60 and int(line.split()[6]) > 15, line
+        return home
+
+    def loaded(home):
+        for i in range(LOADS):
+            home = play_steps(folder, "check world save 1\n", home, f"load{i}")[1]
+        return home
+
+    homes = {0: play_steps(folder, "check world save 1\n", name="day0")[1]}
+    homes[180] = busy(180, homes[0])
+    with ThreadPoolExecutor(3) as pool:
+        full = pool.submit(busy, 360, homes[180])
+        again = pool.submit(play_steps, folder, "check world save 50\n", homes[180], "again")
+        back = pool.submit(loaded, homes[180])
+        homes.update({360: full.result(), "again": again.result()[1], "loaded": back.result()})
+    return homes
+
+
+def rows(home):
+    return {table: count for table, (count, _) in sizes(home)[1].items()}
+
+
+def test_a_busy_year_stays_small(year):
+    size = {day: sizes(home)[0] for day, home in year.items()}
+    assert size[360] <= 6 * MB and size[360] - size[180] <= MB / 2, size
+
+
+def test_no_table_grows_for_ever(year):
+    half, full = rows(year[180]), rows(year[360])
+    grown = {t: (half.get(t, 0), n) for t, n in full.items() if n > 200 and n > 1.25 * half.get(t, 0)}
+    assert not {t: n for t, n in grown.items() if t not in KEPT}
+
+
+def test_removed_things_leave_no_rows(year):
+    """Every row that names what it belongs to finds it in the save."""
+    left = {}
+    with sqlite3.connect(year[360] / USERS / "neo.db") as database:
+        tables = [t for (t,) in database.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
+        ids = {t: {i for (i,) in database.execute(f'SELECT id FROM "{t}"')} for t in tables if t != "sqlite_sequence"}
+        for table in ids:
+            columns = [c[1] for c in database.execute(f'PRAGMA table_info("{table}")')]
+            if "sup_ref" not in columns:
+                continue
+            for owner, count in database.execute(f'SELECT sup_ref, count(*) FROM "{table}" GROUP BY sup_ref'):
+                number, _, kind = str(owner or "").rstrip(")").partition("(")
+                if kind in ids and int(number) not in ids[kind]:
+                    left[table, kind] = left.get((table, kind), 0) + count
+    assert not left
+
+
+@pytest.mark.parametrize("home", ["again", "loaded"])
+def test_saving_and_loading_adds_nothing(year, home):
+    """What happens in the few minutes of the game is a job more, not one with every save. After
+    loading, one computer in a hundred has a visitor and one in 500 a new file. They go like all others."""
+    before, after = rows(year[180]), rows(year[home])
+    allowed = {"accesslog": 10 * LOADS, "data": 5 * LOADS} if home == "loaded" else {"accesslog": 10}
+    assert not {
+        t: (before.get(t, 0), n) for t, n in after.items() if n > before.get(t, 0) + allowed.get(t, LOADS / 2)
+    }
+    assert abs(sizes(year[home])[0] - sizes(year[180])[0]) <= sizes(year[180])[0] * 0.05
+
+
+def test_files_of_a_short_company_have_whole_names(year):
+    """BSC has three letters. The number of the file was lost, so nobody could copy them all."""
+    with sqlite3.connect(year[360] / USERS / "neo.db") as database:
+        assert not database.execute("SELECT title FROM data WHERE length(title) < 5").fetchall()
