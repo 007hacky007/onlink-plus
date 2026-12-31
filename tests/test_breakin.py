@@ -15,7 +15,7 @@ GAMES = {
     ),
     "taken": "".join(
         f"{CHECK}{step}\n"
-        for step in ("take-decoy", "take-files", "take-nothing", "take-poor", "open", "owner", "running", "jobs", "list")
+        for step in ("take-decoy", "take-files", "take-nothing", "take-poor", "open", "free", "owner", "running", "jobs", "list")
     ),
     "window": f"{CHECK}window\npause 3000\npicture intruder\n{CHECK}windowed\n{CHECK}close\npause 3000\n{CHECK}windowed\n{CHECK}press\npause 3000\n{CHECK}windowed\n",
     **{f"quit{step}": f"{CHECK}prepare:{step}\n" for step in (1, 2, 3)},
@@ -79,6 +79,11 @@ def test_what_is_taken(run, has, takes):
 
 def test_files_of_open_jobs_are_not_touched(run):
     assert said(run("taken"), "check breakin open") == ["with the job program, without it files"]
+
+
+def test_thieves_go_home(run):
+    """Who stays connected for ever is never hired again."""
+    assert said(run("taken"), "check breakin free") == ["0 of 20 are still connected"]
 
 
 def test_company_learns_who_has_its_files(run):

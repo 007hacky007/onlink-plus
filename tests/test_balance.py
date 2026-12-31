@@ -154,8 +154,16 @@ def test_shop_has_the_new_tools(tool, kind, costs, sizes):
     assert costs == sorted(set(costs))
 
 
-def test_shop_has_165_rows(number):
-    assert number("NUM_STARTINGSOFTWAREUPGRADES") == 149 + sum(len(costs) for _, _, costs, _ in SHOP) == 165
+TARGET = {"Record_Monitor": 1, "HUD_PcSecure": 1, "PC_Firewall": 3, "PC_Vault": 2, "PC_TraceBack": 3, "Decoy_Maker": 1}  # against attacks
+
+
+def test_shop_has_all_rows():
+    """The game counts them itself."""
+    text = (DATA / "data.cpp").read_text(encoding="latin-1")
+    listed = text[text.index("SOFTWARE_UPGRADES [] = {"):text.index("int const NUM_STARTINGSOFTWAREUPGRADES")]
+    names = re.findall(r'^\s*"([^"]+)",\s*\d+,\s*\d+,\s*\d+,\s*\d+,', listed.split("};")[0], re.MULTILINE)
+    assert {name: names.count(name) for name in TARGET} == TARGET
+    assert len(names) == 149 + sum(len(costs) for _, _, costs, _ in SHOP) + sum(TARGET.values())
 
 
 def price(tool, version, owned=0):
