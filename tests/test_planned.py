@@ -57,8 +57,9 @@ GAMES["music"] = (
     + "click hud_music\ngone music_title\n"
 )
 GAMES["biometrics"] = (
+    "gone hud_bio\ncheck give Retina_Printer 1\n"
     "click hud_bio\nwait biometrics_title\npause 1500\ntext biometrics_nothing\nclick hud_bio\ngone biometrics_title\n"
-    + "check world biometrics fill\ncheck give Retina_Printer 1\ncheck give Voice_Analyser 2\n"
+    + "check world biometrics fill\ncheck give Voice_Analyser 2\n"
     + "click hud_bio\nwait biometrics_title\npause 1500\n"
     + "".join(f"text biometrics_row {n}\n" for n in range(6)) + "picture biometrics\n"
     + "click biometrics_row 0\npause 1500\ncheck world biometrics tools\ntext retinaprinter_sample *\n"
@@ -66,11 +67,27 @@ GAMES["biometrics"] = (
     + "click biometrics_row 4\npause 4000\ncheck world biometrics tools\ntext analyser_text *\npicture tools\n"
 )
 GAMES["pccontrol"] = (
-    "click hud_pc\nwait pccontrol_title\npause 1500\ntext pccontrol_nothing\nclick hud_pc\ngone pccontrol_title\n"
+    "gone hud_pc\ncheck give Packet_Sniffer 1\n"
+    "click hud_pc\nwait pccontrol_title\npause 1500\npicture nothing\ncheck world scrollbar pccontrol_scroll\ntext pccontrol_nothing\nclick hud_pc\ngone pccontrol_title\n"
     + "check world pccontrol fill\ndate 2\nclick hud_pc\nwait pccontrol_title\npause 1500\n"
     + "".join(f"text pccontrol_row {n}\n" for n in range(3)) + "picture pccontrol\n"
     + "check world pccontrol route\nclick pccontrol_row 1\npause 1000\ncheck world pccontrol where\n"
     + "check world pccontrol gone\npause 2500\ntext pccontrol_row 0\ntext pccontrol_row 1\n"
+)
+
+
+MAP_KEY = "click keymapper_key_title 0\nwait keymapper_cancel\nclick {}\ngone keymapper_cancel\n"
+GAMES["shortcuts"] = (
+    "gone hud_bio\ngone hud_pc\ncheck give Voice_Analyser 1\nwait hud_bio\ngone hud_pc\n"
+    + "check give Backdoor 1\nwait hud_pc\n"
+    + "click hud_keymap\nwait keymapper_title\nclick keymapper_page 1\nwait keymapper_mod 2\n"
+    + MAP_KEY.format("hud_finance")
+    + "click keymapper_mod 2\npause 500\n" + MAP_KEY.format("hud_pc")  # and Shift
+    + "click keymapper_mod 1\npause 500\nclick keymapper_mod 2\npause 500\n" + MAP_KEY.format("hud_bio")  # Ctrl and Alt
+    + "click keymapper_mod 0\npause 500\n" + MAP_KEY.format("hud_status")  # Alt
+    + "click hud_keymap\ngone keymapper_title\n"
+    + "shortcut ctrl+a\nwait finance_title\nshortcut ctrl+shift+a\nwait pccontrol_title\n"
+    + "shortcut ctrl+alt+a\nwait biometrics_title\nshortcut alt+a\nwait status_title\npause 500\npicture bar\n"
 )
 
 
@@ -180,6 +197,15 @@ def test_pc_control_lists_backdoors_and_sniffers(run):
     rows = [texts(run("pccontrol"), f"pccontrol_row {n}")[0].split(" / ") for n in range(3)]
     assert rows[0] == [mainframe, "Backdoor, 2 days"] and rows[2] == [""]
     assert rows[1][0] == server and re.fullmatch(r"Sniffer, 2 days, [12] GQ, suspicion \d+%", rows[1][1])
+
+
+def test_scroll_bar_of_an_empty_list_stays_in_its_place(run):
+    # It reached from the top of the window over the map
+    assert said(run("pccontrol"), "check scrollbar") == ["inside"]
+
+
+def test_shortcuts_with_letters_open_what_they_are_set_to(run):
+    assert "wait status_title" in run("shortcuts")  # the last of four
 
 
 def test_click_connects_by_the_saved_route(run):

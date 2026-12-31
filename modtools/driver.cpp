@@ -194,9 +194,34 @@ static int Type ( SDL_Event *event, int character )
 {
 	event->type = phase % 2 ? SDL_KEYUP : SDL_KEYDOWN;
 	event->key.keysym.sym = (SDLKey) character;
+	event->key.keysym.mod = KMOD_NONE;
 	event->key.keysym.unicode = character;
 	phase++;
 	return 1;
+}
+
+// The keys that are held go down, then the letter, then all go up. The newer SDL under the builds for
+// players gives no control characters: with Ctrl it is the plain letter, with Alt what a Mac writes
+
+static int Shortcut ( SDL_Event *event, char const *word )
+{
+	struct { char const *name; SDLKey key; int mod; } const all [] = {
+		{ "ctrl", SDLK_LCTRL, KMOD_LCTRL }, { "alt", SDLK_LALT, KMOD_LALT }, { "shift", SDLK_LSHIFT, KMOD_LSHIFT } };
+	SDLKey keys [4];
+	int count = 0, mods = 0;
+	for ( int i = 0; i < 3; i++ )
+		if ( strstr ( word, all [i].name ) ) { keys [count++] = all [i].key; mods |= all [i].mod; }
+	int letter = word [strlen ( word ) - 1];
+	keys [count++] = (SDLKey) letter;
+
+	bool down = phase < count;
+	int index = down ? phase : 2 * count - 1 - phase;
+	event->type = down ? SDL_KEYDOWN : SDL_KEYUP;
+	event->key.keysym.sym = keys [index];
+	event->key.keysym.mod = (SDLMod) ( index == count - 1 ? mods : KMOD_NONE );
+	event->key.keysym.unicode = !down || index < count - 1 ? 0 : mods & KMOD_CTRL ? letter : 0xE5;
+	phase++;
+	return phase == 2 * count ? Next ( 1 ) : 1;
 }
 
 static void Networks ( int count )
@@ -365,6 +390,12 @@ static int Do ( SDL_Event *event )
 		if ( phase == 0 ) Report ();
 		int result = Type ( event, verb == "key" ? step->key : (unsigned char) step->word [phase / 2] );
 		return phase == length * 2 ? Next ( result ) : result;
+	}
+
+	if ( verb == "shortcut" )
+	{
+		if ( phase == 0 ) Report ();
+		return Shortcut ( event, step->word );
 	}
 
 	if ( verb == "pause" )

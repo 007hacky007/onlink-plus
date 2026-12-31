@@ -21,6 +21,7 @@ VERBS = {
     "text": True,  # report its caption
     "type": True,
     "key": True,
+    "shortcut": True,  # a letter with keys held down, like ctrl+alt+shift+a, as SDL 2 reports it
     "pause": True,  # milliseconds
     "networks": True,  # make so many local networks of each size, let the game check them
     # connect to this address or phone number and show all screens. More words, if needed: a second
@@ -52,6 +53,8 @@ def read(text: str) -> list[Step]:
         if verb not in VERBS or bool(word) != VERBS[verb]:
             raise InputError(f"line {number}: {line.strip()!r} is not a step")
         if (verb == "key" and word not in KEYS) or (
+            verb == "shortcut" and not re.fullmatch(r"(ctrl\+)?(alt\+)?(shift\+)?[a-z]", word)
+        ) or (
             verb in ("networks", "pause", "date") and not word.isdecimal()
         ) or (verb == "picture" and not re.fullmatch(r"[a-z0-9-]+", word)) or (verb == "connect" and not re.fullmatch(r"\d[\d.-]+( \d[\d.-]+)*", word)) or (
             verb == "scene" and not re.fullmatch(r"\d+( \d+){1,2}", word)

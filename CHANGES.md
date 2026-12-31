@@ -333,8 +333,8 @@ The plot of ARC and Arunmor from 1.55 is still there.
 - Links can be marked in a colour of your choice. Links from missions and mails are marked in green.
 - PC Force: for a personal computer or a company's gateway, lifting or access control server it shows the owner, the addresses and four coded passwords. Each cracked password lets you put in the next screen: login, main menu, admin menu, console. All but the first need their own program in your memory. The admin one also shows the owner's bank account.
 - PC Secure and Terminal Server: the last two grey buttons of the bar work, see "You are the target".
-- PC Control: lists the computers with a backdoor, a Packet Sniffer or a Record Monitor of yours, how long they have been there, what has been collected and how high the suspicion is. A click connects you by the route you have saved.
-- Biometrics: lists your copied eyes, printed eyes and recorded voices, with name, face and the days they are still good for. A click gives them to the Retina Printer or the Voice Analyser.
+- PC Control: lists the computers with a backdoor, a Packet Sniffer or a Record Monitor of yours, how long they have been there, what has been collected and how high the suspicion is. A click connects you by the route you have saved. The button comes with your first Backdoor, Packet Sniffer or Record Monitor.
+- Biometrics: lists your copied eyes, printed eyes and recorded voices, with name, face and the days they are still good for. A click gives them to the Retina Printer or the Voice Analyser. The button comes with the first of these two programs.
 - Music List: the songs, previous, next, stop and volume.
 - Administration Panel: shows what uses RAM, switches system and HUD upgrades off and on, chooses the task of each gateway, and opens your own logs and console.
 - Task manager: buttons for the lowest and highest priority and for stopping a program.
