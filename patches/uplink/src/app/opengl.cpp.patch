@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/app/opengl.cpp
 base-sha256 c67fe9d15e5bd45430a1300162b5e318cb6baf2853c1cf729bc5883c0f1f0f93
-result-sha256 e7f6bfc9b1dccbf0aa32fa3364b65e2ed5d9c0f426b0aa9e7785e0155182f642
+result-sha256 b515aa02634be58cc9013321535c874e94f54991dd435169c331e9e851998263
 @@ 37 0 1 -
 +#include "interface/dropdownmenu.h"
 @@ 40 0 1 -
@@ -12,13 +12,16 @@ result-sha256 e7f6bfc9b1dccbf0aa32fa3364b65e2ed5d9c0f426b0aa9e7785e0155182f642
 @@ 45 0 2 -
 +#include "hardware/thardware.h"
 +
+@@ 46 0 1 -
++#include "game/diary.h"
 @@ 47 0 4 -
 +#include "world/vlocation.h"
 +#include "world/computer/databank.h"
 +#include "world/computer/gateway.h"
 +#include "world/computer/recordbank.h"
-@@ 57 1 1 -
+@@ 57 2 2 -
 +local void keyboard(unsigned short, int, int);
++void specialkeyboard(int, int, int);
 @@ 65 0 1 -
 +local void releasekeyboard(int, int, int);
 @@ 66 1 4 -
@@ -335,16 +338,19 @@ result-sha256 e7f6bfc9b1dccbf0aa32fa3364b65e2ed5d9c0f426b0aa9e7785e0155182f642
 @@ 485 2 1 specialkeyboard
 +		ShortcutRecord *record = (ShortcutRecord *) game->GetWorld ()->GetPlayer ()->gateways.get (0)->recordbank.GetRecordFromName ( shortcut );
 @@ 488 1 1 specialkeyboard
++		// A remark for the diary
+@@ 490 1 2 specialkeyboard
++		if ( !record && key == GCI_KEY_F10 && Diary::On () ) game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NOTEPAD );
 +		if ( !record ) return;
-@@ 490 1 1 specialkeyboard
-+		char const *action = record->getAction ();
 @@ 492 0 1 specialkeyboard
-+		if ( action ) {
++		char const *action = record->getAction ();
 @@ 493 1 1 specialkeyboard
-+			if ( strcmp ( action, "**CHEATS" ) == 0 ) {
++		if ( action ) {
 @@ 495 4 1 specialkeyboard
++			if ( strcmp ( action, "**CHEATS" ) == 0 ) {
+@@ 500 2 102 specialkeyboard
 +				create_msgbox ( "TooManySecrets", "Surely you didn't think it would be THAT easy..." );
-@@ 500 2 100 specialkeyboard
++
 +			}
 +			else if ( strcmp ( action, "**SCREENSHOT" ) == 0 ) {
 +

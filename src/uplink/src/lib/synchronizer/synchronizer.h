@@ -27,6 +27,7 @@ struct SynchronizedFile
 	Plugin *plugin;
 	char *filename;						// Without extension
 	char *newname;						// Set when the file has to be renamed
+	char *copyname;						// Set when a copy is wanted, with extension
 	bool ready;							// Not being written now
 	bool closing;
 	bool sync;							// Save now, do not wait for more
@@ -60,6 +61,7 @@ public:
 	size_t open ( char const *filename, bool create, plugin_t type );		// Returns the file's index or -1
 	void close ( size_t index, bool wait );
 	void renameFile ( size_t index, char const *newname );
+	void copyFile ( size_t index, char const *copyname );					// Soon, between two saves
 	size_t patch ( size_t index, TextReader *file, size_t version );
 	char const *getExtension ( plugin_t type );
 

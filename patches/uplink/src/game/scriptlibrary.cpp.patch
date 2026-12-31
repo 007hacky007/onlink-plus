@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/scriptlibrary.cpp
 base-sha256 ccbd94c34fcbcb8cb3291174f9ce191a990d0c4407453f1f79b7e468747aea2f
-result-sha256 ff2e07dbc04f71457788f882d505de166dbdbc0bd1a462ccedbac918a7f1cd72
+result-sha256 1590d09bc662930d085fd7266076906e4f804ca636bb61dbee0c370b84fce8fa
 @@ 6 0 4 -
 +
 +#include <sstream>
@@ -18,6 +18,8 @@ result-sha256 ff2e07dbc04f71457788f882d505de166dbdbc0bd1a462ccedbac918a7f1cd72
 +#include "interface/remoteinterface/nameserverscreen_interface.h"
 +#include "interface/remoteinterface/medicalscreen_interface.h"
 +#include "interface/remoteinterface/freightscreen_interface.h"
+@@ 40 0 1 -
++#include "game/diary.h"
 @@ 50 0 1 -
 +#include "world/computer/securitysystem.h"
 @@ 56 0 1 -
@@ -386,13 +388,14 @@ result-sha256 ff2e07dbc04f71457788f882d505de166dbdbc0bd1a462ccedbac918a7f1cd72
 +		return;
 +	}
 +
-@@ 745 0 6 ScriptLibrary::Script33
+@@ 745 0 7 ScriptLibrary::Script33
 +	game->GetWorld ()->GetPlayer ()->SetRealName ( realname );
 +
 +	if ( strcmp ( realname, "Marie Gunsolus" ) == 0 )
 +		game->GetWorld ()->GetPlayer ()->SetPhotoIndex ( 1003 );
 +
 +	app->RenameSaveFile ( name );
++	Diary::Start ( true );
 @@ 748 1 1 ScriptLibrary::Script33
 +    BankComputer *bank = (BankComputer *) game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternationalBankName("Uplink") );
 @@ 750 2 1 ScriptLibrary::Script33

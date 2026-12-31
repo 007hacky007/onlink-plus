@@ -1,9 +1,11 @@
 uplink-patch 1
 file uplink/src/game/game.cpp
 base-sha256 4cbe70db53e1d067391cd7a309b3139c6ec66ed188af7bdf6a4bba68e23f095b
-result-sha256 de8785363d21c38eb44b99ea7ef2c61f6d5993f8144cfc815f6704b4806a0aad
+result-sha256 33de8ed5629ba24ecf5c5063c062877a7e92ea65a13bd3b14ce776bd9c247617
 @@ 6 0 1 -
 +#include "vanbakel.h"
+@@ 28 0 1 -
++#include "game/diary.h"
 @@ 31 0 3 -
 +#include "world/computer/gateway.h"
 +#include "world/generator/missiongenerator.h"
@@ -32,14 +34,16 @@ result-sha256 de8785363d21c38eb44b99ea7ef2c61f6d5993f8144cfc815f6704b4806a0aad
 +	winningCodeExtra = NULL;
 @@ 61 1 1 Game::~Game
 +void Game::Reset ()
-@@ 64 3 4 Game::~Game
+@@ 64 3 1 Game::~Game
++	Diary::Stop ();
+@@ 68 1 4 Game::~Game
 +	if ( app->savegameid != (size_t) -1 ) {
 +		app->sync.close ( app->savegameid, true );
 +		app->savegameid = -1;
 +	}
-@@ 68 1 1 Game::~Game
+@@ 70 1 1 Game::~Game
 +	SvbReset ();
-@@ 70 6 8 Game::~Game
+@@ 72 4 8 Game::~Game
 +	delete gob;
 +	gob = NULL;
 +	delete ui;
@@ -107,6 +111,8 @@ result-sha256 de8785363d21c38eb44b99ea7ef2c61f6d5993f8144cfc815f6704b4806a0aad
 +	CrissCross::System::MutexHolder lock ( &m );
 +
 +	gamespeed = arrested ? GAMESPEED_ARRESTED : GAMESPEED_GAMEOVER;
+@@ 184 0 1 Game::GameOver
++	Diary::Write ( "game over", reason );
 @@ 185 2 0 Game::GameOver
 @@ 188 10 1 Game::DemoGameOver
 +	Dirty ();

@@ -14,6 +14,7 @@
 #include "interface/interface.h"
 
 #include "world/world.h"
+#include "game/diary.h"
 #include "world/player.h"
 #include "world/message.h"
 #include "world/note.h"
@@ -101,6 +102,7 @@ void NotepadInterface::SendClick ( EclButton *button )
 
 	m->SetTitle ( EclGetButton ( "notepad_name" )->caption );
 	m->SetBody ( EclGetButton ( "notepad_body box" )->caption );
+	Diary::Write ( "note", std::string ( m->GetTitle () ) + ": " + m->GetBody () );
 	game->GetWorld ()->GetPlayer ()->GiveNote ( m );
 
 	m = new Note ();

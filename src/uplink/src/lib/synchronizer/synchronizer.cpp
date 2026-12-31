@@ -36,6 +36,7 @@ SynchronizedFile *prepareSyncFile ( char const *filename, Plugin *plugin )
 	file->transact = false;
 	file->transactions = 0;
 	file->newname = NULL;
+	file->copyname = NULL;
 	file->closing = false;
 	file->sync = false;
 	file->loading = false;
@@ -48,6 +49,7 @@ void deleteSyncFile ( SynchronizedFile *file )
 
 	delete file->plugin;
 	delete [] file->newname;
+	delete [] file->copyname;
 	delete [] file->filename;
 
 }
@@ -103,6 +105,13 @@ void Synchronizer::close ( size_t index, bool wait )
 
 }
 
+void Synchronizer::copyFile ( size_t index, char const *copyname )
+{
+
+	SynchronizedFile *file = files.get ( index );
+	if ( !file->copyname ) file->copyname = cc_newstr ( copyname );
+
+}
 void Synchronizer::renameFile ( size_t index, char const *newname )
 {
 
@@ -376,6 +385,14 @@ void Synchronizer::run ()
 					file->plugin->open ( file->newname, false );
 					file->filename = file->newname;
 					file->newname = NULL;
+
+				}
+
+				if ( file->copyname && !file->newname ) {
+
+					if ( !file->plugin->copy ( file->copyname ) ) App::Output ( "Could not copy to %s\n", file->copyname );
+					delete [] file->copyname;
+					file->copyname = NULL;
 
 				}
 

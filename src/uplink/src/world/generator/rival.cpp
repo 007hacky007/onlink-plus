@@ -18,6 +18,7 @@
 #include "game/data/data.h"
 
 #include "world/world.h"
+#include "game/diary.h"
 #include "world/agent.h"
 #include "world/message.h"
 #include "world/player.h"
@@ -117,6 +118,9 @@ void Rival::Change ( int amount )
 		attitude = std::max ( -100, std::min ( attitude + amount, 100 ) );
 	}
 	Dirty ();
+	char text [64];
+	UplinkSnprintf ( text, sizeof ( text ), "%+d = %d", amount, attitude );
+	Diary::Write ( "rival", text );
 
 }
 

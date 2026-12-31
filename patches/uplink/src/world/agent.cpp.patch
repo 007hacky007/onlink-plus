@@ -1,11 +1,13 @@
 uplink-patch 1
 file uplink/src/world/agent.cpp
 base-sha256 d924feed419042b760088b25fee5ea1f6af99f76c79f5e69f4f34a6b25be8e60
-result-sha256 72f0e22efa47bf51ff6c4270490865833a49a01ac1ec608048fb81203efe4d5f
+result-sha256 7c13745ec833310b12d3ff21e72354be938812605645aacb84e737528ead9347
 @@ 19 0 1 -
 +#include "eclipse.h"
 @@ 20 0 1 -
 +#include "soundgarden.h"
+@@ 33 0 1 -
++#include "game/diary.h"
 @@ 38 0 1 -
 +#include "world/computer/gateway.h"
 @@ 41 0 1 -
@@ -87,7 +89,7 @@ result-sha256 72f0e22efa47bf51ff6c4270490865833a49a01ac1ec608048fb81203efe4d5f
 +	InsertItem ( (LList <UplinkObject *> *) &missions, missions.size (), mission, this );
 @@ 88 0 1 Agent::GiveMission
 +	if ( mission->payment > 0 ) {
-@@ 90 0 7 Agent::GiveMission
+@@ 90 0 8 Agent::GiveMission
 +	}
 +
 +	// The other agents never look at their links and codes again
@@ -95,6 +97,7 @@ result-sha256 72f0e22efa47bf51ff6c4270490865833a49a01ac1ec608048fb81203efe4d5f
 +	if ( strcmp ( name, "PLAYER" ) != 0 ) return;
 +	Relations::Accepted ( mission );
 +	game->GetWorld ()->plotgenerator.rival.Accepted ( mission );
++	Diary::Taken ( mission );
 @@ 95 2 2 Agent::GiveMission
 +	for ( size_t li = 0; li < mission->links.size (); ++li )
 +		GiveLink ( mission->links.get (li) );

@@ -275,6 +275,23 @@ bool sqlite_plugin::open ( char const *newfilename, bool create )
 
 }
 
+bool sqlite_plugin::copy ( char const *copyname )
+{
+
+	sqlite3 *target = NULL;
+	bool done = false;
+
+	if ( db && sqlite3_open_v2 ( copyname, &target, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_NOMUTEX, NULL ) == SQLITE_OK ) {
+		sqlite3_backup *backup = sqlite3_backup_init ( target, "main", db, "main" );
+		if ( backup ) {
+			done = sqlite3_backup_step ( backup, -1 ) == SQLITE_DONE;
+			sqlite3_backup_finish ( backup );
+		}
+	}
+	sqlite3_close ( target );
+	return done;
+
+}
 void sqlite_plugin::close ()
 {
 

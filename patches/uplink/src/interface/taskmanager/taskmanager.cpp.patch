@@ -1,9 +1,11 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/taskmanager.cpp
 base-sha256 3de4d4664de77019e52f34ea9080b2db7b132cc8778e4e553619420117c9ef26
-result-sha256 8d7b186d2b61e416d4e69505b64857f728d43ef3a5bb4dfcadc443e4f0f61ae4
+result-sha256 03aef5b3b4a275b236f74dcf1db3c9ce64ae582bfd0476d4c77de80e33753c0b
 @@ 5 0 1 -
 +#include "app/opengl_interface.h"
+@@ 9 0 1 -
++#include "game/diary.h"
 @@ 10 0 4 -
 +#include "world/vlocation.h"
 +#include "world/computer/computer.h"
@@ -49,7 +51,7 @@ result-sha256 8d7b186d2b61e416d4e69505b64857f728d43ef3a5bb4dfcadc443e4f0f61ae4
 @@ 56 1 0 TaskManager::TaskManager
 @@ 71 1 1 TaskManager::RunSoftware
 +void TaskManager::RunSoftware ( char const *name, float version )
-@@ 73 0 53 TaskManager::RunSoftware
+@@ 73 0 57 TaskManager::RunSoftware
 +
 +	//
 +	// While the player chooses a key, a program is only picked for that key
@@ -61,6 +63,10 @@ result-sha256 8d7b186d2b61e416d4e69505b64857f728d43ef3a5bb4dfcadc443e4f0f61ae4
 +
 +	//
 +	// Access control on the other computer lets only the programs run that its own server knows
++
++	char used [96];
++	UplinkSnprintf ( used, sizeof ( used ), "%s %.1f", name, version );
++	Diary::Write ( "program", used );
 +
 +	if ( game->GetWorld ()->GetPlayer ()->IsConnected () && strcmp ( name, "Note_Viewer" ) != 0 ) {
 +

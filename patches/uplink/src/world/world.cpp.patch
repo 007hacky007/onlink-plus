@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/world.cpp
 base-sha256 e1962905c792663a03a5610f59a0c9e0c2021c3da1387c8980a13783a0d5e482
-result-sha256 bf49cb7bff67d8bb4eddf0984cb783d15b023fd3e43ce15e26eb36f769ceb175
+result-sha256 b57dcd2597cd3c37d556aef0151af155f021b951bff7b88d5b1f00dd16f11288
 @@ 8 1 5 -
 +#include <sstream>
 +
@@ -12,6 +12,8 @@ result-sha256 bf49cb7bff67d8bb4eddf0984cb783d15b023fd3e43ce15e26eb36f769ceb175
 +#include "app/resource.h"
 +#include "unrar.h"
 +#include "app/text_stream_readers.h"
+@@ 23 0 1 -
++#include "game/diary.h"
 @@ 24 0 1 -
 +#include "world/darwinia.h"
 @@ 28 0 2 -
@@ -594,7 +596,8 @@ result-sha256 bf49cb7bff67d8bb4eddf0984cb783d15b023fd3e43ce15e26eb36f769ceb175
 +	return data;
 @@ 472 1 1 World::Update
 +
-@@ 476 22 0 World::Update
+@@ 475 22 1 World::Update
++		Diary::Update ();
 @@ 499 1 0 World::Update
 @@ 505 0 2 -
 +	Dirty ();

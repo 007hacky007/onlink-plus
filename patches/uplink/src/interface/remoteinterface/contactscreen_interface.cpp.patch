@@ -1,12 +1,14 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/contactscreen_interface.cpp
 base-sha256 277049a4dccd91aab785aa20b9295ddd16ae83a084d60cb6c059c2e4be75a0a0
-result-sha256 4cdfb736f069e09c73acb6f6d7e558dd1912b054699f24bebf5b5f7a1be0ae03
+result-sha256 65179e37e90c0b2998eca34e4395b73d5416dfcb6bf68bc72d3457aa3bc4a19c
 @@ 6 1 1 -
 +#include <sstream>
 @@ 11 0 2 -
 +
 +#include "gucci.h"
+@@ 19 0 1 -
++#include "game/diary.h"
 @@ 22 0 1 -
 +#include "world/generator/relations.h"
 @@ 25 0 1 -
@@ -64,12 +66,13 @@ result-sha256 4cdfb736f069e09c73acb6f6d7e558dd1912b054699f24bebf5b5f7a1be0ae03
 +	char const *crimrec = rec->getConviction ();
 @@ 194 1 1 ContactScreenInterface::SetMission
 +	char const *currentconviction = strchr ( crimrec, '\n' );
-@@ 202 1 9 ContactScreenInterface::SetMission
+@@ 202 1 10 ContactScreenInterface::SetMission
 +	char const *const refusal = Relations::Refuses ( game->GetWorld ()->GetCompany ( mission->employer ) );
 +
 +	if ( refusal ) {
 +
 +		PutMessage ( 2, refusal );
++		Diary::Write ( "refused", std::string ( mission->employer ) + ": " + refusal );
 +		AddQuestion ( "OK, Fine", 7 );
 +
 +	}

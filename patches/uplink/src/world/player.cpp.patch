@@ -1,13 +1,15 @@
 uplink-patch 1
 file uplink/src/world/player.cpp
 base-sha256 21ed324c0831fb7124a2d132eda1afd593bfe85d23b99f972f882b3d320a527d
-result-sha256 f8663cc0b336a25a700b428208a5fcdade8ba58138a93b586331551c6076395d
+result-sha256 267aeead27cf4f659f1e17d2b55d40bc8a664a6644c8059d60eed9f3397d006d
 @@ 4 0 1 -
 +#include "eclipse.h"
 @@ 5 0 1 -
 +#include "soundgarden.h"
 @@ 14 0 1 -
 +#include "interface/localinterface/todo_interface.h"
+@@ 17 0 1 -
++#include "game/diary.h"
 @@ 20 0 1 -
 +#include "world/note.h"
 @@ 28 1 6 Player::Player
@@ -146,7 +148,8 @@ result-sha256 f8663cc0b336a25a700b428208a5fcdade8ba58138a93b586331551c6076395d
 +		 !EclGetButton ( "Ecl_superhighlight hud_inbox" ) && EclGetButton ( "hud_inbox" ) )
 +		EclSuperHighlight ( "hud_inbox", 0 );
 +
-@@ 61 7 0 Player::GiveMessage
+@@ 61 7 1 Player::GiveMessage
++	Diary::Write ( "mail", std::string ( message->from ) + ": " + message->GetSubject () );
 @@ 71 1 1 Player::IsPlayerAccount
 +int Player::NumSharesOwned	( char *companyname ) const
 @@ 74 16 1 Player::IsPlayerAccount

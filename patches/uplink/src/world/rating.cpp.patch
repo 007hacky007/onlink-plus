@@ -1,10 +1,12 @@
 uplink-patch 1
 file uplink/src/world/rating.cpp
 base-sha256 7dc53d288378b55892a9bc5bb100e107a8facdd0306dadec7e2b6a93d5e1da51
-result-sha256 c57202e5f3fd514212695f336e08880f474c477e7026fee6c18ed50a60adc26b
+result-sha256 4132158249b003d2660feda3f6e389717d894102421e6264812236d98fe44915
 @@ 3 0 2 -
 +
 +#include <sstream>
+@@ 14 0 1 -
++#include "game/diary.h"
 @@ 20 0 2 -
 +#include "world/scheduler/runplotsceneevent.h"
 +#include "world/generator/numbergenerator.h"
@@ -62,8 +64,10 @@ result-sha256 c57202e5f3fd514212695f336e08880f474c477e7026fee6c18ed50a60adc26b
 @@ 126 3 2 Rating::ChangeUplinkScore
 +	if ( uplinkscore < UPLINKRATING [2].score ) {
 +		uplinkscore = UPLINKRATING [2].score;
-@@ 132 0 2 Rating::ChangeUplinkScore
+@@ 132 0 4 Rating::ChangeUplinkScore
 +	Dirty ();
++
++	if ( uplinkrating != oldrating && strcmp ( owner->name, "PLAYER" ) == 0 ) Diary::Write ( "rating", GetUplinkRatingString ( uplinkrating ) );
 +
 @@ 133 1 1 Rating::ChangeUplinkScore
 +    if ( strcmp ( owner->name, "PLAYER" ) == 0 ) {

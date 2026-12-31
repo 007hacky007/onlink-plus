@@ -2870,6 +2870,44 @@ static void Tester ( int rating )
 
 }
 
+// ============================================================================
+// Something for every kind of line in the diary
+
+extern void specialkeyboard ( int key, int x, int y );
+
+static void DiaryCheck ( char const *step )
+{
+
+	if ( strcmp ( step, "note" ) == 0 ) {
+		specialkeyboard ( GCI_KEY_F10, 0, 0 );
+		return;
+	}
+	if ( strcmp ( step, "days" ) == 0 ) {
+		for ( int day = 0; day < 16; ++day ) {
+			Day ();
+			if ( day % 4 == 3 ) SaveNow ();
+		}
+		return;
+	}
+
+	Me ()->rating.ChangeUplinkScore ( 30 );
+	for ( int i = 0; i < 3; ++i ) DoJobOfTheList ( true );
+	Company *company = Companies () [0];
+	Mission *mission = TestMission ( company, MISSION_STEALFILE );
+	Me ()->GiveMission ( mission );
+	MissionGenerator::MissionFailed ( mission, Me (), "Test" );
+	Me ()->RemoveMission ( Me ()->missions.size () - 1 );
+	game->GetWorld ()->plotgenerator.relations.Strike ( company, Relations::STRIKE_BLACKLIST );
+
+	Computer *server = OpenServer ();
+	Route ( server, 3 );
+	Leave ();
+	for ( size_t i = 0; i < server->logbank.logs.size (); ++i )
+		if ( server->logbank.logs.valid (i) && strcmp ( server->logbank.logs.get (i)->fromname, "PLAYER" ) == 0 ) server->logbank.logs.get (i)->SetSuspicious ( LOG_SUSPICIOUS );
+	server->CheckForSecurityBreaches ();
+
+}
+
 void WorldCheck ( char const *what, char const *step )
 {
 
@@ -2884,6 +2922,7 @@ void WorldCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "race" ) == 0 )		RaceCheck ( step );
 	else if ( strcmp ( what, "prototype" ) == 0 )	PrototypeCheck ( step );
 	else if ( strcmp ( what, "files" ) == 0 )		Files ( step );
+	else if ( strcmp ( what, "diary" ) == 0 )		DiaryCheck ( step );
 	else if ( strcmp ( what, "tester" ) == 0 )		Tester ( atoi ( step ) );
 	else if ( strcmp ( what, "days" ) == 0 ) {
 		if ( strcmp ( step, "texts" ) == 0 )			Texts ();

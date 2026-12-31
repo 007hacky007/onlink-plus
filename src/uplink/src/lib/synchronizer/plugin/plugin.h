@@ -47,6 +47,7 @@ public:
 	virtual DataFormat *loadNextObject ( char const *table ) = 0;
 	virtual void clearLoad () = 0;
 
+	virtual bool copy ( char const *copyname ) = 0;						// Of the whole file, not while it is written
 	virtual void close () = 0;
 
 };

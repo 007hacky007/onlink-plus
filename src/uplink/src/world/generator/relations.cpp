@@ -16,6 +16,7 @@
 #include "game/data/data.h"
 
 #include "world/world.h"
+#include "game/diary.h"
 #include "world/message.h"
 #include "world/player.h"
 #include "world/vlocation.h"
@@ -286,6 +287,7 @@ void Relations::Change ( Company *company, int amount )
 
 	if ( !Ordinary ( company ) || amount == 0 ) return;
 	company->SetOpinion ( std::max ( -100, std::min ( company->opinion + amount, 100 ) ) );
+	Diary::Opinion ( company, amount );
 
 }
 
@@ -498,6 +500,7 @@ void Relations::Strike ( Company *company, int kind )
 {
 
 	UplinkAssert ( company );
+	Diary::Write ( "strike", std::string ( kind == STRIKE_BOUNTY ? "Bounty of " : "Blacklist of " ) + company->name );
 
 	Blacklist list;
 	list.ends.SetDate ( &(game->GetWorld ()->date) );

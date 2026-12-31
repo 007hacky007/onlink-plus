@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/missiongenerator.cpp
 base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
-result-sha256 e56ab46f80926c25f7e6a119b9878d8c9e15af8371b33aad22dbbae6c2fff173
+result-sha256 6ac9f1d5fd0f90240527d4c2ed75661c29265c92bae49723f994452f431c072b
 @@ 11 0 4 -
 +#include <sstream>
 +#include <set>
@@ -9,6 +9,8 @@ result-sha256 e56ab46f80926c25f7e6a119b9878d8c9e15af8371b33aad22dbbae6c2fff173
 +#include <vector>
 @@ 16 0 1 -
 +#include "options/options.h"
+@@ 26 0 1 -
++#include "game/diary.h"
 @@ 38 0 4 -
 +#include "interface/interface.h"
 +#include "interface/localinterface/localinterface.h"
@@ -3056,7 +3058,8 @@ result-sha256 e56ab46f80926c25f7e6a119b9878d8c9e15af8371b33aad22dbbae6c2fff173
 @@ 4002 2 2 MissionGenerator::MissionCompleted
 +	if		( mission->paymentmethod == MISSIONPAYMENT_HALFATSTART )		player->ChangeBalance ( mission->payment / 2, "Anonymous benefactor" );
 +	else if ( mission->paymentmethod == MISSIONPAYMENT_AFTERCOMPLETION )	player->ChangeBalance ( mission->payment, "Anonymous benefactor" );
-@@ 4005 2 2 MissionGenerator::MissionCompleted
+@@ 4005 2 3 MissionGenerator::MissionCompleted
++	Diary::Write ( "job done", mission->description );
 +	player->rating.ChangeUplinkScore ( mission->difficulty );
 +	if ( mission->TYPE < 20 ) player->rating.ChangeNeuromancerScore ( NEUROMANCERCHANGE [mission->TYPE] );
 @@ 4008 1 1 MissionGenerator::MissionCompleted
@@ -3109,6 +3112,9 @@ result-sha256 e56ab46f80926c25f7e6a119b9878d8c9e15af8371b33aad22dbbae6c2fff173
 @@ 4045 3 0 MissionGenerator::MissionNotCompleted
 @@ 4050 1 1 MissionGenerator::MissionFailed
 +void MissionGenerator::MissionFailed ( Mission *mission, Person *person, char const *reason, bool blamed )
+@@ 4056 0 2 MissionGenerator::MissionFailed
++	Diary::Write ( "job failed", std::string ( mission->description ) + ": " + reason );
++
 @@ 4058 0 1 MissionGenerator::MissionFailed
 +	if ( blamed ) Relations::Failed ( mission );
 @@ 4075 9 8 MissionGenerator::MissionFailed

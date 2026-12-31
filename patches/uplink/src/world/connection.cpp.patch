@@ -1,12 +1,14 @@
 uplink-patch 1
 file uplink/src/world/connection.cpp
 base-sha256 d0f83b85565181b38294dad57e55d6f33017f4f5e8f885d8b7ddc977b5f342da
-result-sha256 7e5e5b4f991fd94f7db13c5269bbac29bb2326ec52139e556dcffdafaf6936fe
+result-sha256 99bd9401592bd2f12a3adedf8bfc20e2cc609fde558b74913e925205bcf29fcd
 @@ 8 0 4 -
 +#include "game/data/data.h"
 +
 +#include "eclipse.h"
 +#include "soundgarden.h"
+@@ 14 0 1 -
++#include "game/diary.h"
 @@ 16 0 4 -
 +#include "world/generator/namegenerator.h"
 +#include "world/generator/sources.h"
@@ -209,13 +211,14 @@ result-sha256 7e5e5b4f991fd94f7db13c5269bbac29bb2326ec52139e556dcffdafaf6936fe
 +				SvbRemoveTask ( task->task );
 +
 +		}
-@@ 222 1 17 Connection::Connect
+@@ 222 1 18 Connection::Connect
 +	//
 +	// Special case if this is the Player
 +	//
 +
 +	if ( strcmp ( owner->name, "PLAYER" ) == 0 ) {
 +
++		Diary::VisitBegins ();
 +		SecurityMonitor::BeginAttack ();
 +		LanMonitor::BeginAttack ();
 +
@@ -323,6 +326,8 @@ result-sha256 7e5e5b4f991fd94f7db13c5269bbac29bb2326ec52139e556dcffdafaf6936fe
 +		comp->databank.Restore ();
 @@ 359 1 1 Connection::Disconnect
 +	if ( strcmp ( owner->name, "PLAYER" ) == 0 ) {
+@@ 361 0 1 Connection::Disconnect
++		Diary::VisitEnds ( this );
 @@ 373 1 1 Connection::Disconnect
 +                char *rumbledIP = vlocations.get (GetSize () - i - 1);
 @@ 396 2 7 Connection::Disconnect

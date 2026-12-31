@@ -1,11 +1,13 @@
 uplink-patch 1
 file uplink/src/world/computer/computer.cpp
 base-sha256 68beb1a819b3f69f1723735b8c292d1bca8b9dc3f76c6c14207811de6664a759
-result-sha256 c75f70c63f4a8d0d2229b88881597e7be0b4523278e7921f65db1ce02496626d
+result-sha256 75be63cc81fcf67a89d219a841245d12302788a0199c35a8306425817acc2d95
 @@ 12 0 3 -
 +#include "world/generator/puzzle.h"
 +#include "world/generator/recordgenerator.h"
 +#include "world/company/company.h"
+@@ 13 0 1 -
++#include "game/diary.h"
 @@ 19 0 2 -
 +#include "world/computer/computerscreen/vsecscreen.h"
 +#include "world/computer/computerscreen/vdpinscreen.h"
@@ -348,8 +350,9 @@ result-sha256 c75f70c63f4a8d0d2229b88881597e7be0b4523278e7921f65db1ce02496626d
 +						Mission *m = game->GetWorld ()->GetPlayer ()->missions.get (l);
 @@ 257 1 1 Computer::CheckForSecurityBreaches
 +						if ( m->TYPE == MISSION_TRACEUSER && strcmp ( m->completionA, ip ) == 0 ) 
-@@ 267 1 5 Computer::CheckForSecurityBreaches
+@@ 267 1 6 Computer::CheckForSecurityBreaches
 +					if ( strcmp ( al->fromname, "PLAYER" ) == 0 ) {
++						Diary::Write ( "noticed", name );
 +						game->GetWorld ()->plotgenerator.backdoors.Noticed ( ip );
 +						game->GetWorld ()->plotgenerator.sniffers.Noticed ( ip );
 +						if ( strcmp ( name, COMPUTERNAME_NEWSDATABASE ) == 0 ) game->GetWorld ()->plotgenerator.retina.Noticed ();

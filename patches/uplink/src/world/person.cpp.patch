@@ -1,12 +1,14 @@
 uplink-patch 1
 file uplink/src/world/person.cpp
 base-sha256 fad1674b40b6a76a79382288d86dca14c1bf97bad122c6e0ac68a6198b23e653
-result-sha256 c2ff097be18d6d510289cb380241938eb9c1b25b487128a0627fbb84a6408428
+result-sha256 bf387f215e40ebbb71ddc711cdf2dfd1d82d975b374b914d9da731a90e206a0c
 @@ 6 0 4 -
 +
 +#include <sstream>
 +#include <string>
 +#include <vector>
+@@ 16 0 1 -
++#include "game/diary.h"
 @@ 18 0 3 -
 +#include "world/computer/computer.h"
 +#include "interface/remoteinterface/remoteinterface.h"
@@ -399,6 +401,8 @@ result-sha256 c2ff097be18d6d510289cb380241938eb9c1b25b487128a0627fbb84a6408428
 +		sscanf ( fullcurrentaccount, "%23s %15s", ip, accno );
 @@ 200 3 1 Person::ChangeBalance
 +		UplinkAssert (ba);
+@@ 204 0 1 Person::ChangeBalance
++		if ( this == game->GetWorld ()->GetPlayer () ) Diary::Money ( amount, description );
 @@ 218 6 6 Person::ChangeBalance
 +                std::ostringstream reason;
 +                reason << "It has come to our attention that your bank account below has gone overdrawn, "
