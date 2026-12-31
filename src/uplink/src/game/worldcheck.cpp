@@ -2715,6 +2715,66 @@ static void Planting ()
 
 }
 
+// ============================================================================
+// For the owner's saved agents, after "check new agent": somebody of this rating whom the world knows
+
+static void Tester ( int rating )
+{
+
+	World *world = game->GetWorld ();
+	PlotGenerator &plot = world->plotgenerator;
+	DataBank *memory = &(Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank);
+	Me ()->rating.SetUplinkRating ( rating );
+	if ( rating == 8 ) Points ( 100 );
+
+	struct Extra { int rating; char const *title; int TYPE; int size; float version; };
+	static Extra const extras [] = {
+		{ 4, "File_Viewer", SOFTWARETYPE_FILEUTIL, 1, 1.0f }, { 4, "Decrypter", SOFTWARETYPE_FILEUTIL, 2, 3.0f },
+		{ 6, "Decrypter", SOFTWARETYPE_FILEUTIL, 3, 5.0f }, { 8, "Decrypter", SOFTWARETYPE_FILEUTIL, 5, 7.0f },
+		{ 8, "Long_Ear", SOFTWARETYPE_OTHER, 2, 1.0f }, { 8, "Deep_Freeze", SOFTWARETYPE_SECURITY, 4, 1.0f }
+	};
+	memory->setSize ( memory->GetSize () + 16 );
+	for ( size_t i = 0; i < sizeof ( extras ) / sizeof ( extras [0] ); ++i ) {
+		if ( extras [i].rating > rating || ( strcmp ( extras [i].title, "Decrypter" ) == 0 && extras [i].rating != rating ) ) continue;
+		Data *file = new Data ();
+		file->SetTitle ( extras [i].title );
+		file->SetDetails ( DATATYPE_PROGRAM, extras [i].size, 0, 0, 0, extras [i].version, extras [i].TYPE );
+		memory->insert ( file );
+	}
+
+	// Two who like them and one who does not, none of them related to the others
+
+	std::vector <Company *> const companies = Companies ();
+	std::vector <Company *> chosen;
+	for ( size_t i = NumberGenerator::RandomNumber ( 20 ); i < companies.size () && chosen.size () < 3; i += 3 ) {
+		if ( !At ( world->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( companies [i]->name ) )->ip ) || Relations::Refuses ( companies [i] ) ) continue;
+		chosen.push_back ( companies [i] );
+	}
+	chosen [0]->SetOpinion ( 60 );
+	chosen [1]->SetOpinion ( 35 );
+	chosen [2]->SetOpinion ( -50 );
+	Relations::Discovered ( world->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( chosen [2]->name ) ) );
+	Relations::Learn ( chosen [0]->name, Relations::Rivals ( chosen [0] ) [0] );
+	Me ()->GiveLink ( world->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( chosen [2]->name ) )->ip );
+
+	// A friend tells them about a program, and the rival writes.  In this order none lies with the rival
+
+	for ( int day = 0; day < 10 && Placed ().size () < 2; ++day ) LookDays ( 1 );
+	plot.rival.Update ();
+	for ( int i = 0; i < 40; ++i ) {
+		size_t const mails = Me ()->messages.size ();
+		plot.prototypes.Tell ( chosen [0] );
+		if ( Me ()->messages.size () > mails ) break;
+	}
+	bool const offer = rating == 8 && plot.offers.Send ();
+	printf ( "Driver: check tester %d: trusts %s, friendly %s, hostile %s, rival %s, offer %d\n", rating, chosen [0]->name, chosen [1]->name, chosen [2]->name, plot.rival.Handle ().c_str (), offer );
+	for ( int i = 0; i < Prototypes::Count (); ++i ) {
+		std::string const ip = plot.prototypes.Where ( Prototypes::Get (i).title );
+		if ( !ip.empty () && At ( ip.c_str () ) ) printf ( "Driver: check tester %d prototype %s on %s, %s\n", rating, Prototypes::Get (i).title, At ( ip.c_str () )->name, ip.c_str () );
+	}
+
+}
+
 void WorldCheck ( char const *what, char const *step )
 {
 
@@ -2729,6 +2789,7 @@ void WorldCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "race" ) == 0 )		RaceCheck ( step );
 	else if ( strcmp ( what, "prototype" ) == 0 )	PrototypeCheck ( step );
 	else if ( strcmp ( what, "files" ) == 0 )		Files ( step );
+	else if ( strcmp ( what, "tester" ) == 0 )		Tester ( atoi ( step ) );
 	else if ( strcmp ( what, "days" ) == 0 ) {
 		if ( strcmp ( step, "texts" ) == 0 )			Texts ();
 		else if ( strcmp ( step, "planting" ) == 0 )	Planting ();
