@@ -18,7 +18,7 @@ GAMES = {
     "appear": f"{CHECK}appear\n{CHECK}ranking\n{CHECK}rating\n{CHECK}write\n{CHECK}notes\n{CHECK}chance\n",
     "with": f"{CHECK}sixty:1\n",
     "without": f"{CHECK}sixty:0\n",
-    "safe": f"{CHECK}safe\n{CHECK}arrest\n",
+    "safe": f"{CHECK}safe\n{CHECK}accounts\n{CHECK}arrest\n",
     "asks": f"{CHECK}jail\n" + "".join(f"{CHECK}log:{n}\n" for n in range(5)) + f"{CHECK}never\n",
     "list": (
         f"{CHECK}take\npause 1000\nclick BBmessage 0\npause 3000\nclick bbs_contact\npause 8000\n{CHECK}taken\n"
@@ -106,6 +106,11 @@ def test_taken_job_shows_who_for_a_day(run):
 def test_nobody_else_harms_them(run):
     assert said(run("safe"), "check rival has") == []
     assert said(run("safe"), "check rival safe") == ["0 0 0 0, alive"]
+
+
+def test_no_job_picks_their_bank_account(run):
+    """Neither to look at the balance nor to send money away."""
+    assert said(run("safe"), "check rival accounts") == ["some, drawn 0"]
 
 
 def test_player_can_have_them_arrested(run):
