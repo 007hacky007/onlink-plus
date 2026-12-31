@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 3ba584a6fb7c140aa76379e228f301636eee45933ede27d821cef6c1280f03d7
+result-sha256 d881a4fc18def419ffc46a634adb2b38e4e358df0a0dfe0426e24c06e07e2fea
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -553,7 +553,7 @@ result-sha256 3ba584a6fb7c140aa76379e228f301636eee45933ede27d821cef6c1280f03d7
 @@ 493 2 2 -
 +							"Proxy_Disable",			6,		10000,	3,		5,	"PROXY DISABLE V5.0\n"
 +                                                                                        "TYPE: software.Disabler\n\n"
-@@ 497 1 121 -
+@@ 497 1 133 -
 +
 +							"Record_Monitor",			15,		12000,	2,		1,	"RECORD MONITOR V1.0\n"
 +                                                                                        "TYPE: software.Other\n\n"
@@ -636,6 +636,18 @@ result-sha256 3ba584a6fb7c140aa76379e228f301636eee45933ede27d821cef6c1280f03d7
 +							"SYS_VDPINView",			13,		7500,	5,		1,	"VDPIN VIEW V1.0\n"
 +                                                                                        "TYPE: software.SystemUpgrade\n\n"
 +                                                                                        "Upgrades your system so that you are able to view the status of VDPIN and VSEC Systems\n",
++
++							"Task_Scheduler",			15,		5000,	1,		1,	"TASK SCHEDULER V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Gives nearly all of your processor to the program that you started last, as long as it runs\n"
++                                                                                        "All others slow down, also those that watch out for you\n"
++                                                                                        "When that program ends, all others share the processor equally",
++
++							"Task_Scheduler",			15,		15000,	2,		2,	"TASK SCHEDULER V2.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Gives nearly all of your processor to the program that you started last, as long as it runs\n"
++                                                                                        "All others slow down, also those that watch out for you\n"
++                                                                                        "When that program ends, it goes on with another one that is at work",
 +
 +							"Token_Cloner",			4,		4000,	2,		1,	"TOKEN CLONER V1.0\n"
 +                                                                                        "TYPE: software.Cracker\n\n"

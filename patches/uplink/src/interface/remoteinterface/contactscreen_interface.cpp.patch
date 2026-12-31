@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/contactscreen_interface.cpp
 base-sha256 277049a4dccd91aab785aa20b9295ddd16ae83a084d60cb6c059c2e4be75a0a0
-result-sha256 c2fe3bcef61ed63e5d3ad370d8b42f015ca45db5fe60448c27fb67e9934aeedb
+result-sha256 54bf1f6bafd84eb9cc502b862b4902aa2839ee508a9540f4971c68765e2b40ab
 @@ 6 1 1 -
 +#include <sstream>
 @@ 11 0 2 -
@@ -90,6 +90,8 @@ result-sha256 c2fe3bcef61ed63e5d3ad370d8b42f015ca45db5fe60448c27fb67e9934aeedb
 +	users.insert_back ( name );
 @@ 259 1 1 ContactScreenInterface::AddQuestion
 +void ContactScreenInterface::AddQuestion ( char const *question, int index )
+@@ 267 1 1 ContactScreenInterface::AddQuestion
++		if ( index >= numquestions )								// Else the last one stays when the screen is closed
 @@ 280 1 1 ContactScreenInterface::AddQuestion
 +	button_assignbitmaps ( name1, "menuscreenoption.png", "menuscreenoption_h.png", "menuscreenoption_c.png" );
 @@ 305 1 1 ContactScreenInterface::AskQuestion

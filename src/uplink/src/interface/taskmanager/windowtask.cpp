@@ -19,9 +19,16 @@
 #include "app/app.h"
 #include "app/globals.h"
 #include "app/miscutils.h"
+#include "app/opengl.h"
 #include "app/opengl_interface.h"
 
+#include "game/game.h"
+
 #include "options/options.h"
+
+#include "interface/interface.h"
+#include "interface/localinterface/localinterface.h"
+#include "interface/localinterface/localinterfacescreen.h"
 
 #include "interface/taskmanager/windowtask.h"
 
@@ -128,7 +135,18 @@ void WindowTask::MoveTo ( int x, int y, int time_ms )
 	// Always on the screen, and never on the bar at the top
 
 	Options *options = app->GetOptions ();
-	left = std::max ( 0, std::min ( x, options->GetOptionValue ( "graphics_screenwidth" ) - width ) );
+	int const room = options->GetOptionValue ( "graphics_screenwidth" ) - width;
+
+	// While it hangs on the mouse it must not lie under it, else nothing else can be clicked
+
+	if ( time_ms == 0 ) {
+		int const mouse = get_mouseX (), panel = InterfaceScreen::screenw - LocalInterfaceScreen::panelwidth - 3;
+		if ( mouse >= panel && get_mouseY () >= LocalInterfaceScreen::paneltop && game->GetInterface ()->GetLocalInterface ()->InScreen () != SCREEN_NONE )
+			x = panel - width - 3;									// The names in its lists are at the left
+		else if ( x > room && mouse >= room )
+			x = mouse - width - 3;
+	}
+	left = std::max ( 0, std::min ( x, room ) );
 	top = std::max ( 20, std::min ( y, options->GetOptionValue ( "graphics_screenheight" ) - 100 ) );
 	for ( size_t i = 0; i < parts.size (); ++i ) {
 		EclRegisterMovement ( parts [i].name.c_str (), left + parts [i].x, top + parts [i].y, time_ms );

@@ -212,6 +212,31 @@ static void Biometrics ( char const *step )
 
 }
 
+static void Scheduler ( char const *step )
+{
+
+	LList <TaskWrapper *> *tasks = SvbGetTaskList ();
+	if ( strcmp ( step, "shares" ) == 0 ) {
+		std::string text;
+		for ( size_t i = 0; i < tasks->size (); ++i ) {
+			TaskWrapper *task = tasks->get (i);
+			if ( strcmp ( task->name, "Task_Scheduler" ) == 0 && task->priority == 0.0 ) continue;
+			char one [96];
+			UplinkSnprintf ( one, sizeof ( one ), "%s%s %d", text.empty () ? "" : ", ", task->name, (int) ( task->priority * 100 + 0.5 ) );
+			text += one;
+		}
+		printf ( "Driver: check scheduler shares %s\n", text.c_str () );
+	}
+	else if ( strcmp ( step, "count" ) == 0 ) {
+		int count = 0;
+		for ( size_t i = 0; i < tasks->size (); ++i ) count += strcmp ( tasks->get (i)->name, "Task_Scheduler" ) == 0;
+		printf ( "Driver: check scheduler count %d, version %d\n", count, count ? (int) ( (UplinkTask *) SvbGetTask ( "Task_Scheduler" ) )->version : 0 );
+	}
+	else if ( strncmp ( step, "close:", 6 ) == 0 )	SvbRemoveTask ( SvbLookupPID ( SvbGetTask ( step + 6 ) ) );
+	else if ( strncmp ( step, "work:", 5 ) == 0 )	( (UplinkTask *) SvbGetTask ( step + 5 ) )->status = 1;
+
+}
+
 static void PcControl ( char const *step )
 {
 
@@ -398,6 +423,12 @@ static void Files ( char const *step )
 			if ( line && *line->caption ) lines += ( lines.empty () ? "" : "|" ) + std::string ( line->caption );
 		}
 		printf ( "Driver: check files shown %s\n", lines.c_str () );
+	}
+	else if ( strcmp ( step, "beside" ) == 0 ) {				// Does the viewer leave the whole list free?
+		char name [64];
+		UplinkSnprintf ( name, sizeof ( name ), "fileviewer_title %d 0", SvbLookupPID ( SvbGetTask ( "File_Viewer" ) ) );
+		EclButton *viewer = EclGetButton ( name ), *close = EclGetButton ( "memory_title" );
+		printf ( "Driver: check files beside %s\n", viewer && close && viewer->x + viewer->width + 13 <= close->x ? "yes" : "no" );
 	}
 	else if ( strcmp ( step, "notes" ) == 0 ) {
 		LList <Note *> &notes = Me ()->notes;
@@ -2517,6 +2548,7 @@ void WorldCheck ( char const *what, char const *step )
 	}
 	else if ( strcmp ( what, "biometrics" ) == 0 )	Biometrics ( step );
 	else if ( strcmp ( what, "pccontrol" ) == 0 )	PcControl ( step );
+	else if ( strcmp ( what, "scheduler" ) == 0 )	Scheduler ( step );
 	else if ( strcmp ( what, "scrollbar" ) == 0 ) {
 		ScrollBox *box = ScrollBox::GetScrollBox ( step );
 		int const top = box ? box->HandleTop () : 0, height = box ? box->HandleHeight () : 0;

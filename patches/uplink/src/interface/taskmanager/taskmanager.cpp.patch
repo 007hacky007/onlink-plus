@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/taskmanager.cpp
 base-sha256 3de4d4664de77019e52f34ea9080b2db7b132cc8778e4e553619420117c9ef26
-result-sha256 7022e32c0ca24bc013cb2125c39c82b732a69ebc8cc238ceb445e8d61d281bdf
+result-sha256 cae43e097d83efbe2a2a7a13242faf5e8dc0d6f74063a79e9d146b7a05e31799
 @@ 5 0 1 -
 +#include "app/opengl_interface.h"
 @@ 9 0 1 -
@@ -30,7 +30,7 @@ result-sha256 7022e32c0ca24bc013cb2125c39c82b732a69ebc8cc238ceb445e8d61d281bdf
 +#include "interface/taskmanager/tracejammer.h"
 +#include "interface/taskmanager/darwinmonitor.h"
 +#include "interface/taskmanager/compiler.h"
-@@ 42 0 21 -
+@@ 42 0 22 -
 +#include "interface/taskmanager/lanagent.h"
 +#include "interface/taskmanager/lanspike.h"
 +#include "interface/taskmanager/backdoor.h"
@@ -44,6 +44,7 @@ result-sha256 7022e32c0ca24bc013cb2125c39c82b732a69ebc8cc238ceb445e8d61d281bdf
 +#include "world/generator/breakin.h"
 +#include "interface/taskmanager/arppoisoner.h"
 +#include "interface/taskmanager/packetsniffer.h"
++#include "interface/taskmanager/taskscheduler.h"
 +#include "interface/taskmanager/tokencloner.h"
 +#include "interface/taskmanager/retinaprinter.h"
 +#include "interface/taskmanager/latencymasker.h"
@@ -59,7 +60,7 @@ result-sha256 7022e32c0ca24bc013cb2125c39c82b732a69ebc8cc238ceb445e8d61d281bdf
 @@ 56 1 0 TaskManager::TaskManager
 @@ 71 1 1 TaskManager::RunSoftware
 +void TaskManager::RunSoftware ( char const *name, float version, bool byitself )
-@@ 73 0 68 TaskManager::RunSoftware
+@@ 73 0 70 TaskManager::RunSoftware
 +
 +	//
 +	// While the player chooses a key, a program is only picked for that key
@@ -104,6 +105,8 @@ result-sha256 7022e32c0ca24bc013cb2125c39c82b732a69ebc8cc238ceb445e8d61d281bdf
 +
 +	}
 +
++	if ( strcmp ( name, "Task_Scheduler" ) == 0 && !TaskScheduler::Replace ( version ) ) return;
++
 +	//
 +	// The program needs room in the memory to run
 +
@@ -147,7 +150,7 @@ result-sha256 7022e32c0ca24bc013cb2125c39c82b732a69ebc8cc238ceb445e8d61d281bdf
 @@ 122 0 2 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Agent" ) == 0 ) {	task = new LanAgent ();
 +																task->SetFollowMouse ( true ); }
-@@ 124 0 58 TaskManager::RunSoftware
+@@ 124 0 59 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Spike" ) == 0 ) {	task = new LanSpike ();
 +																task->SetFollowMouse ( true ); }
 +	else if ( strcmp ( name, "Decompressor" ) == 0 ) {	task = new Decompressor ();
@@ -186,6 +189,7 @@ result-sha256 7022e32c0ca24bc013cb2125c39c82b732a69ebc8cc238ceb445e8d61d281bdf
 +	else if ( strcmp ( name, "PC_TraceBack" ) == 0 ) {	task = new PcTraceBack (); }
 +	else if ( strcmp ( name, "Intruder" ) == 0 ) {		task = new Intruder (); }
 +	else if ( strcmp ( name, "Record_Monitor" ) == 0 ) {	task = new RecordMonitor (); }
++	else if ( strcmp ( name, "Task_Scheduler" ) == 0 ) {	task = new TaskScheduler (); }
 +	else if ( strcmp ( name, "Ping" ) == 0 ) {				task = new Ping (); }
 +	else if ( strcmp ( name, "Night_Shift" ) == 0 ) {	task = new NightShift (); }
 +	else if ( strcmp ( name, "Long_Ear" ) == 0 ) {		task = new LongEar (); }
@@ -237,7 +241,9 @@ result-sha256 7022e32c0ca24bc013cb2125c39c82b732a69ebc8cc238ceb445e8d61d281bdf
 +		// Without a CPU nothing goes on
 +
 +		if ( cpuspeed > 0 ) SvbCycle ( cpuspeed / 10 );
-@@ 253 1 1 TaskManager::Update
+@@ 253 1 3 TaskManager::Update
++
++	TaskScheduler::Update ();
 +
 @@ 264 2 0 TaskManager::GetID
 @@ 267 4 0 TaskManager::GetID
