@@ -2769,10 +2769,10 @@ static void Texts ()
 {
 
 	int twice = 0, files = 0;
-	for ( int agent = 0; agent < 5; ++agent ) {
+	for ( int agent = 0; agent < 15; ++agent ) {
 		std::map <std::string, int> read;								// Which text, and in which job
 		for ( int i = 0; i < 20; ++i ) {
-			Mission *mission = JobOf ( NULL, agent + 4 );
+			Mission *mission = JobOf ( NULL, agent % 5 + 4 );
 			if ( !mission || ( mission->TYPE != MISSION_STEALFILE && mission->TYPE != MISSION_DESTROYFILE ) || !At ( mission->completionA ) ) continue;
 			Me ()->GiveMission ( mission );
 			Computer *target = At ( mission->completionA );
@@ -2801,7 +2801,8 @@ static void Planting ()
 
 	Me ()->rating.SetUplinkRating ( 6 );
 	Computer *target = OpenServer ();
-	Mission *mission = MissionGenerator::Generate_PlantFile ( Companies () [1], target, 1 );
+	Mission *mission = NULL;										// None against the client itself
+	for ( size_t i = 0; i < 10 && !mission; ++i ) mission = MissionGenerator::Generate_PlantFile ( Companies () [i], target, 1 );
 	Unlist ( mission );
 	Me ()->GiveMission ( mission );
 	MissionGenerator::SendFileToPlant ( mission, Me () );
