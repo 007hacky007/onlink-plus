@@ -45,7 +45,7 @@ def test_time_of_an_attack(run):
 
 
 def test_steps_follow_each_other(run):
-    """Things are taken at the beginning of the third step. Then there is a trail and a mail with the last address."""
+    """Things are taken at the end of the third step. Then there is a trail and a mail with the last address."""
     assert said(run("course"), "check breakin steps") == ["1 2 3 0, taken in 3, trail open, 1 mail with the address, quiet"]
 
 

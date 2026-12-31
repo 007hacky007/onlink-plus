@@ -264,7 +264,7 @@ begins in the 10 days after that.
 ### Break-ins
 
 - From rating Experienced on. A mail names the day, give or take one.
-- A thief comes while your line is free, and a window shows what they do. "Cut the line" always works and costs nothing, but you cannot connect for 12 hours.
+- A thief comes while your line is free, and a window shows what they do. "Cut the line" always works, and then nothing is taken, but you cannot connect for 12 hours.
 - They copy up to two files that you have stolen, and the owners think 10 less of you. If there are none, they delete one small program that you can buy again, for example Defrag or Ping.
 - PC Secure shows more: who is there, a lock, and switches for PC Firewall, PC Vault and PC TraceBack. When PC TraceBack is done, you know name and address of the thief and can cut the line.
 
@@ -289,7 +289,7 @@ begins in the 10 days after that.
 ### Companies on alert
 
 - From rating Skilled on, a company that notices three hacks of yours within 30 days is on alert for 21 days: every security system is one level higher (up to 5), and in one of three visits the administrator logs in.
-- The page of a job says "The target is on alert.", and such jobs pay 10% more.
+- The page of a job says "The target is on alert.", and new jobs against it pay 10% more.
 - At most three companies at once, and none that is the target of a job you already have. Delete your logs, and it never happens.
 
 ## Files with texts
