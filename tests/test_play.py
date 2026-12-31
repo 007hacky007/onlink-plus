@@ -552,7 +552,7 @@ def test_first_mission(games, easy):
     way = detour(home, address)
     row = rows(home, "neo", FILES.format(title)).index((title,))
     script = (
-        ENTER + link(2) + CODE + choose("Software") + buy(33) + LITTLE + buy(36) + "click swsales_exit\n"
+        ENTER + link(2) + CODE + choose("Software") + buy(34) + LITTLE + buy(36) + "click swsales_exit\n"
         + choose("Mission") + f"click BBmessage {mission}\npause 1000\nclick bbs_accept\npause 3000\n"
         + OFF + f"connect {way}\npause 1000\n" + run("Crackers", "Password_Breaker")
         + f"click useridscreen_code\nwait useridscreen_code = {code}\npause 200\n"
