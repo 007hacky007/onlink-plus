@@ -30,6 +30,7 @@
 #include "world/computer/logbank.h"
 #include "world/computer/recordbank.h"
 #include "world/generator/consequencegenerator.h"
+#include "world/generator/contracts.h"
 #include "world/generator/filetexts.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/namegenerator.h"
@@ -42,10 +43,15 @@
 #include "mmgr.h"
 
 
+static char const BET [] = "I bet I am faster";
+
+
 Rival::Rival ()
 {
 
 	state = NONE;
+	mood = COMPETITOR;
+	tips = 0;
 	attitude = arrests = replies = 0;
 	jobtaken = instead = askedjail = askedlog = false;
 
@@ -134,7 +140,10 @@ void Rival::Appear ()
 		state = ACTIVE;
 		attitude = arrests = replies = 0;
 		jobtaken = instead = askedjail = askedlog = false;
-		logip = "";
+		logip = forcedby = "";
+		mood = COMPETITOR;
+		tips = 0;
+		lastforced.SetDate ( 0, 0, 0, 1, 1, 1970 );
 		notes.clear ();
 		since.SetDate ( now );
 		nextjob.SetDate ( now );
@@ -155,12 +164,21 @@ void Rival::Appear ()
 void Rival::Arrested ( bool byplayer )
 {
 
+	// Nobody races from a cell
+
+	Mission *race = Race ( Mission::RACE_RUNNING );
+	if ( race ) {
+		race->SetDueDate ( &olddue );
+		race->SetRace ( Mission::RACE_NEVER );
+	}
+
 	{
 		CrissCross::System::MutexHolder lock ( &m );
 		state = INJAIL;
 		until.SetDate ( &(game->GetWorld ()->date) );
 		until.AdvanceDay ( RIVAL_JAIL_DAYS );
-		logip = "";
+		logip = forcedby = "";
+		mood = COMPETITOR;
 		if ( byplayer && ++arrests >= 2 ) {						// They do not come back this time
 			state = GONE;
 			until.AdvanceDay ( RIVAL_NEW_DAYS - RIVAL_JAIL_DAYS );
@@ -359,17 +377,274 @@ void Rival::PlaceNote ( Computer *comp )
 
 }
 
-void Rival::Accepted ( Mission const *mission )
+void Rival::Accepted ( Mission *mission )
 {
 
 	UplinkAssert ( mission );
-	if ( state != ACTIVE || mission->TYPE == MISSION_SPECIAL || NumberGenerator::RandomNumber ( 100 ) >= RIVAL_NOTE_CHANCE ) return;
+	if ( state != ACTIVE ) return;
+	MaybeNote ( mission );
+	MaybeRace ( mission );
+
+}
+
+void Rival::MaybeNote ( Mission const *mission )
+{
+
+	if ( mission->TYPE == MISSION_SPECIAL || NumberGenerator::RandomNumber ( 100 ) >= RIVAL_NOTE_CHANCE ) return;
 
 	VLocation *vl = game->GetWorld ()->GetVLocation ( mission->completionA );
 	Computer *comp = vl ? vl->GetComputer () : NULL;
 	if ( !comp || !( comp->TYPE & ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME ) ) ||
 		 PlotGenerator::IsPlotCompany ( comp->companyname ) || std::find ( notes.begin (), notes.end (), comp->ip ) != notes.end () ) return;
 	PlaceNote ( comp );
+
+}
+
+// ============================================================================
+// Races
+
+
+Mission *Rival::Race ( int race ) const
+{
+
+	LList <Mission *> const &missions = game->GetWorld ()->GetPlayer ()->missions;
+	for ( size_t i = 0; i < missions.size (); ++i ) if ( missions.get (i)->race == race ) return missions.get (i);
+	return NULL;
+
+}
+
+bool Rival::CanForce () const
+{
+
+	return lastforced.GetYear () < 2000 || game->GetWorld ()->date.DaysSince ( lastforced ) >= RACE_FORCED_DAYS;
+
+}
+
+bool Rival::CanRace ( Mission const *mission )
+{
+
+	UplinkAssert ( mission );
+	int part, parts, bonus;
+	char company [SIZE_COMPANY_NAME];
+	if ( ( mission->TYPE != MISSION_STEALFILE && mission->TYPE != MISSION_DESTROYFILE ) || mission->paymentmethod != MISSIONPAYMENT_AFTERCOMPLETION ||
+		 ( mission->race != Mission::RACE_NONE && mission->race != Mission::RACE_OFFERED ) || Extra ( mission ) <= 0 || !mission->GetDueDate () ||
+		 !Relations::Ordinary ( game->GetWorld ()->GetCompany ( mission->employer ) ) ||
+		 ContractGenerator::IsPart ( mission, part, parts, bonus, company, sizeof ( company ) ) ) return false;
+
+	Date limit;
+	limit.SetDate ( &(game->GetWorld ()->date) );
+	limit.AdvanceHour ( RACE_HOURS_MOST );
+	return mission->GetDueDate ()->After ( &limit );
+
+}
+
+// Counts from the payment before anybody has negotiated or added something
+
+int Rival::Extra ( Mission const *mission )
+{
+
+	int const percent = std::max ( 0, std::min ( BONUS_RACE, BONUS_MAX - mission->bonus ) );
+	double const base = std::max ( mission->payment, mission->maxpayment ) / 1.1 * 100 / ( 100 + mission->bonus );
+	return (int) ( base * percent / 1000 + 0.001 ) * 10;
+
+}
+
+static std::string Credits ( int number )
+{
+
+	char text [32];
+	UplinkSnprintf ( text, sizeof ( text ), "%d credits", number );
+	return text;
+
+}
+
+void Rival::Offer ( Mission *mission )
+{
+
+	UplinkAssert ( mission );
+	mission->SetRace ( Mission::RACE_OFFERED );
+	Write ( BET, std::string ( "I have seen what you have just taken:\n" ) + mission->description + "\n\n"
+			"Two or three days are enough for that. For me, at least. Answer this mail and the clock starts. If you are faster, you get " + Credits ( Extra ( mission ) ) +
+			" from me. If I am, the job is mine.\n\nIf you do not answer, nothing happens. I would just know what to think of it." );
+
+}
+
+void Rival::Start ( Mission *mission )
+{
+
+	UplinkAssert ( mission );
+	UplinkAssert ( mission->GetDueDate () );
+
+	Date due;
+	due.SetDate ( &(game->GetWorld ()->date) );
+	due.AdvanceHour ( RACE_HOURS_LEAST + NumberGenerator::RandomNumber ( RACE_HOURS_MOST - RACE_HOURS_LEAST + 1 ) );
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		olddue.SetDate ( mission->GetDueDate () );
+	}
+	mission->SetDueDate ( &due );
+	mission->SetRace ( Mission::RACE_RUNNING );
+	Dirty ();
+
+}
+
+void Rival::MaybeRace ( Mission *mission )
+{
+
+	if ( !CanRace ( mission ) || Race ( Mission::RACE_RUNNING ) ) return;
+	if ( Attitude () == ALLY || ( forcedby == name && Attitude () != ENEMY ) ) {			// They have thought better of it
+		CrissCross::System::MutexHolder lock ( &m );
+		forcedby = "";
+	}
+
+	if ( !forcedby.empty () && CanForce () ) {
+
+		std::string const by = forcedby == name ? "" : forcedby;
+		{
+			CrissCross::System::MutexHolder lock ( &m );
+			forcedby = "";
+			lastforced.SetDate ( &(game->GetWorld ()->date) );
+		}
+		Mission *offered = Race ( Mission::RACE_OFFERED );						// One at a time
+		if ( offered ) offered->SetRace ( Mission::RACE_NEVER );
+		Start ( mission );
+		std::string const end = std::string ( mission->description ) + "\n\nYou have until " + mission->GetDueDate ()->GetLongString () + ". After that the job is mine. "
+								"If you are faster, I pay you " + Credits ( Extra ( mission ) ) + ", but I would not count on it.";
+		if ( by.empty () ) Write ( "This one is mine", "I have not forgotten what you did to me. So I take something away from you:\n" + end );
+		else Write ( "They pay me to be faster", by + " pays me to be faster than you. I would have done it for less:\n" + end );
+		return;
+
+	}
+
+	if ( Attitude () != ALLY && !Race ( Mission::RACE_OFFERED ) && NumberGenerator::RandomNumber ( 100 ) < RACE_CHANCE ) Offer ( mission );
+
+}
+
+// The job goes, but nobody calls it a failure
+
+void Rival::Lost ( Mission *mission )
+{
+
+	UplinkAssert ( mission );
+	Write ( "I was faster", std::string ( "The client has what they wanted, and they have it from me:\n" ) + mission->description + "\n\n"
+			"Do not take it to heart. They will not hold it against you, they do not even know that you were late." );
+
+}
+
+void Rival::Completed ( Mission const *mission )
+{
+
+	UplinkAssert ( mission );
+	if ( mission->race != Mission::RACE_RUNNING ) return;
+
+	int const extra = Extra ( mission );
+	game->GetWorld ()->GetPlayer ()->ChangeBalance ( extra, ( "Race with Agent " + Handle () ).c_str () );
+	Change ( RIVAL_RACE_WON );
+	Write ( "You were faster", "I had just found the right door when they told me that the job was done. By you.\n\n" + Credits ( extra ) +
+			" are in your account. I pay my debts. Next time I will sleep less." );
+
+}
+
+bool Rival::TakesBounty () const
+{
+
+	return state == ACTIVE && Attitude () != ALLY && forcedby.empty () && CanForce ();
+
+}
+
+void Rival::Bounty ( Company const *company )
+{
+
+	UplinkAssert ( company );
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		forcedby = company->name;
+	}
+	Dirty ();
+
+}
+
+// ============================================================================
+// Enemies and allies
+
+
+void Rival::Talk ()
+{
+
+	std::vector <Company *> companies;
+	DArray <Company *> *all = game->GetWorld ()->companies.ConvertToDArray ();
+	for ( size_t i = 0; i < all->size (); ++i )
+		if ( all->valid (i) && all->get (i)->opinion > RELATION_HOSTILE && Relations::Ordinary ( all->get (i) ) ) companies.push_back ( all->get (i) );
+	delete all;
+	if ( companies.empty () ) return;
+
+	Company *company = companies [NumberGenerator::RandomNumber ( (int) companies.size () )];
+	Relations::Change ( company, -RIVAL_TALK );
+	Write ( "I have talked about you", std::string ( "Somebody at " ) + company->name + " wanted to know whom they can trust. I have told them a few things about you. Some of them were even true." );
+
+}
+
+bool Rival::Tip ()
+{
+
+	// By turns, as far as there is something to say
+
+	std::string const striker = tips % 2 == 0 ? game->GetWorld ()->plotgenerator.relations.Striker () : "";
+	if ( !striker.empty () ) {
+		Write ( "Be careful", striker + " asks around about you, and not because they want to hire you. Expect something from them in the next days.\n\n"
+				"If you want to settle it, work for them or for their partners. If you do not, keep an eye on their Internal Services Machine." );
+		return true;
+	}
+
+	CompanyUplink *uplink = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
+	UplinkAssert ( uplink );
+	int const rating = game->GetWorld ()->GetPlayer ()->rating.uplinkrating;
+	Mission *best = NULL;
+	for ( size_t i = 0; i < uplink->missions.size (); ++i ) {							// The newest is there for the longest time
+		Mission *mission = uplink->missions.get (i);
+		if ( mission->TYPE == MISSION_SPECIAL || mission->TYPE == MISSION_FREEAGENT || mission->payment <= 0 || !mission->takenby.empty () || mission->bonus > BONUS_MAX - BONUS_TIP ||
+			 mission->minuplinkrating > rating || mission->acceptrating > rating || Relations::Refuses ( game->GetWorld ()->GetCompany ( mission->employer ) ) ) continue;
+		if ( !best || mission->createdate.After ( &(best->createdate) ) ) best = mission;
+	}
+	if ( !best ) return false;
+
+	Relations::Pay ( best, BONUS_TIP );
+	Write ( "Something for you", std::string ( "There is a job in the list that I would take myself, if I had the time:\n" ) + best->description + "\n\n"
+			"I have put in a good word for whoever takes it. They pay " + Credits ( best->payment ) + " now. Be quick, others can read as well." );
+	return true;
+
+}
+
+void Rival::Deed ()
+{
+
+	Date *now = &(game->GetWorld ()->date);
+
+	if ( mood != Attitude () ) {
+		CrissCross::System::MutexHolder lock ( &m );
+		mood = Attitude ();
+		nextdeed.SetDate ( now );
+		nextdeed.AdvanceDay ( mood == ENEMY ? RIVAL_ENEMY_DAYS : RIVAL_TIP_DAYS );
+		return;
+	}
+	if ( mood == COMPETITOR || now->Before ( &nextdeed ) ) return;
+
+	if ( mood == ENEMY ) {
+		if ( forcedby.empty () && CanForce () && NumberGenerator::RandomNumber ( 2 ) == 0 ) {
+			CrissCross::System::MutexHolder lock ( &m );
+			forcedby = name;
+		}
+		else Talk ();
+	}
+	else if ( !Tip () ) return;														// Tomorrow, perhaps
+
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		if ( mood == ALLY ) ++tips;
+		nextdeed.SetDate ( now );
+		nextdeed.AdvanceDay ( mood == ENEMY ? RIVAL_ENEMY_DAYS : RIVAL_TIP_DAYS );
+	}
+	Dirty ();
 
 }
 
@@ -507,6 +782,23 @@ bool Rival::PlayerWrites ( Message *message )
 	if ( name.empty () || Address () != message->to ) return false;
 	if ( state != ACTIVE ) return true;									// Nobody reads it
 
+	// The answer to a mail repeats its subject
+
+	if ( strstr ( message->GetBody (), BET ) || strstr ( message->GetSubject (), BET ) ) {
+		Mission *mission = Race ( Mission::RACE_OFFERED );
+		if ( Race ( Mission::RACE_RUNNING ) ) Write ( "Re", "We are in the middle of it. Stop writing and work." );
+		else if ( mission && CanRace ( mission ) ) {
+			Start ( mission );
+			Write ( "The clock is running", std::string ( mission->description ) + "\n\nYou have until " + mission->GetDueDate ()->GetLongString () + ". If you are faster, you get " +
+					Credits ( Extra ( mission ) ) + " from me. If not, the job is mine.\n\nGood luck. I will not need it." );
+		}
+		else {
+			if ( mission ) mission->SetRace ( Mission::RACE_NEVER );
+			Write ( "Too late", "You have thought about it for too long. There is nothing left to race for.\n\nMaybe next time." );
+		}
+		return true;
+	}
+
 	static char const *const answers [3] [3] = {
 		{ "Save your breath. You will need it.",
 		  "I have nothing to say to you that I would put in writing.",
@@ -541,6 +833,7 @@ void Rival::Update ()
 	CheckJail ();
 	CheckJobs ();
 	CheckRequests ();
+	if ( state == ACTIVE ) Deed ();
 
 }
 
@@ -580,6 +873,12 @@ void Rival::Load ( DataFormat *data )
 		else if ( key == "logip" )		logip = value;
 		else if ( key == "loguntil" )	loguntil.SetDate ( value.c_str () );
 		else if ( key == "replies" )	replies = number;
+		else if ( key == "forcedby" )	forcedby = value;
+		else if ( key == "lastforced" )	lastforced.SetDate ( value.c_str () );
+		else if ( key == "olddue" )		olddue.SetDate ( value.c_str () );
+		else if ( key == "mood" )		mood = number;
+		else if ( key == "nextdeed" )	nextdeed.SetDate ( value.c_str () );
+		else if ( key == "tips" )		tips = number;
 		else if ( key == "note" )		notes.push_back ( value );
 
 	}
@@ -625,6 +924,12 @@ void Rival::Save ( DataFormat *data ) const
 		if ( !logip.empty () ) Add ( text, "logip", logip );
 		Add ( text, "loguntil", std::string ( loguntil.GetSaveString () ) );
 		Add ( text, "replies", replies );
+		if ( !forcedby.empty () ) Add ( text, "forcedby", forcedby );
+		Add ( text, "lastforced", std::string ( lastforced.GetSaveString () ) );
+		Add ( text, "olddue", std::string ( olddue.GetSaveString () ) );
+		Add ( text, "mood", mood );
+		Add ( text, "nextdeed", std::string ( nextdeed.GetSaveString () ) );
+		Add ( text, "tips", tips );
 		for ( size_t i = 0; i < notes.size (); ++i ) Add ( text, "note", notes [i] );
 	}
 	data->insert ( "rival", text.c_str (), DataFormat::TYPE_STRING );

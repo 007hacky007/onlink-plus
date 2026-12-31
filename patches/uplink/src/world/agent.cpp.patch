@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/agent.cpp
 base-sha256 d924feed419042b760088b25fee5ea1f6af99f76c79f5e69f4f34a6b25be8e60
-result-sha256 8992f7b66fe582141dc4ccbd72b81f130d4801654ed07fb2247cd10564926719
+result-sha256 72f0e22efa47bf51ff6c4270490865833a49a01ac1ec608048fb81203efe4d5f
 @@ 19 0 1 -
 +#include "eclipse.h"
 @@ 20 0 1 -
@@ -372,6 +372,12 @@ result-sha256 8992f7b66fe582141dc4ccbd72b81f130d4801654ed07fb2247cd10564926719
 +	for ( size_t i = 0; i < missions.size (); ++i ) {
 @@ 475 1 1 Agent::CheckMissionDueDates
 +		Mission *m = missions.get (i);
+@@ 492 0 5 Agent::CheckMissionDueDates
++				else if ( m->race == Mission::RACE_RUNNING ) {
++
++					game->GetWorld ()->plotgenerator.rival.Lost ( m );
++
++				}
 @@ 500 3 2 Agent::CheckMissionDueDates
 +				RemoveMission ( i );
 +				--i;

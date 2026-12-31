@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/mission_interface.cpp
 base-sha256 a4f2184a7d0457812c23b2c5cce2184633de15bb30a8fc78051c13f7f12b4c0b
-result-sha256 5027b52f8b9c9117176cdd3e6c3a46a22027563c917b666e2e4fd0d4c7a381a0
+result-sha256 492de80fe8109c9b013482f077ebfe4a6dcb50ae57712c27ae62bd0bb905a59e
 @@ 5 1 1 -
 +#include <sstream>
 @@ 33 0 2 -
@@ -93,8 +93,8 @@ result-sha256 5027b52f8b9c9117176cdd3e6c3a46a22027563c917b666e2e4fd0d4c7a381a0
 @@ 185 2 2 MissionInterface::Create
 +		char description [SIZE_MISSION_DESCRIPTION + 64];		
 +		std::ostringstream details;
-@@ 191 0 1 MissionInterface::Create
-+		UplinkSnprintf ( description, sizeof ( description ), "%s\nDUEDATE: %s", description, mission->GetDueDate ()->GetLongString () );
+@@ 190 1 1 MissionInterface::Create
++		UplinkSnprintf ( description, sizeof ( description ), "%s\n%s: %s", mission->description, mission->race == Mission::RACE_RUNNING ? "RACE UNTIL" : "DUEDATE", mission->GetDueDate ()->GetLongString () );
 @@ 195 1 1 MissionInterface::Create
 +		if ( mission->links.size () > 0 ) {
 @@ 197 1 1 MissionInterface::Create

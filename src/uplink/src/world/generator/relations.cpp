@@ -29,6 +29,7 @@
 #include "world/generator/numbergenerator.h"
 #include "world/generator/offers.h"
 #include "world/generator/relations.h"
+#include "world/generator/rival.h"
 #include "world/generator/worldgenerator.h"
 
 #include "mmgr.h"
@@ -362,6 +363,33 @@ static void Mail ( Company const *company, char const *subject, std::string cons
 
 // One company at a time writes to the player what it will do tomorrow
 
+std::vector <Company *> Relations::Angry ( Date const &when ) const
+{
+
+	Date day;
+	day.SetDate ( &when );
+	std::vector <Company *> angry;
+	DArray <Company *> *all = game->GetWorld ()->companies.ConvertToDArray ();
+	for ( size_t i = 0; i < all->size (); ++i ) {
+		Company *company = all->valid (i) ? all->get (i) : NULL;
+		if ( !company || company->opinion > RELATION_HOSTILE || !Ordinary ( company ) || Partners ( company ).empty () || !ServerOf ( company->name ) ) continue;
+		std::map <std::string, Date>::const_iterator const last = struck.find ( company->name );
+		if ( last == struck.end () || day.DaysSince ( last->second ) >= STRIKE_COMPANY_DAYS ) angry.push_back ( company );
+	}
+	delete all;
+	return angry;
+
+}
+
+std::string Relations::Striker () const
+{
+
+	if ( !plan.company.empty () ) return plan.company;
+	std::vector <Company *> const angry = Angry ( game->GetWorld ()->date );
+	return angry.empty () ? "" : angry [0]->name;
+
+}
+
 void Relations::MakePlan ()
 {
 
@@ -373,22 +401,16 @@ void Relations::MakePlan ()
 	for ( std::map <std::string, Date>::const_iterator i = struck.begin (); i != struck.end (); ++i )
 		if ( tomorrow.DaysSince ( i->second ) < STRIKE_ALL_DAYS ) return;
 
-	std::vector <Company *> angry;
-	DArray <Company *> *all = game->GetWorld ()->companies.ConvertToDArray ();
-	for ( size_t i = 0; i < all->size (); ++i ) {
-		Company *company = all->valid (i) ? all->get (i) : NULL;
-		if ( !company || company->opinion > RELATION_HOSTILE || !Ordinary ( company ) || Partners ( company ).empty () || !ServerOf ( company->name ) ) continue;
-		std::map <std::string, Date>::const_iterator const last = struck.find ( company->name );
-		if ( last == struck.end () || tomorrow.DaysSince ( last->second ) >= STRIKE_COMPANY_DAYS ) angry.push_back ( company );
-	}
-	delete all;
+	std::vector <Company *> const angry = Angry ( tomorrow );
 	if ( angry.empty () ) return;
 
 	Company const *company = angry [NumberGenerator::RandomNumber ( (int) angry.size () )];
+	Rival const &agent = game->GetWorld ()->plotgenerator.rival;
+	int const kind = agent.TakesBounty () && NumberGenerator::RandomNumber ( 2 ) == 0 ? STRIKE_BOUNTY : STRIKE_BLACKLIST;
 	{
 		CrissCross::System::MutexHolder lock ( &m );
 		plan.company = company->name;
-		plan.kind = STRIKE_BLACKLIST;
+		plan.kind = kind;
 		plan.date.SetDate ( &tomorrow );
 	}
 	game->GetWorld ()->plotgenerator.Dirty ();
@@ -400,8 +422,9 @@ void Relations::MakePlan ()
 		reason == "failed"							? "You accepted our work and our trust, and we got nothing for it.\n\n" :
 		reason.compare ( 0, 7, "partner" ) == 0		? "You were in the computers of our partner " + reason.substr ( 7 ) + ". They have told us everything.\n\n" :
 													  "We have heard more than enough about you.\n\n";
-	body += "Tomorrow our partners get a list, and theirs too. None of them will hire you for the next ";
-	body += "10 days. The list is a file on our Internal Services Machine, in case you wonder where your name stands.\n\n";
+	if ( kind == STRIKE_BOUNTY ) body += "From tomorrow on we pay Agent " + agent.Handle () + " to be faster than you. The next job that both of you can do is a race, and nobody will ask you whether you like it.\n\n";
+	else body += "Tomorrow our partners get a list, and theirs too. None of them will hire you for the next ";
+	if ( kind == STRIKE_BLACKLIST ) body += "10 days. The list is a file on our Internal Services Machine, in case you wonder where your name stands.\n\n";
 	body += std::string ( "The management of " ) + company->name + "\n";
 	Mail ( company, "We know who you are", body );
 
@@ -432,6 +455,16 @@ void Relations::Strike ( Company *company, int kind )
 		struck [company->name].SetDate ( &(game->GetWorld ()->date) );
 	}
 	game->GetWorld ()->plotgenerator.Dirty ();
+
+	if ( kind == STRIKE_BOUNTY ) {
+		Rival &agent = game->GetWorld ()->plotgenerator.rival;
+		if ( agent.TakesBounty () ) {
+			agent.Bounty ( company );
+			return;
+		}
+		Mail ( company, "A change of plan", "The agent who was going to work for us is not available. So our partners have got a list with your name today, and theirs too. "
+				"The list is a file on our Internal Services Machine.\n\n" + std::string ( "The management of " ) + company->name + "\n" );
+	}
 
 	Computer *server = ServerOf ( company->name );
 	if ( !server ) return;
@@ -547,11 +580,13 @@ void Relations::Pay ( Mission *mission, int percent )
 {
 
 	UplinkAssert ( mission );
+	percent = std::min ( percent, BONUS_MAX - mission->bonus );
 	if ( percent <= 0 || mission->payment <= 0 ) return;
 
+	double const factor = ( 100.0 + mission->bonus + percent ) / ( 100.0 + mission->bonus );
 	int const before = mission->payment, most = mission->maxpayment;
-	int const payment = ( before * ( 100 + percent ) + 5000 ) / 10000 * 100;
-	mission->SetPayment ( std::max ( payment, before ), std::max ( ( most * ( 100 + percent ) + 5000 ) / 10000 * 100, most ) );
+	mission->SetPayment ( std::max ( (int) ( before * factor / 100 + 0.5 ) * 100, before ), std::max ( (int) ( most * factor / 100 + 0.5 ) * 100, most ) );
+	mission->SetBonus ( mission->bonus + percent );
 
 	// The page of the job says it as well
 

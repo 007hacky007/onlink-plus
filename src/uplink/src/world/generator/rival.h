@@ -39,6 +39,16 @@ class Mission;
 #define RIVAL_HARMED -60
 #define RIVAL_ENEMY -40								// From here on
 #define RIVAL_ALLY 40
+#define RIVAL_ENEMY_DAYS 20							// Between two things that an enemy does
+#define RIVAL_TIP_DAYS 10								// Between two tips of an ally
+#define RIVAL_TALK 10									// So much less a company thinks of the player
+#define RIVAL_RACE_WON 5
+#define RACE_CHANCE 10									// Percent of the jobs that allow it
+#define RACE_HOURS_LEAST 48
+#define RACE_HOURS_MOST 72
+#define RACE_FORCED_DAYS 14							// Between two that the player cannot refuse
+#define BONUS_RACE 20									// Percent of the payment
+#define BONUS_TIP 15
 
 
 class Rival
@@ -64,6 +74,12 @@ protected:
 	std::string logip;									// Where the log lies that they want to be deleted
 	Date loguntil;
 	int replies;
+	std::string forcedby;								// Who has ordered a race that cannot be refused: a company, or they themselves. Empty = nobody
+	Date lastforced;
+	Date olddue;										// Of the job that is a race now
+	int mood;											// The attitude that nextdeed belongs to
+	Date nextdeed;										// Of an enemy or an ally
+	int tips;
 	std::vector <std::string> notes;					// Computers, the oldest first
 	mutable CrissCross::System::Mutex m;				// All this is saved by another thread
 
@@ -78,6 +94,13 @@ protected:
 	void CheckRequests ();
 	void CheckLog ();
 	bool LogStands () const;
+	void MaybeNote ( Mission const *mission );
+	void MaybeRace ( Mission *mission );
+	Mission *Race ( int race ) const;					// Of the player, or NULL
+	bool CanForce () const;							// The last one was long enough ago
+	void Deed ();										// What an enemy or an ally does now and then
+	void Talk ();
+	bool Tip ();
 
 public:
 
@@ -96,7 +119,15 @@ public:
 	Mission *TakeJob ();								// NULL when nothing suits them
 	static std::string TakenBy ( Mission const *mission );	// What Uplink says about it, empty = still free
 	bool Instead ();									// True once after each of their jobs
-	void Accepted ( Mission const *mission );			// By the player: a note may lie there
+	void Accepted ( Mission *mission );				// By the player: a note may lie there, and it may become a race
+	static bool CanRace ( Mission const *mission );
+	static int Extra ( Mission const *mission );		// Credits for the winner
+	void Offer ( Mission *mission );					// Can be ignored
+	void Start ( Mission *mission );
+	void Lost ( Mission *mission );
+	void Completed ( Mission const *mission );		// By the player
+	bool TakesBounty () const;
+	void Bounty ( Company const *company );			// The next possible job is a race
 	void PlaceNote ( Computer *comp );
 	void AskForJail ();
 	bool AskForLog ();

@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/missiongenerator.cpp
 base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
-result-sha256 e0fdab090b950fa4c2e062b7480fb5e518dd85b9a2df69623316ea7c5173af8e
+result-sha256 2861e9463b1487179ed17c9b3c0e84e1f740fb9a21f0013d8e4eddeab6fe229b
 @@ 11 0 4 -
 +#include <sstream>
 +#include <set>
@@ -3087,11 +3087,12 @@ result-sha256 e0fdab090b950fa4c2e062b7480fb5e518dd85b9a2df69623316ea7c5173af8e
 +			if ( !needed ) vl->SetDisplayed ( false );
 +
 +		}
-@@ 4027 1 6 MissionGenerator::MissionCompleted
+@@ 4027 1 7 MissionGenerator::MissionCompleted
 +    SgPlaySound ( "sounds/success.wav", false );
 +
 +	game->GetWorld ()->plotgenerator.sidestory.MissionCompleted ( mission );
 +	Relations::Done ( mission );
++	game->GetWorld ()->plotgenerator.rival.Completed ( mission );
 +	ContractGenerator::MissionCompleted ( mission );
 +	Surprises::MissionCompleted ( mission );
 @@ 4031 1 1 MissionGenerator::MissionNotCompleted

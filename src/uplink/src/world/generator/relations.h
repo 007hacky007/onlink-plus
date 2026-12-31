@@ -61,6 +61,7 @@ protected:
 	static bool Counts ( Mission const *mission );	// Neither a fine nor part of a story
 	static std::vector <std::string> Existing ( std::string const &names );
 	void Remember ( Company const *company, std::string const &reason );
+	std::vector <Company *> Angry ( Date const &when ) const;	// Who may do something on that day
 	void MakePlan ();
 	void CheckBlacklists ();
 	void RemoveBlacklist ( std::string const &name );
@@ -94,6 +95,7 @@ public:
 	bool Blacklisted ( Company const *company ) const;
 	static std::string ListName ();											// Of the file
 	void Strike ( Company *company, int kind );
+	std::string Striker () const;											// Who is about to do something, empty = nobody
 	std::map <std::string, Date> const &Strikes () const { return struck; }
 	std::map <std::string, Blacklist> const &Blacklists () const { return blacklists; }
 
@@ -102,7 +104,7 @@ public:
 	static Company *Client ();												// Who orders the next one
 	static Computer *Target ( int TYPE, Company const *employer, int maxsize = -1, int minsize = -1 );	// Of a rival, or any other
 	static int Bonus ( Company const *client );								// Percent
-	static void Pay ( Mission *mission, int percent );						// So much more, also in its text
+	static void Pay ( Mission *mission, int percent );						// So much more, also in its text. Never above BONUS_MAX in all
 	static char const *Refuses ( Company const *client );					// What the client says, NULL when they take the player
 	static char const *ClientLine ( Mission const *mission );				// How the client stands to the player, NULL for neutral
 	static void Accepted ( Mission const *mission );

@@ -1160,6 +1160,7 @@ static void Strikes ( char const *step )
 {
 
 	World *world = game->GetWorld ();
+	if ( world->plotgenerator.rival.State () == Rival::ACTIVE ) world->plotgenerator.rival.Change ( 100 );		// Takes no money against a friend
 	Relations &relations = world->plotgenerator.relations;
 	std::vector <Company *> const companies = Companies ();
 	Company *company = companies [0];
@@ -1700,7 +1701,10 @@ static void RivalCheck ( char const *step )
 			rival.Update ();
 		}
 		else RivalDays ( 11 );
-		printf ( "Driver: check rival log %d: %d logs, %d more, %s\n", number, logs, rival.Points () - before, LastMail ()->GetSubject () );
+		std::string subject = LastMail ()->GetSubject ();
+		for ( size_t i = Me ()->messages.size (); i-- > 0 && i + 4 > Me ()->messages.size (); )			// A friend may have written about something else since
+			if ( strcmp ( Me ()->messages.get (i)->GetSubject (), number ? "Clean" : "Never mind" ) == 0 ) { subject = Me ()->messages.get (i)->GetSubject (); break; }
+		printf ( "Driver: check rival log %d: %d logs, %d more, %s\n", number, logs, rival.Points () - before, subject.c_str () );
 	}
 	else if ( strcmp ( step, "never" ) == 0 ) {						// An enemy asks for nothing
 		rival.Change ( -100 );
@@ -1734,6 +1738,269 @@ static void RivalCheck ( char const *step )
 
 }
 
+// ============================================================================
+// Races with the rival
+
+static char const BET [] = "I bet I am faster";
+
+static Mission *Accept ( int TYPE = MISSION_STEALFILE )				// The mission is the last one of the player then
+{
+
+	Mission *mission = TestMission ( Companies () [0], TYPE );
+	mission->SetPayment ( 4000, 4400 );
+	Me ()->GiveMission ( mission, 14 );
+	return mission;
+
+}
+
+static void Drop ()
+{
+
+	Me ()->RemoveMission ( Me ()->missions.size () - 1 );
+
+}
+
+static void Answer ( char const *subject )
+{
+
+	Message *answer = new Message ();
+	answer->SetTo ( TheRival ().Address ().c_str () );
+	answer->SetFrom ( "PLAYER" );
+	answer->SetSubject ( "Re" );
+	answer->SetBody ( ( std::string ( "OK.\n\n----------\n" ) + subject ).c_str () );
+	TheRival ().PlayerWrites ( answer );
+	answer->Deleteme ( true );
+
+}
+
+static int HoursLeft ( Mission const *mission )
+{
+
+	Date day;
+	day.SetDate ( &(game->GetWorld ()->date) );
+	int hours = 0;
+	while ( day.Before ( mission->GetDueDate () ) && hours < 1000 ) { day.AdvanceHour ( 1 ); ++hours; }
+	return hours;
+
+}
+
+static void RaceCheck ( char const *step )
+{
+
+	static char const *const races [] = { "none", "offered", "running", "never" };
+	World *world = game->GetWorld ();
+	Rival &rival = TheRival ();
+	int const number = strchr ( step, ':' ) ? atoi ( strchr ( step, ':' ) + 1 ) : 0;
+	std::vector <Company *> const companies = Companies ();
+
+	if ( strcmp ( step, "show" ) != 0 && rival.State () == Rival::NONE ) {
+		Me ()->rating.SetUplinkRating ( 8 );
+		rival.Update ();
+	}
+
+	if ( strcmp ( step, "chance" ) == 0 ) {							// 2000 accepted jobs, one at a time
+		int offered = 0;
+		for ( int i = 0; i < 2000; ++i ) {
+			if ( Accept ( i % 2 ? MISSION_STEALFILE : MISSION_DESTROYFILE )->race == Mission::RACE_OFFERED ) ++offered;
+			Drop ();
+		}
+		printf ( "Driver: check race chance %d of 2000\n", offered );
+	}
+	else if ( strcmp ( step, "kinds" ) == 0 ) {
+		printf ( "Driver: check race kinds" );
+		for ( int i = 0; i < 10; ++i ) {
+			Mission *mission = Accept ( i == 1 ? MISSION_DESTROYFILE : i == 2 ? MISSION_CHANGEDATA : MISSION_STEALFILE );
+			mission->SetRace ( i == 6 ? Mission::RACE_NEVER : Mission::RACE_NONE );
+			if ( i == 3 ) mission->paymentmethod = MISSIONPAYMENT_HALFATSTART;
+			if ( i == 4 ) mission->paymentmethod = MISSIONPAYMENT_ALLATSTART;
+			if ( i == 5 ) mission->SetCompletion ( IP_INTERNIC, "nothing", NULL, NULL, "CONTRACT 1 3 500 Nobody" );
+			if ( i == 7 ) {
+				Date soon;
+				soon.SetDate ( &(world->date) );
+				soon.AdvanceHour ( 71 );
+				mission->SetDueDate ( &soon );
+			}
+			if ( i == 8 ) mission->SetEmployer ( "ARC" );
+			if ( i == 9 ) mission->SetBonus ( 25 );
+			printf ( " %s", Rival::CanRace ( mission ) ? "yes" : "no" );
+			Drop ();
+		}
+		printf ( "\n" );
+	}
+	else if ( strcmp ( step, "ignore" ) == 0 ) {
+		Mission *mission = Accept ();
+		int const hours = HoursLeft ( mission ), balance = Me ()->GetBalance (), points = rival.Points ();
+		rival.Offer ( mission );
+		printf ( "Driver: check race offer %s;%s\n", LastMail ()->GetSubject (), OneLine ( LastMail ()->GetBody () ).c_str () );
+		int const later = HoursLeft ( mission );
+		Finish ( mission );
+		printf ( "Driver: check race ignored %d hours less, %d credits, %d points\n", hours - later, Me ()->GetBalance () - balance, rival.Points () - points );
+		Drop ();
+	}
+	else if ( strncmp ( step, "win:", 4 ) == 0 ) {					// With so many percent before it
+		Mission *mission = Accept ();
+		Relations::Pay ( mission, number );
+		int const balance = Me ()->GetBalance (), points = rival.Points ();
+		rival.Offer ( mission );
+		Answer ( BET );
+		int const hours = HoursLeft ( mission );
+		std::string const letter = LastMail ()->GetSubject ();
+		Answer ( BET );
+		bool const same = hours == HoursLeft ( mission );
+		Finish ( mission );
+		int const paid = Me ()->GetBalance () - balance, more = rival.Points () - points;
+		std::string const end = LastMail ()->GetSubject ();
+		Drop ();
+		Answer ( BET );
+		printf ( "Driver: check race win %d;%d hours;%s;%s;%d credits;%d points;%s;%s, %d more\n", number, hours, letter.c_str (), same ? "same" : "changed", paid, more, end.c_str (),
+				 LastMail ()->GetSubject (), Me ()->GetBalance () - balance - paid );
+	}
+	else if ( strcmp ( step, "haggle" ) == 0 ) {					// The same extra after negotiating
+		Mission *mission = Accept ();
+		int const before = Rival::Extra ( mission );
+		mission->SetPayment ( mission->maxpayment, mission->maxpayment );
+		printf ( "Driver: check race haggle %d %d\n", before, Rival::Extra ( mission ) );
+		Drop ();
+	}
+	else if ( strcmp ( step, "lose" ) == 0 ) {
+		while ( Me ()->missions.size () > 0 ) Drop ();
+		Forget ();
+		companies [0]->SetOpinion ( 30 );
+		Mission *mission = Accept ();
+		rival.Offer ( mission );
+		Answer ( BET );
+		int const balance = Me ()->GetBalance (), score = Me ()->rating.uplinkscore, neuromancer = Me ()->rating.neuromancerscore, points = rival.Points ();
+		world->date.AdvanceHour ( HoursLeft ( mission ) - 1 );
+		Me ()->CheckMissionDueDates ();
+		int const before = (int) Me ()->missions.size ();
+		world->date.AdvanceHour ( 2 );
+		Me ()->CheckMissionDueDates ();
+		printf ( "Driver: check race lose %d then %d missions, %d credits, %d %d rating, %d opinion, %d points, %s\n", before, (int) Me ()->missions.size (), Me ()->GetBalance () - balance,
+				 Me ()->rating.uplinkscore - score, Me ()->rating.neuromancerscore - neuromancer, companies [0]->opinion, rival.Points () - points, LastMail ()->GetSubject () );
+	}
+	else if ( strcmp ( step, "late" ) == 0 ) {						// 71 hours are left
+		Mission *mission = Accept ();
+		rival.Offer ( mission );
+		world->date.AdvanceHour ( HoursLeft ( mission ) - 71 );
+		int const hours = HoursLeft ( mission );
+		Answer ( BET );
+		printf ( "Driver: check race late %s, %d hours less, %s\n", races [mission->race], hours - HoursLeft ( mission ), LastMail ()->GetSubject () );
+		Drop ();
+	}
+	else if ( strcmp ( step, "jail" ) == 0 ) {
+		Mission *mission = Accept ();
+		int const hours = HoursLeft ( mission );
+		rival.Offer ( mission );
+		Answer ( BET );
+		int const race = HoursLeft ( mission );
+		Arrest ( true );
+		printf ( "Driver: check race jail %s, %s, %d hours less\n", race < hours ? "shorter" : "the same", races [mission->race], hours - HoursLeft ( mission ) );
+		Drop ();
+		RivalDays ( 31 );
+	}
+	else if ( strcmp ( step, "bounty" ) == 0 ) {
+		rival.Change ( -rival.Points () );
+		world->date.AdvanceDay ( 15 );
+		world->plotgenerator.relations.Strike ( companies [1], Relations::STRIKE_BOUNTY );
+		int const lists = (int) world->plotgenerator.relations.Blacklists ().size ();
+		std::string const other = races [Accept ( MISSION_CHANGEDATA )->race];
+		Drop ();
+		Mission *mission = Accept ();
+		printf ( "Driver: check race bounty %d lists, %s, then %s, %s;%s;%s\n", lists, other.c_str (), races [mission->race], HoursLeft ( mission ) <= 72 ? "shorter" : "the same",
+				 companies [1]->name, OneLine ( LastMail ()->GetBody () ).c_str () );
+		Drop ();
+		rival.Bounty ( companies [1] );
+		int forced = 0;
+		for ( int i = 0; i < 13; ++i ) {
+			world->date.AdvanceDay ( 1 );
+			if ( Accept ()->race == Mission::RACE_RUNNING ) ++forced;
+			Drop ();
+		}
+		world->date.AdvanceDay ( 1 );
+		printf ( "Driver: check race again %d then %s\n", forced, races [Accept ()->race] );
+		Drop ();
+		world->date.AdvanceDay ( 15 );
+		rival.Change ( 100 );
+		world->plotgenerator.relations.Strike ( companies [2], Relations::STRIKE_BOUNTY );
+		printf ( "Driver: check race friend %d lists, %s\n", (int) world->plotgenerator.relations.Blacklists ().size (), LastMail ()->GetSubject () );
+		rival.Change ( -rival.Points () );
+	}
+	else if ( strcmp ( step, "letters" ) == 0 ) {					// What a hostile company announces
+		int bounties = 0, lists = 0;
+		std::string text;
+		Forget ();
+		rival.Update ();											// They ask for help once, and that takes a month
+		RivalDays ( 62 );
+		for ( int i = 0; i < 40; ++i ) {
+			world->date.AdvanceDay ( 15 );
+			Accept ();
+			Drop ();
+			companies [0]->SetOpinion ( -80 );
+			Hours ( 1 );
+			std::string const body = LastMail ()->GetBody ();
+			if ( Speaks ( body.c_str (), "Agent " + rival.Handle () ) ) { ++bounties; text = body; }
+			else if ( Speaks ( body.c_str (), "get a list" ) ) ++lists;
+			Hours ( 25 );
+		}
+		Forget ();
+		printf ( "Driver: check race letters %d %d;%s\n", bounties, lists, OneLine ( text ).c_str () );
+	}
+	else if ( strcmp ( step, "enemy" ) == 0 ) {						// 201 days, a job on each
+		rival.Change ( -200 );
+		rival.Update ();
+		int forced = 0, talks = 0, nearest = 1000, last = -1000;
+		std::string text;
+		for ( int day = 0; day < 201; ++day ) {
+			Forget ();
+			RivalDays ( 1 );
+			for ( size_t i = 0; i < companies.size (); ++i ) if ( companies [i]->opinion == -10 ) { ++talks; text = std::string ( companies [i]->name ) + ";" + LastMail ()->GetBody (); }
+			if ( Accept ()->race == Mission::RACE_RUNNING ) {
+				++forced;
+				nearest = std::min ( nearest, day - last );
+				last = day;
+			}
+			Drop ();
+		}
+		printf ( "Driver: check race enemy %d races, %d talks, %d days;%s\n", forced, talks, nearest, OneLine ( text ).c_str () );
+	}
+	else if ( strcmp ( step, "ally" ) == 0 ) {						// 500 jobs, then 35 days
+		rival.Change ( 100 );
+		int races = 0;
+		for ( int i = 0; i < 500; ++i ) {
+			if ( Accept ()->race != Mission::RACE_NONE ) ++races;
+			Drop ();
+		}
+		CompanyUplink *uplink = Uplink ();
+		int before = 0, after = 0;
+		for ( size_t i = 0; i < uplink->missions.size (); ++i ) before += uplink->missions.get (i)->bonus;
+		companies [0]->SetOpinion ( -80 );
+		for ( int day = 0; day < 35; ++day ) {
+			size_t const mails = Me ()->messages.size ();
+			RivalDays ( 1 );
+			if ( Me ()->messages.size () > mails ) printf ( "Driver: check race tip %d;%s;%s\n", day, LastMail ()->GetSubject (), OneLine ( LastMail ()->GetBody () ).c_str () );
+		}
+		for ( size_t i = 0; i < uplink->missions.size (); ++i ) after += uplink->missions.get (i)->bonus;
+		printf ( "Driver: check race ally %d races;%s;%d percent\n", races, companies [0]->name, after - before );
+	}
+	else if ( strcmp ( step, "running" ) == 0 ) {					// To be saved, and for the panel
+		while ( Me ()->missions.size () > 0 ) Drop ();
+		Mission *mission = Accept ();
+		rival.Offer ( mission );
+		Answer ( BET );
+		rival.Bounty ( companies [1] );
+	}
+	else if ( strcmp ( step, "show" ) == 0 ) {
+		DataFormat data;
+		rival.Save ( &data );
+		std::string const text = data.getData ( "rival" );
+		for ( size_t i = 0; i < Me ()->missions.size (); ++i )
+			if ( Me ()->missions.get (i)->race != Mission::RACE_NONE )
+				printf ( "Driver: check race show %s;%s;%d;%s\n", races [Me ()->missions.get (i)->race], Me ()->missions.get (i)->GetDueDate ()->GetLongString (), Me ()->missions.get (i)->bonus,
+						 OneLine ( text ).c_str () );
+	}
+
+}
+
 void WorldCheck ( char const *what, char const *step )
 {
 
@@ -1745,6 +2012,7 @@ void WorldCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "strikes" ) == 0 )		Strikes ( step );
 	else if ( strcmp ( what, "reputation" ) == 0 )	ReputationCheck ( step );
 	else if ( strcmp ( what, "rival" ) == 0 )		RivalCheck ( step );
+	else if ( strcmp ( what, "race" ) == 0 )		RaceCheck ( step );
 	else if ( strcmp ( what, "files" ) == 0 )		Files ( step );
 	else if ( strcmp ( what, "biometrics" ) == 0 )	Biometrics ( step );
 	else if ( strcmp ( what, "pccontrol" ) == 0 )	PcControl ( step );

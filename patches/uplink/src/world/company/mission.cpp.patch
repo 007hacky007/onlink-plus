@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/company/mission.cpp
 base-sha256 09cd76fa5e6f3aef5a85d1fdeac4852cc43b0f82bc5e43132f1111fbebaa1f01
-result-sha256 22decd012e0551c0472ff60f94cc6f74b3d62b65e0e8e217de6f3804ce5986fa
+result-sha256 28f532e56b8aec6504a61f09c70009649ed885df705adb2b1e0ad7108022856d
 @@ 10 0 1 -
 +#include "app/miscutils.h"
 @@ 14 0 2 -
@@ -19,8 +19,9 @@ result-sha256 22decd012e0551c0472ff60f94cc6f74b3d62b65e0e8e217de6f3804ce5986fa
 @@ 32 0 2 Mission::Mission
 +	tier = 0;
 +	surprise = SURPRISE_UNDECIDED;
-@@ 50 0 1 Mission::Mission
+@@ 50 0 2 Mission::Mission
 +	race = RACE_NONE;
++	bonus = 0;
 @@ 56 5 5 Mission::~Mission
 +	delete [] details;
 +	delete [] fulldetails;
@@ -61,14 +62,23 @@ result-sha256 22decd012e0551c0472ff60f94cc6f74b3d62b65e0e8e217de6f3804ce5986fa
 @@ 120 0 1 Mission::SetNpcPriority
 +	Dirty ();
 @@ 123 1 1 Mission::SetDescription
-+void Mission::SetTakenBy ( char const *handle )
++void Mission::SetBonus ( int newbonus )
 @@ 126 2 3 Mission::SetDescription
++	CrissCross::System::MutexHolder lock ( &m );
++	bonus = newbonus;
++	Dirty ();
+@@ 131 1 1 Mission::SetDetails
++void Mission::SetTakenBy ( char const *handle )
+@@ 134 0 30 Mission::SetDetails
 +	CrissCross::System::MutexHolder lock ( &m );
 +	takenby = handle;
 +	Dirty ();
-@@ 131 1 1 Mission::SetDetails
++
++}
++
 +void Mission::SetRace ( int newrace )
-@@ 134 0 21 Mission::SetDetails
++{
++
 +	CrissCross::System::MutexHolder lock ( &m );
 +	race = newrace;
 +	Dirty ();
@@ -263,7 +273,7 @@ result-sha256 22decd012e0551c0472ff60f94cc6f74b3d62b65e0e8e217de6f3804ce5986fa
 +	text = data->getData ( "completionB" );
 +	if ( !text ) completionB [0] = '\0';
 +	else UplinkStrncpy ( completionB, text, sizeof ( completionB ) );
-@@ 368 3 49 Mission::Load
+@@ 368 3 50 Mission::Load
 +	text = data->getData ( "completionC" );
 +	if ( !text ) completionC [0] = '\0';
 +	else UplinkStrncpy ( completionC, text, sizeof ( completionC ) );
@@ -285,6 +295,7 @@ result-sha256 22decd012e0551c0472ff60f94cc6f74b3d62b65e0e8e217de6f3804ce5986fa
 +	npcpriority = ( data->getInt ( "npcpriority" ) != 0 );
 +	surprise = data->getInt ( "surprise" );
 +	race = data->getInt ( "race" );
++	bonus = data->getInt ( "bonus" );
 +	text = data->getData ( "takenby" );
 +	takenby = text ? text : "";
 +
@@ -319,7 +330,7 @@ result-sha256 22decd012e0551c0472ff60f94cc6f74b3d62b65e0e8e217de6f3804ce5986fa
 @@ 389 1 2 Mission::Save
 +	CrissCross::System::MutexHolder lock ( &m );
 +	DataFormat *data = UplinkObject::Save ( children, removed );
-@@ 391 7 27 Mission::Save
+@@ 391 7 28 Mission::Save
 +	data->insert ( "type", TYPE );
 +	data->insert ( "tier", tier );
 +	data->insert ( "employer", employer, DataFormat::TYPE_STRING );
@@ -339,6 +350,7 @@ result-sha256 22decd012e0551c0472ff60f94cc6f74b3d62b65e0e8e217de6f3804ce5986fa
 +	data->insert ( "npcpriority", npcpriority );
 +	data->insert ( "surprise", surprise );
 +	data->insert ( "race", race );
++	data->insert ( "bonus", bonus );
 +	data->insert ( "takenby", takenby.c_str (), DataFormat::TYPE_STRING );
 +	data->insert ( "details", details, DataFormat::TYPE_STRING );
 +	data->insert ( "fulldetails", fulldetails, DataFormat::TYPE_STRING );

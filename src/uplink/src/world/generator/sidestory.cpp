@@ -122,6 +122,7 @@ static Mission *NewMission ( char const *company, int type, int payment, int dif
 	mission->SetEmployer	( company );
 	mission->SetContact		( Address ( company ).c_str () );
 	mission->SetPayment		( payment, payment );
+	mission->SetRace		( Mission::RACE_NEVER );
 	mission->SetDifficulty	( difficulty );
 	mission->SetMinRating	( MINRATING_STORY );
 	mission->SetAcceptRating ( MINRATING_STORY );
