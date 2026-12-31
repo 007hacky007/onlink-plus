@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/plotgenerator.cpp
 base-sha256 2acb21d56e819e5b970f153d5948c8b8d6549dc8c416f62fe66992519628ff1f
-result-sha256 070e98bb3384a0ce61920c2c38eda51c47801d4081e9489dc68f25b27541ebad
+result-sha256 e397c133933540b3460263a99dbf90a7788b6176d98dfd3363f18517a142b3e3
 @@ 2 0 1 -
 +#include <sstream>
 @@ 12 0 8 -
@@ -2032,6 +2032,8 @@ result-sha256 070e98bb3384a0ce61920c2c38eda51c47801d4081e9489dc68f25b27541ebad
 +							   "such a rare item. Unfortunately, we already have a copy of this version of the virus, so what "
 @@ 796 1 1 PlotGenerator::PlayerContactsARUNMOR
 +							   "As such, we are unable to pay you any reward. If you find any newer versions, please send them "
+@@ 853 1 1 PlotGenerator::RunRevelation
++    if ( comp->isinfected_revelation > 0.0 || doubles.Is ( ip ) ) return;
 @@ 879 1 5 PlotGenerator::RunRevelation
 +	{
 +		CrissCross::System::MutexHolder lock ( &plotmu );

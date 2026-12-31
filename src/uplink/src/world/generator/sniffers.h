@@ -76,6 +76,7 @@ public:
 	char const *Collect ( char const *ip, int system, std::string &login );	// Into the memory of the gateway, the sniffer stays
 
 	void Remove ( char const *ip, int system );
+	void Forget ( char const *ip );							// The computer does not exist any more
 	void Noticed ( char const *ip );						// Somebody has seen a hack there and looks closer
 
 	void Update ();											// One step for every day that has passed

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/generator/consequencegenerator.cpp
 base-sha256 773b8e983b1db270bf87962b76fbeef66824fe5651f05151c37e29b505b8f6b2
-result-sha256 54f4009c5c68bbaca5869f5a3ee14323bbabfe356a83d5bf75313421d585040c
+result-sha256 41c73e7580b38ed693ba9c752e831fc064d18e34776c196103942cd761b21131
 @@ 2 1 1 -
 +#include <sstream>
 @@ 16 0 1 -
@@ -15,7 +15,11 @@ result-sha256 54f4009c5c68bbaca5869f5a3ee14323bbabfe356a83d5bf75313421d585040c
 +#include "interface/taskmanager/mimic.h"
 @@ 29 0 1 -
 +#include "world/generator/namegenerator.h"
-@@ 53 0 2 ConsequenceGenerator::CaughtHacking
+@@ 34 0 2 -
++
++#include "world/generator/doubles.h"
+@@ 53 0 3 ConsequenceGenerator::CaughtHacking
++	if ( strcmp ( person->name, "PLAYER" ) == 0 && game->GetWorld ()->plotgenerator.doubles.Caught ( comp ) ) return;
 +	if ( strcmp ( person->name, "PLAYER" ) == 0 ) Diary::Write ( "caught", comp->name );
 +
 @@ 64 5 1 ConsequenceGenerator::CaughtHacking

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/world.cpp
 base-sha256 e1962905c792663a03a5610f59a0c9e0c2021c3da1387c8980a13783a0d5e482
-result-sha256 74a6dbd528edfccac3f44491a2000c704bc38886381034ce51ddc521749e26e8
+result-sha256 e7ad8533e999f0d3bc6c56b113cc7d277bc6891d82e81fe98fad25efb6079769
 @@ 8 1 5 -
 +#include <sstream>
 +
@@ -23,8 +23,12 @@ result-sha256 74a6dbd528edfccac3f44491a2000c704bc38886381034ce51ddc521749e26e8
 +#include "world/generator/freight.h"
 +#include "world/generator/newsdatabase.h"
 @@ 40 1 0 -
-@@ 44 1 1 -
+@@ 44 1 5 -
 +#include "world/scheduler/releasesoftwareevent.h"
++
++#include "world/generator/doubles.h"
++#include "world/generator/backdoors.h"
++#include "world/generator/sniffers.h"
 @@ 47 0 51 -
 +
 +static CrissCross::System::Mutex m;
@@ -194,9 +198,43 @@ result-sha256 74a6dbd528edfccac3f44491a2000c704bc38886381034ce51ddc521749e26e8
 +	InsertItem ( (BTree <UplinkObject *> *) &computers, computer->name, computer, this );
 @@ 246 1 1 World::CreateComputer
 +	UplinkAssert ( GetVLocation(computer->ip) );
-@@ 248 0 2 World::CreateComputer
+@@ 248 0 36 World::CreateComputer
 +
 +	UpdateComputerIndex ( computer );
++
++}
++
++// Nothing may lead to it afterwards, because nobody checks whether an address still exists
++
++void World::RemoveComputer ( Computer *comp )
++{
++
++	UplinkAssert ( comp );
++	std::string const ip = comp->ip, computername = comp->name;
++	Player *player = GetPlayer ();
++
++	player->RemoveLink ( ip.c_str () );
++	BTree <char *> *known = player->codes.find ( ip.c_str () );
++	if ( known ) {
++		DArray <char const *> *names = known->ConvertIndexToDArray ();
++		std::vector <std::string> all;
++		for ( size_t i = 0; i < names->size (); ++i ) if ( names->valid (i) ) all.push_back ( names->get (i) );
++		delete names;
++		for ( size_t i = 0; i < all.size (); ++i ) player->GiveOrRemoveCode ( ip.c_str (), all [i].c_str (), NULL );
++	}
++	player->connection.RemoveVLocation ( ip.c_str () );
++	player->ForgetPlace ( ip.c_str () );
++	plotgenerator.backdoors.Forget ( ip.c_str () );
++	plotgenerator.sniffers.Forget ( ip.c_str () );
++
++	for ( size_t i = 0; i < computerindex.size (); ++i )
++		if ( computerindex.valid (i) && computerindex.get (i)->exists ( comp ) ) computerindex.get (i)->erase ( comp );
++	while ( computers.find ( computername.c_str () ) ) computers.erase ( computername.c_str () );
++	comp->Deleteme ( true );
++
++	VLocation *place = GetVLocation ( ip.c_str () );
++	while ( locations.find ( ip.c_str () ) ) locations.erase ( ip.c_str () );
++	if ( place ) place->Deleteme ( true );
 @@ 257 1 2 World::CreatePerson
 +	InsertItem ( (BTree <UplinkObject *> *) &people, person->name, person, this );
 +	LoadMailAddress ( person->name, person );

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/agent.cpp
 base-sha256 d924feed419042b760088b25fee5ea1f6af99f76c79f5e69f4f34a6b25be8e60
-result-sha256 658b94cb0d4d1deef50e1558b37263ed8a1dffdc63d690b1c9bb4452f0e0313f
+result-sha256 bbf0c7e00f430fe66c6b60c2aa644a1d2f56aa93b90ee7e7fd3d34c77abaa9a5
 @@ 19 0 1 -
 +#include "eclipse.h"
 @@ 20 0 1 -
@@ -17,11 +17,14 @@ result-sha256 658b94cb0d4d1deef50e1558b37263ed8a1dffdc63d690b1c9bb4452f0e0313f
 @@ 43 0 2 -
 +#include "world/generator/relations.h"
 +#include "world/generator/jobs.h"
-@@ 51 0 4 -
+@@ 49 0 2 -
++#include "world/generator/doubles.h"
++
+@@ 50 0 4 -
++
 +static CrissCross::System::Mutex m;
 +
 +int Agent::researchactive = 0;
-+
 @@ 58 1 1 Agent::Agent
 +Agent::Agent ( bool dirtychildren ) : Person ( dirtychildren )
 @@ 60 0 5 -
@@ -91,7 +94,7 @@ result-sha256 658b94cb0d4d1deef50e1558b37263ed8a1dffdc63d690b1c9bb4452f0e0313f
 +	InsertItem ( (LList <UplinkObject *> *) &missions, missions.size (), mission, this );
 @@ 88 0 1 Agent::GiveMission
 +	if ( mission->payment > 0 ) {
-@@ 90 0 9 Agent::GiveMission
+@@ 90 0 10 Agent::GiveMission
 +	}
 +
 +	// The other agents never look at their links and codes again
@@ -101,6 +104,7 @@ result-sha256 658b94cb0d4d1deef50e1558b37263ed8a1dffdc63d690b1c9bb4452f0e0313f
 +	game->GetWorld ()->plotgenerator.affairs.Accepted ( mission );
 +	game->GetWorld ()->plotgenerator.rival.Accepted ( mission );
 +	Diary::Taken ( mission );
++	game->GetWorld ()->plotgenerator.doubles.Accepted ( mission );
 @@ 95 2 2 Agent::GiveMission
 +	for ( size_t li = 0; li < mission->links.size (); ++li )
 +		GiveLink ( mission->links.get (li) );

@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 2865ab1a0c6a7cc2ecc0afeb376ee275bb571223dbabefe077193c5efdec9941
+result-sha256 3ba584a6fb7c140aa76379e228f301636eee45933ede27d821cef6c1280f03d7
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -553,7 +553,7 @@ result-sha256 2865ab1a0c6a7cc2ecc0afeb376ee275bb571223dbabefe077193c5efdec9941
 @@ 493 2 2 -
 +							"Proxy_Disable",			6,		10000,	3,		5,	"PROXY DISABLE V5.0\n"
 +                                                                                        "TYPE: software.Disabler\n\n"
-@@ 497 1 116 -
+@@ 497 1 121 -
 +
 +							"Record_Monitor",			15,		12000,	2,		1,	"RECORD MONITOR V1.0\n"
 +                                                                                        "TYPE: software.Other\n\n"
@@ -669,6 +669,11 @@ result-sha256 2865ab1a0c6a7cc2ecc0afeb376ee275bb571223dbabefe077193c5efdec9941
 +                                                                                        "TYPE: software.Security\n\n"
 +                                                                                        "Holds up an active trace on your connection for 40 seconds\n"
 +                                                                                        "Tracing systems adapt to it, so it works only once on every connection",
++
++							"Traceroute",				15,		3500,	1,		1,	"TRACEROUTE V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Follows the way to a server without connecting to it, and nobody notices\n"
++                                                                                        "Shows place, delay and owner. What does not fit is red, so you know a fake server before you are on it",
 +
 @@ 519 1 21 -
 +							"VDPIN_Cracker",			4,		20000,	3,		1,	"VDPIN CRACKER V1.0\n"

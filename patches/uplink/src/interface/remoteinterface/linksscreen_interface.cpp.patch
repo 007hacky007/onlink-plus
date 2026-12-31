@@ -1,12 +1,15 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/linksscreen_interface.cpp
 base-sha256 0fe348ab1101af25cabfdbb7d6a894eb45e22b5647f973a21f2da0ea946d639c
-result-sha256 5afa01d079fe026a94563f1b6dd87e673f286018645ac2f730d6741c0daeb68c
+result-sha256 b05395c3442e56f9b19ffe4526c1943c1ca163c223c51028878a3c3bbbe3fa38
 @@ 17 0 1 -
 +#include "interface/asecrypt.h"
 @@ 29 1 2 -
 +#include "interface/localinterface/connection_interface.h"
 +#include "interface/localinterface/keymapper_interface.h"
+@@ 38 0 2 -
++#include "world/generator/doubles.h"
++
 @@ 43 7 1 -
 +static bool removewarn = true;							// The next click on the button only warns
 @@ 53 0 1 LinksScreenInterface::LinksScreenInterface
@@ -519,7 +522,7 @@ result-sha256 5afa01d079fe026a94563f1b6dd87e673f286018645ac2f730d6741c0daeb68c
 @@ 793 4 5 LinksScreenInterface::Create
 +			for ( size_t i = 0; i < locs->size (); ++i )
 +				if ( locs->valid (i) )
-+                    if ( locs->get (i)->GetOBJECTID () != OID_VLOCATIONSPECIAL &&
++                    if ( locs->get (i)->GetOBJECTID () != OID_VLOCATIONSPECIAL && !game->GetWorld ()->plotgenerator.doubles.Is ( locs->get (i)->ip ) &&
 +						 strcmp ( companyname, locs->get (i)->GetComputer ()->companyname ) == 0 )
 +						alllinks.insert_back ( locs->get (i)->ip );
 @@ 801 3 16 LinksScreenInterface::Create

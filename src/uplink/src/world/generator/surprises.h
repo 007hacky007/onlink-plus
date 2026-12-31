@@ -29,6 +29,8 @@ class Mission;
 class Surprises
 {
 
+	friend class Doubles;									// Draws its own before the first connection
+
 protected:
 
 	bool watching;

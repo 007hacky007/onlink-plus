@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/worldgenerator.cpp
 base-sha256 fcfc653cdcfd169b248a8c5d3fd561eb2582f36857e491bea5b768bc063d844e
-result-sha256 dd1e2a4bed8a13019d14a6ca1e8ce99c6255fcdafe9d25cdddd0f9e3aae33f42
+result-sha256 6d13eb8e6a0bbded157ddc3d56b53f0d9bde8a67080873548ece520dec453ea8
 @@ 8 0 1 -
 +#include <sstream>
 @@ 16 0 2 -
@@ -15,6 +15,9 @@ result-sha256 dd1e2a4bed8a13019d14a6ca1e8ce99c6255fcdafe9d25cdddd0f9e3aae33f42
 +#include "world/generator/relations.h"
 +#include "world/generator/routes.h"
 +#include "world/generator/computergenerator.h"
+@@ 63 0 2 -
++#include "world/generator/doubles.h"
++
 @@ 75 7 9 WorldGenerator::Initialise
 +	char worldmaps [3] [12] = { "", "_defcon", "_defcon_hd" };
 +
@@ -536,7 +539,7 @@ result-sha256 dd1e2a4bed8a13019d14a6ca1e8ce99c6255fcdafe9d25cdddd0f9e3aae33f42
 @@ 3792 1 1 WorldGenerator::UpdateSoftwareUpgrades
 +			Computer *comp = game->GetWorld ()->GetVLocation ( vls->get ( i ) )->GetComputer ();
 @@ 3794 10 2 WorldGenerator::UpdateSoftwareUpgrades
-+			if ( comp && !comp->istargetable && strcmp ( comp->companyname, "Player" ) != 0 )
++			if ( comp && !game->GetWorld ()->plotgenerator.doubles.Is ( comp->ip ) && !comp->istargetable && strcmp ( comp->companyname, "Player" ) != 0 )
 +				indexes.insert ( i );
 @@ 3806 1 0 WorldGenerator::UpdateSoftwareUpgrades
 @@ 3808 1 1 WorldGenerator::UpdateSoftwareUpgrades

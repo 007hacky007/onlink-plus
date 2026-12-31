@@ -49,6 +49,7 @@ public:
 	bool Get ( size_t index, std::string &ip, Date &since ) const;
 
 	void Install ( Computer *comp, float version );
+	void Forget ( char const *ip );							// The computer does not exist any more
 	void Noticed ( char const *ip );						// Somebody has seen a hack there and looks closer
 	void Update ();
 

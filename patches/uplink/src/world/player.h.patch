@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/player.h
 base-sha256 cb2e3657cc4fbb67a5f7ae30566e8e46f8be9760f313e24748913d898b483c3f
-result-sha256 099021a2359e687d5aaa3eb28f5becdacce9900c43b4396cc418ecc101dedb10
+result-sha256 3429e71d7c6dc6e28d519dda68d6e0c71fc66e3e9af8c2eec7b0a8af88a22362
 @@ 22 0 2 -
 +class Note;
 +
@@ -21,7 +21,7 @@ result-sha256 099021a2359e687d5aaa3eb28f5becdacce9900c43b4396cc418ecc101dedb10
 +
 @@ 39 1 1 -
 +	Player ( bool dirtychildren = true );
-@@ 42 3 13 -
+@@ 42 3 14 -
 +	void SetRealName ( char const *newname );
 +	char const *GetRealName () const { return realname; }
 +
@@ -33,6 +33,7 @@ result-sha256 099021a2359e687d5aaa3eb28f5becdacce9900c43b4396cc418ecc101dedb10
 +	void RemoveMission ( size_t index );
 +
 +	void SaveConnection ();
++	void ForgetPlace ( char const *ip );				// Takes it out of the saved connection
 +	char LoadConnection ();															// 0 = nothing saved, 1 = complete, 2 = some computers are down
 +
 @@ 47 2 2 -

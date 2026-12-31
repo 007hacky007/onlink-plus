@@ -278,6 +278,13 @@ void Sniffers::Remove ( char const *ip, int system )
 
 }
 
+void Sniffers::Forget ( char const *ip )
+{
+
+	for ( size_t i = posts.size (); i-- > 0; ) if ( posts [i].ip == ip ) Erase ( (int) i );
+
+}
+
 void Sniffers::Noticed ( char const *ip )
 {
 

@@ -39,6 +39,8 @@
 #include "world/generator/routes.h"
 #include "world/generator/trail.h"
 
+#include "world/generator/doubles.h"
+
 #include "mmgr.h"
 
 
@@ -141,7 +143,7 @@ static std::vector <Computer *> Stations ( Computer const *place )
 	DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
 	for ( size_t i = 0; i < all->size (); ++i ) {
 		Computer *comp = all->valid (i) ? all->get (i) : NULL;
-		if ( !comp || comp == place || !comp->isrunning || !comp->isexternallyopen || Routes::Limit ( comp ) || comp->security.IsRunning_AccessControl () || comp->security.IsRunning_Gateway () ) continue;
+		if ( !comp || comp == place || game->GetWorld ()->plotgenerator.doubles.Is ( comp->ip ) || !comp->isrunning || !comp->isexternallyopen || Routes::Limit ( comp ) || comp->security.IsRunning_AccessControl () || comp->security.IsRunning_Gateway () ) continue;
 		if ( comp->TYPE == COMPUTER_TYPE_PUBLICBANKSERVER || ( comp->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE && Relations::Ordinary ( Named ( comp->companyname ) ) ) ) stations.push_back ( comp );
 	}
 	delete all;

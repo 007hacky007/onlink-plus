@@ -209,7 +209,8 @@ void Affairs::Explain ()
 			"You are good enough to be noticed, and not only by clients. From now on somebody may pay another agent to harm you. It happens to everybody at your level, and we cannot prevent it.\n\n"
 			"They like to make you look guilty: with a line in your criminal record, or with your address in the logs of a company that trusts you. Both can be removed like any other entry or log. If you are quick, it costs you nothing.\n\n"
 			"Our shop has something that helps:\n\n"
-			+ Offer ( "Record_Monitor" ) + ". Install it in the Global Criminal Database, and it tells you at once when your record changes, and where the change came from.\n\n"
+			+ Offer ( "Record_Monitor" ) + ". Install it in the Global Criminal Database, and it tells you at once when your record changes, and where the change came from.\n"
+			+ Offer ( "Traceroute" ) + ". Fake servers are about, and jobs that lead to them. It shows you one before you connect.\n\n"
 			"There is always a sign before something happens. Read your mail.\n\nUplink Corporation" );
 
 	if ( Announce ( AFFAIR_RATING_BREAKIN, warned, opensbreakin ) ) Write ( "internal@uplinkcorp.net", "Look after your gateway",

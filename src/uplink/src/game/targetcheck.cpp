@@ -30,7 +30,12 @@
 #include "world/generator/trail.h"
 #include "world/generator/framing.h"
 #include "world/generator/breakin.h"
+#include "world/generator/doubles.h"
+#include "world/generator/surprises.h"
+#include "interface/taskmanager/traceroute.h"
+#include "interface/taskmanager/tracetracker.h"
 #include "world/generator/recordgenerator.h"
+#include "world/generator/consequencegenerator.h"
 #include "interface/taskmanager/mimic.h"
 #include "interface/taskmanager/recordmonitor.h"
 #include "interface/taskmanager/decoymaker.h"
@@ -2190,6 +2195,456 @@ static void TerminalCheck ( char const *step )
 
 }
 
+// ============================================================================
+// Fake servers and Traceroute
+
+static Doubles &TheDoubles ()
+{
+
+	return game->GetWorld ()->plotgenerator.doubles;
+
+}
+
+static Computer *IpOf ( std::string const &ip )
+{
+
+	VLocation *vl = ip.empty () ? NULL : game->GetWorld ()->GetVLocation ( ip.c_str () );
+	return vl ? vl->GetComputer () : NULL;
+
+}
+
+static std::string firstdouble;									// Address of the last one
+
+static Mission *DoubleJob ( int TYPE, bool mainframe = false )		// Accepted, with a fake server
+{
+
+	World *world = game->GetWorld ();
+	Computer *target = NULL;
+	Company *employer = NULL;
+	for ( int i = 0; i < 1000; ++i ) {
+		target = WorldGenerator::GetRandomComputer ( mainframe ? COMPUTER_TYPE_CENTRALMAINFRAME : COMPUTER_TYPE_INTERNALSERVICESMACHINE, "Uplink" );
+		employer = Companies () [0];
+		if ( Relations::Ordinary ( world->GetCompany ( target->companyname ) ) && !PlotGenerator::IsPlotCompany ( target->companyname ) && strcmp ( target->companyname, employer->name ) != 0 ) break;
+	}
+	Mission *mission = TYPE == MISSION_STEALFILE ? MissionGenerator::Generate_StealSingleFile ( employer, target, 4 ) :
+					   TYPE == MISSION_DESTROYFILE ? MissionGenerator::Generate_DestroySingleFile ( employer, target, 4 ) :
+					   TYPE == MISSION_PLANTFILE ? MissionGenerator::Generate_PlantFile ( employer, target, 4 ) :
+					   MissionGenerator::Generate_RemoveComputer ( employer, target, 4 );
+	UplinkAssert ( mission );
+	Uplink ()->RemoveMission ( Uplink ()->missions.find ( mission ) );
+	mission->SetPayment ( 4000, 4400 );
+	mission->paymentmethod = MISSIONPAYMENT_AFTERCOMPLETION;
+	Surprises::Force ( SURPRISE_DOUBLE );
+	Me ()->GiveMission ( mission, 14 );
+	firstdouble = TheDoubles ().Count () ? TheDoubles ().doubles.back ().ip : "";
+	return mission;
+
+}
+
+static void NoDoubles ()
+{
+
+	Dismiss ();
+	for ( int i = 0; i < 20; ++i ) TheDoubles ().Update ();
+
+}
+
+static std::string Gone ( std::string const &ip, std::string const &computer )
+{
+
+	World *world = game->GetWorld ();
+	bool listed = false;
+	DArray <Computer *> *all = world->computers.ConvertToDArray ();
+	size_t count = 0;
+	for ( size_t i = 0; i < all->size (); ++i ) if ( all->valid (i) ) { ++count; if ( computer == all->get (i)->name ) listed = true; }
+	delete all;
+	size_t indexed = 0;
+	for ( size_t i = 0; i < world->computerindex.size (); ++i ) if ( world->computerindex.valid (i) ) {
+		DArray <Computer *> *some = world->computerindex.get (i)->ConvertToDArray ();
+		for ( size_t j = 0; j < some->size (); ++j ) if ( some->valid (j) && computer == some->get (j)->name ) ++indexed;
+		delete some;
+	}
+	std::string text = listed || world->GetComputer ( computer.c_str () ) ? "computer there" : "computer gone";
+	text += world->GetVLocation ( ip.c_str () ) ? ", place there" : ", place gone";
+	text += Me ()->HasLink ( ip.c_str () ) ? ", link there" : ", link gone";
+	BTree <char *> *codes = Me ()->codes.find ( ip.c_str () );
+	text += codes && codes->size () ? ", code there" : ", code gone";
+	return text + ( indexed ? ", index there" : ", index gone" );
+
+}
+
+static void DoublesOften ( int rating )
+{
+
+	Me ()->rating.uplinkrating = rating;
+	int doubles = 0, others = 0;
+	for ( int i = 0; i < 3000; ++i ) {
+		Computer *comp = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_CENTRALMAINFRAME, "Uplink", 60 );	// From there a file can move at every rating
+		Computer *other = game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( comp->companyname ) );
+		if ( !Relations::Ordinary ( Named ( comp->companyname ) ) || !other || !other->isrunning || comp->tracespeed <= 0 || comp->traceaction <= 0 ) { --i; continue; }
+		Mission *mission = TestMission ( Companies () [0], MISSION_PLANTFILE );
+		if ( strcmp ( comp->companyname, mission->employer ) == 0 || !Surprises::Possible ( ( mission->SetCompletion ( comp->ip, "Nothing", "1", NULL, NULL ), mission ) ) ) { mission->Deleteme ( true ); --i; continue; }
+		mission->SetFullDetails ( comp->ip );
+		TheDoubles ().Accepted ( mission );
+		if ( mission->surprise == SURPRISE_DOUBLE ) {
+			++doubles;
+			game->GetWorld ()->RemoveComputer ( IpOf ( TheDoubles ().doubles.back ().ip ) );
+			TheDoubles ().doubles.pop_back ();
+		}
+		else {
+			mission->SetTYPE ( MISSION_STEALFILE );
+			Data *file = new Data ();
+			file->SetTitle ( "Nothing" );
+			file->SetDetails ( DATATYPE_DATA, 1, 0 );
+			if ( !comp->databank.insert ( file ) ) { comp->databank.setSize ( comp->databank.GetSize () + 20 ); comp->databank.insert ( file ); }
+			mission->SetPayment ( 0, 0 );
+			int const mails = (int) Me ()->messages.size ();
+			std::vector <float> levels;
+			for ( int type = 0; type < 3; ++type ) {
+				static int const TYPES [] = { SECURITY_TYPE_PROXY, SECURITY_TYPE_FIREWALL, SECURITY_TYPE_MONITOR };
+				SecuritySystem *system = comp->security.GetSystemType ( TYPES [type] );
+				levels.push_back ( system ? (float) system->level : -1.0f );
+				if ( system ) system->SetLevel ( 1.0f );
+			}
+			std::string const before = mission->completionA;
+			Surprises::Decide ( mission );
+			if ( mission->surprise != SURPRISE_NONE || before != mission->completionA || (int) Me ()->messages.size () != mails ) ++others;
+			for ( int type = 0; type < 3; ++type ) {
+				static int const TYPES [] = { SECURITY_TYPE_PROXY, SECURITY_TYPE_FIREWALL, SECURITY_TYPE_MONITOR };
+				SecuritySystem *system = comp->security.GetSystemType ( TYPES [type] );
+				if ( system && levels [type] >= 0.0f ) system->SetLevel ( levels [type] );
+			}
+			Computer *const both [] = { comp, other };
+			for ( int j = 0; j < 2; ++j ) for ( size_t k = 0; k < both [j]->databank.GetDataSize (); ++k )
+				if ( both [j]->databank.GetDataFile (k) && strcmp ( both [j]->databank.GetDataFile (k)->title, "Nothing" ) == 0 ) both [j]->databank.RemoveDataFile (k);
+		}
+		mission->Deleteme ( true );
+	}
+	printf ( "Driver: check doubles often:%d %d jobs, %d doubles, %d others\n", rating, 3000, doubles, others );
+
+}
+
+static void DoublesDone ( char const *step )						// The job is done on the real server
+{
+
+	int const TYPE = strcmp ( step, "steal" ) == 0 ? MISSION_STEALFILE : strcmp ( step, "destroy" ) == 0 ? MISSION_DESTROYFILE : strcmp ( step, "plant" ) == 0 ? MISSION_PLANTFILE : MISSION_REMOVECOMPUTER;
+	Mission *mission = DoubleJob ( TYPE );
+	Computer *real = IpOf ( mission->completionA );
+	Message *report = new Message ();
+	report->SetTo ( mission->contact );
+	report->SetFrom ( "PLAYER" );
+	report->SetSubject ( "Done" );
+	report->SetBody ( "Done" );
+	bool const before = MissionGenerator::IsMissionComplete ( mission, Me (), report );
+	if ( TYPE == MISSION_STEALFILE ) {
+		Data *copy = new Data ( real->databank.get ( mission->completionB ) );
+		copy->SetEncryption ( 0 );
+		report->AttachData ( copy );
+	}
+	else if ( TYPE == MISSION_DESTROYFILE ) {
+		Computer *backup = IpOf ( real->gatewayip );
+		for ( size_t i = 0; backup && i < backup->databank.GetDataSize (); ++i ) if ( backup->databank.GetDataFile (i) && strcmp ( backup->databank.GetDataFile (i)->title, mission->completionB ) == 0 ) backup->databank.RemoveDataFile (i);
+		for ( size_t i = 0; i < real->databank.GetDataSize (); ++i ) if ( real->databank.GetDataFile (i) && strcmp ( real->databank.GetDataFile (i)->title, mission->completionB ) == 0 ) real->databank.RemoveDataFile (i);
+	}
+	else if ( TYPE == MISSION_PLANTFILE ) {
+		Data *file = new Data ();
+		file->SetTitle ( mission->completionB );
+		file->SetDetails ( DATATYPE_DATA, atoi ( mission->completionC ) );
+		real->databank.setSize ( real->databank.GetSize () + 20 );
+		real->databank.insert ( file );
+	}
+	else {
+		real->databank.Format ();
+		real->SetIsRunning ( false );
+		real->CheckForSecurityBreaches ();							// Writes it in the news
+	}
+	int const letters = CountSubject ( "The address was wrong" );
+	int const balance = Me ()->GetBalance ();
+	bool const after = MissionGenerator::IsMissionComplete ( mission, Me (), report );	// Pays as well
+	printf ( "Driver: check doubles %s %s, %s, %d%%, %d letter\n", step, before ? "done before" : "not done before", after ? "done" : "not done", ( Me ()->GetBalance () - balance ) * 100 / 4000, CountSubject ( "The address was wrong" ) - letters );
+	report->Deleteme ( true );
+	NoDoubles ();
+
+}
+
+static void Trace ( int percent )									// So much of the way is traced
+{
+
+	Connection *connection = Me ()->GetConnection ();
+	connection->traceprogress = ( (int) connection->GetSize () - 1 ) * percent / 100;
+
+}
+
+static void LongWay ( char const *ip )								// Over eight servers
+{
+
+	Connection *connection = Me ()->GetConnection ();
+	if ( connection->Connected () ) connection->Disconnect ();
+	connection->Reset ();
+	connection->AddVLocation ( Me ()->localhost );
+	DArray <VLocation *> *all = game->GetWorld ()->locations.ConvertToDArray ();
+	for ( size_t i = 0, count = 0; i < all->size () && count < 9; ++i ) {
+		VLocation *vl = all->valid (i) ? all->get (i) : NULL;
+		if ( !vl || !vl->listed || !vl->GetComputer () || strcmp ( vl->ip, ip ) == 0 || !strchr ( vl->ip, '.' ) ) continue;
+		connection->AddVLocation ( vl->ip );
+		++count;
+	}
+	delete all;
+	connection->AddVLocation ( ip );
+	connection->Connect ();
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+
+}
+
+static std::string Tracker ()										// What it says now
+{
+
+	TaskManager *tasks = game->GetInterface ()->GetTaskManager ();
+	if ( !SvbGetTask ( "Trace_Tracker" ) ) tasks->RunSoftware ( "Trace_Tracker", 2.0f );
+	TraceTracker *task = (TraceTracker *) SvbGetTask ( "Trace_Tracker" );
+	task->lastupdate = 0;
+	task->Tick ( 1 );
+	char name [64];
+	UplinkSnprintf ( name, sizeof ( name ), "tracetracker_display %d", SvbLookupPID ( task ) );
+	return EclGetButton ( name )->caption;
+
+}
+
+static void DoublesTrace ( char const *step )
+{
+
+	if ( strcmp ( step, "ordinary" ) == 0 ) {
+		Go ( OpenServer ()->ip );
+		Me ()->GetConnection ()->BeginTrace ();
+		printf ( "Driver: check doubles ordinary %s\n", Tracker ().c_str () );
+		Leave ();
+		return;
+	}
+	DoubleJob ( MISSION_STEALFILE );
+	LongWay ( firstdouble.c_str () );
+	bool const begun = Me ()->GetConnection ()->TraceInProgress ();
+	std::string silent = "always";
+	for ( int percent = 0; percent < 100; percent += 10 ) {
+		Trace ( percent );
+		if ( Tracker () == "No Traces" ) continue;
+		char text [16];
+		UplinkSnprintf ( text, sizeof ( text ), "%d%%", percent );
+		silent = text;
+		break;
+	}
+	Trace ( 80 );
+	printf ( "Driver: check doubles silent %s, No Traces until %s, %s\n", begun ? "begins at once" : "does not begin", silent.c_str (), Tracker ().find ( "Trace: " ) == 0 ? "then shown" : "then nothing" );
+	Leave ();
+	NoDoubles ();
+
+}
+
+static void DoublesCaught ()
+{
+
+	Mission *mission = DoubleJob ( MISSION_STEALFILE );
+	Company *company = Named ( IpOf ( mission->completionA )->companyname );
+	std::string const real = mission->completionA;
+	company->SetOpinion ( 0 );
+	Me ()->RemoveLink ( real.c_str () );
+	int const letters = CountSubject ( "This was not our server" ) + CountSubject ( "The right address" );
+	int const fines = Fines (), seizures = Seizures (), score = Me ()->rating.uplinkscore;
+	std::string const record = MyRecord ()->getConviction ();
+	Go ( firstdouble.c_str () );
+	ConsequenceGenerator::CaughtHacking ( Me (), IpOf ( firstdouble ) );
+	bool const there = Me ()->missions.size () == 1 && strstr ( mission->GetFullDetails (), real.c_str () ) && !strstr ( mission->GetFullDetails (), firstdouble.c_str () );
+	printf ( "Driver: check doubles caught %s, opinion %d, %d letters, %s, %s, record %d, fines %d, seizures %d, rating %s\n", Me ()->IsConnected () ? "connected" : "not connected", company->opinion,
+			 CountSubject ( "This was not our server" ) + CountSubject ( "The right address" ) - letters, Me ()->HasLink ( real.c_str () ) ? "link to the real one" : "no link", there ? "job there" : "job wrong",
+			 record == MyRecord ()->getConviction () ? 0 : 1, Fines () - fines, Seizures () - seizures, Me ()->rating.uplinkscore == score ? "same" : "different" );
+	NoDoubles ();
+
+}
+
+static void DoublesBreach ()
+{
+
+	Mission *mission = DoubleJob ( MISSION_STEALFILE );
+	Company *company = Named ( IpOf ( mission->completionA )->companyname );
+	company->SetOpinion ( 0 );
+	int const fines = Fines ();
+	std::string const record = MyRecord ()->getConviction ();
+	Computer *comp = IpOf ( firstdouble );
+	AccessLog *log = new AccessLog ();
+	log->SetProperties ( &(game->GetWorld ()->date), Me ()->localhost, "PLAYER", LOG_SUSPICIOUS, LOG_TYPE_CONNECTIONOPENED );
+	comp->logbank.AddLog ( log );
+	comp->databank.Format ();
+	comp->SetIsRunning ( false );
+	for ( int day = 0; day < 60; ++day ) {
+		game->GetWorld ()->date.AdvanceDay ( 1 );
+		for ( int i = 0; i < 4; ++i ) comp->CheckForSecurityBreaches ();
+	}
+	printf ( "Driver: check doubles breach after 60 days opinion %d, record %d, fines %d\n", company->opinion, record == MyRecord ()->getConviction () ? 0 : 1, Fines () - fines );
+	NoDoubles ();
+
+}
+
+static void DoublesText ()
+{
+
+	for ( int i = 0; i < 2; ++i ) {
+		Mission *mission = DoubleJob ( MISSION_STEALFILE, i == 1 );
+		Computer *real = IpOf ( mission->completionA ), *wrong = IpOf ( firstdouble );
+		std::string const text = mission->GetFullDetails (), ownname = wrong ? wrong->name + strlen ( wrong->companyname ) + 1 : "none";
+		bool link = false;
+		for ( size_t j = 0; j < mission->links.size (); ++j ) link = link || real->ip == std::string ( mission->links.get (j) );
+		printf ( "Driver: check doubles text %s: %s, %s, real address %s\n", ownname.c_str (), text.find ( real->name ) != std::string::npos ? "right name" : "wrong name",
+				 text.find ( firstdouble ) != std::string::npos && Me ()->HasLink ( firstdouble.c_str () ) ? "address of the double" : "no address", text.find ( real->ip ) != std::string::npos || link ? "there" : "nowhere" );
+		NoDoubles ();
+	}
+
+}
+
+static void DoublesOver ()
+{
+
+	static char const *const ways [] = { "done", "given up", "out of time" };
+	for ( int i = 0; i < 3; ++i ) {
+		Mission *mission = DoubleJob ( MISSION_STEALFILE );
+		std::string const ip = firstdouble, name = IpOf ( ip )->name;
+		Me ()->GiveOrRemoveCode ( ip.c_str (), "admin", "secret" );
+		if ( i == 0 ) Finish ( mission );
+		if ( i == 1 ) MissionGenerator::MissionFailed ( mission, Me (), "You gave it back" );
+		if ( i ) Drop ();
+		for ( int j = 0; j < 5; ++j ) TheDoubles ().Update ();
+		printf ( "Driver: check doubles over %s: %s\n", ways [i], Gone ( ip, name ).c_str () );
+		Dismiss ();
+	}
+
+}
+
+static char const *Still ( std::string const &ip )
+{
+
+	for ( int i = 0; i < 5; ++i ) TheDoubles ().Update ();
+	return IpOf ( ip ) ? "there" : "gone";
+
+}
+
+static void DoublesWait ()
+{
+
+	DoubleJob ( MISSION_STEALFILE );
+	std::string const ip = firstdouble;
+	Go ( ip.c_str () );
+	Drop ();
+	char const *const connected = Still ( ip );
+	Connection *connection = Me ()->GetConnection ();
+	connection->Disconnect ();
+	connection->Reset ();
+	connection->AddVLocation ( ip.c_str () );
+	connection->AddVLocation ( OpenServer ()->ip );
+	connection->Connect ();
+	char const *const through = Still ( ip );
+	Leave ();
+	WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_LARGE );
+	char const *const map = Still ( ip );
+	WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_SMALL );
+	printf ( "Driver: check doubles waits connected %s, way through it %s, open map %s, afterwards %s\n", connected, through, map, Still ( ip ) );
+
+}
+
+static void DoublesCheck ( char const *step )
+{
+
+	if ( strcmp ( step, "start" ) == 0 ) {
+		Traceroute *task = (Traceroute *) SvbGetTask ( "Traceroute" );
+		if ( task ) task->Start ();
+		return;
+	}
+	if ( strcmp ( step, "lines" ) == 0 ) {
+		int const pid = SvbLookupPID ( SvbGetTask ( "Traceroute" ) );
+		printf ( "Driver: check doubles lines " );
+		for ( int i = 0; i < 7; ++i ) {
+			char name [64];
+			UplinkSnprintf ( name, sizeof ( name ), "traceroute_line %d %d", pid, i );
+			printf ( "%s; ", EclGetButton ( name ) ? EclGetButton ( name )->caption : "none" );
+		}
+		Computer *comp = IpOf ( firstdouble );
+		printf ( "| %s, %d new logs\n", Me ()->IsConnected () ? "connected" : "not connected", (int) comp->logbank.logs.size () );
+		return;
+	}
+	if ( strcmp ( step, "show" ) == 0 ) {
+		std::vector <Doubles::Double> const &all = TheDoubles ().doubles;
+		Mission *mission = Me ()->missions.size () ? Me ()->missions.get ( 0 ) : NULL;
+		printf ( "Driver: check doubles show %d double, %s, %s, %s\n", (int) all.size (), !all.empty () && IpOf ( all [0].real ) ? "real one known" : "real one unknown",
+				 !all.empty () && IpOf ( all [0].ip ) ? "computer there" : "no computer", mission && mission->surprise == SURPRISE_DOUBLE && !all.empty () && all [0].job && !all [0].gone ? "job there" : "no job" );
+		return;
+	}
+	if ( strcmp ( step, "rows" ) == 0 ) {
+		printf ( "Driver: check doubles rows %d doubles\n", (int) TheDoubles ().Count () );
+		return;
+	}
+
+	Ready ( 8 );
+	NoDoubles ();
+	if ( strncmp ( step, "often:", 6 ) == 0 )	DoublesOften ( atoi ( step + 6 ) );
+	else if ( strcmp ( step, "text" ) == 0 )	DoublesText ();
+	else if ( strcmp ( step, "names" ) == 0 ) {
+		Mission *mission = DoubleJob ( MISSION_STEALFILE );
+		Computer *real = IpOf ( mission->completionA ), *wrong = IpOf ( firstdouble );
+		bool const found = game->GetWorld ()->GetComputer ( real->name ) == real && game->GetWorld ()->GetComputer ( wrong->name ) == wrong && real != wrong;
+		printf ( "Driver: check doubles names %s, a second double %s\n", found ? "real one found by its name" : "mixed up", TheDoubles ().Make ( real, wrong->name, real->companyname, true, true ) ? "made" : "refused" );
+		NoDoubles ();
+	}
+	else if ( strcmp ( step, "servers" ) == 0 ) {
+		int strange = 0, count = 0, red = 0;
+		DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size () && count < 200; ++i ) {
+			if ( !all->valid (i) || strcmp ( all->get (i)->ip, IP_LOCALHOST ) == 0 ) continue;
+			++count;
+			std::vector <Traceroute::Line> const lines = Traceroute::Lines ( all->get (i)->ip );
+			bool odd = lines.size () != 5;
+			for ( size_t j = 0; j < lines.size (); ++j ) odd = odd || lines [j].red;
+			if ( odd ) ++strange;
+		}
+		delete all;
+		DoubleJob ( MISSION_STEALFILE );
+		std::vector <Traceroute::Line> const lines = Traceroute::Lines ( firstdouble );
+		for ( size_t j = 0; j < lines.size (); ++j ) if ( lines [j].red ) ++red;
+		printf ( "Driver: check doubles servers %d of %d look strange, %d red lines for a double\n", strange, count, red );
+		NoDoubles ();
+	}
+	else if ( strcmp ( step, "steal" ) == 0 || strcmp ( step, "destroy" ) == 0 || strcmp ( step, "plant" ) == 0 || strcmp ( step, "remove" ) == 0 ) DoublesDone ( step );
+	else if ( strcmp ( step, "caught" ) == 0 )	DoublesCaught ();
+	else if ( strcmp ( step, "breach" ) == 0 )	DoublesBreach ();
+	else if ( strcmp ( step, "silent" ) == 0 || strcmp ( step, "ordinary" ) == 0 ) DoublesTrace ( step );
+	else if ( strcmp ( step, "over" ) == 0 )	DoublesOver ();
+	else if ( strcmp ( step, "waits" ) == 0 )	DoublesWait ();
+	else if ( strcmp ( step, "route" ) == 0 ) {
+		DoubleJob ( MISSION_STEALFILE );
+		Connection *connection = Me ()->GetConnection ();
+		connection->Reset ();
+		connection->AddVLocation ( firstdouble.c_str () );
+		connection->AddVLocation ( OpenServer ()->ip );
+		int const before = (int) connection->GetSize ();
+		Me ()->SaveConnection ();
+		Drop ();
+		for ( int i = 0; i < 5; ++i ) TheDoubles ().Update ();
+		int const result = Me ()->LoadConnection (), after = (int) connection->GetSize ();
+		bool const open = Routes::OpenTo ( OpenServer ()->ip );
+		Leave ();
+		printf ( "Driver: check doubles route %d of %d places left, %s\n", after, before, result == 0 && open ? "opens" : "does not open" );
+	}
+	else if ( strcmp ( step, "unlock" ) == 0 ) {
+		TheAffairs ().Clear ();
+		Me ()->rating.SetUplinkRating ( 6 );
+		TheAffairs ().Explain ();
+		std::string const text = Me ()->messages.get ( LastSubject ( "People know your name now" ) )->GetBody ();
+		printf ( "Driver: check doubles unlock %s, %s\n", Speaks ( text.c_str (), "Record_Monitor, 12000 credits" ) ? "Record_Monitor 12000" : "nothing", Speaks ( text.c_str (), "Traceroute, 3500 credits" ) ? "Traceroute 3500" : "nothing" );
+	}
+	else if ( strcmp ( step, "open" ) == 0 || strcmp ( step, "prepare" ) == 0 ) {
+		DoubleJob ( MISSION_STEALFILE );
+		if ( strcmp ( step, "open" ) == 0 ) game->GetInterface ()->GetTaskManager ()->RunSoftware ( "Traceroute", 1.0f );
+	}
+	else printf ( "Driver: check target doubles %s is unknown\n", step );
+
+}
+
 static int Different ( std::string const &text )					// Dates in a saved line
 {
 
@@ -2235,6 +2690,7 @@ void TargetCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "framing" ) == 0 )	FramingCheck ( step );
 	else if ( strcmp ( what, "breakin" ) == 0 )	BreakInCheck ( step );
 	else if ( strcmp ( what, "secure" ) == 0 )	SecureCheck ( step );
+	else if ( strcmp ( what, "doubles" ) == 0 )	DoublesCheck ( step );
 	else if ( strcmp ( what, "terminal" ) == 0 )	TerminalCheck ( step );
 	else									printf ( "Driver: check target %s %s is unknown\n", what, step );
 

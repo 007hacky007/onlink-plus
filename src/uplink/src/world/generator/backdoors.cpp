@@ -190,6 +190,14 @@ void Backdoors::Find ( Entry const &entry )
 
 }
 
+void Backdoors::Forget ( char const *ip )
+{
+
+	CrissCross::System::MutexHolder lock ( &m );
+	for ( size_t i = entries.size (); i-- > 0; ) if ( entries [i].ip == ip ) entries.erase ( entries.begin () + i );
+
+}
+
 void Backdoors::Update ()
 {
 

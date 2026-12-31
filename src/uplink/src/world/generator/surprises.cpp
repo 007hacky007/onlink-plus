@@ -31,6 +31,7 @@
 #include "world/computer/securitysystem.h"
 #include "world/generator/computergenerator.h"
 #include "world/generator/contracts.h"
+#include "world/generator/doubles.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
@@ -229,8 +230,16 @@ void Surprises::Decide ( Mission *mission )
 		mission->surprise = forced;
 		forced = SURPRISE_UNDECIDED;
 	}
-	else if ( game->GetWorld ()->GetPlayer ()->rating.uplinkrating >= MIN_RATING && NumberGenerator::RandomNumber ( ONE_IN ) == 0 )
-		mission->surprise = SURPRISE_ADMIN + NumberGenerator::RandomNumber ( 3 );
+	else {
+
+		// Those with a fake server are drawn already, and all together stay one in six
+
+		int const rating = game->GetWorld ()->GetPlayer ()->rating.uplinkrating;
+		bool const happens = rating >= DOUBLE_RATING ? NumberGenerator::RandomNumber ( DOUBLE_ONE_IN - 1 ) < DOUBLE_ONE_IN / ONE_IN - 1
+													 : rating >= MIN_RATING && NumberGenerator::RandomNumber ( ONE_IN ) == 0;
+		if ( happens ) mission->surprise = SURPRISE_ADMIN + NumberGenerator::RandomNumber ( 3 );
+
+	}
 
 	Computer *comp = GetComputer ( mission->completionA );
 
@@ -256,6 +265,7 @@ void Surprises::PlayerConnects ()
 	Player *player = game->GetWorld ()->GetPlayer ();
 	std::string const target = player->GetConnection ()->GetTarget ();
 	game->GetWorld ()->plotgenerator.rival.Visited ( target );
+	game->GetWorld ()->plotgenerator.doubles.PlayerConnects ( target.c_str () );
 
 	for ( size_t i = 0; i < player->missions.size (); ++i ) {
 
@@ -350,6 +360,7 @@ void Surprises::Update ()
 void Surprises::MissionCompleted ( Mission *mission )
 {
 
+	Doubles::MissionCompleted ( mission );
 	if ( mission->surprise != SURPRISE_LIED ) return;
 
 	mission->surprise = SURPRISE_NONE;

@@ -1,19 +1,27 @@
 uplink-patch 1
 file uplink/src/network/clientconnection.cpp
 base-sha256 719728178bf4e60abe740cf041af52051585021d37bd29f51f1bfd4a8ffb76e7
-result-sha256 1d1444fe92da1129ad1d0660b4d75e6318c3e84cbdaeb79e4e366baa7d684564
+result-sha256 37a266011c422ec2932536e8110b198155015155918cfd3604a5a8f436a73815
 @@ 5 1 1 -
 +#include <sstream>
-@@ 114 1 1 ClientConnection::Handle_ClientCommsInterface
+@@ 32 0 2 -
++
++#include "world/generator/doubles.h"
+@@ 112 1 2 ClientConnection::Handle_ClientCommsInterface
++	int const progress = Doubles::Silent ( conn ) ? 0 : conn->traceprogress;
++	if ( progress != traceprogress ) {
+@@ 114 3 4 ClientConnection::Handle_ClientCommsInterface
 +		std::ostringstream msgstream;
-@@ 116 1 2 ClientConnection::Handle_ClientCommsInterface
++		msgstream << "CLIENTCOMMS-TRACEPROGRESS " << progress;
 +		msgstream << (char) 10 << (char) 13 << '#';
 +		msgstream.flush ();
 @@ 118 1 1 ClientConnection::Handle_ClientCommsInterface
 +		std::string message = msgstream.str ();
-@@ 120 5 2 ClientConnection::Handle_ClientCommsInterface
+@@ 120 2 2 ClientConnection::Handle_ClientCommsInterface
 +		int result = TcpSend ( socket, message.c_str (), strlen ( message.c_str () ) + 1, false, HFILE_ERROR );
 +		if ( result != TCP4U_SUCCESS ) 	app->GetNetwork ()->GetServer ()->clients.remove (index);
+@@ 123 4 1 ClientConnection::Handle_ClientCommsInterface
++		traceprogress = progress;
 @@ 136 1 1 ClientConnection::Handle_ClientCommsInterface
 +	    std::ostringstream msgstream;
 @@ 142 1 2 ClientConnection::Handle_ClientCommsInterface
