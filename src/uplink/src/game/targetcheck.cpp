@@ -26,12 +26,14 @@
 #include "world/person.h"
 
 #define protected public
+#include "world/world.h"
 #include "world/generator/affairs.h"
 #include "world/generator/trail.h"
 #include "world/generator/framing.h"
 #include "world/generator/breakin.h"
 #include "world/generator/doubles.h"
 #include "world/generator/traps.h"
+#include "world/generator/alerts.h"
 #include "world/computer/computerscreen/bbsscreen.h"
 #include "world/generator/rival.h"
 #include "world/scheduler/notificationevent.h"
@@ -53,6 +55,7 @@
 #include "world/generator/plotgenerator.h"
 #undef protected
 
+#include "app/opengl_interface.h"
 #include "game/checktools.h"
 
 
@@ -3106,6 +3109,416 @@ static void TrapsCheck ( char const *step )
 
 }
 
+// ============================================================================
+// Companies learn
+
+static Alerts &TheAlerts ()
+{
+
+	return game->GetWorld ()->plotgenerator.alerts;
+
+}
+
+static void NoAlerts ( int rating = 8 )
+{
+
+	NoTraps ();
+	Ready ( rating );
+	TheAlerts ().hacks.clear ();
+	while ( !TheAlerts ().until.empty () ) TheAlerts ().End ( std::string ( TheAlerts ().until.begin ()->first ) );
+
+}
+
+static Computer *ServerOf ( Company const *company )
+{
+
+	return game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( company->name ) );
+
+}
+
+static void Leaves ( Computer *comp, int count = 1 )				// Suspicious logs, and somebody looks at them once
+{
+
+	for ( int i = 0; i < count; ++i ) {
+		AccessLog *log = new AccessLog ();
+		log->SetProperties ( &(game->GetWorld ()->date), Me ()->localhost, "PLAYER", LOG_SUSPICIOUS, LOG_TYPE_CONNECTIONOPENED );
+		comp->logbank.AddLog ( log );
+		game->GetWorld ()->date.AdvanceMinute ( 2 );
+	}
+
+}
+
+static void Look ( Computer *comp )
+{
+
+	comp->CheckForSecurityBreaches ();
+	comp->logbank.empty ();											// What follows from it is not of interest here
+
+}
+
+static void Hacks ( Company const *company, int count, int days = 2 )
+{
+
+	for ( int i = 0; i < count; ++i ) {
+		if ( i ) game->GetWorld ()->date.AdvanceDay ( days );
+		Leaves ( ServerOf ( company ) );
+		Look ( ServerOf ( company ) );
+	}
+
+}
+
+static char const *OnAlert ( Company const *company )
+{
+
+	for ( int i = 0; i < 6; ++i ) TheAlerts ().Update ();
+	return TheAlerts ().On ( company->name ) ? "on" : "off";
+
+}
+
+typedef std::map <SecuritySystem *, float> Levels;
+
+static Levels LevelsOf ( Company const *company )
+{
+
+	Levels levels;
+	std::vector <Computer *> const computers = Alerts::ComputersOf ( company->name );
+	for ( size_t i = 0; i < computers.size (); ++i )
+		for ( int j = 0; j < computers [i]->security.NumSystems (); ++j ) {
+			SecuritySystem *system = computers [i]->security.GetSystem (j);
+			if ( system && system->TYPE != SECURITY_TYPE_SESSIONKEY ) levels [system] = system->level;
+		}
+	return levels;
+
+}
+
+static int RaisedSystems ()
+{
+
+	int count = 0;
+	DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+	for ( size_t i = 0; i < all->size (); ++i ) if ( all->valid (i) )
+		for ( int j = 0; j < all->get (i)->security.NumSystems (); ++j ) if ( all->get (i)->security.GetSystem (j) && all->get (i)->security.GetSystem (j)->raised ) ++count;
+	delete all;
+	return count;
+
+}
+
+static void AlertsLevels ()
+{
+
+	std::vector <Company *> const companies = Companies ();
+	int done = 0, systems = 0, raised = 0, wrong = 0, kept = 0, tried = 0;
+	for ( size_t i = 0; i < companies.size () && done < 20; ++i ) {
+		NoAlerts ();
+		Computer *server = ServerOf ( companies [i] );
+		int number = -1;
+		for ( int j = 0; j < server->security.NumSystems (); ++j ) if ( number == -1 && server->security.GetSystem (j) && server->security.GetSystem (j)->TYPE < SECURITY_TYPE_GATEWAY ) number = j;
+		if ( number == -1 ) continue;
+		++done;
+		SecuritySystem *better = server->security.GetSystem ( number );
+		Hacks ( companies [i], 3 );
+		better->SetLevel ( 2 );
+		Levels const before = LevelsOf ( companies [i] );
+		OnAlert ( companies [i] );
+		for ( Levels::const_iterator j = before.begin (); j != before.end (); ++j ) {
+			bool const can = j->first->TYPE < SECURITY_TYPE_GATEWAY && j->second <= 4;
+			++systems;
+			if ( can ) ++raised;
+			if ( j->first->level != j->second + ( can ? 1 : 0 ) ) ++wrong;
+		}
+		game->GetWorld ()->UpgradeTechLevel ( server, number );
+		game->GetWorld ()->date.AdvanceDay ( 22 );
+		if ( strcmp ( OnAlert ( companies [i] ), "off" ) != 0 ) ++wrong;
+		++tried;
+		for ( Levels::const_iterator j = before.begin (); j != before.end (); ++j ) {
+			if ( j->first == better ) kept += j->first->level == j->second + 1 ? 1 : 0;
+			else if ( j->first->level != j->second ) ++wrong;
+			if ( j->first->raised ) ++wrong;
+		}
+	}
+	printf ( "Driver: check alerts levels %d companies, %d systems, %d raised, %d wrong, %d of %d better ones kept\n", done, systems, raised, wrong, kept, tried );
+
+}
+
+static Company *WithSystems ( SecuritySystem **first, SecuritySystem **second )	// Somebody with two of them
+{
+
+	std::vector <Company *> const companies = Companies ();
+	for ( size_t i = 0; i < companies.size (); ++i ) {
+		Computer *server = ServerOf ( companies [i] );
+		*first = server->security.GetSystemType ( SECURITY_TYPE_PROXY );
+		*second = server->security.GetSystemType ( SECURITY_TYPE_MONITOR );
+		if ( *first && *second ) return companies [i];
+	}
+	return NULL;
+
+}
+
+static int NumberOf ( Computer *comp, SecuritySystem const *system )
+{
+
+	for ( int i = 0; i < comp->security.NumSystems (); ++i ) if ( comp->security.GetSystem (i) == system ) return i;
+	return -1;
+
+}
+
+static void AlertsVisits ()
+{
+
+	int watched [2] = { 0, 0 };
+	Company *company = Companies () [0];
+	for ( int on = 1; on >= 0; --on ) {
+		NoAlerts ();
+		if ( on ) { Hacks ( company, 3 ); OnAlert ( company ); }
+		for ( int i = 0; i < 300; ++i ) {
+			Go ( ServerOf ( company )->ip );
+			if ( game->GetWorld ()->plotgenerator.surprises.watching ) ++watched [on];
+			Leave ();
+		}
+	}
+	printf ( "Driver: check alerts visits %d with an alert, %d without\n", watched [1], watched [0] );
+
+}
+
+static bool Comes ()												// The administrator, on the next visit that is watched
+{
+
+	Company *company = Companies () [0];
+	Surprises &surprises = game->GetWorld ()->plotgenerator.surprises;
+	NoAlerts ();
+	Hacks ( company, 3 );
+	OnAlert ( company );
+	for ( int i = 0; i < 100; ++i ) {
+		Go ( ServerOf ( company )->ip );
+		if ( surprises.watching ) break;
+	}
+	surprises.Hurry ();
+	surprises.Update ();
+	bool const comes = surprises.loggedin;
+	Leave ();
+	surprises.Update ();
+	if ( isvisible_msgbox () ) remove_msgbox ();
+	return comes;
+
+}
+
+static bool Smaller ( Company const *a, Company const *b )
+{
+
+	return a->size < b->size;
+
+}
+
+static std::vector <Company *> BySize ()							// Nearly every kind of job can go to the smallest
+{
+
+	std::vector <Company *> companies = Companies ();
+	std::sort ( companies.begin (), companies.end (), Smaller );
+	return companies;
+
+}
+
+static void AlertsPage ()											// The first job stays alone in the list
+{
+
+	std::vector <Company *> const companies = BySize ();
+	Mission *stranger = NULL, *friendly = NULL;
+	NoAlerts ();
+	for ( int i = 0; i < 3; ++i ) Hacks ( companies [i], 3 );
+	for ( int i = 0; i < 3; ++i ) OnAlert ( companies [i] );
+	for ( int side = 0; side < 2; ++side ) {
+		Me ()->rating.neuromancerscore = side ? 1000 : 0;
+		for ( int i = 0; i < 3000 && !( side ? friendly : stranger ); ++i ) {
+			Company *client = companies [3 + i % ( companies.size () - 3 )];
+			client->SetOpinion ( side ? 100 : 0 );
+			if ( Relations::Bonus ( client ) != ( side ? BONUS_STANDING_MAX : 0 ) ) continue;
+			Mission *mission = MissionGenerator::GenerateTierMission ( 3, client );
+			if ( mission && TheAlerts ().Target ( mission ) && !mission->trap ) ( side ? friendly : stranger ) = mission;
+		}
+	}
+	printf ( "Driver: check alerts page stranger: %d percent\n", stranger ? stranger->bonus : -1 );
+	printf ( "Driver: check alerts page friend: %d percent\n", friendly ? friendly->bonus : -1 );
+	Me ()->rating.neuromancerscore = 0;
+	for ( size_t i = Uplink ()->missions.size (); i-- > 0; ) if ( Uplink ()->missions.get (i) != stranger ) Uplink ()->RemoveMission ( (int) i )->Deleteme ( true );
+	Computer *comp = game->GetWorld ()->GetComputer ( NAME_UPLINKINTERNALSERVICES );
+	Go ( comp->ip );
+	for ( size_t j = 0; j < comp->screens.size (); ++j ) if ( comp->screens.valid (j) && comp->screens.get (j)->GetOBJECTID () == OID_BBSSCREEN ) game->GetInterface ()->GetRemoteInterface ()->RunScreen ( (int) j, comp );
+
+}
+
+static void AlertsCheck ( char const *step )
+{
+
+	World *world = game->GetWorld ();
+	Alerts &alerts = TheAlerts ();
+	std::vector <Company *> const companies = Companies ();
+	Company *company = companies [0];
+
+	if ( strcmp ( step, "show" ) == 0 ) {
+		printf ( "Driver: check alerts show %d on alert, %d other hacks, %d systems raised\n", (int) alerts.until.size (), (int) alerts.hacks.size (), RaisedSystems () );
+		return;
+	}
+	if ( strcmp ( step, "over" ) == 0 ) {
+		world->date.AdvanceDay ( 22 );
+		OnAlert ( company );
+		printf ( "Driver: check alerts over %d on alert, %d systems raised\n", (int) alerts.until.size (), RaisedSystems () );
+		return;
+	}
+
+	NoAlerts ();
+	if ( strcmp ( step, "two" ) == 0 ) {
+		Hacks ( company, 2 );
+		printf ( "Driver: check alerts two %s\n", OnAlert ( company ) );
+	}
+	else if ( strcmp ( step, "slow" ) == 0 ) {						// The first is 32 days old when the third is found
+		Hacks ( company, 3, 16 );
+		printf ( "Driver: check alerts slow %s\n", OnAlert ( company ) );
+	}
+	else if ( strcmp ( step, "three" ) == 0 ) {
+		Hacks ( company, 3, 14 );
+		printf ( "Driver: check alerts three %s", OnAlert ( company ) );
+		world->date.AdvanceDay ( 20 );
+		printf ( ", 20 days: %s", OnAlert ( company ) );
+		world->date.AdvanceDay ( 2 );
+		printf ( ", 22 days: %s", OnAlert ( company ) );
+		world->date.AdvanceDay ( 1 );
+		printf ( ", next day: %s\n", OnAlert ( company ) );
+	}
+	else if ( strcmp ( step, "visit" ) == 0 ) {
+		Computer *mainframe = world->GetComputer ( NameGenerator::GenerateCentralMainframeName ( company->name ) );
+		Leaves ( ServerOf ( company ), 3 );
+		Leaves ( mainframe );
+		Look ( ServerOf ( company ) );
+		Look ( mainframe );
+		printf ( "Driver: check alerts visit %d hack, %s\n", (int) alerts.hacks.size (), OnAlert ( company ) );
+	}
+	else if ( strcmp ( step, "novice" ) == 0 ) {
+		Me ()->rating.uplinkrating = 5;
+		Hacks ( company, 4 );
+		printf ( "Driver: check alerts novice %s\n", OnAlert ( company ) );
+	}
+	else if ( strcmp ( step, "careful" ) == 0 ) {
+		int begun [2] = { 0, 0 };
+		for ( int dirty = 0; dirty < 2; ++dirty ) {
+			NoAlerts ();
+			for ( int day = 0; day < 60; ++day ) {
+				Computer *comp = ServerOf ( companies [day / 2 % 3] );
+				if ( day % 2 == 0 ) {
+					Go ( comp->ip );
+					Leaves ( comp );
+					Leave ();
+					if ( !dirty ) CleanLogs ( comp, 4 );
+				}
+				world->date.AdvanceDay ( 1 );
+				Look ( comp );
+				size_t const before = alerts.until.size ();
+				alerts.Update ();
+				if ( alerts.until.size () > before ) ++begun [dirty];
+			}
+		}
+		printf ( "Driver: check alerts careful %d alerts, %d without cleaning\n", begun [0], begun [1] );
+	}
+	else if ( strcmp ( step, "most" ) == 0 ) {
+		for ( int i = 0; i < 5; ++i ) Hacks ( companies [i], 3, 1 );
+		OnAlert ( company );
+		printf ( "Driver: check alerts most %d of 5\n", (int) alerts.until.size () );
+	}
+	else if ( strcmp ( step, "waits" ) == 0 ) {
+		Mission *mission = Accept ();
+		mission->SetCompletion ( ServerOf ( company )->ip, "Nothing", "1", NULL, NULL );
+		Hacks ( company, 3 );
+		printf ( "Driver: check alerts waits with the job: %s", OnAlert ( company ) );
+		Drop ();
+		printf ( ", afterwards: %s\n", OnAlert ( company ) );
+	}
+	else if ( strcmp ( step, "inside" ) == 0 ) {
+		Hacks ( company, 3 );
+		Go ( ServerOf ( company )->ip );
+		printf ( "Driver: check alerts inside inside: %s", OnAlert ( company ) );
+		Leave ();
+		printf ( ", afterwards: %s\n", OnAlert ( company ) );
+	}
+	else if ( strcmp ( step, "none" ) == 0 ) {
+		Computer *bank = NULL;
+		DArray <Company *> *all = world->companies.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size () && !bank; ++i ) if ( all->valid (i) && all->get (i)->TYPE == COMPANYTYPE_FINANCIAL ) bank = world->GetComputer ( NameGenerator::GenerateInternationalBankName ( all->get (i)->name ) );
+		delete all;
+		Computer *const places [] = { bank, world->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( "Government" ) ), At ( IP_UPLINKINTERNALSERVICES ), At ( IP_GLOBALCRIMINALDATABASE ), world->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( "ARC" ) ) };
+		int missing = 0;
+		for ( int day = 0; day < 4; ++day ) {
+			world->date.AdvanceDay ( 2 );
+			for ( int i = 0; i < 5; ++i ) {
+				if ( !places [i] ) { ++missing; continue; }
+				AccessLog *log = new AccessLog ();
+				log->SetProperties ( &(world->date), Me ()->localhost, "PLAYER", LOG_SUSPICIOUSANDNOTICED, LOG_TYPE_CONNECTIONOPENED );
+				alerts.Noticed ( places [i], log );
+				log->Deleteme ( true );
+			}
+		}
+		OnAlert ( company );
+		printf ( "Driver: check alerts none %d of %d\n", (int) alerts.until.size (), 5 - missing / 4 );
+	}
+	else if ( strcmp ( step, "levels" ) == 0 )	AlertsLevels ();
+	else if ( strcmp ( step, "best" ) == 0 || strcmp ( step, "tech" ) == 0 ) {
+		SecuritySystem *first = NULL, *second = NULL;
+		company = WithSystems ( &first, &second );
+		Computer *server = ServerOf ( company );
+		Hacks ( company, 3 );
+		int before = 0, after = 0;
+		for ( int i = 0; i < 6; ++i ) before += world->tech [i].techlevel;
+		if ( strcmp ( step, "tech" ) == 0 ) {
+			int const level = std::min ( world->tech [first->TYPE - 1].techlevel, 5 ) - 1;
+			first->SetLevel ( (float) level );
+			OnAlert ( company );
+			world->UpgradeTechLevel ( server, NumberOf ( server, first ) );
+			alerts.End ( company->name );
+			for ( int i = 0; i < 6; ++i ) after += world->tech [i].techlevel;
+			printf ( "Driver: check alerts tech %s, %s\n", before == after ? "tech as before" : "the world is better", first->level == level + 1 ? "system one better" : "system wrong" );
+		}
+		else {
+			first->SetLevel ( 4 );
+			second->SetLevel ( 5 );
+			OnAlert ( company );
+			float const one = first->level, two = second->level;
+			world->UpgradeTechLevel ( server, NumberOf ( server, first ) );
+			float const better = first->level;
+			alerts.End ( company->name );
+			printf ( "Driver: check alerts best 4 to %g, 5 to %g, better meanwhile %g, afterwards %g and %g\n", one, two, better, first->level, second->level );
+		}
+	}
+	else if ( strcmp ( step, "visits" ) == 0 )	AlertsVisits ();
+	else if ( strcmp ( step, "night" ) == 0 ) {
+		bool const without = Comes ();
+		game->GetInterface ()->GetTaskManager ()->RunSoftware ( "Night_Shift", 1.0f );
+		bool const with = Comes ();
+		if ( SvbGetTask ( "Night_Shift" ) ) SvbRemoveTask ( SvbGetTask ( "Night_Shift" ) );
+		printf ( "Driver: check alerts night without Night_Shift: %s, with it: %s\n", without ? "comes" : "stays away", with ? "comes" : "stays away" );
+	}
+	else if ( strcmp ( step, "share" ) == 0 ) {
+		int jobs = 0, on = 0;
+		std::vector <Company *> const small = BySize ();
+		for ( int i = 0; i < 3; ++i ) Hacks ( small [i], 3 );
+		OnAlert ( company );
+		while ( jobs < 400 ) {
+			Mission *mission = MissionGenerator::GenerateMission ();
+			if ( !mission ) continue;
+			++jobs;
+			if ( alerts.Target ( mission ) ) ++on;
+			int const index = Uplink ()->missions.find ( mission );
+			if ( index != -1 ) Uplink ()->RemoveMission ( index )->Deleteme ( true );
+		}
+		printf ( "Driver: check alerts share %d jobs, %d on alert\n", jobs, on );
+	}
+	else if ( strcmp ( step, "page" ) == 0 )	AlertsPage ();
+	else if ( strcmp ( step, "prepare" ) == 0 ) {
+		Hacks ( company, 3 );
+		OnAlert ( company );
+		Hacks ( companies [1], 2 );
+	}
+	else printf ( "Driver: check target alerts %s is unknown\n", step );
+
+}
+
 static int Different ( std::string const &text )					// Dates in a saved line
 {
 
@@ -3153,6 +3566,7 @@ void TargetCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "secure" ) == 0 )	SecureCheck ( step );
 	else if ( strcmp ( what, "doubles" ) == 0 )	DoublesCheck ( step );
 	else if ( strcmp ( what, "traps" ) == 0 )	TrapsCheck ( step );
+	else if ( strcmp ( what, "alerts" ) == 0 )	AlertsCheck ( step );
 	else if ( strcmp ( what, "terminal" ) == 0 )	TerminalCheck ( step );
 	else									printf ( "Driver: check target %s %s is unknown\n", what, step );
 

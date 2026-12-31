@@ -32,6 +32,7 @@
 #include "world/generator/computergenerator.h"
 #include "world/generator/contracts.h"
 #include "world/generator/doubles.h"
+#include "world/generator/alerts.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
@@ -277,6 +278,10 @@ void Surprises::PlayerConnects ()
 		if ( mission->surprise == SURPRISE_ADMIN ) Watch ();
 
 	}
+
+	// Whoever has been hacked three times looks in more often
+
+	if ( !watching && game->GetWorld ()->plotgenerator.alerts.Visit ( target.c_str () ) ) Watch ();
 
 	// Somebody there has seen strange traffic
 

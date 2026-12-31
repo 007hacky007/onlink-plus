@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/interface/remoteinterface/bbsscreen_interface.cpp
 base-sha256 6a92f914fc65f0e06e5be5540311c3099c576886a33c2f95466e724cf9ba46a0
-result-sha256 6db70aabd1947b38787f4e0c5e723f7dea8a42e94602eaf3eb606ec116d3f2da
+result-sha256 e8c109cd688339bf89b7145e1db138bc5946cc7eb75ca946dd6f98463c17f1c1
 @@ 11 0 2 -
 +
 +#include <string>
@@ -9,6 +9,9 @@ result-sha256 6db70aabd1947b38787f4e0c5e723f7dea8a42e94602eaf3eb606ec116d3f2da
 +#include "world/generator/relations.h"
 +#include "world/generator/rival.h"
 +#include "interface/taskmanager/smalltools.h"
+@@ 36 0 2 -
++
++#include "world/generator/alerts.h"
 @@ 51 1 3 BBSScreenInterface::ClickBBSButton
 +static std::string Page ( Mission const *mission );
 +
@@ -17,7 +20,7 @@ result-sha256 6db70aabd1947b38787f4e0c5e723f7dea8a42e94602eaf3eb606ec116d3f2da
 +	sscanf ( button->name, "%*s %d", &index );
 @@ 72 1 1 BBSScreenInterface::ClickBBSButton
 +			EclRegisterCaptionChange ( "bbs_details", Page ( cu->GetMission (index) ).c_str (), 2000 );
-@@ 81 1 16 BBSScreenInterface::DrawBBSButton
+@@ 81 1 18 BBSScreenInterface::DrawBBSButton
 +// The page of a job, and how its client stands to the player
 +
 +static std::string Page ( Mission const *mission )
@@ -26,10 +29,12 @@ result-sha256 6db70aabd1947b38787f4e0c5e723f7dea8a42e94602eaf3eb606ec116d3f2da
 +	std::string text = mission->GetDetails () ? mission->GetDetails () : "";
 +	std::string const taken = Rival::TakenBy ( mission );
 +	char const *const line = taken.empty () ? Relations::ClientLine ( mission ) : taken.c_str ();
-+	if ( !line && !LongEar::Runs () ) return text;
++	bool const alert = game->GetWorld ()->plotgenerator.alerts.Target ( mission );
++	if ( !line && !alert && !LongEar::Runs () ) return text;
 +	while ( !text.empty () && ( text [text.size () - 1] == '\n' || text [text.size () - 1] == ' ' ) ) text.erase ( text.size () - 1 );
++	if ( alert ) text += "\nThe target is on alert.";
 +	if ( LongEar::Runs () ) return text + "\n" + ( taken.empty () ? "" : taken + "\n" ) + LongEar::Report ( mission );
-+	return text + "\n" + line;
++	return line ? text + "\n" + line : text;
 +
 +}
 +

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/world.cpp
 base-sha256 e1962905c792663a03a5610f59a0c9e0c2021c3da1387c8980a13783a0d5e482
-result-sha256 e7ad8533e999f0d3bc6c56b113cc7d277bc6891d82e81fe98fad25efb6079769
+result-sha256 154a7ddd8a7e51b5cedbeee353af1542ec332d50b110bdfd0feece96d8696350
 @@ 8 1 5 -
 +#include <sstream>
 +
@@ -305,7 +305,7 @@ result-sha256 e7ad8533e999f0d3bc6c56b113cc7d277bc6891d82e81fe98fad25efb6079769
 +
 @@ 374 1 1 World::GetPlayer
 +void World::UpdateComputerIndex ( Computer *computer )
-@@ 377 1 240 World::GetPlayer
+@@ 377 1 247 World::GetPlayer
 +	for ( int i = 0; i < 32; ++i ) {
 +
 +		CrissCross::Data::RedBlackTree <Computer *, Computer *> *index;
@@ -474,17 +474,24 @@ result-sha256 e7ad8533e999f0d3bc6c56b113cc7d277bc6891d82e81fe98fad25efb6079769
 +void World::UpgradeTechLevel ( Computer *computer, int type )
 +{
 +
-+	int newlevel = (int) computer->security.GetSystem ( type )->level + 1;
-+	int newtype = computer->security.GetSystem ( type )->TYPE;
++	// What an alert has raised does not count and stays on top, as long as it is not too much
 +
-+	if ( newlevel <= tech [newtype - 1].techlevel )
-+		computer->security.GetSystem ( type )->SetLevel ( newlevel );
++	SecuritySystem *system = computer->security.GetSystem ( type );
++	int const newlevel = (int) system->level - system->raised + 1;
++	int const raised = newlevel + system->raised > ALERT_LEVEL_MOST ? 0 : system->raised;
++	int const newtype = system->TYPE;
++
++	if ( newlevel <= tech [newtype - 1].techlevel ) {
++		system->raised = raised;
++		system->SetLevel ( (float) ( newlevel + raised ) );
++	}
 +
 +	else if ( tech [newtype - 1].date.Before ( &game->GetWorld ()->date ) ) {
 +
 +		CrissCross::System::MutexHolder lock ( &m );
 +
-+		computer->security.GetSystem ( type )->SetLevel ( newlevel );
++		system->raised = raised;
++		system->SetLevel ( (float) ( newlevel + raised ) );
 +
 +		++tech [newtype - 1].techlevel;
 +		tech [newtype - 1].date.SetDate ( &game->GetWorld ()->date );

@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/missiongenerator.cpp
 base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
-result-sha256 9c06d956e2d8f19a8fbcbed5b7ff36b0311b821aa86a6bf476372872fb264bd4
+result-sha256 6f927e6fb7333ece9b24cec880da2492b9df0a75aaf07ad338a4f6a2df6929cb
 @@ 11 0 4 -
 +#include <sstream>
 +#include <set>
@@ -22,6 +22,9 @@ result-sha256 9c06d956e2d8f19a8fbcbed5b7ff36b0311b821aa86a6bf476372872fb264bd4
 @@ 40 0 2 -
 +#include "world/generator/contracts.h"
 +#include "world/generator/relations.h"
+@@ 45 0 2 -
++
++#include "world/generator/alerts.h"
 @@ 55 1 3 -
 +BTree <Mission *> MissionGenerator::rejectedips;
 +DArray <int> MissionGenerator::missionpertier;
@@ -411,12 +414,13 @@ result-sha256 9c06d956e2d8f19a8fbcbed5b7ff36b0311b821aa86a6bf476372872fb264bd4
 +
 +		default :
 +			App::Output ( "Unrecognized tier" );
-@@ 197 1 328 MissionGenerator::GenerateMission
+@@ 197 1 329 MissionGenerator::GenerateMission
 +	}
 +
 +	if ( mission ) {
 +		Company const *client = game->GetWorld ()->GetCompany ( mission->employer );
 +		Relations::Pay ( mission, std::min ( Relations::Bonus ( client ), BONUS_MAX ) );
++		if ( game->GetWorld ()->plotgenerator.alerts.Target ( mission ) ) Relations::Pay ( mission, BONUS_ALERT );
 +		mission->SetTier ( tier );
 +		missionpertier.insert ( missionpertier [tier - 1] + 1, tier - 1 );
 +	}
