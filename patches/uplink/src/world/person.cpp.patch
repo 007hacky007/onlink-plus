@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/person.cpp
 base-sha256 fad1674b40b6a76a79382288d86dca14c1bf97bad122c6e0ac68a6198b23e653
-result-sha256 bf387f215e40ebbb71ddc711cdf2dfd1d82d975b374b914d9da731a90e206a0c
+result-sha256 250ec89f6d900945eebbee2f9eb6d12aa305452883c564ffd455d50846b85da6
 @@ 6 0 4 -
 +
 +#include <sstream>
@@ -15,6 +15,8 @@ result-sha256 bf387f215e40ebbb71ddc711cdf2dfd1d82d975b374b914d9da731a90e206a0c
 +#include "interface/interface.h"
 @@ 24 0 1 -
 +#include "world/generator/contracts.h"
+@@ 26 0 1 -
++#include "world/generator/trail.h"
 @@ 30 0 1 -
 +char const *SAVE_NAME_ACCOUNTS = "accounts";
 @@ 31 1 4 Person::Person
@@ -627,7 +629,7 @@ result-sha256 bf387f215e40ebbb71ddc711cdf2dfd1d82d975b374b914d9da731a90e206a0c
 @@ 429 1 0 Person::Update
 @@ 431 1 1 Person::Update
 +				else if ( strcmp ( msg->to, "internal@arunmor.net" ) == 0 )
-@@ 433 0 8 Person::Update
+@@ 433 0 9 Person::Update
 +
 +				else if ( strcmp ( msg->to, "internal@uplinkcorp.net" ) == 0 )
 +					handled = game->GetWorld ()->plotgenerator.PlayerContactsUPLINK ( msg );
@@ -636,6 +638,7 @@ result-sha256 bf387f215e40ebbb71ddc711cdf2dfd1d82d975b374b914d9da731a90e206a0c
 +				if ( !handled ) handled = ContractGenerator::PlayerWrites ( msg );
 +				if ( !handled ) handled = game->GetWorld ()->plotgenerator.offers.PlayerWrites ( msg );
 +				if ( !handled ) handled = game->GetWorld ()->plotgenerator.rival.PlayerWrites ( msg );
++				if ( !handled ) handled = game->GetWorld ()->plotgenerator.trail.PlayerWrites ( msg );
 @@ 436 1 1 Person::Update
 +					for ( size_t i = 0; i < game->GetWorld ()->GetPlayer ()->missions.size (); ++i ) {
 @@ 438 3 1 Person::Update

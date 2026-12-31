@@ -27,6 +27,7 @@
 
 #define protected public
 #include "world/generator/affairs.h"
+#include "world/generator/trail.h"
 #include "world/generator/plotgenerator.h"
 #undef protected
 
@@ -423,11 +424,283 @@ static void AffairsCheck ( char const *step )
 }
 
 // ============================================================================
+// The trail and the proof
+
+static Trail &TheTrail ()
+{
+
+	return game->GetWorld ()->plotgenerator.trail;
+
+}
+
+static Company *Culprit ()											// Hostile, with partners and rivals
+{
+
+	Company *company = Companies () [0];
+	company->SetOpinion ( -80 );
+	return company;
+
+}
+
+static AccessLog *LogOf ( Computer *comp, char const *name, int TYPE )	// The newest one
+{
+
+	for ( size_t i = comp->logbank.logs.size (); i-- > 0; ) {
+		AccessLog *log = comp->logbank.logs.valid (i) ? comp->logbank.logs.get (i) : NULL;
+		while ( log && log->TYPE == LOG_TYPE_DELETED && log->originallog ) log = log->originallog;
+		if ( log && log->TYPE == TYPE && strcmp ( log->fromname, name ) == 0 ) return log;
+	}
+	return NULL;
+
+}
+
+static int Covered ( Computer *comp )								// Logs that can be restored
+{
+
+	int count = 0;
+	for ( size_t i = 0; i < comp->logbank.logs.size (); ++i )
+		if ( comp->logbank.logs.valid (i) && comp->logbank.logs.get (i)->TYPE == LOG_TYPE_DELETED && comp->logbank.logs.get (i)->originallog && comp->logbank.logs.get (i)->originallog->TYPE == LOG_TYPE_BOUNCE ) ++count;
+	return count;
+
+}
+
+static Data *TheProof ()											// At its place
+{
+
+	Computer *home = At ( TheTrail ().Home ().c_str () );
+	return home ? home->databank.get ( TheTrail ().Title ().c_str () ) : NULL;
+
+}
+
+static Data *Decrypted ( Data const *file )							// A copy, as the player makes it
+{
+
+	Data *copy = new Data ( file );
+	copy->SetEncryption ( 0 );
+	return copy;
+
+}
+
+static void Open ( Data *file )										// Copied, decrypted, and shown by the File Viewer
+{
+
+	Data *copy = Decrypted ( file );
+	FileTexts::Opened ( copy );
+	copy->Deleteme ( true );
+
+}
+
+static void Tell ( char const *sentence )							// To the archive
+{
+
+	Message *answer = new Message ();
+	answer->SetTo ( "archive@uplinkcorp.net" );
+	answer->SetFrom ( "PLAYER" );
+	answer->SetSubject ( "RE your email" );
+	answer->SetBody ( ( std::string ( "RE your email\n'The order of " ) + Companies () [0]->name + "'\n\n" + sentence ).c_str () );
+	TheTrail ().PlayerWrites ( answer );
+	answer->Deleteme ( true );
+
+}
+
+static std::string Paid ( int before )								// Compared with the usual job
+{
+
+	char text [32];
+	UplinkSnprintf ( text, sizeof ( text ), "%d percent", ( Me ()->GetBalance () - before ) * 100 / std::max ( Trail::WorthOfAJob (), 1 ) );
+	return text;
+
+}
+
+static void TrailCheck ( char const *step )
+{
+
+	World *world = game->GetWorld ();
+	Trail &trail = TheTrail ();
+	Computer *place = OpenServer ();
+	Ready ( 7 );
+	Company *company = Culprit ();
+	for ( int i = 0; Uplink ()->missions.size () < 10 && i < 200; ++i ) MissionGenerator::GenerateTierMission ( 3 );
+
+	if ( strcmp ( step, "ways" ) == 0 ) {							// 100 of them, followed by somebody who can read everything
+		int wrong = 0, shortest = 100, longest = 0, most = 0, covered = 0, notthere = 0, first = 0;
+		for ( int i = 0; i < 100; ++i ) {
+			Agent *who = Trail::DrawAgent ();
+			trail.Lay ( who, place, company->name );
+			LList <Computer *> *found = NULL;
+			AccessLog *log = LogOf ( place, who->name, LOG_TYPE_CONNECTIONOPENED );
+			int servers = 0, hidden = 0;
+			for ( AccessLog *next = log; next && servers < 20; ) {
+				Computer *comp = At ( next->fromip );
+				if ( !comp || comp->TYPE == COMPUTER_TYPE_PERSONALCOMPUTER ) break;
+				++servers;
+				hidden += Covered ( comp );
+				if ( comp->TYPE != COMPUTER_TYPE_PUBLICBANKSERVER && !Relations::Ordinary ( Named ( comp->companyname ) ) ) ++wrong;
+				next = LogOf ( comp, who->name, LOG_TYPE_BOUNCE );
+			}
+			if ( log ) {
+				if ( trail.First () != log->fromip ) ++first;
+				log->SetSuspicious ( LOG_SUSPICIOUS );
+				found = place->logbank.TraceLog ( place->ip, NULL, 9, NULL, NULL );
+			}
+			if ( !found || found->size () != 1 || trail.Home () != found->get (0)->ip || trail.Home () != who->localhost ) ++wrong;
+			delete found;
+			if ( !TheProof () ) ++notthere;
+			shortest = std::min ( shortest, servers );
+			longest = std::max ( longest, servers );
+			most = std::max ( most, hidden );
+			if ( hidden ) ++covered;
+			place->logbank.empty ();
+			world->date.AdvanceDay ( 1 );
+		}
+		printf ( "Driver: check trail ways %d wrong, %d to %d servers, %d without a proof, %d other first\n", wrong, shortest, longest, notthere, first );
+		printf ( "Driver: check trail covered %d at most, %d of 100\n", most, covered );
+	}
+	else if ( strcmp ( step, "read" ) == 0 ) {						// By ratings
+		int const ratings [] = { 6, 7, 9, 12 };
+		for ( int i = 0; i < 4; ++i ) {
+			Me ()->rating.SetUplinkRating ( ratings [i] );
+			trail.Lay ( Trail::DrawAgent (), place, company->name );
+			Data *file = TheProof ();
+			std::string const locked = FileTexts::Read ( file );
+			Data *copy = Decrypted ( file );
+			std::string const text = FileTexts::Read ( copy );
+			copy->Deleteme ( true );
+			printf ( "Driver: check trail read %d;%d;%s;%s;%s\n", ratings [i], file->encrypted, Speaks ( locked.c_str (), company->name ) ? "named" : "not named",
+					 Speaks ( text.c_str (), company->name ) && Speaks ( text.c_str (), Me ()->handle ) ? "names both" : "names nobody", OneLine ( text ).c_str () );
+		}
+	}
+	else if ( strncmp ( step, "answer-", 7 ) == 0 ) {				// What it is good for, and that it counts once
+		std::string const answer = step + 7;
+		std::vector <std::string> const rivals = Relations::Rivals ( company );
+		trail.Lay ( Trail::DrawAgent (), place, company->name );
+		int const mails = (int) Me ()->messages.size ();
+		Open ( TheProof () );
+		Open ( TheProof () );
+		std::string const mail = LastMail ()->GetBody ();
+		int const told = (int) Me ()->messages.size () - mails;
+		int const balance = Me ()->GetBalance (), stories = (int) Uplink ()->news.size ();
+		std::string const others = Opinions ( company ).substr ( 4 );
+		for ( int i = 0; i < 3; ++i ) {
+			Tell ( i == 2 ? "I SELL IT" : answer == "publish" ? "I publish it." : answer == "sell" ? "I sell it." : "I want peace." );
+			int days = 0;
+			Date start;
+			start.SetDate ( &(world->date) );
+			while ( TheAffairs ().IsLeftAlone ( company->name ) && days < 400 ) { world->date.AdvanceDay ( 1 ); ++days; }
+			world->date.SetDate ( &start );
+			int most = 0;
+			for ( size_t j = 0; j < rivals.size (); ++j ) most += Named ( rivals [j] )->opinion;
+			printf ( "Driver: check trail answer-%s %d mail, %s;%d news;%s;%d and %d;%d days;%s;%s\n", answer.c_str (), told, Speaks ( mail.c_str (), "I want peace." ) ? "three answers" : "no answers",
+					 (int) Uplink ()->news.size () - stories, Paid ( balance ).c_str (), company->opinion, most, days, others == Opinions ( company ).substr ( 4 ) ? "others same" : "others changed", LastMail ()->GetSubject () );
+		}
+	}
+	else if ( strcmp ( step, "unclear" ) == 0 ) {
+		trail.Lay ( Trail::DrawAgent (), place, company->name );
+		Open ( TheProof () );
+		Tell ( "I publish it. Or I sell it." );
+		std::string const first = LastMail ()->GetSubject ();
+		Tell ( "What do you mean?" );
+		int const stories = (int) Uplink ()->news.size ();
+		Tell ( "please PUBLISH it" );
+		printf ( "Driver: check trail unclear %s, then %d news\n", first.c_str (), (int) Uplink ()->news.size () - stories );
+	}
+	else if ( strcmp ( step, "old" ) == 0 ) {						// Opened after 31 days, and answered after 31 days
+		for ( int i = 0; i < 2; ++i ) {
+			trail.Lay ( Trail::DrawAgent (), place, company->name );
+			Data *copy = Decrypted ( TheProof () );
+			if ( i ) FileTexts::Opened ( copy );
+			world->date.AdvanceDay ( PROOF_DAYS + 1 );
+			int const stories = (int) Uplink ()->news.size ();
+			if ( i ) Tell ( "I publish it." );
+			else FileTexts::Opened ( copy );
+			copy->Deleteme ( true );
+			printf ( "Driver: check trail old %s, %d news\n", LastMail ()->GetSubject (), (int) Uplink ()->news.size () - stories );
+		}
+	}
+	else if ( strcmp ( step, "cold" ) == 0 ) {						// The copy of the player stays
+		trail.Lay ( Trail::DrawAgent (), place, company->name );
+		std::string const home = trail.Home (), title = trail.Title ();
+		Data *copy = new Data ( TheProof () );
+		copy->position = -1;
+		Me ()->GetGateway ( GATEWAYSTATUS_FILES )->databank.insert ( copy );
+		world->date.AdvanceDay ( TRAIL_DAYS );
+		world->date.AdvanceHour ( -1 );
+		trail.Update ();
+		bool const open = trail.Open () && At ( home.c_str () )->databank.ContainsData ( title.c_str () );
+		world->date.AdvanceHour ( 2 );
+		trail.Update ();
+		printf ( "Driver: check trail cold %s, then %s, file %s, copy %s\n", open ? "open" : "closed", trail.Open () ? "open" : "closed", At ( home.c_str () )->databank.ContainsData ( title.c_str () ) ? "there" : "gone",
+				 Me ()->GetGateway ( GATEWAYSTATUS_FILES )->databank.ContainsData ( title.c_str () ) ? "stays" : "gone" );
+		DeleteFile ( Me ()->GetGateway ( GATEWAYSTATUS_FILES ), title.c_str () );
+	}
+	else if ( strcmp ( step, "gone" ) == 0 ) {						// Agent arrested, company gone, company gone before the answer
+		for ( int i = 0; i < 3; ++i ) {
+			Agent *who = Trail::DrawAgent ();
+			trail.Lay ( who, place, company->name );
+			std::string const home = trail.Home (), title = trail.Title ();
+			if ( i == 0 ) who->SetStatus ( PERSON_STATUS_INJAIL );
+			if ( i == 2 ) Open ( TheProof () );
+			if ( i > 0 ) world->companies.erase ( company->name );
+			int const mails = (int) Me ()->messages.size ();
+			trail.Update ();
+			if ( i == 2 ) Tell ( "I want peace." );
+			printf ( "Driver: check trail gone %s, file %s, %d mails\n", trail.Open () ? "open" : "closed", At ( home.c_str () )->databank.ContainsData ( title.c_str () ) ? "there" : "gone", (int) Me ()->messages.size () - mails );
+			if ( i > 0 ) world->companies.insert ( company->name, company );
+			else who->SetStatus ( PERSON_STATUS_NONE );
+		}
+	}
+	else if ( strcmp ( step, "ally" ) == 0 ) {
+		int allies = 0, enemies = 0, players = 0, stories = 0;
+		Me ()->rating.SetUplinkRating ( 12 );						// Everybody can be drawn
+		TheRival ().Update ();										// They appear
+		Agent *hidden = WorldGenerator::GetRandomAgent ();
+		hidden->SetIsTargetable ( false );
+		for ( int i = 0; i < 2; ++i ) {
+			TheRival ().Change ( i ? -200 : 100 );
+			for ( int j = 0; j < 500; ++j ) {
+				Agent const *who = Trail::DrawAgent ();
+				if ( who == TheRival ().Get () ) ++( i ? enemies : allies );
+				if ( who == hidden ) ++stories;
+				if ( strcmp ( who->name, "PLAYER" ) == 0 ) ++players;
+			}
+		}
+		printf ( "Driver: check trail ally %d as an ally, %s as an enemy, %d the player, %d of a story\n", allies, enemies ? "some" : "none", players, stories );
+	}
+	else if ( strcmp ( step, "home" ) == 0 ) {						// Whoever connects learns the name and the telephone
+		Agent const *who = Trail::DrawAgent ();
+		trail.Lay ( const_cast <Agent *> ( who ), place, company->name );
+		int const before = CountSubject ( "Somebody you should know" );
+		for ( int i = 0; i < 2; ++i ) { Go ( trail.Home ().c_str () ); Leave (); }
+		std::string const text = Me ()->messages.get ( LastSubject ( "Somebody you should know" ) )->GetBody ();
+		printf ( "Driver: check trail home %d mail, %s, %s\n", CountSubject ( "Somebody you should know" ) - before, Speaks ( text.c_str (), who->name ) && Speaks ( text.c_str (), who->phonenumber ) ? "name and telephone" : "nobody",
+				 Me ()->HasLink ( who->phonenumber ) ? "link" : "no link" );
+	}
+	else if ( strcmp ( step, "prepare" ) == 0 ) {
+		trail.ProofOn ( place, company->name );
+		trail.Lay ( Trail::DrawAgent (), place, company->name );
+		Open ( TheProof () );
+	}
+	else printf ( "Driver: check target trail %s is unknown\n", step );
+
+}
+
+static void TrailShow ()
+{
+
+	DataFormat data;
+	TheTrail ().Save ( &data );
+	printf ( "Driver: check trail show %s;%s\n", TheProof () ? OneLine ( FileTexts::Read ( TheProof () ).substr ( 0, 20 ) ).c_str () : "no file", OneLine ( data.getData ( "trail" ) ).c_str () );
+
+}
+
+// ============================================================================
 
 void TargetCheck ( char const *what, char const *step )
 {
 
 	if ( strcmp ( what, "affairs" ) == 0 )	AffairsCheck ( step );
+	else if ( strcmp ( what, "trail" ) == 0 && strcmp ( step, "show" ) == 0 )	TrailShow ();
+	else if ( strcmp ( what, "trail" ) == 0 )	TrailCheck ( step );
 	else									printf ( "Driver: check target %s %s is unknown\n", what, step );
 
 }

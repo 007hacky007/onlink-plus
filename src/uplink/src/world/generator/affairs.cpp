@@ -28,6 +28,7 @@
 #include "world/company/company.h"
 #include "world/company/mission.h"
 #include "world/generator/affairs.h"
+#include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/relations.h"
 #include "world/generator/rival.h"
@@ -263,6 +264,43 @@ void Affairs::Choose ()
 			}
 
 		}
+
+}
+
+// ============================================================================
+// Mail
+
+
+void Affairs::Write ( std::string const &from, char const *subject, std::string const &body )
+{
+
+	Message *message = new Message ();
+	message->SetTo ( "PLAYER" );
+	message->SetFrom ( from.c_str () );
+	message->SetSubject ( subject );
+	message->SetBody ( body.c_str () );
+	message->Send ();
+
+}
+
+std::string Affairs::Friend ( std::string &signature )
+{
+
+	Rival const &rival = Plot ().rival;
+	if ( rival.State () == Rival::ACTIVE && rival.Attitude () == Rival::ALLY ) {
+		signature = rival.Handle ();
+		return rival.Address ();
+	}
+
+	Company const *best = NULL;
+	DArray <Company *> *all = game->GetWorld ()->companies.ConvertToDArray ();
+	for ( size_t i = 0; i < all->size (); ++i ) {
+		Company const *company = all->valid (i) ? all->get (i) : NULL;
+		if ( company && company->opinion >= RELATION_FRIENDLY && ( !best || company->opinion > best->opinion ) && Relations::Ordinary ( company ) ) best = company;
+	}
+	delete all;
+	signature = best ? std::string ( "The management of " ) + best->name : "Uplink Corporation";
+	return best ? std::string ( "internal@" ) + NameGenerator::GenerateEmailDomain ( best->name ) + ".net" : "internal@uplinkcorp.net";
 
 }
 

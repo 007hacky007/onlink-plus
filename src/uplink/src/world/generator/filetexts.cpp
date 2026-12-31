@@ -28,6 +28,7 @@
 #include "world/generator/numbergenerator.h"
 #include "world/generator/relations.h"
 #include "world/generator/sniffers.h"
+#include "world/generator/trail.h"
 
 #include "mmgr.h"
 
@@ -129,6 +130,15 @@ static char const *const PROTOTYPES [] = {
 	"The people from {2} have shown us {1} for five minutes. Then they took it back to their own server, encrypted. We have nothing like it.",
 	"{1} is not for sale. I have asked {2} three times, and the third time they asked for my name.",
 	"If anybody asks: we have never heard of {1}, and it does not lie on a server of {2}.",
+};
+
+// What a company pays another agent for
+
+static char const *const PROOFS [] = {
+	"To: {2}\n\nThe person we talked about is Agent {3}. Do it like the last time: quietly, and without my name. You get {m} credits now and {m} when it is done.",
+	"To: {2}\n\nYes, I mean Agent {3}. No, I do not want to know how. {m} credits, and we have never met.",
+	"To: {2}\n\nAgent {3} costs us more than you do. Change that before {w}. {m} credits, paid as gardening.",
+	"To: {2}\n\nPayment for the matter with Agent {3}: {m} credits. Burn this. I know that it is a file, find a way.",
 };
 
 static int const EACH = 12;
@@ -418,6 +428,15 @@ void FileTexts::MarkNote ( Data *file, Computer *source, std::string const &hand
 
 }
 
+void FileTexts::MarkProof ( Data *file, std::string const &company, int id, std::string const &handle )
+{
+
+	UplinkAssert ( file );
+	file->SetContents ( ( HEAD + company + ";" + Number ( id ) + ";" + Number ( PROOF ) + ";" + Number ( id ) + "," + ( handle.empty () ? "whoever takes it" : "Agent " + handle ) + "," +
+						  game->GetWorld ()->GetPlayer ()->handle ).c_str () );
+
+}
+
 bool FileTexts::Parse ( Data const *data, Mark_ &mark )
 {
 
@@ -454,6 +473,10 @@ std::string FileTexts::Compose ( Mark_ const &mark )
 	if ( mark.hint == NOTE ) {
 		text = ( arguments.size () == 4 ? NOTEHINTS [mark.seed % 2] : arguments.size () == 3 ? NOTEPROTOTYPE : NOTES [mark.seed % NUM_NOTES] ) + std::string ( "\n\n- {1}" );
 		for ( size_t i = 0; i < arguments.size (); ++i ) Replace ( text, "{" + Number ( (int) i + 1 ) + "}", arguments [i] );
+	}
+	else if ( mark.hint == PROOF ) {
+		text = std::string ( "{c}, ORDER\nFrom: {b}\n" ) + PROOFS [mark.seed % 4];
+		for ( size_t i = 1; i < arguments.size (); ++i ) Replace ( text, "{" + Number ( (int) i + 1 ) + "}", arguments [i] );
 	}
 	else if ( useful || kind == 1 )						text = "From: {a}\nTo: {b}\n\n" + body;
 	else if ( mark.hint == JOB || kind == 0 )		text = "{c}, INTERNAL\nFrom: {b}\n\n" + body;
@@ -533,6 +556,7 @@ void FileTexts::Opened ( Data const *data )
 
 	Mark_ mark;
 	if ( Readable ( data ) && Parse ( data, mark ) && mark.hint == RIVAL ) Relations::Learn ( mark.company, mark.argument );
+	else if ( Readable ( data ) && Parse ( data, mark ) && mark.hint == PROOF ) game->GetWorld ()->plotgenerator.trail.Read ( atoi ( mark.argument.c_str () ) );
 
 }
 

@@ -60,9 +60,7 @@ public:
 	Affairs ();
 	void Clear ();
 
-#ifndef MOD_PORT
-	bool rehearsal;										// For tests: everything is possible, nothing is done, and it takes as long as usual
-#endif
+	bool rehearsal;										// For tests, always false in the game: everything is possible, nothing is done, and it takes as long as usual
 
 	int Phase () const { return phase; }
 	int Kind () const { return kind; }
@@ -84,6 +82,11 @@ public:
 	void LeaveAlone ( std::string const &company, int days );
 	bool IsLeftAlone ( std::string const &company ) const;
 	void Accepted ( Mission *mission ) const;			// By the player: no surprises meanwhile
+
+	// Mail
+
+	static void Write ( std::string const &from, char const *subject, std::string const &body );
+	static std::string Friend ( std::string &signature );	// Address of an ally, else of a company that likes the player, else of Uplink
 
 	void Update ();
 

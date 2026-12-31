@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/bankcomputer.cpp
 base-sha256 7ca9347ecbca1278b1a45f8e4c6e6b470ebf750fe7335633fa0339acbfb8256d
-result-sha256 03d3f1489a0bb96d5086606a09701f79e878aafaf9b878f5debc86ad5258bf85
+result-sha256 f0e6a3304fce2646553864b1cecf1ef84d7661be02c59eedda899ee3856a5c1e
 @@ 10 0 4 -
 +#include "world/generator/worldgenerator.h"
 +#include "world/player.h"
@@ -100,12 +100,20 @@ result-sha256 03d3f1489a0bb96d5086606a09701f79e878aafaf9b878f5debc86ad5258bf85
 +BankAccount *BankComputer::GetRandomAccount () const
 @@ 106 0 1 BankComputer::GetRandomAccount
 +
-@@ 108 4 4 BankComputer::GetRandomAccount
+@@ 108 4 1 BankComputer::GetRandomAccount
++	// Some people are not for ordinary jobs, as with the records
+@@ 113 3 20 BankComputer::GetRandomAccount
++	for ( size_t i = 0; i < tempaccounts->size () && tempaccounts->used () > 1; ++i ) {
++		if ( !tempaccounts->valid (i) ) continue;
++		Person const *person = game->GetWorld ()->GetPerson ( tempaccounts->get (i)->name );
++		if ( person && !person->istargetable && person->GetOBJECTID () == OID_AGENT ) tempaccounts->remove (i);
++	}
++
 +	if ( tempaccounts->used () == 0 ) {
 +		delete tempaccounts;
 +		return NULL;
 +	}
-@@ 113 3 9 BankComputer::GetRandomAccount
++
 +	int index = NumberGenerator::RandomNumber ( tempaccounts->used () ) + 1;
 +
 +	BankAccount *account = NULL;

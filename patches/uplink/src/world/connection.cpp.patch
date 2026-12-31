@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/connection.cpp
 base-sha256 d0f83b85565181b38294dad57e55d6f33017f4f5e8f885d8b7ddc977b5f342da
-result-sha256 99bd9401592bd2f12a3adedf8bfc20e2cc609fde558b74913e925205bcf29fcd
+result-sha256 bc1fd848d08c22d66774e8261a17657dc30cccdfe21c29f25cac96e0f43a3bb4
 @@ 8 0 4 -
 +#include "game/data/data.h"
 +
@@ -9,9 +9,10 @@ result-sha256 99bd9401592bd2f12a3adedf8bfc20e2cc609fde558b74913e925205bcf29fcd
 +#include "soundgarden.h"
 @@ 14 0 1 -
 +#include "game/diary.h"
-@@ 16 0 4 -
+@@ 16 0 5 -
 +#include "world/generator/namegenerator.h"
 +#include "world/generator/sources.h"
++#include "world/generator/trail.h"
 +#include "vanbakel.h"
 +#include "interface/taskmanager/uplinktask.h"
 @@ 25 0 4 -
@@ -211,7 +212,7 @@ result-sha256 99bd9401592bd2f12a3adedf8bfc20e2cc609fde558b74913e925205bcf29fcd
 +				SvbRemoveTask ( task->task );
 +
 +		}
-@@ 222 1 18 Connection::Connect
+@@ 222 1 19 Connection::Connect
 +	//
 +	// Special case if this is the Player
 +	//
@@ -226,6 +227,7 @@ result-sha256 99bd9401592bd2f12a3adedf8bfc20e2cc609fde558b74913e925205bcf29fcd
 +			game->GetWorld ()->plotgenerator.PlayerVisitsPlotSites ();
 +
 +		game->GetWorld ()->plotgenerator.surprises.PlayerConnects ();
++		game->GetWorld ()->plotgenerator.trail.PlayerConnects ( GetTarget () );
 +		if ( !comp->databank.generate ) comp->databank.setUsed ();
 +
 +	}

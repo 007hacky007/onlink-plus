@@ -389,9 +389,10 @@ static std::string AllLogs ( std::vector <std::string> const &route )
 		for ( size_t j = 0; j < bank->logs.size (); ++j ) {
 			if ( !bank->logs.valid (j) ) continue;
 			AccessLog *log = bank->logs.get (j);
-			char number [64];
-			UplinkSnprintf ( number, sizeof ( number ), "%d %d %d;", log->TYPE, log->SUSPICIOUS, log->originallog ? log->originallog->TYPE : 99 );
-			text += route [i] + " " + log->fromip + " " + log->fromname + " " + log->date.GetSaveString () + " " + number;
+			char numbers [128];									// Never GetSaveString: the thread that saves writes into the same text
+			UplinkSnprintf ( numbers, sizeof ( numbers ), "%d-%d-%d %d:%d:%d %d %d %d;", log->date.GetYear (), log->date.GetMonth (), log->date.GetDay (), log->date.GetHour (),
+							 log->date.GetMinute (), log->date.GetSecond (), log->TYPE, log->SUSPICIOUS, log->originallog ? log->originallog->TYPE : 99 );
+			text += route [i] + " " + log->fromip + " " + log->fromname + " " + numbers;
 		}
 	}
 	return text;
@@ -1248,6 +1249,20 @@ static void RivalCheck ( char const *step )
 		}
 		for ( int i = 0; i < 8; ++i ) ScriptLibrary::RunScript ( 72 );
 		printf ( "Driver: check rival safe %d %d %d %d, %s\n", person, agent, record, mission, rival.Get ()->GetStatus () == PERSON_STATUS_NONE ? "alive" : "dead" );
+	}
+	else if ( strcmp ( step, "accounts" ) == 0 ) {					// 3000 draws from each bank that has theirs
+		std::string const name = rival.Get ()->name;
+		int banks = 0, drawn = 0;
+		DArray <Computer *> *all = world->computers.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size (); ++i ) {
+			if ( !all->valid (i) || all->get (i)->GetOBJECTID () != OID_BANKCOMPUTER ) continue;
+			BankComputer *bank = (BankComputer *) all->get (i);
+			if ( !bank->GetAccountWithName ( name.c_str () ) ) continue;
+			++banks;
+			for ( int j = 0; j < 3000; ++j ) if ( name == bank->GetRandomAccount ()->name ) ++drawn;
+		}
+		delete all;
+		printf ( "Driver: check rival accounts %s, drawn %d\n", banks ? "some" : "none", drawn );
 	}
 	else if ( strcmp ( step, "arrest" ) == 0 ) {					// Twice by the player
 		std::string const first = rival.Get ()->name;
