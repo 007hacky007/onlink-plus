@@ -88,6 +88,7 @@ protected:
 	void Dirty () const;
 	void Appear ();
 	void Write ( char const *subject, std::string const &body ) const;
+	void LeaveHome () const;
 	void CheckRating ();
 	void CheckJobs ();
 	void CheckJail ();

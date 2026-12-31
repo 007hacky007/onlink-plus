@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/security.cpp
 base-sha256 b33a42e210af132758094c7441128372ad25b05c767821f026681c60cc47011f
-result-sha256 dcb77c0007f63191a05a75e84794299976f30d4f952dc61c77c9c2d4bc9cc1a0
+result-sha256 efbb619e242ae44b7e57ce5a5dbf5ee47452e4f4f19dd8777bc68795b81565db
 @@ 19 1 1 Security::~Security
 +	DeleteDArrayData ( (DArray <UplinkObject *> *) &systems, false );
 @@ 27 5 2 Security::AddSystem
@@ -24,7 +24,7 @@ result-sha256 dcb77c0007f63191a05a75e84794299976f30d4f952dc61c77c9c2d4bc9cc1a0
 +}
 +
 @@ 50 1 1 Security::RemoveAllSystems
-+	DeleteDArrayData ( (DArray <UplinkObject *> *) &systems, deleteme );
++	DeleteDArrayData ( (DArray <UplinkObject *> *) &systems, true );				// They are saved already, as a rule
 @@ 54 1 1 Security::GetSystem
 +SecuritySystem *Security::GetSystem (int index) const
 @@ 65 1 1 Security::NumSystems

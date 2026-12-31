@@ -161,6 +161,29 @@ void Rival::Appear ()
 
 }
 
+// Nobody looks after their computer any more
+
+void Rival::LeaveHome () const
+{
+
+	Agent const *agent = Get ();
+	VLocation *vl = agent ? game->GetWorld ()->GetVLocation ( agent->localhost ) : NULL;
+	Computer *comp = vl ? vl->GetComputer () : NULL;
+	if ( !comp ) return;
+
+	comp->security.RemoveAllSystems ();
+	comp->SetTraceAction ( COMPUTER_TRACEACTION_NONE );
+
+	Message *message = new Message ();
+	message->SetTo ( "PLAYER" );
+	message->SetFrom ( "internal@uplinkcorp.net" );
+	message->SetSubject ( "An agent leaves us" );
+	message->SetBody ( ( "Agent " + Handle () + " has been arrested again and will not come back. Their account is closed.\n\nTheir computer is still running, and nobody looks after it any more:\n" + comp->ip +
+						 "\n\nWe tell this to every agent who was near them in the ranking. It will be switched off as soon as somebody finds the plug.\n\nUplink Corporation" ).c_str () );
+	message->Send ();
+
+}
+
 void Rival::Arrested ( bool byplayer )
 {
 
@@ -185,6 +208,7 @@ void Rival::Arrested ( bool byplayer )
 		}
 	}
 	Dirty ();
+	if ( state == GONE ) LeaveHome ();
 	if ( byplayer ) Change ( RIVAL_HARMED );
 
 }
@@ -589,7 +613,14 @@ bool Rival::Tip ()
 
 	// By turns, as far as there is something to say
 
-	std::string const striker = tips % 2 == 0 ? game->GetWorld ()->plotgenerator.relations.Striker () : "";
+	std::string title, company;
+	if ( tips % 3 == 2 && game->GetWorld ()->plotgenerator.prototypes.Hint ( title, company ) ) {
+		Write ( "You did not hear this from me", company + " has something that no shop sells. They call it " + title + ", and it lies on one of their own servers.\n\n"
+				"I have what I need. You can have that one." );
+		return true;
+	}
+
+	std::string const striker = tips % 3 != 1 ? game->GetWorld ()->plotgenerator.relations.Striker () : "";
 	if ( !striker.empty () ) {
 		Write ( "Be careful", striker + " asks around about you, and not because they want to hire you. Expect something from them in the next days.\n\n"
 				"If you want to settle it, work for them or for their partners. If you do not, keep an eye on their Internal Services Machine." );

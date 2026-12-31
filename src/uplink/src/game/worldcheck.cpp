@@ -36,6 +36,10 @@
 #include "game/data/data.h"
 #include "game/scriptlibrary.h"
 
+#define protected public
+#include "world/generator/surprises.h"
+#undef protected
+
 #include "world/world.h"
 #include "world/connection.h"
 #include "world/message.h"
@@ -46,6 +50,7 @@
 #include "world/company/mission.h"
 #include "world/company/news.h"
 #include "world/computer/computer.h"
+#include "world/computer/securitysystem.h"
 #include "world/computer/computerscreen/genericscreen.h"
 #include "world/computer/databank.h"
 #include "world/computer/gateway.h"
@@ -53,6 +58,7 @@
 #include "world/computer/logbank.h"
 #include "world/computer/recordbank.h"
 #include "world/generator/backdoors.h"
+#include "world/generator/computergenerator.h"
 #include "world/generator/filetexts.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/namegenerator.h"
@@ -1982,6 +1988,14 @@ static void RaceCheck ( char const *step )
 		for ( size_t i = 0; i < uplink->missions.size (); ++i ) after += uplink->missions.get (i)->bonus;
 		printf ( "Driver: check race ally %d races;%s;%d percent\n", races, companies [0]->name, after - before );
 	}
+	else if ( strcmp ( step, "orphan" ) == 0 ) {					// The target of a job in the list is no more
+		Mission *mission = NULL;
+		while ( !mission ) mission = MissionGenerator::GenerateTierMission ( 1 );
+		world->computers.erase ( At ( mission->completionA )->name );
+		int const difficulty = mission->difficulty;
+		MissionGenerator::UpdateMissions ();
+		printf ( "Driver: check race orphan %s\n", mission->difficulty == difficulty ? "as before" : "changed" );
+	}
 	else if ( strcmp ( step, "running" ) == 0 ) {					// To be saved, and for the panel
 		while ( Me ()->missions.size () > 0 ) Drop ();
 		Mission *mission = Accept ();
@@ -2001,6 +2015,305 @@ static void RaceCheck ( char const *step )
 
 }
 
+// ============================================================================
+// Prototypes
+
+static Prototypes &Things ()
+{
+
+	return game->GetWorld ()->plotgenerator.prototypes;
+
+}
+
+static Data *Program ( char const *title, int size )
+{
+
+	Data *file = new Data ();
+	file->SetTitle ( title );
+	file->SetDetails ( DATATYPE_PROGRAM, size, 0, 0, 0, 1.0f, SOFTWARETYPE_OTHER );
+	return file;
+
+}
+
+static std::vector <std::string> Placed ()
+{
+
+	std::vector <std::string> titles;
+	for ( int i = 0; i < Prototypes::Count (); ++i ) if ( !Things ().Where ( Prototypes::Get (i).title ).empty () ) titles.push_back ( Prototypes::Get (i).title );
+	return titles;
+
+}
+
+static void LookDays ( int days )
+{
+
+	for ( int i = 0; i < days; ++i ) {
+		game->GetWorld ()->date.AdvanceDay ( 1 );
+		Things ().Look ();
+	}
+
+}
+
+static UplinkTask *Task ( char const *name )
+{
+
+	LList <TaskWrapper *> *tasks = SvbGetTaskList ();
+	for ( size_t i = 0; i < tasks->size (); ++i )
+		if ( tasks->valid (i) && strcmp ( tasks->get (i)->name, name ) == 0 ) return (UplinkTask *) SvbGetTask ( tasks->get (i)->pid );
+	return NULL;
+
+}
+
+static std::string Caption ( UplinkTask *task, char const *part )	// Of a tool with a window
+{
+
+	char name [64];
+	UplinkSnprintf ( name, sizeof ( name ), "%s %d 0", part, SvbLookupPID ( task ) );
+	EclButton *button = EclGetButton ( name );
+	return button ? button->caption : "";
+
+}
+
+static Computer *OpenServer ()										// That lets everybody connect
+{
+
+	std::vector <Computer *> const servers = Servers ();
+	for ( size_t i = 0; i < servers.size (); ++i )
+		if ( servers [i]->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE && !Routes::Limit ( servers [i] ) && servers [i]->isexternallyopen && !servers [i]->security.IsRunning_Gateway () ) return servers [i];
+	return NULL;
+
+}
+
+static void Empty ( Computer *comp )
+{
+
+	comp->databank.setGenerate ( false );
+	for ( size_t i = 0; i < comp->databank.GetDataSize (); ++i ) if ( comp->databank.GetDataFile (i) ) comp->databank.RemoveDataFile (i);
+	comp->databank.setSize ( 40 );
+
+}
+
+static void PrototypeCheck ( char const *step )
+{
+
+	World *world = game->GetWorld ();
+	int const number = strchr ( step, ':' ) ? atoi ( strchr ( step, ':' ) + 1 ) : 0;
+	DataBank *memory = &(Me ()->GetGateway ( GATEWAYSTATUS_FILES )->databank);
+
+	if ( strncmp ( step, "days:", 5 ) == 0 ) {						// 120 days with this rating
+		Me ()->rating.SetUplinkRating ( number );
+		TheRival ().Update ();
+		int most = 0;
+		std::map <std::string, std::string> last;
+		for ( int day = 0; day < 120; ++day ) {
+			LookDays ( 1 );
+			std::vector <std::string> const titles = Placed ();
+			most = std::max ( most, (int) titles.size () );
+			for ( size_t i = 0; i < titles.size (); ++i ) {
+				std::string const ip = Things ().Where ( titles [i].c_str () );
+				if ( last [titles [i]] == ip ) continue;
+				last [titles [i]] = ip;
+				Computer *comp = At ( ip.c_str () );
+				Data const *file = comp->databank.get ( titles [i].c_str () );
+				bool const rival = strcmp ( TheRival ().Get ()->localhost, comp->ip ) == 0;
+				printf ( "Driver: check prototype home %s;%d;%s;%d;%d;%s;%s\n", titles [i].c_str (), Prototypes::Get ( titles [i].c_str () )->minrating,
+						 rival ? "rival" : comp->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE ? "internal" : comp->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME ? "mainframe" : "other",
+						 rival ? 0 : world->GetCompany ( comp->companyname )->size, file ? file->encrypted : -1, comp->companyname, comp->security.IsRunning_AccessControl () ? "acl" : "open" );
+				if ( comp->databank.OnlyOrdinary () ) comp->databank.Forget ();		// Nobody was there for a long time
+			}
+			for ( size_t i = 0; i < titles.size () && day % 10 == 9; ++i ) DeleteFile ( At ( Things ().Where ( titles [i].c_str () ).c_str () ), titles [i].c_str () );
+		}
+		printf ( "Driver: check prototype most %d\n", most );
+	}
+	else if ( strcmp ( step, "shops" ) == 0 ) {
+		int sold = 0;
+		for ( int i = 0; i < Prototypes::Count (); ++i ) {
+			for ( int j = 0; j < NUM_STARTINGSOFTWAREUPGRADES; ++j ) if ( strcmp ( SOFTWARE_UPGRADES [j].name, Prototypes::Get (i).title ) == 0 ) ++sold;
+			for ( int j = 0; j < Sources::NumPrograms (); ++j ) if ( strcmp ( Sources::GetProgram (j)->title, Prototypes::Get (i).title ) == 0 ) ++sold;
+		}
+		printf ( "Driver: check prototype shops %d of %d\n", sold, Prototypes::Count () );
+	}
+	else if ( strcmp ( step, "lose" ) == 0 ) {						// Found, kept, and lost with the gateway
+		Me ()->rating.SetUplinkRating ( 4 );
+		LookDays ( 1 );
+		if ( Things ().Where ( "Night_Shift" ).empty () ) { printf ( "Driver: check prototype is nowhere\n" ); return; }
+		Computer *home = At ( Things ().Where ( "Night_Shift" ).c_str () );
+		memory->insert ( Program ( "Night_Shift", 2 ) );
+		LookDays ( 1 );
+		int const there = home->databank.ContainsData ( "Night_Shift" );
+		LookDays ( 90 );
+		int const kept = (int) Placed ().size ();
+		for ( size_t i = 0; i < memory->GetDataSize (); ++i )
+			if ( memory->GetDataFile (i) && strcmp ( memory->GetDataFile (i)->title, "Night_Shift" ) == 0 ) memory->RemoveDataFile (i);
+		LookDays ( 60 );
+		int const early = (int) Placed ().size ();
+		LookDays ( 2 );
+		printf ( "Driver: check prototype lose %d there, %d while kept, %d after 59 days, %d after 61\n", there, kept, early, (int) Placed ().size () );
+	}
+	else if ( strcmp ( step, "gone" ) == 0 ) {						// The computer is no more
+		Me ()->rating.SetUplinkRating ( 4 );
+		LookDays ( 70 );
+		std::string const before = Things ().Where ( "Night_Shift" );
+		world->computers.erase ( At ( before.c_str () )->name );
+		LookDays ( 1 );
+		std::string const after = Things ().Where ( "Night_Shift" );
+		printf ( "Driver: check prototype gone %s\n", after.empty () ? "nowhere" : after == before ? "the same" : "another" );
+	}
+	else if ( strcmp ( step, "hints" ) == 0 ) {
+		Me ()->rating.SetUplinkRating ( 8 );
+		TheRival ().Update ();
+		LookDays ( 70 );
+		std::string title, where;
+		int wrong = 0;
+		for ( int i = 0; i < 100; ++i )
+			if ( !Things ().Hint ( title, where ) || At ( Things ().Where ( title.c_str () ).c_str () )->companyname != where ) ++wrong;
+		printf ( "Driver: check prototype hint %s;%s;%d wrong\n", title.c_str (), where.c_str (), wrong );
+
+		Company *client = Companies () [0];									// Jobs for somebody who trusts, and for somebody who does not
+		for ( int level = 0; level < 2; ++level ) {
+			int told = 0;
+			std::string text;
+			for ( int i = 0; i < 200; ++i ) {
+				client->SetOpinion ( level ? 80 : 0 );
+				Mission *mission = TestMission ( client, MISSION_DESTROYFILE );
+				size_t const mails = Me ()->messages.size ();
+				Relations::Done ( mission );
+				if ( Me ()->messages.size () > mails ) { ++told; text = LastMail ()->GetBody (); }
+				mission->Deleteme ( true );
+			}
+			printf ( "Driver: check prototype told %d;%s\n", told, OneLine ( text ).c_str () );
+		}
+
+		std::string const note = "note_" + TheRival ().Handle ();				// Of the rival
+		std::vector <Computer *> const servers = Servers ();
+		int notes = 0;
+		std::string text, copy;
+		for ( int i = 0; i < 100; ++i ) {
+			Computer *comp = servers [i % servers.size ()];
+			DeleteFile ( comp, note.c_str () );
+			TheRival ().PlaceNote ( comp );
+			std::string line;
+			if ( FileTexts::Hint ( comp->databank.get ( note.c_str () ), line ) == FileTexts::PROTOTYPE ) { ++notes; copy = line; text = FileTexts::Read ( comp->databank.get ( note.c_str () ) ); }
+			DeleteFile ( comp, note.c_str () );
+		}
+		printf ( "Driver: check prototype note %d;%s;%s\n", notes, OneLine ( text ).c_str (), OneLine ( copy ).c_str () );
+
+		int files = 0;
+		for ( int i = 0; i < 800; ++i ) {
+			Computer *comp = servers [i % servers.size ()];
+			world->GetCompany ( comp->companyname )->hinted = false;
+			Data *file = NewFile ( comp );
+			FileTexts::Mark ( file, comp );
+			std::string line;
+			if ( FileTexts::Hint ( file, line ) == FileTexts::PROTOTYPE ) { ++files; copy = line; text = FileTexts::Read ( file ); }
+			file->Deleteme ( true );
+		}
+		printf ( "Driver: check prototype file %d;%s;%s\n", files, OneLine ( text ).c_str (), OneLine ( copy ).c_str () );
+
+		RivalDays ( 62 );													// They ask for help first
+		TheRival ().Change ( 200 );
+		RivalDays ( 34 );
+		for ( size_t i = Me ()->messages.size (); i-- > 0; )
+			if ( strcmp ( Me ()->messages.get (i)->GetSubject (), "You did not hear this from me" ) == 0 ) { printf ( "Driver: check prototype ally %s\n", OneLine ( Me ()->messages.get (i)->GetBody () ).c_str () ); break; }
+	}
+	else if ( strcmp ( step, "gonerival" ) == 0 ) {				// Their computer after the second arrest
+		Me ()->rating.SetUplinkRating ( 8 );
+		TheRival ().Update ();
+		LookDays ( 1 );
+		Computer *comp = At ( TheRival ().Get ()->localhost );
+		int const before = comp->security.NumRunningSystems ();
+		Arrest ( true );
+		int const between = comp->security.NumRunningSystems ();
+		RivalDays ( 31 );
+		Arrest ( true );
+		int held = 0;
+		for ( int i = 0; i < Prototypes::Count (); ++i ) if ( comp->databank.ContainsData ( Prototypes::Get (i).title ) ) ++held;
+		printf ( "Driver: check prototype guard %d %d %d, %d there, %s\n", before > 0, between > 0, comp->security.NumRunningSystems (), held, strstr ( LastMail ()->GetBody (), comp->ip ) ? "address in the mail" : "no address" );
+	}
+	else if ( strncmp ( step, "admin:", 6 ) == 0 ) {				// A visit during which somebody would come
+		Go ( OpenServer ()->ip );
+		Surprises &surprises = world->plotgenerator.surprises;
+		surprises.loggedin = false;
+		surprises.Watch ();
+		surprises.Hurry ();
+		surprises.Update ();
+		printf ( "Driver: check prototype admin %d %s\n", number, surprises.loggedin ? "comes" : "stays away" );
+	}
+	else if ( strcmp ( step, "leave" ) == 0 ) Leave ();
+	else if ( strcmp ( step, "decrypt" ) == 0 ) {
+		for ( size_t i = 0; i < memory->GetSize (); ++i )
+			if ( memory->get (i) && strcmp ( memory->get (i)->title, "Magpie" ) == 0 ) { Task ( "Decrypter" )->SetTarget ( memory, "hud_memory", (int) i ); break; }
+	}
+	else if ( strcmp ( step, "mine" ) == 0 ) {						// What the player has brought home
+		Data const *file = memory->get ( "Magpie" );
+		printf ( "Driver: check prototype mine %s, encrypted %d\n", file ? file->title : "nothing", file ? file->encrypted : 0 );
+	}
+	else if ( strncmp ( step, "magpie:", 7 ) == 0 ) {				// With room for so many of five files
+		Computer *comp = OpenServer ();
+		comp->security.RemoveAllSystems ();
+		Empty ( comp );
+		for ( int i = 0; i < 5; ++i ) {
+			char title [16];
+			UplinkSnprintf ( title, sizeof ( title ), "Loot%d-%d", number, i );
+			comp->databank.insert ( Program ( title, 2 ) );
+		}
+		while ( memory->FindValidPlacement ( (size_t) 1 ) != (size_t) -1 ) memory->insert ( Program ( "Ballast", 1 ) );
+		memory->setSize ( memory->GetSize () + 2 * number );
+		Go ( comp->ip );
+		UplinkTask *magpie = Task ( "Magpie" );
+		magpie->SetTarget ( &comp->databank, "fileserverscreen_file 0", 0 );
+		int ticks = 0;
+		while ( ticks < 100000 && Caption ( magpie, "magpie_file" ).compare ( 0, 4, "Loot" ) == 0 ) { magpie->Tick ( 1 ); ++ticks; }
+		int there = 0;
+		for ( size_t i = 0; i < memory->GetDataSize (); ++i ) if ( memory->GetDataFile (i) && strncmp ( memory->GetDataFile (i)->title, "Loot", 4 ) == 0 ) ++there;
+		printf ( "Driver: check prototype magpie %d: %s;%d there;%d ticks;%d ticks\n", number, Caption ( magpie, "magpie_file" ).c_str (), there, ticks,
+				 5 * (int) ( TICKSREQUIRED_COPY * 2.0f / Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GetBandwidth () / 2 ) );
+		Leave ();
+	}
+	else if ( strcmp ( step, "ear" ) == 0 ) {						// Who has ordered the only job of the list, and against whom
+		Company *client = NULL, *target = NULL;
+		while ( !Relations::Ordinary ( client ) || !Relations::Ordinary ( target ) ) {
+			while ( Uplink ()->missions.size () > 0 ) Uplink ()->RemoveMission ( 0 );
+			Mission const *mission = MissionGenerator::GenerateTierMission ( 1 );
+			if ( !mission ) continue;
+			client = Named ( mission->employer );
+			target = Named ( At ( mission->completionA )->companyname );
+		}
+		ShowList ();
+		client->SetOpinion ( 60 );
+		target->SetOpinion ( -80 );
+		printf ( "Driver: check prototype ear %s;%s\n", client->name, target->name );
+	}
+	else if ( strcmp ( step, "visit" ) == 0 ) {					// A Magpie at a company with the three usual guards
+		Me ()->rating.SetUplinkRating ( 5 );
+		Computer *home = NULL;
+		std::vector <Computer *> const servers = Servers ();
+		for ( size_t i = 0; i < servers.size () && !home; ++i ) {
+			Security const &guards = servers [i]->security;
+			bool good = servers [i]->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE && servers [i]->isexternallyopen && !Routes::Limit ( servers [i] ) && guards.NumSystems () == 3;
+			for ( int j = 0; j < 3 && good; ++j )
+				good = guards.GetSystem (j)->TYPE == ( j == 0 ? SECURITY_TYPE_MONITOR : j == 1 ? SECURITY_TYPE_PROXY : SECURITY_TYPE_FIREWALL ) && guards.GetSystem (j)->level <= 3;
+			if ( good ) home = servers [i];
+		}
+		if ( home ) {
+			Empty ( home );
+			Data *file = Program ( "Magpie", Prototypes::Get ( "Magpie" )->size );
+			file->SetEncryption ( Prototypes::Encryption ( *Prototypes::Get ( "Magpie" ) ) );
+			home->databank.insert ( file );
+			home->databank.insert ( Program ( "Something_else", 2 ) );
+		}
+		if ( !home ) { printf ( "Driver: check prototype has no home\n" ); return; }
+		Route ( home, 12 );
+		printf ( "Driver: check prototype visit %s, %d files\n", home->name, (int) home->databank.NumDataFiles () );
+	}
+	else if ( strcmp ( step, "show" ) == 0 ) {
+		DataFormat data;
+		Things ().Save ( &data );
+		printf ( "Driver: check prototype show %s\n", OneLine ( data.getData ( "prototypes" ) ).c_str () );
+	}
+
+}
+
 void WorldCheck ( char const *what, char const *step )
 {
 
@@ -2013,6 +2326,7 @@ void WorldCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "reputation" ) == 0 )	ReputationCheck ( step );
 	else if ( strcmp ( what, "rival" ) == 0 )		RivalCheck ( step );
 	else if ( strcmp ( what, "race" ) == 0 )		RaceCheck ( step );
+	else if ( strcmp ( what, "prototype" ) == 0 )	PrototypeCheck ( step );
 	else if ( strcmp ( what, "files" ) == 0 )		Files ( step );
 	else if ( strcmp ( what, "biometrics" ) == 0 )	Biometrics ( step );
 	else if ( strcmp ( what, "pccontrol" ) == 0 )	PcControl ( step );

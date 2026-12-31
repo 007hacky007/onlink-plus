@@ -254,6 +254,7 @@ void Relations::Done ( Mission const *mission )
 		return;
 	}
 	Change ( employer, RELATION_JOB );
+	if ( Level ( employer ) == TRUSTS && NumberGenerator::RandomNumber ( 100 ) < PROTOTYPE_TELL_CHANCE ) game->GetWorld ()->plotgenerator.prototypes.Tell ( employer );
 	ChangeAll ( Partners ( employer ), RELATION_JOB_PARTNER );
 
 }

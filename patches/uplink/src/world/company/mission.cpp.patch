@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/company/mission.cpp
 base-sha256 09cd76fa5e6f3aef5a85d1fdeac4852cc43b0f82bc5e43132f1111fbebaa1f01
-result-sha256 28f532e56b8aec6504a61f09c70009649ed885df705adb2b1e0ad7108022856d
+result-sha256 5d3d12e824c38c2e5cfe21eae12106944391df0e2b98ff7db6bc775bbcd1a42c
 @@ 10 0 1 -
 +#include "app/miscutils.h"
 @@ 14 0 2 -
@@ -365,7 +365,7 @@ result-sha256 28f532e56b8aec6504a61f09c70009649ed885df705adb2b1e0ad7108022856d
 +	
 @@ 434 36 1 Mission::Print
 +int Mission::GetOBJECTID () const
-@@ 476 0 55 -
+@@ 476 0 56 -
 +void Mission::Update ()
 +{
 +
@@ -375,6 +375,7 @@ result-sha256 28f532e56b8aec6504a61f09c70009649ed885df705adb2b1e0ad7108022856d
 +	if ( !vl ) return;
 +
 +	Computer *comp = vl->GetComputer ();
++	if ( !comp ) return;												// It can be gone by now
 +	int newtier = tier;
 +
 +	switch ( tier ) {

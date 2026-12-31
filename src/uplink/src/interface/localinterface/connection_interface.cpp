@@ -81,7 +81,7 @@ ConnectionInterface::ConnectionInterface ()
 ConnectionInterface::~ConnectionInterface ()
 {
 
-	if ( curnumber >= 0 ) {
+	if ( curnumber >= 0 && !app->Closed () ) {					// Not on the way out
 
 		ConnectionInterface *dialler = new ConnectionInterface ();
 		dialler->infosup = cc_newstr ( infosup );

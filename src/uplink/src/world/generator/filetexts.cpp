@@ -120,6 +120,17 @@ static char const *const NOTEHINTS [] = {
 	"They have a second computer that nobody looks after:\n{2}\nName {3}, code {4}\nDo not say that I never gave you anything.",
 };
 
+// Prototypes
+
+static char const *const NOTEPROTOTYPE = "{3} has something nice on one of its servers. It is called {2}. I do not need it, and you would not get in anyway.";
+
+static char const *const PROTOTYPES [] = {
+	"{2} says that their {1} is ready and that nobody outside will ever see it. I give it a month.",
+	"The people from {2} have shown us {1} for five minutes. Then they took it back to their own server, encrypted. We have nothing like it.",
+	"{1} is not for sale. I have asked {2} three times, and the third time they asked for my name.",
+	"If anybody asks: we have never heard of {1}, and it does not lie on a server of {2}.",
+};
+
 static int const EACH = 12;
 
 // Files that somebody wanted to have: research, corporate, customers, software.  Five of each
@@ -303,7 +314,14 @@ bool FileTexts::DrawHint ( Company *company, Computer *source, Mark_ &mark )
 	if ( NumberGenerator::RandomNumber ( FILEHINT_CHANCE ) != 0 ) return false;
 	if ( company->hinted && game->GetWorld ()->date.DaysSince ( company->hintdate ) < FILEHINT_DAYS ) return false;
 
-	// A rival that the player does not know, or a login
+	// A prototype, a rival that the player does not know, or a login
+
+	std::string title, where;
+	if ( NumberGenerator::RandomNumber ( 4 ) == 0 && game->GetWorld ()->plotgenerator.prototypes.Hint ( title, where ) && where != company->name ) {
+		mark.hint = PROTOTYPE;
+		mark.argument = title + "," + where;
+		return true;
+	}
 
 	std::vector <std::string> rivals = Relations::Rivals ( company );
 	for ( size_t i = rivals.size (); i-- > 0; ) if ( Relations::Knows ( company->name, rivals [i] ) ) rivals.erase ( rivals.begin () + i );
@@ -375,6 +393,7 @@ void FileTexts::MarkNote ( Data *file, Computer *source, std::string const &hand
 	std::string argument = handle, ip, name, code;
 	for ( size_t i = 0; i < argument.size (); ++i ) if ( argument [i] == ',' || argument [i] == ';' ) argument [i] = ' ';
 	if ( NumberGenerator::RandomNumber ( 3 ) == 0 && Sniffers::FindLogin ( source, ip, name, code ) ) argument += "," + ip + "," + name + "," + code;
+	else if ( NumberGenerator::RandomNumber ( 5 ) == 0 && game->GetWorld ()->plotgenerator.prototypes.Hint ( name, code ) ) argument += "," + name + "," + code;
 	int &counter = game->GetWorld ()->plotgenerator.filetexts.counter;
 	file->SetContents ( ( HEAD + std::string ( source->companyname ) + ";" + Number ( counter++ ) + ";" + Number ( NOTE ) + ";" + argument ).c_str () );
 	game->GetWorld ()->plotgenerator.Dirty ();
@@ -406,15 +425,16 @@ std::string FileTexts::Compose ( Mark_ const &mark )
 	int const kind = mark.seed % 4;
 	int const which = ( mark.seed / 4 * 5 + kind * 3 ) % EACH;
 	std::vector <std::string> const arguments = Split ( mark.argument, ',', mark.hint == NOTE ? 4 : 3 );
-	bool const useful = mark.hint == LOGIN || mark.hint == RIVAL;
+	bool const useful = mark.hint == LOGIN || mark.hint == RIVAL || mark.hint == PROTOTYPE;
 	std::string body = kind == 0 ? MEMOS [which] : kind == 1 ? MAILS [which] : kind == 2 ? LISTS [which] : ACCOUNTS [which];
 	if ( mark.hint == JOB )			body = JOBS [abs ( atoi ( arguments [0].c_str () ) ) % ( JOBKINDS * JOBEACH )];
 	else if ( mark.hint == LOGIN )	body = LOGINS [mark.seed / 4 % 4];
 	else if ( mark.hint == RIVAL )	body = RIVALS [mark.seed / 4 % 4];
+	else if ( mark.hint == PROTOTYPE )	body = PROTOTYPES [mark.seed / 4 % 4];
 
 	std::string text;
 	if ( mark.hint == NOTE ) {
-		text = ( arguments.size () == 4 ? NOTEHINTS [mark.seed % 2] : NOTES [mark.seed % NUM_NOTES] ) + std::string ( "\n\n- {1}" );
+		text = ( arguments.size () == 4 ? NOTEHINTS [mark.seed % 2] : arguments.size () == 3 ? NOTEPROTOTYPE : NOTES [mark.seed % NUM_NOTES] ) + std::string ( "\n\n- {1}" );
 		for ( size_t i = 0; i < arguments.size (); ++i ) Replace ( text, "{" + Number ( (int) i + 1 ) + "}", arguments [i] );
 	}
 	else if ( useful || kind == 1 )						text = "From: {a}\nTo: {b}\n\n" + body;
@@ -425,6 +445,8 @@ std::string FileTexts::Compose ( Mark_ const &mark )
 	if ( mark.hint == LOGIN && arguments.size () == 3 )
 		for ( int i = 0; i < 3; ++i ) Replace ( text, "{" + Number ( i + 1 ) + "}", arguments [i] );
 	else if ( mark.hint == RIVAL ) Replace ( text, "{1}", mark.argument );
+	else if ( mark.hint == PROTOTYPE && arguments.size () == 2 )
+		for ( int i = 0; i < 2; ++i ) Replace ( text, "{" + Number ( i + 1 ) + "}", arguments [i] );
 	Replace ( text, "{e}", mark.hint == JOB && arguments.size () > 1 && !arguments [1].empty () ? arguments [1] : "the competition" );
 
 	Company *company = game->GetWorld ()->GetCompany ( mark.company.c_str () );
@@ -513,9 +535,19 @@ int FileTexts::Hint ( Data const *data, std::string &note )
 	}
 	if ( mark.hint == NOTE ) {
 		std::vector <std::string> const parts = Split ( mark.argument, ',', 4 );
+		if ( parts.size () == 3 ) {
+			note = "Prototype\n" + parts [1] + "\nat " + parts [2];
+			return PROTOTYPE;
+		}
 		if ( parts.size () < 4 ) return NOTHING;
 		note = "From " + parts [0] + "\nLogin of " + mark.company + "\n" + parts [1] + "\nName: " + parts [2] + "\nCode: " + parts [3];
 		return NOTE;
+	}
+	if ( mark.hint == PROTOTYPE ) {
+		std::vector <std::string> const parts = Split ( mark.argument, ',', 2 );
+		if ( parts.size () < 2 ) return NOTHING;
+		note = "Prototype\n" + parts [0] + "\nat " + parts [1];
+		return PROTOTYPE;
 	}
 	if ( mark.hint == RIVAL ) {
 		note = "Rivals\n" + mark.company + "\nand " + mark.argument;

@@ -35,6 +35,7 @@
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/surprises.h"
+#include "interface/taskmanager/smalltools.h"
 
 #include "mmgr.h"
 
@@ -309,7 +310,13 @@ void Surprises::Update ()
 
 	if ( !game->GetWorld ()->date.After ( &next ) ) return;
 
-	if ( !loggedin ) {
+	if ( !loggedin && NightShift::Runs () ) {
+
+		next.SetDate ( &(game->GetWorld ()->date) );
+		next.AdvanceSecond ( 30 );
+
+	}
+	else if ( !loggedin ) {
 
 		// It happens only once for each mission
 

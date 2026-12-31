@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/taskmanager.cpp
 base-sha256 3de4d4664de77019e52f34ea9080b2db7b132cc8778e4e553619420117c9ef26
-result-sha256 1de2a51e8aba5d778b190689a641fa43a0301f49abe5a9928db09c96e4c5fc12
+result-sha256 1be38e908e6aaa0b911e4230c73e8614efe34cf64e1801b4895a1f5e2d3da35d
 @@ 5 0 1 -
 +#include "app/opengl_interface.h"
 @@ 10 0 4 -
@@ -28,7 +28,7 @@ result-sha256 1de2a51e8aba5d778b190689a641fa43a0301f49abe5a9928db09c96e4c5fc12
 +#include "interface/taskmanager/tracejammer.h"
 +#include "interface/taskmanager/darwinmonitor.h"
 +#include "interface/taskmanager/compiler.h"
-@@ 42 0 9 -
+@@ 42 0 11 -
 +#include "interface/taskmanager/lanagent.h"
 +#include "interface/taskmanager/lanspike.h"
 +#include "interface/taskmanager/backdoor.h"
@@ -38,6 +38,8 @@ result-sha256 1de2a51e8aba5d778b190689a641fa43a0301f49abe5a9928db09c96e4c5fc12
 +#include "interface/taskmanager/retinaprinter.h"
 +#include "interface/taskmanager/latencymasker.h"
 +#include "interface/taskmanager/ping.h"
++#include "interface/taskmanager/magpie.h"
++#include "interface/taskmanager/smalltools.h"
 @@ 47 0 3 -
 +#include "interface/localinterface/hud_interface.h"
 +#include "interface/localinterface/keymapper_interface.h"
@@ -118,7 +120,7 @@ result-sha256 1de2a51e8aba5d778b190689a641fa43a0301f49abe5a9928db09c96e4c5fc12
 @@ 122 0 2 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Agent" ) == 0 ) {	task = new LanAgent ();
 +																task->SetFollowMouse ( true ); }
-@@ 124 0 45 TaskManager::RunSoftware
+@@ 124 0 49 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Spike" ) == 0 ) {	task = new LanSpike ();
 +																task->SetFollowMouse ( true ); }
 +	else if ( strcmp ( name, "Decompressor" ) == 0 ) {	task = new Decompressor ();
@@ -153,6 +155,10 @@ result-sha256 1de2a51e8aba5d778b190689a641fa43a0301f49abe5a9928db09c96e4c5fc12
 +	else if ( strcmp ( name, "Retina_Printer" ) == 0 ) {	task = new RetinaPrinter (); }
 +	else if ( strcmp ( name, "Latency_Masker" ) == 0 ) {	task = new LatencyMasker (); }
 +	else if ( strcmp ( name, "Ping" ) == 0 ) {				task = new Ping (); }
++	else if ( strcmp ( name, "Night_Shift" ) == 0 ) {	task = new NightShift (); }
++	else if ( strcmp ( name, "Long_Ear" ) == 0 ) {		task = new LongEar (); }
++	else if ( strcmp ( name, "Magpie" ) == 0 ) {			task = new Magpie ();
++																task->SetFollowMouse ( true ); }
 +	else if ( strcmp ( name, "Note_Viewer" ) == 0 ) {			task = new NoteViewer (); }
 +	else if ( strcmp ( name, "Library_Compiler" ) == 0 ) {	task = new Compiler ( COMPILER_LIBRARY );
 +																task->SetFollowMouse ( true ); }
