@@ -30,6 +30,8 @@ def year(tmp_path_factory):
         report, home = play_steps(folder, "check world busy 180\n", before, f"day{day}")
         line = next(line for line in report if line.startswith("check busy"))
         assert int(line.split()[4]) > 60 and int(line.split()[6]) > 15, line
+        # With everything of 1.2: programs lie somewhere, companies have struck back, and there is a rival
+        assert int(line.split()[10]) >= 1 and int(line.split()[12]) >= 1 and not line.endswith("rival 0"), line
         return home
 
     def loaded(home):

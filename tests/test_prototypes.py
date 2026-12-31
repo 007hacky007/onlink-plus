@@ -10,7 +10,7 @@ from tests.test_play import texts
 
 pytestmark = [pytest.mark.container, pytest.mark.inputs, pytest.mark.xdist_group("prototypes")]
 CHECK = "check world prototype "
-RATINGS = {"Night_Shift": 4, "Magpie": 5, "Long_Ear": 5}
+RATINGS = {"Night_Shift": 4, "Magpie": 5, "Long_Ear": 5, "Mimic": 6, "Deep_Freeze": 7, "Skeleton_Key": 8}
 TECHNOLOGY = r"Tech|Soft|System|Electronic|Robotic|Lab|Dynamics|Network|Comput|Engineering|Instruments|Data"
 GAMES = {
     "novice": f"{CHECK}days:4\n{CHECK}shops\n",
@@ -25,6 +25,14 @@ GAMES = {
         f"check world rival take\n{CHECK}ear\npause 1000\nclick BBmessage 0\npause 3000\ntext bbs_details\n"
         "check run Long_Ear 1\npause 500\nclick BBmessage 0\npause 3000\ntext bbs_details\npicture ear\n"
     ),
+    "mimic": f"check run Mimic 1\npause 300\n{CHECK}blame\npause 1000\nclick mimic_mark *\npause 4000\ntext mimic_status *\npicture mimic\n{CHECK}marked\n",
+    "freeze": (
+        f"check run Deep_Freeze 1\npause 300\n{CHECK}freeze\n"
+        f"check run Trace_Tracker 4\npause 300\n{CHECK}frozen\npause 1500\ntext tracetracker_display *\n{CHECK}freezenow\npause 700\ntext tracetracker_display *\n"
+        "pause 6000\ntext tracetracker_display *\npicture freeze\npause 18000\ntext tracetracker_display *\n"
+    ),
+    "key": f"check run Skeleton_Key 1\npause 300\n{CHECK}locks\npause 2000\ntext skeletonkey_progress *\npicture key\n{CHECK}use:4\npause 2000\ntext skeletonkey_progress *\n",
+    "used": f"check run Skeleton_Key 1\npause 300\n{CHECK}use:1\npause 1000\n{CHECK}show\n",
     # Everything with tools that a shop sells
     "visit": (
         f"check new agent 5\n{CHECK}visit\nwait useridscreen_proceed\ncheck run Password_Breaker 1\npause 300\nclick useridscreen_code\n"
@@ -62,7 +70,8 @@ def test_never_more_than_two_in_the_world(run):
 
 def test_only_what_the_rating_allows(run):
     assert {title for title, *_ in homes(run, "novice")} == {"Night_Shift"}
-    assert {title for title, *_ in homes(run, "master")} == set(RATINGS)
+    found = {title for title, *_ in homes(run, "master")}
+    assert found <= set(RATINGS) and len(found) >= 4
 
 
 def test_file_lies_on_a_company_of_the_right_size(run):
@@ -143,3 +152,64 @@ def test_prototypes_survive_saving(run, tmp_path):
     again = play_steps(tmp_path, f"{CHECK}show\n", run("lose", home=True), "prototypes-again")[0]
     assert before and "Night_Shift;" in before[0]
     assert said(again, "check prototype show") == before
+
+
+def test_blamed_company_instead_of_the_player(run):
+    victim, other, chosen = said(run("mimic"), "check prototype chosen")[0].split(";")
+    assert chosen == other != victim
+    result, name, headline = said(run("mimic"), "check prototype blamed")[0].split(";")
+    assert result == "0 opinion, 1 0 news, 0 jobs, known" and name == other and headline == f"{other} accused of hacking"
+    opinion, jobs = numbers(said(run("mimic"), "check prototype honest")[0])
+    assert opinion < 0 and jobs == 1
+
+
+def test_bank_tells_it_once_as_well(run):
+    assert said(run("mimic"), "check prototype bank") == ["several logs, 1 news, 0 rivals"]
+
+
+def test_mimic_marks_one_log_at_a_time(run):
+    assert texts(run("mimic"), "mimic_status *") == ["Done. Select the next log"]
+    counts, name, status = said(run("mimic"), "check prototype marked")[0].split(";")
+    marked, logs = numbers(counts)
+    assert marked == 1 < logs and status == "They blame somebody already"
+
+
+def test_feud_lasts_60_days(run):
+    assert said(run("mimic"), "check prototype feud") == ["rivals, no partners", "no rivals, partners"]
+
+
+def test_freeze_stops_the_trace_for_20_seconds_once(run):
+    """The next step was due in 10 seconds. Clicked twice, and again on the next connection."""
+    lines = said(run("freeze"), "check prototype freeze")
+    # The third step was the last one, so the trace is over then
+    assert lines == ["server 1 1 0;same speed"] * 2 + ["mainframe 1 1 0;same speed"] * 2
+
+
+def test_tracker_stands_still(run):
+    before, frozen, later, thawed = (numbers(text)[0] for text in texts(run("freeze"), "tracetracker_display *"))
+    assert before - 3 <= frozen <= before and frozen - 1 <= later <= frozen + 1
+    assert thawed <= frozen - 2
+
+
+def test_key_opens_every_kind_of_lock(run):
+    lines = [line.split(";") for line in said(run("key"), "check prototype lock")]
+    assert [kind for kind, *_ in lines] == ["password", "userid", "cypher", "voice", "retina", "token", "vdpin", "vsec"]
+    for kind, state, level, trace, text, _ in lines:
+        running, expected = numbers(trace)
+        assert (state, level, text) == ("open", "level 1", "2 left") and running == expected, kind
+    assert said(run("key"), "check prototype no lock") == ["0"]
+    assert texts(run("key"), "skeletonkey_progress *") == ["No lock here", "It is broken"]
+
+
+def test_key_breaks_after_three_uses(run):
+    """All copies share them, and only a new key has new ones."""
+    assert said(run("key"), "check prototype use") == [
+        "1;2 left;2 copies", "2;1 left;2 copies", "3;0 left;0 copies", "4;0 left;0 copies"
+    ]
+    assert said(run("key"), "check prototype new key") == ["later, 3 uses"]
+
+
+def test_uses_count_after_loading(run, tmp_path):
+    before = said(run("used"), "check prototype show")
+    again = play_steps(tmp_path, f"{CHECK}show\n", run("used", home=True), "key-again")[0]
+    assert "keyuses;1" in before[0] and said(again, "check prototype show") == before

@@ -64,10 +64,10 @@ def test_file_of_a_job_fits_the_job(run):
     assert len(jobs) >= 15
     for employer, _, text in jobs:
         assert employer in text.replace("|", " "), text
-    # A new text each time: ten for research, ten for all others
+    # A new text each time: twenty for research and programs, twenty for all others
     bodies = [(kind, text.replace("|", " ").replace(employer, "").split("  ", 1)[1]) for employer, kind, text in jobs]
     for kind in ("research", "data"):
-        some = [body for k, body in bodies if k == kind][:5]
+        some = [body for k, body in bodies if k == kind]
         assert len(some) == len(set(some))
 
 
