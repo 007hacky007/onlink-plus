@@ -5,14 +5,9 @@ source. Whoever repairs one can take it off this list. [CHANGES.md](CHANGES.md) 
 
 ## What a player can notice
 
-- **Four programs without a use.** PC LoginEnable, PC MainMenuInject, PC AdminMenuInject and PC
-  ConsoleEnable are in the shop, but nothing uses them. The PC Force panel does their work alone.
-  Do not buy them.
-- **Planting a file.** The mail of the mission says to disable the proxy, but the file server checks
-  the firewall.
-- **Dead ends.** Some buttons and pages do nothing or cannot be reached: "PC Control", "Biometrics"
-  and "Music List" in the bar, "Counter Measures" in the Administration Panel, some entries on personal
-  computers, and the Source Reactor Public Server, whose text is only "Todo.".
+- **Dead ends.** Some buttons and pages do nothing or cannot be reached: "Counter Measures" in the
+  Administration Panel, some entries on personal computers, and the Source Reactor Public Server,
+  whose text is only "Todo.".
 
 ## In the source
 
@@ -41,9 +36,6 @@ source. Whoever repairs one can take it off this list. [CHANGES.md](CHANGES.md) 
   for logs of the target account.
 - **Five gateways are expected.** `Agent::ChangeGatewayStatusMask` changes
   gateways 0 to 4 and uses them without checking that the agent has so many.
-- **Hidden logs are used after they are freed.** When an agent below rating 4
-  covers a trace, `Agent::Connect` frees the log and then gives a new one to
-  `AddLog`, which keeps the freed log as the original of the new one.
 - **Lost Darwinians are counted wrong.** When an island of Darwinia is deleted,
   `Darwinia::SetStatus` adds its green Darwinians to the lost souls twice and
   leaves out the red ones.
@@ -202,10 +194,6 @@ source. Whoever repairs one can take it off this list. [CHANGES.md](CHANGES.md) 
 - **The network map answers to the mouse where it shows nothing.** A system the player
   does not know yet is not drawn, but its tooltip "Access this system" appears when the
   mouse moves over its place, which gives the system away. (`LanInterface::LanSystemMouseMove`)
-- **PC Force: the text about the Admin Menu Enabler never appears.** The tool has the
-  message "You do not have an Admin Menu Enabler." for the button that puts the admin
-  menu into a computer. All cases that lead to it are caught by the tests before it, so
-  the player never sees it.
 - **Network game: the hardware text is sent again every second.** The status window of a
   second computer should get the hardware text only after a change. The number that is
   stored leaves out the size of the RAM, the number it is compared with does not. The

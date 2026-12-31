@@ -126,11 +126,15 @@ with versions and prices.
 | **Computers** | A Global Medical Database, an International Freight Database, an International News Database, name servers, personal computers of people, backup and lifting servers. |
 | **Missions** | Redirect a consignment, change what is in the news, collect the traffic of a company for some days, plant a file, change a medical record or a DNS record, find or close a bank account, free an agent. |
 | **Contracts** | A client writes to you with several jobs against one rival, and pays a bonus at the end. |
+| **Companies that remember** | Every company has an opinion of you, and partners and rivals of its own. Friends pay more and tell you secrets. Enemies warn others about you, or pay somebody to be faster. Your reputation decides who hires you. |
+| **A rival** | Another agent takes jobs from the list, bets that they are faster, and leaves notes on servers. Make them an ally or an enemy. |
+| **Prototypes** | Six programs that no shop sells. Somebody has to tell you where one is. |
+| **Texts in files** | The File Viewer shows what you have stolen. Some of it is useful. |
 | **Surprises** | The administrator logs in, the file has moved, or the client did not tell you everything. |
 | **Stories** | Two new ones beside the one you know: a dead agent of Uplink, and a dangerous medicine. Each has two ends, and you decide. |
-| **Desktop** | Notes, a mission list, a mail archive, a connection manager and your own keyboard shortcuts. |
+| **Desktop** | A list of songs, of your backdoors and of your copied eyes and voices, notes, a mission list, a mail archive, a connection manager and your own keyboard shortcuts. |
 | **World** | 120 companies instead of 30, thousands of names, 110 faces instead of 50, spam in your mail, and only addresses that a server could really have. |
-| **Saved games** | A damaged one can still be played, and a crash while saving does not destroy the last one. |
+| **Saved games** | A damaged one can still be played, a crash while saving does not destroy the last one, and a busy year stays under 6 MB. |
 
 [KNOWN_BUGS.md](KNOWN_BUGS.md) lists the bugs that still wait for somebody.
 

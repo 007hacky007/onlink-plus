@@ -3,6 +3,10 @@
 Prices are in credits (c). The size of a program is the memory it takes, and a running one needs
 half of that as RAM. The [README](README.md) has the short version.
 
+Version 1.2 added companies that remember you, a rival, prototypes and texts in files. Saved games of
+older versions may load, but companies have partners and rivals only in a new game. Start a new
+agent to be sure of everything here.
+
 ## Software
 
 Uplink's shop has 165 entries instead of 73 (an entry is one version of one program). Every software company sells 5 more, and Uplink Laboratories 15. No program of 1.55 costs more or less than before.
@@ -34,7 +38,11 @@ Uplink's shop has 165 entries instead of 73 (an entry is one version of one prog
 | Decompressor | v1-4: 400, 600, 800, 1100 | 2, 2, 2, 3 | the way back |
 | File Copier | v2: 1000 | 1 | finds the place for a download itself |
 | LAN Agent | v1: 25000 | 3 | shows the session key to a local network that asks for one |
-| HUD PcForce | v1: 60000 | 5 | panel for breaking into personal computers, see "Interface" |
+| File Viewer | v1: 500 | 1 | shows the text of a file in your memory, see "Files with texts" |
+| HUD PcForce | v1: 20000 | 5 | panel for breaking into personal computers, with their login screen. See "Interface" |
+| PC MainMenuInject | v1: 5000 | 1 | lets PC Force open the main menu |
+| PC AdminMenuInject | v1: 15000 | 2 | lets PC Force open the administration menu, also of lifting and access control servers |
+| PC ConsoleEnable | v1: 20000 | 4 | lets PC Force open the console |
 | PC md2Crack | v1: 5000 | 2 | cracks the "read" password for PC Force |
 | PC md4Crack | v1: 7500 | 2 | cracks the "write" password |
 | PC md5Crack | v1: 10000 | 2 | cracks the "admin" password. Starts a trace |
@@ -70,6 +78,7 @@ The laboratories also sell the VDPIN Cracker for the same price as Uplink.
 - C++ source code of File Copier v3, Password Breaker v4, Decypher v4, Trace Jammer v4 and VSEC Cracker v2 lies on the internal servers of the software companies. Steal it, decrypt it (level 6), then compile and link it.
 - Patches for Decrypter v8 and Decompressor v5 lie there too (encrypted, level 4). They need the version before.
 - What these versions do: File Copier v3 copies in half the time, VSEC Cracker v2 is twice as fast, Trace Jammer v4 holds the trace for 60 seconds.
+- Six prototypes, see "Prototypes".
 - Library Compiler: comes only with the second act of the Nagi story.
 - Darwin Monitor 2.0: free, on the project server of Darwin Research Associates.
 
@@ -185,6 +194,7 @@ Bigger companies have more of these. The number is the size of the company from 
 - New: harvest. Leave a Packet Sniffer on a company's server or in its local network, come back after some days and send what it has collected. Up to 3 Gq more than ordered are paid with 15% each, but the longer it stays, the sooner it is found.
 - New: news. Withdraw a story, let it accuse somebody else, or plant one that never happened. Some days later the news have a second story about it.
 - The client's long answers are shown in full.
+- The page of a job says how the client stands to you, but not who it is. You learn the name when you accept.
 - Contracts: from rating Confident on, a content client may write and offer 3 to 5 linked jobs against one rival, with a bonus at the end. You accept by answering the mail. 14 days per job. One contract at a time.
 - Surprise: the administrator logs in 30 to 90 seconds after you, and 20 seconds later a trace starts.
 - Surprise: the file has moved to another computer of the company. The client writes and pays a fifth more.
@@ -192,6 +202,59 @@ Bigger companies have more of these. The number is the size of the company from 
 - Surprises come in about one of six missions to steal, destroy or plant a file or to remove a computer, from rating Novice on.
 - Hunts for a hacker appear only when there is a trail to follow, and only once for each hacker and computer.
 - Tracing a money transfer now deals with about 100000 instead of about 1000000 credits, unless you change the option.
+
+## Companies that remember
+
+- Every ordinary company has an opinion of you, from -100 to 100. Banks, the government, Uplink, internet providers and the companies of the stories have none.
+- Each has two partners and two rivals. In half of the jobs where one fits, the target is a rival of the client.
+- A job done is +10, and +3 with the client's partners. A part of a contract is +5, the whole contract +10 more, and +5 with the partners. A job that failed or was given up is -15.
+- A company that finds out that you broke in thinks 25 less of you, its partners 10 less, and its rivals 5 more. It can only know by a trace that reached you, or by a suspicious log from which a trail still leads to you. Delete the logs, and it never knows.
+- Opinions go back to 0 by 1 every 5 days.
+- From 20 a company is friendly and pays 5% more. From 50 it trusts you, pays 10% more and offers more contracts. From -20 it distrusts you and pays nothing in advance. From -50 it is hostile and does not hire you.
+- As soon as three companies like you, 4 of 10 new jobs come from such companies.
+- A hostile company may strike back, from rating Confident on: one of them at most once in 14 days, all together at most once a week. It writes to you first.
+- Blacklist: for 10 days its partners and their partners do not hire you and think 15 less of you. Delete the file `blacklist_` with your handle on its internal server, and that is over at once.
+- Bounty: it pays your rival to be faster. Your next job that allows it is a race.
+- The button "Relations" on your status page shows who is not neutral, and the partners and rivals that you know of. The page of a company names its partners.
+
+### Reputation
+
+- The Neuromancer rating counts now. One company in five is honourable and one in five is ruthless, its page says which.
+- From Indiscriminate down ruthless companies pay 10% more, from Single minded up honourable ones do.
+- From Sociopathic down honourable companies do not hire you, from Activist up ruthless ones do not.
+- Private offers: from rating Confident on, a company that likes your reputation writes about every 10 days. The job pays 25% more. Answer within 5 days to accept.
+- All bonuses together are never more than 25%.
+
+## The rival
+
+- At rating Confident another agent writes to you. Their rating stays close to yours, and the ranking of Uplink has them too.
+- They take jobs that have been in the list for a week. The list shows who has taken a job.
+- Races: for one job in ten they bet that they are faster. Ignore it, and nothing happens. Answer, and you have 48 to 72 hours. If you win, they pay you 20% more. If you lose, the job is theirs and your rating stays as it is.
+- Notes: on some servers they were there before you and left a file for the File Viewer.
+- They can become an enemy or an ally. An enemy talks about you or takes a job from you every 20 days. An ally does not race, and has a tip every 10 days.
+- Sometimes they need help, and remember who gave it.
+- They can go to jail like any other agent, and they will know if it was you. After the second time they are gone, and somebody else may turn up 60 days later.
+
+## Files with texts
+
+- The File Viewer shows what is in a file: mails, memos, lists and accounts of the company. The file of a job is about that job.
+- Encrypted and compressed files show only signs.
+- One file in eight says something useful, for example a login. "Copy to notes" writes it into the Notepad.
+
+## Prototypes
+
+Six programs that nobody sells. Two of them at most are somewhere in the world at the same time, encrypted, on a
+server of a technology company. Friends, allies, notes and files tell you which company. If you lose one with your
+gateway, it can be found again after 60 days.
+
+| Program | Size | From rating | What it does |
+|---|---|---|---|
+| Night Shift | 2 | Confident | no administrator logs in while it runs |
+| Magpie | 3 | Intermediate | copies all files of a server, one after the other, until your memory is full |
+| Long Ear | 2 | Intermediate | names the client and the target of a job before you accept it, and what both think of you |
+| Mimic | 3 | Skilled | writes the name of another company into a log. The victim blames them, it is in the news, and the two are rivals for 60 days |
+| Deep Freeze | 4 | Experienced | stops a trace for 20 seconds, once per connection |
+| Skeleton Key | 5 | Knowledgeable | opens the lock on the screen at once, whatever kind it is. It breaks after three uses |
 
 ## Stories
 
@@ -211,7 +274,10 @@ The plot of ARC and Arunmor from 1.55 is still there.
 - Mail Archive: a list of all mails, with a scroll bar.
 - Connection Manager: all links on one side, the route on the other, a filter for each, save and load, and a phone keypad.
 - Links can be marked in a colour of your choice. Links from missions and mails are marked in green.
-- PC Force: for a personal computer or a company's gateway, lifting or access control server it shows the owner, the addresses and four coded passwords. Each cracked password lets you put in the next screen: login, main menu, admin menu, console. The admin one also shows the owner's bank account.
+- PC Force: for a personal computer or a company's gateway, lifting or access control server it shows the owner, the addresses and four coded passwords. Each cracked password lets you put in the next screen: login, main menu, admin menu, console. All but the first need their own program in your memory. The admin one also shows the owner's bank account.
+- PC Control: lists the computers with a backdoor or a Packet Sniffer of yours, how long they have been there, what has been collected and how high the suspicion is. A click connects you by the route you have saved.
+- Biometrics: lists your copied eyes, printed eyes and recorded voices, with name, face and the days they are still good for. A click gives them to the Retina Printer or the Voice Analyser.
+- Music List: the songs, previous, next, stop and volume.
 - Administration Panel: shows what uses RAM, switches system and HUD upgrades off and on, chooses the task of each gateway, and opens your own logs and console.
 - Task manager: buttons for the lowest and highest priority and for stopping a program.
 - The software menu and the shops have more groups, for example disablers and PC tools.
@@ -248,6 +314,7 @@ The plot of ARC and Arunmor from 1.55 is still there.
 
 ## Saved games and systems
 
+- A saved game stays small. After a busy year it has less than 6 MB: old logs, news and files that nobody needs are removed.
 - Agents are saved as databases. Agents of Uplink 1.55 cannot be continued.
 - A damaged saved game loses only what is damaged.
 - A game that stops while it saves keeps the last save.
@@ -262,3 +329,7 @@ The plot of ARC and Arunmor from 1.55 is still there.
 - The test mission "Maiden flight" counts even if the computer runs again before you report.
 - A smaller gateway takes away only the security items that do not fit. In 1.55 it can take nearly all.
 - The news about a destroyed computer no longer says that the data was saved and is lost for good.
+- The mail with a file to plant tells you about the firewall, which is what stops you. It used to name the proxy.
+- The window of a mission shows the name of the job on Linux too.
+- The game no longer ends when the computer of one of your jobs is gone, or when you quit while the phone is dialling.
+- Other agents who cover their tracks no longer leave a damaged log behind.

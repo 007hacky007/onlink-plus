@@ -14,6 +14,11 @@ What is new
 - Two side stories, each with two ends. Watch the news and your mail.
 - New jobs: redirect a consignment before it departs, collect a company's traffic for some
   days, change what is in the news.
+- Companies remember you. Friends pay more, enemies strike back, and your reputation
+  decides who hires you. Delete your logs and nobody knows that it was you.
+- A rival who takes jobs, races against you, and can become an ally or an enemy.
+- Prototypes: six programs that nobody sells. Find out where one is.
+- The File Viewer shows what is in the files you copy.
 - Missions can go wrong: the administrator logs in, the file has moved, or the client has
   not told you everything.
 - Software: twice as many entries in the shop, among them VSEC Cracker, Trace Jammer,
@@ -35,6 +40,7 @@ What is new
 The whole list: https://github.com/007hacky007/uplink-reconnected/blob/master/CHANGES.md
 
 Agents from the time when the mod had another name are taken over at the first start.
+Start a new agent to meet everything that version 1.2 adds.
 
 
 You need Uplink
