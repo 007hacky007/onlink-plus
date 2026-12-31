@@ -2,7 +2,7 @@
 
 #include "app/version.h"
 
-#define VERSION_SHOWN		"1.1"
+#define VERSION_SHOWN		"1.2"
 
 
 char const *Reconnected::Version::Name ()
