@@ -290,6 +290,7 @@ The plot of ARC and Arunmor from 1.55 is still there.
 ### Keyboard
 
 - Keymapper: put a program, a screen, the world map, a computer's address, a screenshot or the end of the game on F1 to F12, or on Ctrl or Alt with a letter, also with Shift.
+- F10 opens the Notepad while a diary is written (see "Saved games and systems").
 - F9 (screenshot) and F12 (end the game) can be changed. The key left of 1 no longer makes a screenshot.
 - Tab and Shift+Tab go to the next and the last text field.
 - Digits, dot and minus dial in the Connection Manager.
@@ -315,6 +316,7 @@ The plot of ARC and Arunmor from 1.55 is still there.
 ## Saved games and systems
 
 - A saved game stays small. After a busy year it has less than 6 MB: old logs, news and files that nobody needs are removed.
+- Diary: make a folder `diary` beside the folder `users` with the saved agents, and the game writes there what happens: jobs, money, visits, mails, opinions. Notes that you post in the Notepad get in too. Once a week a copy of the saved agent joins them. Everything stays on your computer. Without the folder nothing is written.
 - Agents are saved as databases. Agents of Uplink 1.55 cannot be continued.
 - A damaged saved game loses only what is damaged.
 - A game that stops while it saves keeps the last save.
