@@ -154,7 +154,8 @@ def test_shop_has_the_new_tools(tool, kind, costs, sizes):
     assert costs == sorted(set(costs))
 
 
-TARGET = {"Record_Monitor": 1, "HUD_PcSecure": 1, "PC_Firewall": 3, "PC_Vault": 2, "PC_TraceBack": 3, "Decoy_Maker": 1}  # against attacks
+TARGET = {"Record_Monitor": 1, "HUD_PcSecure": 1, "PC_Firewall": 3, "PC_Vault": 2, "PC_TraceBack": 3, "Decoy_Maker": 1,
+          "HUD_TerminalServer": 1}  # against attacks
 
 
 def test_shop_has_all_rows():
