@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/company/mission.cpp
 base-sha256 09cd76fa5e6f3aef5a85d1fdeac4852cc43b0f82bc5e43132f1111fbebaa1f01
-result-sha256 bc8f33add15f614b3239bb56b5e652de57e9014a7011c7d58adfc2a56933aaee
+result-sha256 46b763e84f0be387ab28dbb1d7ee8f83dc3379db1e699873525ff151afce578e
 @@ 10 0 1 -
 +#include "app/miscutils.h"
 @@ 14 0 2 -
@@ -155,7 +155,7 @@ result-sha256 bc8f33add15f614b3239bb56b5e652de57e9014a7011c7d58adfc2a56933aaee
 +void Mission::SetEmployer ( char const *newemployer )
 @@ 209 2 2 Mission::SetContact
 +	UplinkAssert ( strlen(newemployer) < 64 );
-+	UplinkAssert ( game->GetWorld()->GetCompany(newemployer) );
++	UplinkAssert ( trap || game->GetWorld()->GetCompany(newemployer) );
 @@ 212 0 13 Mission::SetContact
 +	CrissCross::System::MutexHolder lock ( &m );
 +	UplinkStrncpy ( employer, newemployer, sizeof ( employer ) );

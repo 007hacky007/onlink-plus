@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/scheduler/notificationevent.cpp
 base-sha256 3e3ec4d715fdacdc1e3732f5bb1e00b5fd147e3f6dab2a3ce922d62a669d8656
-result-sha256 3268f78098ccbacab44370dd70301bc9bb5d4d1bdcad1c68a58da02e04b2aba0
+result-sha256 221be899f25261e0be35d705cfdb491bc9ed4817ef2a9f66febd0192698b353c
 @@ 2 1 1 -
 +#include <sstream>
 @@ 23 0 4 -
@@ -97,7 +97,7 @@ result-sha256 3268f78098ccbacab44370dd70301bc9bb5d4d1bdcad1c68a58da02e04b2aba0
 @@ 469 1 1 NotificationEvent::GiveMissionToNPC
 +		Mission *mission = fullist->get (i);
 @@ 472 2 2 NotificationEvent::GiveMissionToNPC
-+		if ( agent->rating.uplinkrating >= mission->minuplinkrating && mission->TYPE != MISSION_SPECIAL && mission->takenby.empty () &&
++		if ( agent->rating.uplinkrating >= mission->minuplinkrating && mission->TYPE != MISSION_SPECIAL && !mission->trap && mission->takenby.empty () &&
 +			 !( mission->TYPE == MISSION_TRACEUSER && mission->completionC && strcmp ( mission->completionC, agent->name ) == 0 ) ) {
 @@ 486 1 1 NotificationEvent::GiveMissionToNPC
 +			if ( testdate.Before ( &(game->GetWorld ()->date) ) && !rivalwasfaster ) {

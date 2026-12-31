@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/namegenerator.cpp
 base-sha256 ee3d8c788e1afa67a9787a23eaf26104f06e8177b0b8745969e0f5508533316a
-result-sha256 59ff2b3913cd701325e1e18abe922b2061d3dca91238c403d86f66420cf6157a
+result-sha256 e04289f0f916bea4fbb6528363abd74266e17367d140e0f7e091e9146aa7e443
 @@ 4 1 2 -
 +#include <sstream>
 +#include <string>
@@ -184,10 +184,11 @@ result-sha256 59ff2b3913cd701325e1e18abe922b2061d3dca91238c403d86f66420cf6157a
 +		delete [] deleteme;
 +		companynamesB.remove ( companynamesB.size () - 1 );					// The last line is empty
 +		AddMoreNames ( MORE_COMPANYNAMES_B, companynamesB );
-@@ 185 1 2 NameGenerator::LoadNames
+@@ 185 1 112 NameGenerator::LoadNames
 +		delete file;
 +		listStarved = 1;
-@@ 188 0 126 NameGenerator::LoadNames
++
++	}
 +
 +	//
 +	// Load the names of the internet providers
@@ -296,11 +297,7 @@ result-sha256 59ff2b3913cd701325e1e18abe922b2061d3dca91238c403d86f66420cf6157a
 +		medications.remove ( medications.size () - 1 );					// The last line is empty
 +
 +		delete file;
-+
-+	}
-+
-+}
-+
+@@ 191 1 17 NameGenerator::GenerateCompanyName
 +char *NameGenerator::GenerateISPName ()
 +{
 +
@@ -314,6 +311,15 @@ result-sha256 59ff2b3913cd701325e1e18abe922b2061d3dca91238c403d86f66420cf6157a
 +
 +    UplinkStrncpy ( tempname, name, sizeof ( tempname ) );
 +	return tempname;
++
++}
++
++char *NameGenerator::GenerateCompanyName ( bool used )
+@@ 213 2 4 NameGenerator::GenerateCompanyName
++	if ( used ) {
++		delete [] companynameA;
++		companynamesA.RemoveData (index1);
++	}
 @@ 221 1 1 NameGenerator::GeneratePersonName
 +char *NameGenerator::GeneratePersonName ( bool female )
 @@ 226 1 3 NameGenerator::GeneratePersonName

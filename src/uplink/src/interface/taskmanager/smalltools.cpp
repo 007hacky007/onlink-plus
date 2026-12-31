@@ -165,6 +165,7 @@ std::string LongEar::Report ( Mission const *mission )
 	Computer const *comp = vl ? vl->GetComputer () : NULL;
 	Company const *target = comp ? world->GetCompany ( comp->companyname ) : NULL;
 
+	if ( mission->trap && comp ) return "Client: " + Standing ( target ) + "\nTarget: " + comp->name;		// Who has really ordered it
 	return "Client: " + Standing ( world->GetCompany ( mission->employer ) ) + "\nTarget: " + ( comp && !Relations::Ordinary ( target ) ? std::string ( comp->name ) : Standing ( target ) );
 
 }

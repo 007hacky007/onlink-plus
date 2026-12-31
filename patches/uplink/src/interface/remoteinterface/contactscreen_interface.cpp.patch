@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/contactscreen_interface.cpp
 base-sha256 277049a4dccd91aab785aa20b9295ddd16ae83a084d60cb6c059c2e4be75a0a0
-result-sha256 65179e37e90c0b2998eca34e4395b73d5416dfcb6bf68bc72d3457aa3bc4a19c
+result-sha256 c2fe3bcef61ed63e5d3ad370d8b42f015ca45db5fe60448c27fb67e9934aeedb
 @@ 6 1 1 -
 +#include <sstream>
 @@ 11 0 2 -
@@ -96,12 +96,13 @@ result-sha256 65179e37e90c0b2998eca34e4395b73d5416dfcb6bf68bc72d3457aa3bc4a19c
 +			int indexmission = cu->missions.find ( thisint->mission );
 @@ 309 1 1 ContactScreenInterface::AskQuestion
 +			if ( ( indexmission == -1 || !thisint->mission->takenby.empty () ) && index != 7 ) {
-@@ 313 0 5 ContactScreenInterface::AskQuestion
+@@ 313 0 6 ContactScreenInterface::AskQuestion
 +
 +			// Somebody who distrusts the player pays only for work that is done
 +
 +			Company const *client = indexmission == -1 ? NULL : game->GetWorld ()->GetCompany ( thisint->mission->employer );	// Else it can be gone
 +			bool const distrusts = indexmission != -1 && Relations::Ordinary ( client ) && Relations::Level ( client ) <= Relations::DISTRUSTS;
++			bool const onlyafter = distrusts || ( indexmission != -1 && thisint->mission->trap );
 @@ 385 0 9 ContactScreenInterface::AskQuestion
 +					if ( Computer *limited = Routes::Limited ( thisint->mission ) ) {
 +
@@ -120,7 +121,7 @@ result-sha256 65179e37e90c0b2998eca34e4395b73d5416dfcb6bf68bc72d3457aa3bc4a19c
 +						PutMessage ( 2, "After all we have heard about you? No." );
 +						thisint->askedpayment = true;
 @@ 444 0 6 ContactScreenInterface::AskQuestion
-+					else if ( distrusts ) {
++					else if ( onlyafter ) {
 +
 +						PutMessage ( 2, "We pay when the work is done. Not a credit before." );
 +						thisint->askedpaymentmethod = true;
@@ -130,7 +131,7 @@ result-sha256 65179e37e90c0b2998eca34e4395b73d5416dfcb6bf68bc72d3457aa3bc4a19c
 +							PutMessage ( 2, "I think we can do that. In exchange, we expect the" );
 +							PutMessage ( 0, "mission to be done within 48 hours." );
 @@ 479 0 6 ContactScreenInterface::AskQuestion
-+					else if ( distrusts ) {
++					else if ( onlyafter ) {
 +
 +						PutMessage ( 2, "We pay when the work is done. Not a credit before." );
 +						thisint->askedpaymentmethod = true;

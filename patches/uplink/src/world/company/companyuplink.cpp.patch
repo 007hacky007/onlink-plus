@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/company/companyuplink.cpp
 base-sha256 52219c7783c18f260870a97cbd2e2070fe0db7368e6d88de8e5d438ae65be8e7
-result-sha256 61047a918e589c2c7c037bff0795a5ce7f2b858a2dc596a687f7748a96fac4cb
+result-sha256 1e251a5ee9cfe792d052618732d55440c58233f0a492668d2508b29f9d12cf03
 @@ 12 0 1 -
 +#include "game/data/data.h"
 @@ 16 0 1 -
@@ -194,7 +194,7 @@ result-sha256 61047a918e589c2c7c037bff0795a5ce7f2b858a2dc596a687f7748a96fac4cb
 +		Mission *m = missions.get (i);
 +		UplinkAssert (m);
 +
-+		if ( m->createdate.Before ( &testdate ) ) {
++		if ( !m->trap && m->createdate.Before ( &testdate ) ) {				// Traps go by themselves
 +
 +			MissionGenerator::RemoveFromTierList ( m );
 +			m->Deleteme ( true );

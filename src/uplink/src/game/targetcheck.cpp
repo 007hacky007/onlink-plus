@@ -31,6 +31,12 @@
 #include "world/generator/framing.h"
 #include "world/generator/breakin.h"
 #include "world/generator/doubles.h"
+#include "world/generator/traps.h"
+#include "world/computer/computerscreen/bbsscreen.h"
+#include "world/generator/rival.h"
+#include "world/scheduler/notificationevent.h"
+#include "interface/remoteinterface/contactscreen_interface.h"
+#include "interface/remoteinterface/fileserverscreen_interface.h"
 #include "world/generator/surprises.h"
 #include "interface/taskmanager/traceroute.h"
 #include "interface/taskmanager/tracetracker.h"
@@ -2588,7 +2594,7 @@ static void DoublesCheck ( char const *step )
 		Mission *mission = DoubleJob ( MISSION_STEALFILE );
 		Computer *real = IpOf ( mission->completionA ), *wrong = IpOf ( firstdouble );
 		bool const found = game->GetWorld ()->GetComputer ( real->name ) == real && game->GetWorld ()->GetComputer ( wrong->name ) == wrong && real != wrong;
-		printf ( "Driver: check doubles names %s, a second double %s\n", found ? "real one found by its name" : "mixed up", TheDoubles ().Make ( real, wrong->name, real->companyname, true, true ) ? "made" : "refused" );
+		printf ( "Driver: check doubles names %s, a second double %s\n", found ? "real one found by its name" : "mixed up", TheDoubles ().Make ( real, wrong->name, real->companyname, real->companyname, true, true ) ? "made" : "refused" );
 		NoDoubles ();
 	}
 	else if ( strcmp ( step, "servers" ) == 0 ) {
@@ -2645,6 +2651,461 @@ static void DoublesCheck ( char const *step )
 
 }
 
+// ============================================================================
+// Trap jobs
+
+static Traps &TheTraps ()
+{
+
+	return game->GetWorld ()->plotgenerator.traps;
+
+}
+
+static void NoTraps ()												// Neither job nor server
+{
+
+	Dismiss ();
+	for ( int i = Traps::Offered (); i != -1; i = Traps::Offered () ) Uplink ()->RemoveMission ( i )->Deleteme ( true );
+	if ( !TheTraps ().Possible () ) TheTraps ().Close ();
+	NoDoubles ();
+
+}
+
+static Company *Fresh ( int rating )								// Somebody who sets one, and nothing is open
+{
+
+	NoTraps ();
+	Ready ( rating );
+	MyRecord ()->setConviction ( "None" );
+	return Companies () [0];
+
+}
+
+static Mission *TakeTrap ( Company *enemy )
+{
+
+	Mission *mission = TheTraps ().Make ( enemy->name );
+	UplinkAssert ( mission );
+	Uplink ()->RemoveMission ( Uplink ()->missions.find ( mission ) );
+	Me ()->GiveMission ( mission );
+	TheTraps ().Update ();
+	return mission;
+
+}
+
+static std::string Everything ()									// What a job can change
+{
+
+	std::string text;
+	std::vector <Company *> const companies = Companies ();
+	for ( size_t i = 0; i < companies.size (); ++i ) text += Opinions ( companies [i] ) + ",";
+	char numbers [128];
+	UplinkSnprintf ( numbers, sizeof ( numbers ), "%d %d %d %d ", Me ()->rating.uplinkrating, Me ()->rating.uplinkscore, Me ()->rating.neuromancerscore, Me ()->GetBalance () );
+	return text + numbers + MyRecord ()->getConviction ();
+
+}
+
+static int Entries ()
+{
+
+	int count = 0;
+	std::string const text = MyRecord ()->getConviction (), entry = "Unauthorised systems access";
+	for ( size_t at = text.find ( entry ); at != std::string::npos; at = text.find ( entry, at + 1 ) ) ++count;
+	return count;
+
+}
+
+static int Arrests ()
+{
+
+	int count = 0;
+	LList <UplinkEvent *> const &events = game->GetWorld ()->scheduler.events;
+	for ( size_t i = 0; i < events.size (); ++i ) if ( events.get (i)->GetOBJECTID () == OID_ARRESTEVENT ) ++count;
+	return count;
+
+}
+
+static void NewDays ( int days )
+{
+
+	for ( int i = 0; i < days; ++i ) {
+		NewDay ();
+		TheTraps ().Update ();
+		TheDoubles ().Update ();
+	}
+
+}
+
+static bool TrapRuns ( Company *enemy )								// Warned, and then it is in the list
+{
+
+	enemy->SetOpinion ( -80 );
+	if ( !TheAffairs ().Begin ( Affairs::TRAP, enemy->name ) ) return false;
+	for ( int hour = 0; hour < 200 && TheAffairs ().Phase () == Affairs::WARNED; ++hour ) {
+		game->GetWorld ()->date.AdvanceHour ( 1 );
+		TheAffairs ().Update ();
+	}
+	return Traps::Offered () != -1;
+
+}
+
+static void TrapsPay ( int rating )
+{
+
+	std::vector <double> traps;
+	double honest = 0;
+	int count = 0;
+	Company *enemy = Fresh ( rating );
+	for ( int i = 0; i < 300; ++i ) {
+		Mission *mission = TheTraps ().Make ( enemy->name );
+		traps.push_back ( (double) mission->payment / mission->difficulty );
+		NoTraps ();
+	}
+	while ( count < 300 ) {
+		Computer *target = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, enemy->name, 59 );
+		Mission *mission = MissionGenerator::Generate_StealSingleFile ( enemy, target, rating );
+		if ( !mission ) continue;
+		honest += (double) mission->payment / mission->difficulty / 300;
+		++count;
+		Uplink ()->RemoveMission ( Uplink ()->missions.find ( mission ) )->Deleteme ( true );
+	}
+	double sum = 0;
+	for ( size_t i = 0; i < traps.size (); ++i ) sum += traps [i] / 300;
+	printf ( "Driver: check traps pay:%d %d jobs, %d to %d to %d percent more\n", rating, (int) traps.size (), (int) ( *std::min_element ( traps.begin (), traps.end () ) * 100 / honest + 0.5 ) - 100,
+			 (int) ( sum * 100 / honest + 0.5 ) - 100, (int) ( *std::max_element ( traps.begin (), traps.end () ) * 100 / honest + 0.5 ) - 100 );
+
+}
+
+static void TrapsSigns ( int rating )
+{
+
+	Company *enemy = Fresh ( rating );
+	int pay = 0, nobody = 0, red = 0, ear = 0, fits = 0;
+	Computer *names = At ( IP_INTERNIC );
+	for ( int i = 0; i < 50; ++i ) {
+		Mission *mission = TheTraps ().Make ( enemy->name );
+		if ( mission->payment >= mission->difficulty * PAYMENT_MISSION_STEALFILE * 129 / 100 ) ++pay;
+		bool known = Named ( mission->employer ) != NULL;
+		for ( size_t j = 0; j < names->recordbank.records.size (); ++j ) {
+			Record *record = names->recordbank.records.valid (j) ? names->recordbank.records.get (j) : NULL;
+			char const *name = record ? record->getFieldValue ( RECORDBANK_NAME ) : NULL;
+			if ( name && strstr ( name, mission->employer ) ) known = true;
+		}
+		if ( !known ) ++nobody;
+		std::vector <Traceroute::Line> const lines = Traceroute::Lines ( mission->completionA );
+		int wrong = 0;
+		for ( size_t j = 0; j < lines.size (); ++j ) if ( lines [j].red ) ++wrong;
+		if ( wrong >= 2 ) ++red;
+		if ( LongEar::Report ( mission ).find ( std::string ( "Client: " ) + enemy->name ) == 0 ) ++ear;
+		std::string const text = std::string ( mission->GetFullDetails () ) + mission->GetDetails ();
+		if ( mission->acceptrating <= rating && mission->minuplinkrating <= rating && text.find ( mission->employer ) != std::string::npos && text.find ( mission->contact ) != std::string::npos &&
+			 text.find ( mission->completionA ) != std::string::npos && text.find ( enemy->name ) == std::string::npos ) ++fits;
+		NoTraps ();
+	}
+	printf ( "Driver: check traps signs:%d 50 jobs: %d pay too well, %d without an entry, %d red, %d named by Long_Ear, %d for this rating\n", rating, pay, nobody, red, ear, fits );
+
+}
+
+static void TrapsAdvance ()											// On the telephone
+{
+
+	int before = 0, answers = 0;
+	Company *enemy = Fresh ( 12 );
+	Computer *comp = game->GetWorld ()->GetComputer ( NAME_UPLINKINTERNALSERVICES );
+	for ( int i = 0; i < 40; ++i ) {
+		Mission *mission = TheTraps ().Make ( enemy->name );
+		Go ( comp->ip );
+		for ( size_t j = 0; j < comp->screens.size (); ++j )
+			if ( comp->screens.valid (j) && comp->screens.get (j)->GetOBJECTID () == OID_BBSSCREEN ) game->GetInterface ()->GetRemoteInterface ()->RunScreen ( ( (BBSScreen *) comp->screens.get (j) )->contactpage, comp );
+		ContactScreenInterface *contact = (ContactScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
+		contact->SetTYPE ( CONTACT_TYPE_MISSION );
+		contact->SetMission ( mission );
+		ContactScreenInterface::AskQuestion ( 4 + i % 2 );
+		if ( mission->paymentmethod != MISSIONPAYMENT_AFTERCOMPLETION ) ++before;
+		if ( contact->askedpaymentmethod ) ++answers;
+		Leave ();
+		NoTraps ();
+	}
+	printf ( "Driver: check traps advance asked 40 times, %d pay before, %d answers\n", before, answers );
+
+}
+
+static void TrapsOnce ()
+{
+
+	int affairs = 0, most = 0, others = 0;
+	for ( int i = 0; i < 10; ++i ) {
+		Company *enemy = Fresh ( 8 );
+		if ( TrapRuns ( enemy ) ) ++affairs;
+		for ( int day = 0; day < 8; ++day ) {
+			for ( int kind = 0; kind < Affairs::NUM_KINDS; ++kind ) if ( TheAffairs ().Begin ( kind, kind == Affairs::RACE || kind == Affairs::TALK ? "" : enemy->name ) ) ++others;
+			if ( TheTraps ().Make ( enemy->name ) ) ++others;
+			int now = 0;
+			for ( size_t j = 0; j < Uplink ()->missions.size (); ++j ) if ( Uplink ()->missions.get (j)->trap ) ++now;
+			most = std::max ( most, now );
+			NewDays ( 1 );
+		}
+	}
+	NoTraps ();
+	printf ( "Driver: check traps once %d affairs, at most %d in the list, %d begun meanwhile\n", affairs, most, others );
+
+}
+
+static int InList ()
+{
+
+	return Traps::Offered () == -1 ? 0 : 1;
+
+}
+
+static void TrapsExpire ()
+{
+
+	Company *enemy = Fresh ( 8 );
+	TrapRuns ( enemy );
+	enemy->SetOpinion ( 0 );										// It calms down by itself
+	std::string const ip = TheTraps ().ip, before = Everything ();
+	NewDays ( 9 );
+	Uplink ()->ExpireOldStuff ();
+	int const first = InList ();
+	std::string const phase = PhaseName ();
+	NewDays ( 2 );
+	bool const same = before == Everything ();
+	printf ( "Driver: check traps expires 9 days: %d in the list, %s, 11 days: %d in the list, %s, server %s, %s\n", first, phase.c_str (), InList (), PhaseName (), IpOf ( ip ) ? "there" : "gone", same ? "all as before" : "something has changed" );
+	NoTraps ();
+
+}
+
+static void TrapsLeft ( bool late )									// Given back, or out of time
+{
+
+	Company *enemy = Fresh ( 8 );
+	TrapRuns ( enemy );
+	Mission *mission = Uplink ()->RemoveMission ( Traps::Offered () );
+	Me ()->GiveMission ( mission );
+	TheTraps ().Update ();
+	std::string const before = Everything ();
+	size_t const mails = Me ()->messages.size ();
+	if ( late ) {
+		game->GetWorld ()->date.AdvanceDay ( 40 );
+		Me ()->CheckMissionDueDates ();
+	}
+	else {
+		MissionGenerator::MissionFailed ( mission, Me (), "You abandoned the mission." );
+		Drop ();
+	}
+	TheTraps ().Update ();
+	TheAffairs ().Update ();
+	printf ( "Driver: check traps %s %s, %s, %d mails, %s\n", late ? "late" : "back", Traps::Open () ? "job there" : "job gone", before == Everything () ? "all as before" : "something has changed", (int) ( Me ()->messages.size () - mails ), PhaseName () );
+	NoTraps ();
+
+}
+
+static void TrapsReport ()
+{
+
+	Mission *mission = TakeTrap ( Fresh ( 8 ) );
+	std::string const before = Everything ();
+	size_t const mails = Me ()->messages.size ();
+	Message *report = new Message ();
+	report->SetTo ( mission->contact );
+	report->SetFrom ( "PLAYER" );
+	report->SetSubject ( "Done" );
+	report->SetBody ( mission->description );
+	Data *copy = new Data ( IpOf ( mission->completionA )->databank.get ( mission->completionB ) );
+	copy->SetEncryption ( 0 );
+	report->AttachData ( copy );
+	bool const done = MissionGenerator::IsMissionComplete ( mission, Me (), report );
+	report->Deleteme ( true );
+	printf ( "Driver: check traps report %s, %s, %s, %d mails\n", done ? "done" : "not done", Traps::Taken () != -1 ? "job there" : "job gone", before == Everything () ? "all as before" : "something has changed", (int) ( Me ()->messages.size () - mails ) );
+	NoTraps ();
+
+}
+
+static void TrapsCaught ()											// Twice on the same server
+{
+
+	Company *enemy = Fresh ( 8 );
+	enemy->SetOpinion ( 0 );
+	int const mails = CountSubject ( "That job was a trap" ), fines = Fines (), seizures = Seizures (), arrests = Arrests (), score = Me ()->rating.uplinkscore;
+	std::string const ip = TakeTrap ( enemy )->completionA;
+	for ( int i = 0; i < 2; ++i ) {
+		LongWay ( ip.c_str () );
+		ConsequenceGenerator::CaughtHacking ( Me (), IpOf ( ip ) );
+		TheTraps ().Update ();
+		TheDoubles ().Update ();
+		printf ( "Driver: check traps caught %s, %s, opinion %d, %d entry, fines %d, seizures %d, arrests %d, rating %s, server %s, %d mail\n", Me ()->IsConnected () ? "connected" : "not connected",
+				 Traps::Open () ? "job there" : "job gone", enemy->opinion, Entries (), Fines () - fines, Seizures () - seizures, Arrests () - arrests, Me ()->rating.uplinkscore == score ? "same" : "different",
+				 IpOf ( ip ) ? "there" : "gone", CountSubject ( "That job was a trap" ) - mails );
+	}
+	NoTraps ();
+
+}
+
+static void TrapsOthers ()											// Agents and the rival look at the list
+{
+
+	int kept = 0, taken = 0;
+	for ( int i = 0; i < 6; ++i ) {
+		Company *enemy = Fresh ( 8 );
+		TheTraps ().Make ( enemy->name );
+		for ( int day = 0; day < 9; ++day ) {
+			NewDays ( 1 );
+			size_t const before = Uplink ()->missions.size ();
+			for ( int j = 0; j < 20; ++j ) {
+				NotificationEvent event;
+				event.SetRunDate ( &(game->GetWorld ()->date) );
+				event.GiveMissionToNPC ();
+			}
+			taken += (int) before - (int) Uplink ()->missions.size ();
+			TheRival ().jobtaken = false;
+			TheRival ().TakeJob ();
+			Uplink ()->ExpireOldStuff ();
+		}
+		int const index = Traps::Offered ();
+		if ( index != -1 && Uplink ()->missions.get ( index )->takenby.empty () ) ++kept;
+	}
+	NoTraps ();
+	printf ( "Driver: check traps others %d of the six are still there, others have taken %d jobs\n", kept, taken );
+
+}
+
+static void TrapsCheck ( char const *step )
+{
+
+	if ( strncmp ( step, "pay:", 4 ) == 0 )			TrapsPay ( atoi ( step + 4 ) );
+	else if ( strncmp ( step, "signs:", 6 ) == 0 )	TrapsSigns ( atoi ( step + 6 ) );
+	else if ( strcmp ( step, "advance" ) == 0 )		TrapsAdvance ();
+	else if ( strcmp ( step, "once" ) == 0 )		TrapsOnce ();
+	else if ( strcmp ( step, "expires" ) == 0 )		TrapsExpire ();
+	else if ( strcmp ( step, "back" ) == 0 || strcmp ( step, "late" ) == 0 ) TrapsLeft ( strcmp ( step, "late" ) == 0 );
+	else if ( strcmp ( step, "report" ) == 0 )		TrapsReport ();
+	else if ( strcmp ( step, "caught" ) == 0 )		TrapsCaught ();
+	else if ( strcmp ( step, "others" ) == 0 )		TrapsOthers ();
+	else if ( strcmp ( step, "proof" ) == 0 ) {
+		Company *enemy = Fresh ( 8 );
+		Computer *comp = IpOf ( TakeTrap ( enemy )->completionA );
+		int orders = 0;
+		Data *order = NULL;
+		for ( size_t i = 0; i < comp->databank.GetDataSize (); ++i )
+			if ( comp->databank.GetDataFile (i) && strncmp ( comp->databank.GetDataFile (i)->title, "payment-order", 13 ) == 0 ) { order = comp->databank.GetDataFile (i); ++orders; }
+		if ( order ) Open ( order );
+		printf ( "Driver: check traps proof %d order, read: %s\n", orders, strstr ( LastMail ()->GetSubject (), enemy->name ) ? "names the enemy" : "names nobody" );
+		NoTraps ();
+	}
+	else if ( strcmp ( step, "days" ) == 0 ) {
+		Company *enemy = Fresh ( 8 );
+		std::string const ip = TakeTrap ( enemy )->completionA;
+		ConsequenceGenerator::CaughtHacking ( Me (), IpOf ( ip ) );
+		NewDays ( 11 );
+		char const *const first = IpOf ( ip ) ? "there" : "gone";
+		NewDays ( 2 );
+		printf ( "Driver: check traps days 11 days: %s, 13 days: %s\n", first, IpOf ( ip ) ? "there" : "gone" );
+		NoTraps ();
+	}
+	else if ( strcmp ( step, "tips" ) == 0 ) {
+		Company *enemy = Fresh ( 8 );
+		Mission *mission = TheTraps ().Make ( enemy->name );
+		for ( size_t i = Uplink ()->missions.size (); i-- > 0; ) if ( !Uplink ()->missions.get (i)->trap ) Uplink ()->RemoveMission ( (int) i )->Deleteme ( true );	// Nothing else to recommend
+		int tips = 0;
+		for ( int i = 0; i < 6; ++i ) {
+			TheRival ().tips = i;
+			if ( TheRival ().Tip () && strstr ( LastMail ()->GetBody (), mission->description ) ) ++tips;
+		}
+		printf ( "Driver: check traps tips %d for the trap, %s\n", tips, Rival::CanRace ( mission ) || mission->bonus ? "race" : "no race" );
+		NoTraps ();
+	}
+	else if ( strcmp ( step, "listed" ) == 0 ) {
+		Company *enemy = Fresh ( 8 );
+		TrapRuns ( enemy );
+		std::string const ip = TheTraps ().ip, before = Everything ();
+		StoryMission ();
+		TheAffairs ().Update ();
+		TheDoubles ().Update ();
+		Drop ();
+		printf ( "Driver: check traps listed %d in the list, %s, server %s, %s\n", InList (), PhaseName (), IpOf ( ip ) ? "there" : "gone", before == Everything () ? "all as before" : "something has changed" );
+		NoTraps ();
+	}
+	else if ( strcmp ( step, "taken" ) == 0 ) {
+		Company *enemy = Fresh ( 8 );
+		TrapRuns ( enemy );
+		Mission *mission = Uplink ()->RemoveMission ( Traps::Offered () );
+		Me ()->GiveMission ( mission );
+		TheTraps ().Update ();
+		int const mails = CountSubject ( "Your client does not exist" );
+		StoryMission ();
+		TheAffairs ().Update ();
+		TheAffairs ().Update ();
+		Drop ();
+		char const *const job = Traps::Taken () != -1 ? "job there" : "job gone";
+		std::string const phase = PhaseName ();
+		enemy->SetOpinion ( 0 );
+		ConsequenceGenerator::CaughtHacking ( Me (), IpOf ( mission->completionA ) );
+		printf ( "Driver: check traps taken %s, %s, %d mail, caught: opinion %d, %d entries\n", job, phase.c_str (), CountSubject ( "Your client does not exist" ) - mails, enemy->opinion, Entries () );
+		NoTraps ();
+	}
+	else if ( strcmp ( step, "warning" ) == 0 ) {
+		Company *enemy = Fresh ( 8 );
+		int const mails = CountSubject ( "Somebody asks about you" );
+		enemy->SetOpinion ( -80 );
+		TheAffairs ().Begin ( Affairs::TRAP, enemy->name );
+		printf ( "Driver: check traps warning %d mail, %s\n", CountSubject ( "Somebody asks about you" ) - mails, strstr ( LastMail ()->GetBody (), "jobs that pay too well" ) ? "says it" : "does not say it" );
+		NoTraps ();
+	}
+	else if ( strcmp ( step, "visit" ) == 0 ) {							// The best security that this rating meets
+		Company *enemy = Fresh ( 6 );
+		Computer *comp = NULL;
+		for ( int i = 0; i < 300; ++i ) {
+			comp = IpOf ( TakeTrap ( enemy )->completionA );
+			if ( comp->security.GetSystemType ( SECURITY_TYPE_PROXY ) && comp->security.GetSystemType ( SECURITY_TYPE_FIREWALL ) && comp->security.GetSystemType ( SECURITY_TYPE_MONITOR ) && !comp->security.GetSystemType ( SECURITY_TYPE_ENCRYPTION ) &&
+				 comp->security.GetSystemType ( SECURITY_TYPE_PROXY )->level >= 2 ) break;
+			NoTraps ();
+		}
+		Route ( comp, 16 );
+	}
+	else if ( strcmp ( step, "pick" ) == 0 ) {							// The order, with a click on its line
+		Computer *comp = IpOf ( TheTraps ().ip );
+		int row = 0;
+		bool found = false;
+		for ( ; !found && row < 15; ++row ) {
+			char name [64];
+			UplinkSnprintf ( name, sizeof ( name ), "fileserverscreen_file %d", row );
+			Data *file = NULL;
+			int size = 0, index = -1;
+			FileServerScreenInterface::GetInfoRowDisplayDataBank ( &(comp->databank), row, &file, &size, &index );
+			if ( !file || strncmp ( file->title, "payment-order", 13 ) != 0 || !EclGetButton ( name ) ) continue;
+			found = true;
+			EclGetButton ( name )->MouseUp ();
+		}
+		printf ( "Driver: check traps pick %s\n", found ? "clicked" : "not found" );
+	}
+	else if ( strcmp ( step, "leave" ) == 0 ) {
+		Connection *connection = Me ()->GetConnection ();
+		int const percent = connection->traceprogress * 100 / std::max ( (int) connection->GetSize () - 1, 1 );
+		bool const caught = !connection->Connected ();
+		DataBank &bank = Me ()->GetGateway ( GATEWAYSTATUS_FILES )->databank;
+		bool with = false;
+		for ( size_t i = 0; i < bank.GetDataSize (); ++i ) if ( bank.GetDataFile (i) && strncmp ( bank.GetDataFile (i)->title, "payment-order", 13 ) == 0 ) with = true;
+		Leave ();
+		printf ( "Driver: check traps leave %s the order, %s, trace at %d percent\n", with ? "with" : "without", caught ? "caught" : "not caught", percent );
+	}
+	else if ( strcmp ( step, "prepare" ) == 0 ) {
+		Company *enemy = Fresh ( 8 );
+		TrapRuns ( enemy );
+		Me ()->GiveMission ( Uplink ()->RemoveMission ( Traps::Offered () ) );
+		TheTraps ().Update ();
+	}
+	else if ( strcmp ( step, "show" ) == 0 ) {
+		Computer *comp = IpOf ( TheTraps ().ip );
+		bool order = false;
+		for ( size_t i = 0; comp && i < comp->databank.GetDataSize (); ++i ) if ( comp->databank.GetDataFile (i) && strncmp ( comp->databank.GetDataFile (i)->title, "payment-order", 13 ) == 0 ) order = true;
+		printf ( "Driver: check traps show trap %s, server %s, order %s, %s, %s, mail %s\n", Traps::Taken () != -1 ? "with the player" : Traps::Offered () != -1 ? "in the list" : "gone", comp ? "there" : "gone", order ? "there" : "gone",
+				 TheTraps ().caught ? "somebody was caught" : "nobody was caught", PhaseName (), Traps::Taken () != -1 && game->GetWorld ()->GetMailTarget ( Me ()->missions.get ( Traps::Taken () )->contact ) ? "arrives" : "comes back" );
+	}
+	else printf ( "Driver: check target traps %s is unknown\n", step );
+
+}
+
 static int Different ( std::string const &text )					// Dates in a saved line
 {
 
@@ -2691,6 +3152,7 @@ void TargetCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "breakin" ) == 0 )	BreakInCheck ( step );
 	else if ( strcmp ( what, "secure" ) == 0 )	SecureCheck ( step );
 	else if ( strcmp ( what, "doubles" ) == 0 )	DoublesCheck ( step );
+	else if ( strcmp ( what, "traps" ) == 0 )	TrapsCheck ( step );
 	else if ( strcmp ( what, "terminal" ) == 0 )	TerminalCheck ( step );
 	else									printf ( "Driver: check target %s %s is unknown\n", what, step );
 

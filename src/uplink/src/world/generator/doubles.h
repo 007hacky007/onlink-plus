@@ -51,7 +51,7 @@ protected:
 
 public:
 
-	Computer *Make ( Computer const *real, std::string const &name, std::string const &owner, bool withfiles, bool job );	// NULL = there is one with that name
+	Computer *Make ( Computer const *real, std::string const &name, std::string const &owner, std::string const &shown, bool withfiles, bool job );	// Shown = on its pages.  NULL = there is one with that name
 	void Remove ( std::string const &ip );					// Waits while the player is connected there
 
 	size_t Count () const { return doubles.size (); }

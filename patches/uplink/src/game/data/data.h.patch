@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/data/data.h
 base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
-result-sha256 ce5480b0879510a5bb73fb661fa9055d54cd04a8db5d79423c61878702463813
+result-sha256 9308bc247a1cc5352c73e9c8271ffb051ebd3a6a48084a84ceee4332d12e1ced
 @@ 26 2 2 -
 +#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
 +#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
@@ -251,7 +251,7 @@ result-sha256 ce5480b0879510a5bb73fb661fa9055d54cd04a8db5d79423c61878702463813
 +#define DOUBLE_ONE_IN 24								// Jobs, a quarter of all that go wrong
 +#define DOUBLE_OPINION -10
 +#define DOUBLE_EXTRA 20								// Percent more for the right server
-+#define DOUBLE_FILES 4
++#define DOUBLE_FILES 3
 +#define TRAP_DAYS 10
 +#define TRAP_PAY_LEAST 30								// Percent more than usual
 +#define TRAP_PAY_MOST 50

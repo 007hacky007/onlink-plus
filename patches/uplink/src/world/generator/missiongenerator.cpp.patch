@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/missiongenerator.cpp
 base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
-result-sha256 6ac9f1d5fd0f90240527d4c2ed75661c29265c92bae49723f994452f431c072b
+result-sha256 9c06d956e2d8f19a8fbcbed5b7ff36b0311b821aa86a6bf476372872fb264bd4
 @@ 11 0 4 -
 +#include <sstream>
 +#include <set>
@@ -2423,32 +2423,48 @@ result-sha256 6ac9f1d5fd0f90240527d4c2ed75661c29265c92bae49723f994452f431c072b
 @@ 2691 2 2 MissionGenerator::Generate_RemoveComputer
 +	mission->SetDetails		 ( details.str ().c_str () );
 +	mission->SetFullDetails  ( fulldetails.str ().c_str () );
-@@ 2696 6 1 MissionGenerator::Generate_RemoveComputer
+@@ 2696 118 1 MissionGenerator::Generate_RemoveComputer
 +	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
-@@ 2709 6 0 MissionGenerator::Generate_RemoveComputer
-@@ 2723 1 0 MissionGenerator::Generate_RemoveUser
-@@ 2726 1 0 MissionGenerator::Generate_RemoveUser
-@@ 2728 1 0 MissionGenerator::Generate_RemoveUser
-@@ 2731 3 1 MissionGenerator::Generate_RemoveUser
+@@ 2823 0 146 MissionGenerator::IsMissionComplete
++Mission *MissionGenerator::Generate_RemoveUser ( Company *employer )
++{
++
++	int difficulty = (int) NumberGenerator::RandomNormalNumber ( MINDIFFICULTY_MISSION_REMOVEUSER, DIFFICULTY_MISSION_VARIANCE );
++	if ( difficulty < MINDIFFICULTY_MISSION_REMOVEUSER ) difficulty = MINDIFFICULTY_MISSION_REMOVEUSER;
++
++	UplinkAssert ( employer );
++
++	// Set up the basic variables of the mission
++
++	int payment			= (int) NumberGenerator::RandomNormalNumber ( (float) ( difficulty * PAYMENT_MISSION_REMOVEUSER ),
 +																	  (float) ( difficulty * PAYMENT_MISSION_REMOVEUSER * PAYMENT_MISSION_VARIANCE ) );
-@@ 2737 2 2 MissionGenerator::Generate_RemoveUser
++	int minrating		= difficulty;
++	int acceptrating	= minrating + NumberGenerator::RandomNumber ( 3 );
++
 +	if ( minrating > 15 ) minrating = 15;
 +	if ( acceptrating > 16 ) acceptrating = 16;
-@@ 2742 0 2 MissionGenerator::Generate_RemoveUser
++
++	payment = int ( payment / 100 ) * 100;				// Rounds payment to the nearest 100
++
 +	char personname [SIZE_PERSON_NAME];					// Person to send completion email to
 +	UplinkSnprintf ( personname, sizeof ( personname ), "internal@%s.net", NameGenerator::GenerateEmailDomain ( employer->name ) );
-@@ 2743 7 1 MissionGenerator::Generate_RemoveUser
++
 +	// Find the target person (never the player)
-@@ 2754 4 0 MissionGenerator::Generate_RemoveUser
-@@ 2759 3 2 MissionGenerator::Generate_RemoveUser
++
++	Person *target = WorldGenerator::GetRandomPerson ();
++	if ( target == game->GetWorld ()->GetPlayer () ) return NULL;
++
++	char description [SIZE_MISSION_DESCRIPTION];
 +	std::ostringstream details;
 +	std::ostringstream fulldetails;
-@@ 2765 4 4 MissionGenerator::Generate_RemoveUser
++
++	UplinkStrncpy ( description, "Highly skilled Agent required for removal job", sizeof ( description ) );
++
 +	details << "Payment for this job is " << payment << " credits." << std::endl
 +		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
 +		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
 +		<< std::endl;
-@@ 2770 14 8 MissionGenerator::Generate_RemoveUser
++
 +	fulldetails << "Recently this {man woman} has become quite an annoyance and we would like {him her} "
 +		   "removed. We do not care how you do it, as long as {his her} life is destroyed by "
 +		   "the time you have finished." << std::endl
@@ -2457,21 +2473,18 @@ result-sha256 6ac9f1d5fd0f90240527d4c2ed75661c29265c92bae49723f994452f431c072b
 +		<< std::endl
 +		<< "Once you have completed the task, send a mail to " << personname << " and we will determine if you have been successful." << std::endl
 +		<< "END";
-@@ 2790 1 0 MissionGenerator::Generate_RemoveUser
-@@ 2792 1 0 MissionGenerator::Generate_RemoveUser
-@@ 2796 1 1 MissionGenerator::Generate_RemoveUser
+=336 7
++
++	Mission *mission = new Mission ();
++	mission->SetTYPE		 ( MISSION_REMOVEUSER );
 +	mission->SetCompletion   ( target->name, NULL, NULL, NULL, NULL );
-@@ 2804 2 2 MissionGenerator::Generate_RemoveUser
+=346 7
 +	mission->SetDetails		 ( details.str ().c_str () );
 +	mission->SetFullDetails  ( fulldetails.str ().c_str (), target->female );
-@@ 2808 6 1 MissionGenerator::Generate_RemoveUser
++	mission->SetWhySoMuchMoney ( "A great deal of skill will be required." );
++	mission->SetHowSecure ( "That depends on the method you use." );
 +	if ( !game->IsRunning () )	mission->SetCreateDate ( &postdate );
-@@ 2818 0 87 MissionGenerator::Generate_RemoveUser
-+
-+	return mission;
-+
-+}
-+
+=363 9
 +Mission *MissionGenerator::Generate_RemoveCompany ( Company *employer, int mindifficulty )
 +{
 +	return NULL;
@@ -2554,6 +2567,13 @@ result-sha256 6ac9f1d5fd0f90240527d4c2ed75661c29265c92bae49723f994452f431c072b
 +							   "Return the data to us at address internal@uplink.net" );
 +	mission->GiveLink		 ( IP_UPLINKTESTMACHINE );
 +	mission->SetCreateDate	 ( &game->GetWorld ()->date );
++
++	return mission;
++
++}
++
+@@ 2827 0 1 MissionGenerator::IsMissionComplete
++	if ( mission->trap ) return false;								// Nobody reads it
 @@ 2832 1 1 MissionGenerator::IsMissionComplete
 +		case MISSION_FINDDATA:				return IsMissionComplete_FindData		 ( mission, person, message );		break;
 @@ 2839 0 1 MissionGenerator::IsMissionComplete
@@ -3112,8 +3132,9 @@ result-sha256 6ac9f1d5fd0f90240527d4c2ed75661c29265c92bae49723f994452f431c072b
 @@ 4045 3 0 MissionGenerator::MissionNotCompleted
 @@ 4050 1 1 MissionGenerator::MissionFailed
 +void MissionGenerator::MissionFailed ( Mission *mission, Person *person, char const *reason, bool blamed )
-@@ 4056 0 2 MissionGenerator::MissionFailed
+@@ 4056 0 3 MissionGenerator::MissionFailed
 +	Diary::Write ( "job failed", std::string ( mission->description ) + ": " + reason );
++	if ( mission->trap ) return;									// Nobody has ordered it
 +
 @@ 4058 0 1 MissionGenerator::MissionFailed
 +	if ( blamed ) Relations::Failed ( mission );

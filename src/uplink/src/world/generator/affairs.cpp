@@ -31,6 +31,7 @@
 #include "world/generator/breakin.h"
 #include "world/generator/framing.h"
 #include "world/generator/trail.h"
+#include "world/generator/traps.h"
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/relations.h"
@@ -245,6 +246,7 @@ bool Affairs::Possible ( int kind, std::string const &by )
 		case BOUNTY		:	return Plot ().relations.CanStrike ( company ) && rival.TakesBounty ();
 		case FRAMING	:	return Framing::Possible () && !Plot ().framing.Active ();
 		case BREAKIN	:	return !Plot ().breakin.Running ();
+		case TRAP		:	return Plot ().traps.Possible ();
 		default			:	return false;
 	}
 
@@ -443,7 +445,7 @@ void Affairs::WriteWarning () const
 		"Your name was mentioned in a conversation that I should not have heard. It was not about your birthday."
 	};
 	Write ( from, "Somebody asks about you", std::string ( texts [NumberGenerator::RandomNumber ( 3 )] ) +
-			"\n\nI do not know what they want to do. If I were you, I would keep an eye on my record and my mail for the next days, and have my tools ready.\n\n" + signature );
+			"\n\nI do not know what they want to do. If I were you, I would keep an eye on my record and my mail for the next days, and have my tools ready. And I would look twice at jobs that pay too well.\n\n" + signature );
 
 }
 
@@ -480,7 +482,7 @@ bool Affairs::Frame ()
 void Affairs::Attack ()
 {
 
-	static int const LONGEST [] = { BLACKLIST_DAYS + 1, AFFAIR_BOUNTY_DAYS, AFFAIR_BOUNTY_DAYS, 1, FRAMING_DAYS, 1, 1 };
+	static int const LONGEST [] = { BLACKLIST_DAYS + 1, AFFAIR_BOUNTY_DAYS, AFFAIR_BOUNTY_DAYS, 1, FRAMING_DAYS, 1, TRAP_DAYS };
 	{
 		CrissCross::System::MutexHolder lock ( &m );
 		phase = RUNNING;
@@ -518,6 +520,7 @@ void Affairs::Attack ()
 							End ( "done" );						break;
 		case FRAMING	:	if ( !Frame () ) End ( "nobody could do it" );	break;
 		case BREAKIN	:	if ( !Visit () ) End ( "nobody could do it" );	break;
+		case TRAP		:	if ( !Plot ().traps.Make ( by ) ) End ( "nobody could do it" );	break;
 		default			:	UplinkAbort ( "Unrecognised affair" );
 
 	}
@@ -549,6 +552,7 @@ bool Affairs::Over () const
 		case RACE		:	return !Plot ().rival.Racing () && ( late || !Plot ().rival.Forcing () );
 		case FRAMING	:	return !Plot ().framing.Active ();		// It ends by itself, solved or not
 		case BREAKIN	:	return !Plot ().breakin.Running ();
+		case TRAP		:	return !Traps::Open ();
 		default			:	return late;
 	}
 
@@ -581,6 +585,7 @@ void Affairs::Withdraw ()
 		case RACE		:	Plot ().rival.StopRace ();					break;
 		case FRAMING	:	Plot ().framing.TakeBack ();				break;
 		case BREAKIN	:	Plot ().breakin.Leave ();					break;
+		case TRAP		:	Plot ().traps.Withdraw ();					break;
 		default			:	break;
 	}
 

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/generator/namegenerator.h
 base-sha256 eb53a7fe7b07b8a3882e36fd034d71b8862f8582f1e4e00d9a0e73b8d6b19131
-result-sha256 eb2afc2ff68f874977c08d3f4e20efe554926951a96ae8f831b5682f1bf3b90e
+result-sha256 b750371c05a4a2bebe98616221274b6c4b71ee1a088091c2ec7d3c5b40af55e7
 @@ 14 0 1 -
 +	static LList <char *> fornames_f;
 @@ 18 0 5 -
@@ -13,7 +13,8 @@ result-sha256 eb2afc2ff68f874977c08d3f4e20efe554926951a96ae8f831b5682f1bf3b90e
 @@ 19 1 0 -
 @@ 24 0 1 -
 +	static void LoadNames ( bool newgame = false );
-@@ 27 1 2 -
+@@ 26 2 3 -
++	static char *GenerateCompanyName ( bool used = true );			// False = the name can come again
 +	static char *GenerateISPName ();
 +	static char *GeneratePersonName ( bool female );
 @@ 34 0 2 -

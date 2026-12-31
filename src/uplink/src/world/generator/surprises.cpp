@@ -84,7 +84,7 @@ Surprises::Surprises ()
 bool Surprises::Possible ( Mission const *mission )
 {
 
-	if ( mission->TYPE != MISSION_STEALFILE && mission->TYPE != MISSION_DESTROYFILE && mission->TYPE != MISSION_PLANTFILE &&
+	if ( mission->trap || mission->TYPE != MISSION_STEALFILE && mission->TYPE != MISSION_DESTROYFILE && mission->TYPE != MISSION_PLANTFILE &&
 		 mission->TYPE != MISSION_REMOVECOMPUTER ) return false;
 
 	int part, parts, bonus;

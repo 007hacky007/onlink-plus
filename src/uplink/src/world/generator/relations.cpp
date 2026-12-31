@@ -299,7 +299,7 @@ void Relations::ChangeAll ( std::vector <std::string> const &names, int amount )
 bool Relations::Counts ( Mission const *mission )
 {
 
-	return mission->TYPE != MISSION_PAYFINE && mission->TYPE != MISSION_SPECIAL && mission->TYPE != MISSION_NONE;
+	return !mission->trap && mission->TYPE != MISSION_PAYFINE && mission->TYPE != MISSION_SPECIAL && mission->TYPE != MISSION_NONE;
 
 }
 

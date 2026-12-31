@@ -30,6 +30,7 @@
 #include "world/company/mission.h"
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
+#include "world/computer/computerscreen/computerscreen.h"
 #include "world/computer/recordbank.h"
 #include "world/computer/securitysystem.h"
 #include "world/generator/computergenerator.h"
@@ -38,6 +39,7 @@
 #include "world/generator/numbergenerator.h"
 #include "world/generator/relations.h"
 #include "world/generator/surprises.h"
+#include "world/generator/traps.h"
 #include "world/generator/worldgenerator.h"
 
 #include "interface/interface.h"
@@ -121,7 +123,7 @@ bool Doubles::Since ( char const *ip, Date &since ) const
 
 // The same kind of computer with the same security, but nobody is behind it
 
-Computer *Doubles::Make ( Computer const *real, std::string const &name, std::string const &owner, bool withfiles, bool job )
+Computer *Doubles::Make ( Computer const *real, std::string const &name, std::string const &owner, std::string const &shown, bool withfiles, bool job )
 {
 
 	UplinkAssert ( real );
@@ -149,6 +151,7 @@ Computer *Doubles::Make ( Computer const *real, std::string const &name, std::st
 
 	if ( real->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME )	generateCentralMainframeScreens ( comp );
 	else												generateInternalServicesMachineScreens ( comp );
+	for ( size_t i = 0; i < comp->screens.size (); ++i ) if ( comp->screens.valid (i) ) comp->screens.get (i)->SetMainTitle ( shown.c_str () );
 	game->GetWorld ()->CreateComputer ( comp );
 
 	LogInRecord *record = new LogInRecord ();
@@ -162,7 +165,7 @@ Computer *Doubles::Make ( Computer const *real, std::string const &name, std::st
 	comp->databank.setSize ( 40 );
 	for ( int i = 0; withfiles && i < DOUBLE_FILES; ++i ) {
 		Data *file = new Data ();
-		file->SetTitle ( NameGenerator::GenerateDataName ( owner.c_str (), DATATYPE_DATA ) );
+		file->SetTitle ( NameGenerator::GenerateDataName ( shown.c_str (), DATATYPE_DATA ) );
 		file->SetDetails ( DATATYPE_DATA, 1 + NumberGenerator::RandomNumber ( 6 ), 0, 0 );
 		if ( !comp->databank.insert ( file ) ) file->Deleteme ( true );
 	}
@@ -245,7 +248,7 @@ void Doubles::Accepted ( Mission *mission )
 	if ( text.find ( real->ip ) == std::string::npos ) return;
 
 	Computer const *comp = Make ( real, std::string ( real->companyname ) + ( real->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME ? " Central Main Frame" : " Internal Service Machine" ),
-								  real->companyname, true, true );
+								  real->companyname, real->companyname, true, true );
 	if ( !comp ) return;
 	Readdress ( mission, real->ip, comp->ip );
 	mission->surprise = SURPRISE_DOUBLE;
@@ -313,7 +316,10 @@ bool Doubles::Caught ( Computer *comp )
 		game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
 		game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 2 );
 	}
-	if ( !job ) return true;
+	if ( !job ) {
+		game->GetWorld ()->plotgenerator.traps.Caught ( comp );
+		return true;
+	}
 
 	Company *company = game->GetWorld ()->GetCompany ( comp->companyname );
 	if ( Relations::Ordinary ( company ) ) Relations::Change ( company, DOUBLE_OPINION );

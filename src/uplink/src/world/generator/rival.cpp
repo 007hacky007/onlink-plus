@@ -323,7 +323,7 @@ Mission *Rival::TakeJob ()
 	Mission *best = NULL;
 	for ( size_t i = 0; i < uplink->missions.size (); ++i ) {
 		Mission *mission = uplink->missions.get (i);
-		if ( mission->TYPE == MISSION_SPECIAL || mission->TYPE == MISSION_FREEAGENT || mission->npcpriority || !mission->takenby.empty () ||
+		if ( mission->TYPE == MISSION_SPECIAL || mission->TYPE == MISSION_FREEAGENT || mission->trap || mission->npcpriority || !mission->takenby.empty () ||
 			 agent->rating.uplinkrating < mission->minuplinkrating || game->GetWorld ()->date.DaysSince ( mission->createdate ) < RIVAL_JOB_AGE ) continue;
 		if ( !best || mission->difficulty > best->difficulty ) best = mission;			// They are proud
 	}
@@ -428,7 +428,7 @@ void Rival::Accepted ( Mission *mission )
 {
 
 	UplinkAssert ( mission );
-	if ( state != ACTIVE ) return;
+	if ( state != ACTIVE || mission->trap ) return;
 	MaybeNote ( mission );
 	MaybeRace ( mission );
 
@@ -695,7 +695,7 @@ bool Rival::Tip ()
 	Mission *best = NULL;
 	for ( size_t i = 0; i < uplink->missions.size (); ++i ) {							// The newest is there for the longest time
 		Mission *mission = uplink->missions.get (i);
-		if ( mission->TYPE == MISSION_SPECIAL || mission->TYPE == MISSION_FREEAGENT || mission->payment <= 0 || !mission->takenby.empty () || mission->bonus > BONUS_MAX - BONUS_TIP ||
+		if ( mission->TYPE == MISSION_SPECIAL || mission->TYPE == MISSION_FREEAGENT || mission->trap || mission->payment <= 0 || !mission->takenby.empty () || mission->bonus > BONUS_MAX - BONUS_TIP ||
 			 mission->minuplinkrating > rating || mission->acceptrating > rating || Relations::Refuses ( game->GetWorld ()->GetCompany ( mission->employer ) ) ) continue;
 		if ( !best || mission->createdate.After ( &(best->createdate) ) ) best = mission;
 	}

@@ -189,7 +189,7 @@ std::vector <Traceroute::Line> Traceroute::Lines ( std::string const &ip )
 	line.text = text;
 	lines.push_back ( line );
 
-	line.red = false;
+	line.red = wrong && strncmp ( comp->name, comp->companyname, strlen ( comp->companyname ) ) != 0;
 	line.text = std::string ( "Owner: " ) + ( somebody ? "a private person" : comp->companyname );
 	lines.push_back ( line );
 	line.red = wrong;
