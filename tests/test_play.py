@@ -114,6 +114,27 @@ click useridscreen_proceed
 """
 
 
+SHELF = 37  # rows of the shop that fit on the screen
+
+
+def offset(name):
+    """How far the shop has to be scrolled until the program stands in the last row."""
+    text = (TREE / "uplink/src/game/data/data.cpp").read_text(encoding="latin-1")
+    listed = text[text.index("SOFTWARE_UPGRADES [] = {") : text.index("int const NUM_STARTINGSOFTWAREUPGRADES")]
+    names = list(dict.fromkeys(re.findall(r'^\t{7}"([^"\n]+)",', listed, re.MULTILINE)))
+    return max(0, names.index(name) - SHELF + 1), names.index(name)
+
+
+def buy(name, details="", after=None):
+    """The program that was bought before in the same visit says how far the list is scrolled already."""
+    scrolled = offset(after)[0] if after else 0
+    needed, place = max(offset(name)[0], scrolled), offset(name)[1]
+    return (
+        "click scrolldown swsales_scroll\n" * (needed - scrolled)
+        + f"click SWsale {place - needed}\npause 800\n{details}text swsales_details\nclick swsales_accept\npause 1000\n"
+    )
+
+
 def day(mission):
     """The shop, the bank, the news and the missions. A mission adds an address to the list."""
     return f"""
@@ -122,14 +143,7 @@ click linksscreen_link 2
 {SIGN_IN}{MENU}
 click menuscreentext 2 *
 pause 3500
-click scrolldown swsales_scroll
-click scrolldown swsales_scroll
-click scrolldown swsales_scroll
-click SWsale 36
-pause 800
-text swsales_details
-click swsales_accept
-pause 2500
+{buy("Password_Breaker")}pause 1500
 click swsales_exit
 {MENU}
 click worldmap_connect
@@ -351,14 +365,8 @@ def run(menu, name):
     )
 
 
-def buy(row, details=""):
-    return f"click SWsale {row}\npause 600\n{details}text swsales_details\nclick swsales_accept\npause 1000\n"
-
-
 CODE = "click useridscreen_code 0\npause 800\nclick useridscreen_proceed\n"
 OFF = "click worldmap_connect\nclick disconnectedscreen_click*\npause 1500\n"
-DOWN = "click scrolldown swsales_scroll\n" * 40  # to the end of the list
-LITTLE = "click scrolldown swsales_scroll\n" * 3  # the Password Breaker stands below the first page
 NEXT = "click tutorial_next *\n"
 
 
@@ -411,7 +419,7 @@ FIRST_HACK = (
     + at("The best place to buy") + link(UPLINK) + told("Unlike most sites")
     + at("You can either type") + CODE + told("We're in.", "This computer system provides")
     + told("You can access Uplink") + at("We want to upgrade") + choose("Software")
-    + told("This screen lists", "The first tool you") + at("Scroll down the list") + LITTLE + buy(36)
+    + told("This screen lists", "The first tool you") + at("Scroll down the list") + buy("Password_Breaker")
     + told("That software tool") + at("Disconnect from here") + OFF
     + link(TEST_MACHINE) + "click messagescreen_click 1*\n" + told("We want to run our")
     + at("Click on the software Run") + "click hud_software\npause 800\n"
@@ -425,7 +433,7 @@ SECOND_HACK = (
     told("Oh dear.", "They noticed", "Because this is", "This tutorial will now")
     + told("The first thing we need") + at("Connect to the Uplink Internal") + link(UPLINK) + CODE
     + choose("Software") + told("Scroll down the list and click", "There are several Versions")
-    + at("You can afford") + DOWN + buy(33, "click swsales_nextver\npause 500\n")
+    + at("You can afford") + buy("Trace_Tracker", "click swsales_nextver\npause 500\n")
     + at("You've now bought") + run("Security", "Trace_Tracker")
     + told("The Trace Tracker is", "Having a warning", "We do this by")
     + at("First, disconnect") + OFF
@@ -552,7 +560,7 @@ def test_first_mission(games, easy):
     way = detour(home, address)
     row = rows(home, "neo", FILES.format(title)).index((title,))
     script = (
-        ENTER + link(2) + CODE + choose("Software") + buy(34) + LITTLE + buy(36) + "click swsales_exit\n"
+        ENTER + link(2) + CODE + choose("Software") + buy("Log_Deleter") + buy("Password_Breaker", after="Log_Deleter") + "click swsales_exit\n"
         + choose("Mission") + f"click BBmessage {mission}\npause 1000\nclick bbs_accept\npause 3000\n"
         + OFF + f"connect {way}\npause 1000\n" + run("Crackers", "Password_Breaker")
         + f"click useridscreen_code\nwait useridscreen_code = {code}\npause 200\n"
