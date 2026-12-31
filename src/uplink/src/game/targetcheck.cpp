@@ -92,7 +92,9 @@ static void NewDay ()												// Only what companies, the rival, the affairs 
 	world->plotgenerator.rival.Update ();
 	world->plotgenerator.affairs.Update ();
 	world->plotgenerator.framing.Update ();
-	world->plotgenerator.breakin.Update ();							// Else a thief stays for ever
+	world->plotgenerator.breakin.Update ();							// Else a thief stays for ever, or a trap in the list
+	world->plotgenerator.traps.Update ();
+	world->plotgenerator.doubles.Update ();
 
 }
 
@@ -2363,6 +2365,7 @@ static void DoublesDone ( char const *step )						// The job is done on the real
 		real->databank.insert ( file );
 	}
 	else {
+		if ( IpOf ( real->gatewayip ) ) IpOf ( real->gatewayip )->databank.Format ();	// Else the company still has everything
 		real->databank.Format ();
 		real->SetIsRunning ( false );
 		real->CheckForSecurityBreaches ();							// Writes it in the news
@@ -3519,6 +3522,178 @@ static void AlertsCheck ( char const *step )
 
 }
 
+// ============================================================================
+// Everything together
+
+static char const *const KIND_NAMES [] = { "blacklist", "bounty", "race", "talk", "framing", "break-in", "trap" };
+
+static void Hour ()													// All that is hostile, as the game does it
+{
+
+	PlotGenerator &plot = game->GetWorld ()->plotgenerator;
+	game->GetWorld ()->date.AdvanceHour ( 1 );
+	plot.relations.Update ();
+	plot.rival.Update ();
+	plot.affairs.Update ();
+	plot.framing.Update ();
+	plot.traps.Update ();
+	plot.doubles.Update ();
+	plot.alerts.Update ();
+	plot.trail.Update ();
+	if ( plot.breakin.Running () ) Wait ( 300 );
+	else plot.breakin.Update ();
+
+}
+
+static int ProgramsWorth ()
+{
+
+	int worth = 0;
+	for ( size_t i = 0; i < Files ().GetDataSize (); ++i )
+		if ( Files ().GetDataFile (i) && Files ().GetDataFile (i)->TYPE == DATATYPE_PROGRAM ) worth += std::max ( 0, Affairs::Price ( Files ().GetDataFile (i)->title ) );
+	return worth;
+
+}
+
+static int LostOpinions ( std::map <std::string, int> &before )		// Of all who think worse of the player now than ever before
+{
+
+	int lost = 0;
+	std::vector <Company *> const companies = Companies ();
+	for ( size_t i = 0; i < companies.size (); ++i ) {
+		std::map <std::string, int>::iterator const known = before.find ( companies [i]->name );
+		if ( known == before.end () ) before [companies [i]->name] = companies [i]->opinion;
+		else if ( companies [i]->opinion < known->second ) {
+			lost += known->second - companies [i]->opinion;
+			known->second = companies [i]->opinion;
+		}
+	}
+	return lost;
+
+}
+
+static int CountData ()
+{
+
+	int count = 0;
+	for ( size_t i = 0; i < Files ().GetDataSize (); ++i ) if ( Files ().GetDataFile (i) ) ++count;
+	return count;
+
+}
+
+static Company *Victim ( bool tools )								// Everything that somebody could lose
+{
+
+	NoAlerts ();
+	if ( TheFraming ().Active () ) TheFraming ().TakeBack ();
+	if ( Me ()->GetGateway ( GATEWAYSTATUS_FILES )->memorysize < 120 ) Me ()->GetGateway ( GATEWAYSTATUS_FILES )->ChangeMemorySize ( 120 );
+	Bare ();
+	if ( tools ) {
+		Equip ();
+		for ( int i = 0; i < 8; ++i ) Give ( SPARES [i], SOFTWARETYPE_OTHER );
+		Stolen ( "Test data 1", Companies () [2]->name );
+		Stolen ( "Test data 2", Companies () [3]->name );
+	}
+	else for ( int i = 0; i < 4; ++i ) DeleteFile ( Me ()->GetGateway ( GATEWAYSTATUS_FILES ), TOOLS [i] );
+	MyRecord ()->setConviction ( "None" );
+	Company *company = Companies () [0];
+	company->SetOpinion ( -80 );
+	TheRival ().Change ( -200 );
+	return company;
+
+}
+
+static bool Starts ( int kind, Company const *company )
+{
+
+	bool const own = kind == Affairs::RACE || kind == Affairs::TALK;
+	return TheAffairs ().Begin ( kind, own ? "" : company->name );
+
+}
+
+static void AllLoss ()
+{
+
+	int const job = 8 * PAYMENT_MISSION_STEALFILE;
+	for ( int kind = Affairs::FRAMING; kind <= Affairs::TRAP; ++kind ) {
+		double sum = 0;
+		int begun = 0;
+		for ( int i = 0; i < 60; ++i ) {
+			Company *company = Victim ( true );
+			if ( i % 2 ) for ( int j = 0; j < 2; ++j ) DeleteFile ( Me ()->GetGateway ( GATEWAYSTATUS_FILES ), j ? "Test data 1" : "Test data 2" );	// Then they take a program
+			SetMoney ( 10 * job );
+			int const before = Me ()->GetBalance () + ProgramsWorth ();
+			if ( !Starts ( kind, company ) ) continue;
+			++begun;
+			for ( int hour = 0; hour < 24 * 25 && TheAffairs ().Active (); ++hour ) Hour ();
+			sum += before - Me ()->GetBalance () - ProgramsWorth ();
+		}
+		printf ( "Driver: check all loss %s: %d credits, %d begun\n", KIND_NAMES [kind], (int) ( sum / std::max ( begun, 1 ) ), begun );
+	}
+	printf ( "Driver: check all loss job: %d credits\n", job );
+	NoAlerts ();
+	SetMoney ( 9000 );
+
+}
+
+static void AllEnds ()
+{
+
+	for ( int kind = 0; kind < Affairs::NUM_KINDS; ++kind ) {
+		Company *company = Victim ( true );
+		SetMoney ( 100 );
+		int const fines = Fines (), seizures = Seizures (), arrests = Arrests ();
+		if ( !Starts ( kind, company ) ) printf ( "Driver: check all ends %s did not begin\n", KIND_NAMES [kind] );
+		for ( int hour = 0; hour < 24 * 40; ++hour ) Hour ();
+		printf ( "Driver: check all ends %s: seizures %d, arrests %d, fines %d, %s, %s, %s\n", KIND_NAMES [kind], Seizures () - seizures, Arrests () - arrests, Fines () - fines,
+				 Me ()->GetBalance () >= 0 ? "no debt" : "a debt", Me ()->GetStatus () == PERSON_STATUS_NONE ? "free" : "not free",
+				 !Me ()->GetGateway ( GATEWAYSTATUS_FILES )->nuked ? "gateway there" : "gateway gone" );
+	}
+	NoAlerts ();
+	SetMoney ( 9000 );
+
+}
+
+static void AllSigns ()
+{
+
+	for ( int tools = 0; tools < 2; ++tools ) for ( int kind = 0; kind < Affairs::NUM_KINDS; ++kind ) {
+		Company *company = Victim ( tools == 1 );
+		SetMoney ( 50000 );
+		if ( !tools ) Stolen ( "Test data 1", Companies () [2]->name );
+		size_t const mails = Me ()->messages.size ();
+		std::string const record = MyRecord ()->getConviction ();
+		int const balance = Me ()->GetBalance (), files = CountData ();
+		char const *result = "impossible";
+		if ( Starts ( kind, company ) ) {
+			result = "no harm";
+			std::map <std::string, int> opinions;
+			LostOpinions ( opinions );
+			for ( int hour = 0; hour < 24 * 30; ++hour ) {
+				bool const sign = Me ()->messages.size () > mails || HasWindow ();
+				if ( Me ()->GetBalance () < balance || CountData () < files || record != MyRecord ()->getConviction () || LostOpinions ( opinions ) > 0 ) {
+					result = sign ? "sign first" : "harm first";
+					break;
+				}
+				Hour ();
+			}
+		}
+		printf ( "Driver: check all signs %s %s: %s\n", tools ? "with" : "without", KIND_NAMES [kind], result );
+	}
+	NoAlerts ();
+
+}
+
+static void AllCheck ( char const *step )
+{
+
+	if ( strcmp ( step, "loss" ) == 0 )			AllLoss ();
+	else if ( strcmp ( step, "ends" ) == 0 )	AllEnds ();
+	else if ( strcmp ( step, "signs" ) == 0 )	AllSigns ();
+	else printf ( "Driver: check target all %s is unknown\n", step );
+
+}
+
 static int Different ( std::string const &text )					// Dates in a saved line
 {
 
@@ -3567,6 +3742,7 @@ void TargetCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "doubles" ) == 0 )	DoublesCheck ( step );
 	else if ( strcmp ( what, "traps" ) == 0 )	TrapsCheck ( step );
 	else if ( strcmp ( what, "alerts" ) == 0 )	AlertsCheck ( step );
+	else if ( strcmp ( what, "all" ) == 0 )		AllCheck ( step );
 	else if ( strcmp ( what, "terminal" ) == 0 )	TerminalCheck ( step );
 	else									printf ( "Driver: check target %s %s is unknown\n", what, step );
 
