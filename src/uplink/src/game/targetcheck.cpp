@@ -3694,6 +3694,66 @@ static void AllCheck ( char const *step )
 
 }
 
+// For the owner's saved agents, after "check new agent" and "check world tester": somebody to whom something happens
+
+static void Tomorrow ( int kind, Company const *enemy )				// Warned now, and it comes in a day
+{
+
+	TheAffairs ().Clear ();
+	TheAffairs ().Begin ( kind, enemy->name );
+	TheAffairs ().due.SetDate ( &(game->GetWorld ()->date) );
+	TheAffairs ().due.AdvanceHour ( 24 );
+
+}
+
+static void Target ( int rating )
+{
+
+	World *world = game->GetWorld ();
+	std::vector <Company *> const companies = Companies ();
+	Company *enemy = NULL, *other = NULL;
+	for ( size_t i = 0; i < companies.size (); ++i ) {
+		if ( companies [i]->opinion <= RELATION_HOSTILE && !enemy ) enemy = companies [i];
+		else if ( companies [i]->opinion == 0 && !other && ServerOf ( companies [i] ) ) other = companies [i];
+	}
+	UplinkAssert ( enemy && other );
+
+	TheAffairs ().Explain ();
+	TheAffairs ().opens.SetDate ( &(world->date) );
+	TheAffairs ().opensbreakin.SetDate ( &(world->date) );
+	if ( Files ().GetSize () < 48 ) Files ().setSize ( 48 );
+	Equip ();
+	if ( !Prototypes::Owned ( "Decrypter" ) ) Files ().insert ( Program ( "Decrypter", 5 ) );
+	Files ().get ( "Decrypter" )->version = 7.0f;
+	if ( !Prototypes::Owned ( "File_Viewer" ) ) Give ( "File_Viewer", SOFTWARETYPE_FILEUTIL );
+	Give ( "Traceroute", SOFTWARETYPE_OTHER );
+
+	if ( rating == 6 ) {											// Two at once, which the game itself never does
+		TheTraps ().Make ( enemy->name );
+		Tomorrow ( Affairs::FRAMING, enemy );
+	}
+	else {
+		Panel ( true );
+		for ( int i = 0; i < 3; ++i ) Files ().insert ( Program ( SECURE [i], 2 ) );
+		Stolen ( "Records 1", companies [1]->name );
+		Stolen ( "Records 2", companies [2]->name );
+		if ( rating == 7 ) Tomorrow ( Affairs::BREAKIN, enemy );
+		else {
+			Number ( 1 );
+			Terminal ( true );
+			Hacks ( other, 3 );
+			OnAlert ( other );
+			TheBreakIn ().Begin ( Trail::DrawAgent (), enemy->name );
+			while ( TheBreakIn ().Running () ) Wait ( 1 );
+			TheAffairs ().Clear ();
+			TheAffairs ().Rest ();
+		}
+	}
+	printf ( "Driver: check target %d: enemy %s, %s %s, trap %s, trail %s, on alert %s, %d gateways\n", rating, enemy->name, PhaseName (), TheAffairs ().Active () ? KIND_NAMES [TheAffairs ().Kind ()] : "",
+			 Traps::Offered () != -1 ? Uplink ()->missions.get ( Traps::Offered () )->description : "none", TheTrail ().Open () ? TheTrail ().Home ().c_str () : "none", TheAlerts ().On ( other->name ) ? other->name : "nobody", (int) Me ()->gateways.size () );
+
+}
+
 static int Different ( std::string const &text )					// Dates in a saved line
 {
 
@@ -3743,6 +3803,7 @@ void TargetCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "traps" ) == 0 )	TrapsCheck ( step );
 	else if ( strcmp ( what, "alerts" ) == 0 )	AlertsCheck ( step );
 	else if ( strcmp ( what, "all" ) == 0 )		AllCheck ( step );
+	else if ( strcmp ( what, "tester" ) == 0 )	Target ( atoi ( step ) );
 	else if ( strcmp ( what, "terminal" ) == 0 )	TerminalCheck ( step );
 	else									printf ( "Driver: check target %s %s is unknown\n", what, step );
 
