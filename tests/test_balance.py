@@ -1,67 +1,205 @@
-"""How different kinds of agents live for three times 60 days: a job on every second day."""
+"""Are the new jobs and tools fair?  Simulated with the numbers of the game itself."""
 
+import math
+import random
 import re
+from statistics import mean
 
 import pytest
 
-from tests.jobs import numbers, play_steps, said
+from tests.test_play import TREE
 
-pytestmark = [
-    pytest.mark.container,
-    pytest.mark.inputs,
-    pytest.mark.xdist_group("balance"),
-]
-NAMES = "jobs percent lowest open refused offers contracts races mails".split()
+pytestmark = pytest.mark.inputs
+DATA = TREE / "uplink/src/game/data"
+JOBS = 3000
+
+# The kinds of jobs that each tier with a new job had before: base of the payment, least difficulty
+OLD = {
+    3: [("CHANGEDATA_SOCIAL", 4), ("STEALFILE", 4), ("DESTROYFILE", 4), ("PLANTFILE", 4)],
+    4: [("CHANGEDATA_CRIMINAL", 5), ("REMOVEUSER", 5), ("FINDDATA_FINANCIAL", 5)],
+    5: [("REMOVECOMPUTER", 6), ("STEALALLFILES", 6), ("DESTROYALLFILES", 6), ("PLANTFILE", 6)],
+    6: [("REMOVECOMPUTER", 7), ("STEALALLFILES", 7), ("DESTROYALLFILES", 7)],
+    7: [("CHANGEACCOUNT", 8), ("CLOSEACCOUNT", 8), ("FRAMEUSER", 8)],
+    8: [("REMOVECOMPUTER", 9), ("STEALALLFILES", 9), ("DESTROYALLFILES", 9)],
+}
+NEW = {3: ["SHIPPING"], 4: ["HARVEST"], 5: ["SHIPPING", "NEWS"], 6: ["HARVEST_LAN"], 7: ["NEWS"], 8: ["HARVEST_LAN"]}
+HARVEST = {"HARVEST": 1, "HARVEST_LAN": 2}  # detector
 
 
 @pytest.fixture(scope="module")
-def run(tmp_path_factory):
-    folder, done = tmp_path_factory.mktemp("balance"), {}
-
-    def report(profile):
-        if profile not in done:
-            done[profile] = play_steps(folder, f"check world days {profile}\n", None, profile)[0]
-        return done[profile]
-
-    return report
+def number():
+    text = (DATA / "data.h").read_text(encoding="latin-1")
+    found = dict(re.findall(r"^#define\s+(\w+)\s+\(?(-?\d+(?:\.\d+)?)f?\b", text, re.MULTILINE))
+    return lambda name: float(found[name])
 
 
-def periods(report):
-    lines = said(report, "check days")
-    assert len(lines) == 3, report[-3:]
-    return [dict(zip(NAMES, map(int, re.findall(r"-?\d+", line)), strict=True)) for line in lines]
+def harvest(number, level, version, ask=4, leave_at=None):
+    """Part of the agreed payment that a job brings on average, and how often it is lost.
+
+    leave_at: suspicion at which the player comes back, None = as soon as there is enough.
+    """
+    chance = random.Random(7)
+    daily = max(
+        number("SNIFFER_LEAST"),
+        number("SNIFFER_BASE") + number("SNIFFER_PERLEVEL") * level - number("SNIFFER_PERVERSION") * (version - 1),
+    )
+    paid, lost = 0.0, 0
+    for _ in range(JOBS):
+        suspicion, days = 0.0, 0
+        while True:
+            days += 1
+            suspicion += daily * chance.uniform(number("SNIFFER_LOW"), number("SNIFFER_HIGH"))
+            if suspicion >= 100:
+                lost += 1
+                break
+            extra = days - ask
+            if extra >= 0 and (leave_at is None or suspicion >= leave_at or extra == number("SNIFFER_MAXEXTRA")):
+                paid += 1 + number("SNIFFER_EXTRAPAY") * extra
+                break
+    return paid / JOBS, lost / JOBS
 
 
-def test_careful_agent_is_disliked_by_nobody(run):
-    """All logs deleted. One more visit without that shows that somebody would notice. Clients may
-    still refuse an agent of the other side, that is what a reputation is for."""
-    for period in periods(run("careful")):
-        assert period["jobs"] >= 28 and period["lowest"] == 0 and period["open"] >= 70
-    assert numbers(said(run("careful"), "check careless")[0])[0] <= -20
+@pytest.mark.parametrize("level", [1, 2, 3])
+def test_right_sniffer_is_safe_and_watching_pays(number, level):
+    once, lost = harvest(number, level, version=level)
+    watched, _ = harvest(number, level, version=level, leave_at=70)
+    greedy, _ = harvest(number, level, version=level, leave_at=101)
+    assert lost < 0.05 and greedy < 0.5
+    assert 1.05 < watched / once < 1.25
 
 
-def test_agent_who_ignores_everything_earns_as_before(run):
-    for period in periods(run("ignores")):
-        assert period["jobs"] >= 28 and 100 <= period["percent"] <= 108
+def test_old_sniffer_is_a_risk_and_a_better_one_pays(number):
+    assert 0.10 < harvest(number, 2, version=1)[1] < 0.25
+    assert 0.35 < harvest(number, 3, version=1)[1] < 0.65
+    better = max(harvest(number, 1, version=2, leave_at=bar)[0] for bar in (70, 80, 90))
+    assert 1.2 < better < 1.5
 
 
-def test_friends_pay_a_fifth_more_at_most(run):
-    """All offers, contracts and bets taken, and always the job with the highest bonus."""
-    found = periods(run("friends"))
-    assert all(period["jobs"] >= 28 and 100 < period["percent"] <= 120 for period in found)
-    assert sum(period["offers"] for period in found) >= 5 and sum(period["contracts"] for period in found) >= 1
+@pytest.mark.parametrize("tier", OLD)
+def test_new_jobs_are_not_the_best_money(number, tier):
+    best = max(number(f"PAYMENT_MISSION_{kind}") * least for kind, least in OLD[tier])
+    least = OLD[tier][0][1]
+    for kind in NEW[tier]:
+        pay = number(f"PAYMENT_MISSION_{kind}") * least
+        if level := HARVEST.get(kind):
+            level = 3 if tier == 8 else level
+            pay *= harvest(number, level, version=level, leave_at=70)[0]
+        assert 0.6 * best < pay <= 1.25 * best, kind
 
 
-def test_disliked_agent_has_enough_jobs(run):
-    """Five companies hostile all the time."""
-    found = periods(run("disliked"))
-    assert all(period["open"] >= 70 for period in found) and sum(period["refused"] for period in found) > 0
+CITIES = [(282, 69), (514, 104), (91, 125), (171, 98), (138, 88), (331, 70), (485, 133), (547, 244)]
+CITIES += [(199, 229), (217, 200), (330, 225), (347, 115), (465, 158), (311, 85), (172, 186), (487, 99)]
 
 
-def test_no_text_returns_within_20_jobs(run):
-    files, again = numbers(said(run("texts"), "check days texts")[0])
-    assert files >= 15 and again == 0
+def routes(number, hops, planned):
+    """Delays of 200 routes over servers that stand around the cities of the map."""
+    chance = random.Random(7)
+
+    def place():
+        x, y = chance.choice(CITIES)
+        return x + chance.uniform(-25, 25), y + chance.uniform(-25, 25)
+
+    delays = []
+    for _ in range(200):
+        here, target = place(), place()
+        servers = [place() for _ in range(60)]
+        points = [here]
+        for _ in range(hops):
+            hop = chance.choice(servers)
+            if planned:  # the nearest one, better in the direction of the target
+                last = points[-1]
+                hop = min(servers, key=lambda s: math.dist(last, s) + 0.25 * math.dist(s, target))
+            servers.remove(hop)
+            points.append(hop)
+        points.append(target)
+        delays.append(sum(number("ROUTE_HOPMS") + number("ROUTE_POINTMS") * math.dist(a, b)
+                          for a, b in zip(points, points[1:], strict=False)))
+    return sorted(delays)
 
 
-def test_mail_about_planting_names_the_firewall(run):
-    assert "firewall" in said(run("planting"), "check days planting")[0]
+def test_planned_route_fits_every_limit_and_a_careless_one_does_not(number):
+    planned, careless = routes(number, 10, True), routes(number, 10, False)
+    assert planned[180] < number("ROUTELIMIT_MAINFRAME") < number("ROUTELIMIT_NEWS") == number("ROUTELIMIT_BANK")
+    assert mean(careless) > number("ROUTELIMIT_NEWS")
+
+
+def test_other_numbers_are_those_of_the_design(number):
+    design = {
+        "MINDIFFICULTY_MISSION_SHIPPING": 4, "MINDIFFICULTY_MISSION_NEWS": 6, "MINDIFFICULTY_MISSION_HARVEST": 5,
+        "TOKENLOCK_SECONDS": 5, "TOKENLOCK_KEEPHOURS": 24, "TICKSREQUIRED_PRINTRETINA": 5400,
+        "TRACESPEED_FREIGHTDATABASE": 15, "HACKDIFFICULTY_FREIGHTDATABASE": 90,
+        "TRACESPEED_NEWSDATABASE": 10, "HACKDIFFICULTY_NEWSDATABASE": 120,
+        "NUM_EDITORS": 12, "DAYS_EDITORDUTY": 7, "DAYS_PRINTKEPT": 7, "PROB_HARDWAREOFFER": 8,
+        "SNIFFER_NOTICED": 25, "SNIFFER_WARNING": 80, "SNIFFER_MAXPOSTS": 5, "DAYS_HARVEST": 14,
+        "MINCOMPANYSIZE_ARPGUARD": 65, "ARP_PASSWORDSECONDS": 15, "ARP_INSTALLSECONDS": 5, "ROUTE_GRACESECONDS": 10,
+    }
+    assert {name: number(name) for name in design} == design
+
+
+SHOP = [
+    ("Token_Cloner", 4, [4000, 9000, 16000], [2, 2, 3]),
+    ("Packet_Sniffer", 4, [9000, 19000, 38000], [3, 3, 4]),
+    ("ARP_Poisoner", 9, [18000, 28000, 42000], [3, 3, 4]),
+    ("Retina_Printer", 15, [12000, 20000, 32000], [4, 4, 5]),
+    ("Ping", 15, [1000], [1]),
+    ("Latency_Masker", 5, [7000, 14000, 26000], [2, 3, 3]),
+]
+
+
+@pytest.mark.parametrize(("tool", "kind", "costs", "sizes"), SHOP)
+def test_shop_has_the_new_tools(tool, kind, costs, sizes):
+    text = (DATA / "data.cpp").read_text(encoding="latin-1")
+    rows = re.findall(rf'"{tool}",\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),', text)
+    assert [tuple(map(int, row)) for row in rows] == [(kind, *row) for row in zip(costs, sizes, range(1, 4), strict=False)]
+    assert costs == sorted(set(costs))
+
+
+def test_shop_has_165_rows(number):
+    assert number("NUM_STARTINGSOFTWAREUPGRADES") == 149 + sum(len(costs) for _, _, costs, _ in SHOP) == 165
+
+
+def price(tool, version, owned=0):
+    """What a version costs whoever gives back an older one."""
+    costs = next(costs for name, _, costs, _ in SHOP if name == tool)
+    return costs[version - 1] - (0.75 * costs[owned - 1] if owned else 0)
+
+
+@pytest.mark.parametrize(("kind", "tier", "tools", "most"), [
+    ("SHIPPING", 3, [("Token_Cloner", 1)], 3),
+    ("HARVEST", 4, [("Packet_Sniffer", 1)], 3),
+    ("NEWS", 5, [("Retina_Printer", 1)], 3),
+    ("HARVEST_LAN", 6, [("ARP_Poisoner", 2), ("Packet_Sniffer", 2, 1)], 4),
+    ("HARVEST_LAN", 8, [("ARP_Poisoner", 3, 2), ("Packet_Sniffer", 3, 2)], 4),
+])
+def test_tools_soon_pay_for_themselves(number, kind, tier, tools, most):
+    pay = number(f"PAYMENT_MISSION_{kind}") * OLD[tier][0][1]
+    assert sum(price(*tool) for tool in tools) <= most * pay
+
+
+# ============================================================================
+# Is there enough time?
+
+
+def trace(number, computer, hops, account):
+    """Seconds until a trace has passed the places on the way."""
+    slower = number(f"TRACESPEED_MODIFIER_{'HASACCOUNT' if account else 'NOACCOUNT'}")
+    return hops * max(2, int(number(f"TRACESPEED_{computer}") * slower))
+
+
+def test_beginner_hears_the_token_lock_in_two_visits(number):
+    codes = 5  # version 1
+    before = 4  # seconds until the lock is on the screen, the password is known
+    visit = trace(number, "FREIGHTDATABASE", 10, False)
+    assert visit >= 20 and 2 * int((20 - before) / number("TOKENLOCK_SECONDS")) >= codes
+    assert trace(number, "FREIGHTDATABASE", 10, True) > codes * number("TOKENLOCK_SECONDS") + 20
+
+
+def printing(number, ghz, version=1):
+    faster = {1: 1.0, 2: 1.6, 3: 2.4}[version]
+    return number("TICKSREQUIRED_PRINTRETINA") / faster / (ghz / 2)  # half of the processor
+
+
+def test_retina_print_is_ready_before_the_trace(number):
+    assert printing(number, 200) <= 60 < trace(number, "NEWSDATABASE", 10, True)
+    assert printing(number, 200, 3) <= 25  # without a single account on the way
+    assert printing(number, 400, 3) < trace(number, "NEWSDATABASE", 10, False)

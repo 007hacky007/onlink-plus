@@ -15,7 +15,9 @@ pytestmark = [
 CHECK = "check world relations "
 GAMES = {
     "rings": f"{CHECK}rings\n{CHECK}events\n{CHECK}fade\n{CHECK}gone\n",
-    "found": f"{CHECK}trace\n{CHECK}trail\n",
+    "found": f"{CHECK}trace\n",
+    "trail": f"{CHECK}trail\n",
+    "small": f"{CHECK}small\n{CHECK}lost\n",
     "giving-up": (
         f"{CHECK}job\npause 1000\nclick hud_todo\nclick todo_message 0\nclick mission_abandon\n"
         f"click mission_abandon\npause 500\n{CHECK}show\n{CHECK}digest\n"
@@ -77,13 +79,22 @@ def test_finished_trace_is_known(run):
     assert said(run("found"), "check relations trace") == [opinions(-25, -10, 5)]
 
 
+def test_small_company_reads_no_logs(run):
+    """Only computers that take legal action look for the visitor."""
+    assert said(run("small"), "check relations small") == [opinions(0, 0, 0)]
+
+
+def test_job_whose_computer_has_disappeared_is_nobodys_fault(run):
+    assert said(run("small"), "check relations lost") == [f"1 jobs, {opinions(0, 0, 0)}"]
+
+
 def test_trace_and_log_of_one_visit_count_once(run):
     assert said(run("found"), "check relations once") == [opinions(-25, -10, 5)]
     assert said(run("found"), "check relations again") == [opinions(-50, -20, 10)]
 
 
 def trails(run, where):
-    lines = said(run("found"), f"check relations {where} version")
+    lines = said(run("trail"), f"check relations {where} version")
     return {line[0]: line[3:] for line in lines}
 
 

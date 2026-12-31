@@ -208,7 +208,7 @@ Bigger companies have more of these. The number is the size of the company from 
 - Every ordinary company has an opinion of you, from -100 to 100. Banks, the government, Uplink, internet providers and the companies of the stories have none.
 - Each has two partners and two rivals. In half of the jobs where one fits, the target is a rival of the client.
 - A job done is +10, and +3 with the client's partners. A part of a contract is +5, the whole contract +10 more, and +5 with the partners. A job that failed or was given up is -15.
-- A company that finds out that you broke in thinks 25 less of you, its partners 10 less, and its rivals 5 more. It can only know by a trace that reached you, or by a suspicious log from which a trail still leads to you. Delete the logs, and it never knows.
+- A company that finds out that you broke in thinks 25 less of you, its partners 10 less, and its rivals 5 more. It can only know by a trace that reached you, or, if it is a company that takes legal action, by a suspicious log from which a trail still leads to you. Delete the logs, and it never knows.
 - Opinions go back to 0 by 1 every 5 days.
 - From 20 a company is friendly and pays 5% more. From 50 it trusts you, pays 10% more and offers more contracts. From -20 it distrusts you and pays nothing in advance. From -50 it is hostile and does not hire you.
 - As soon as three companies like you, 4 of 10 new jobs come from such companies.
@@ -252,9 +252,9 @@ gateway, it can be found again after 60 days.
 | Night Shift | 2 | Confident | no administrator logs in while it runs |
 | Magpie | 3 | Intermediate | copies all files of a server, one after the other, until your memory is full |
 | Long Ear | 2 | Intermediate | names the client and the target of a job before you accept it, and what both think of you |
-| Mimic | 3 | Skilled | writes the name of another company into a log. The victim blames them, it is in the news, and the two are rivals for 60 days |
+| Mimic | 3 | Skilled | writes the name of another company into the log of a connection. The victim blames them, it is in the news, and the two are rivals for 60 days |
 | Deep Freeze | 4 | Experienced | stops a trace for 20 seconds, once per connection |
-| Skeleton Key | 5 | Knowledgeable | opens the lock on the screen at once, whatever kind it is. It breaks after three uses |
+| Skeleton Key | 5 | Knowledgeable | opens the lock on the screen at once, whatever kind it is. It breaks after three uses. At the login of a bank, type the number of an account first |
 
 ## Stories
 

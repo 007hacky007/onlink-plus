@@ -142,6 +142,11 @@ def test_enemy_asks_for_nothing(run):
     assert said(run("asks"), "check rival never")[0].startswith("active enemy")
 
 
+def test_job_to_free_them_ends_with_their_time(run):
+    """After 30 days nobody can do it any more. That is no failure."""
+    assert said(run("safe"), "check rival job to free them") == ["0 left, 0 failed, 0 points"]
+
+
 def test_state_survives_saving(run, tmp_path):
     before = said(run("saved"), "check rival show")
     again = play_steps(tmp_path, f"{CHECK}show\n", run("saved", home=True), "rival-again")[0]
@@ -211,7 +216,8 @@ def test_company_announces_the_bounty(run):
 def test_enemy_forces_or_talks(run):
     counts, company, text = said(run("bounties"), "check race enemy")[0].split(";", 2)
     races, talks, days = numbers(counts)
-    assert races + talks in (9, 10) and races and talks and days >= 14 and company in text
+    # Ten times 20 days, and perhaps a bounty that was still open
+    assert 9 <= races + talks <= 11 and races and talks and days >= 14 and company in text
 
 
 def test_ally_never_races_and_gives_tips(run):

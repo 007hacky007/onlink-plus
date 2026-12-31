@@ -31,7 +31,7 @@ GAMES = {
         f"check run Trace_Tracker 4\npause 300\n{CHECK}frozen\npause 1500\ntext tracetracker_display *\n{CHECK}freezenow\npause 700\ntext tracetracker_display *\n"
         "pause 6000\ntext tracetracker_display *\npicture freeze\npause 18000\ntext tracetracker_display *\n"
     ),
-    "key": f"check run Skeleton_Key 1\npause 300\n{CHECK}locks\npause 2000\ntext skeletonkey_progress *\npicture key\n{CHECK}use:4\npause 2000\ntext skeletonkey_progress *\n",
+    "key": f"check run Skeleton_Key 1\npause 300\n{CHECK}bank\n{CHECK}locks\npause 2000\ntext skeletonkey_progress *\npicture key\n{CHECK}use:4\npause 2000\ntext skeletonkey_progress *\n",
     "used": f"check run Skeleton_Key 1\npause 300\n{CHECK}use:1\npause 1000\n{CHECK}show\n",
     # Everything with tools that a shop sells
     "visit": (
@@ -169,6 +169,8 @@ def test_bank_tells_it_once_as_well(run):
 
 def test_mimic_marks_one_log_at_a_time(run):
     assert texts(run("mimic"), "mimic_status *") == ["Done. Select the next log"]
+    # Only one log of a visit makes them suspicious
+    assert said(run("mimic"), "check prototype other log") == ["Take the log of a connection"]
     counts, name, status = said(run("mimic"), "check prototype marked")[0].split(";")
     marked, logs = numbers(counts)
     assert marked == 1 < logs and status == "They blame somebody already"
@@ -199,6 +201,12 @@ def test_key_opens_every_kind_of_lock(run):
         assert (state, level, text) == ("open", "level 1", "2 left") and running == expected, kind
     assert said(run("key"), "check prototype no lock") == ["0"]
     assert texts(run("key"), "skeletonkey_progress *") == ["No lock here", "It is broken"]
+
+
+def test_key_opens_the_account_that_was_typed(run):
+    """Without one it stays whole. The pages behind the login belong to an account."""
+    lines = said(run("key"), "check prototype account")
+    assert lines == ["closed, 3 left, not theirs", "open, 2 left, theirs", "shown"]
 
 
 def test_key_breaks_after_three_uses(run):
