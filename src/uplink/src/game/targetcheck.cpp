@@ -64,7 +64,7 @@ static void Dismiss ()												// All jobs of the player, and what runs again
 
 }
 
-static void NewDay ()												// Only what companies, the rival and the affairs do
+static void NewDay ()												// Only what companies, the rival, the affairs and the thieves do
 {
 
 	World *world = game->GetWorld ();
@@ -72,6 +72,8 @@ static void NewDay ()												// Only what companies, the rival and the affai
 	world->plotgenerator.relations.Update ();
 	world->plotgenerator.rival.Update ();
 	world->plotgenerator.affairs.Update ();
+	world->plotgenerator.framing.Update ();
+	world->plotgenerator.breakin.Update ();							// Else a thief stays for ever
 
 }
 
