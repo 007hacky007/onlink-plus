@@ -53,6 +53,7 @@ protected:
 	std::map <std::string, Place> places;				// By title
 	std::string rivalhad;								// This one has had theirs
 	int keyuses;										// Of the Skeleton_Key that there is now
+	int keymade;										// So many there were.  It is the version of the newest, and only this one opens anything
 	Date next;
 	mutable CrissCross::System::Mutex m;				// All this is saved by another thread
 
@@ -76,6 +77,7 @@ public:
 	void Tell ( Company const *company ) const;		// They trust the player, and write
 
 	int KeyUsesLeft () const { return SKELETONKEY_USES - keyuses; }		// All copies share them
+	bool KeyIsBroken ( float version ) const;			// Also when it is a copy of an older one
 	void UseKey ();										// The last time breaks it
 
 	void Look ();										// Where everything is, once a day

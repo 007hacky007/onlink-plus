@@ -126,6 +126,7 @@ public:
 	static int Extra ( Mission const *mission );		// Credits for the winner
 	void Offer ( Mission *mission );					// Can be ignored
 	void Start ( Mission *mission );
+	void Visited ( std::string const &ip );			// By the player: nobody bets on work that is done
 	void Lost ( Mission *mission );
 	void Completed ( Mission const *mission );		// By the player
 	bool TakesBounty () const;

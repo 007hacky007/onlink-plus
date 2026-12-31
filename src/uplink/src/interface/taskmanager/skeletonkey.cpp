@@ -76,7 +76,7 @@ void SkeletonKey::Start ()
 	RemoteInterface *remote = game->GetInterface ()->GetRemoteInterface ();
 	Prototypes &prototypes = game->GetWorld ()->plotgenerator.prototypes;
 
-	if ( prototypes.KeyUsesLeft () <= 0 ) {
+	if ( prototypes.KeyIsBroken ( version ) ) {
 		SetText ( "It is broken" );
 		return;
 	}

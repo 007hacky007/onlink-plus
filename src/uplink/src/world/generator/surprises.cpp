@@ -255,6 +255,7 @@ void Surprises::PlayerConnects ()
 
 	Player *player = game->GetWorld ()->GetPlayer ();
 	std::string const target = player->GetConnection ()->GetTarget ();
+	game->GetWorld ()->plotgenerator.rival.Visited ( target );
 
 	for ( size_t i = 0; i < player->missions.size (); ++i ) {
 

@@ -515,7 +515,15 @@ void Rival::Offer ( Mission *mission )
 	mission->SetRace ( Mission::RACE_OFFERED );
 	Write ( BET, std::string ( "I have seen what you have just taken:\n" ) + mission->description + "\n\n"
 			"Two or three days are enough for that. For me, at least. Answer this mail and the clock starts. If you are faster, you get " + Credits ( Extra ( mission ) ) +
-			" from me. If I am, the job is mine.\n\nIf you do not answer, nothing happens. I would just know what to think of it." );
+			" from me. If I am, the job is mine.\n\nIf you do not answer, nothing happens. I would just know what to think of it. And do not go there first: whoever has seen the place already does not bet, they cheat." );
+
+}
+
+void Rival::Visited ( std::string const &ip )
+{
+
+	Mission *offered = Race ( Mission::RACE_OFFERED );
+	if ( offered && offered->completionA && ip == offered->completionA ) offered->SetRace ( Mission::RACE_NEVER );
 
 }
 
@@ -851,7 +859,7 @@ bool Rival::PlayerWrites ( Message *message )
 		}
 		else {
 			if ( mission ) mission->SetRace ( Mission::RACE_NEVER );
-			Write ( "Too late", "You have thought about it for too long. There is nothing left to race for.\n\nMaybe next time." );
+			Write ( "Too late", "You have thought about it for too long, or you were there already. There is nothing left to race for.\n\nMaybe next time." );
 		}
 		return true;
 	}

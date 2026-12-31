@@ -37,6 +37,8 @@
 #include "mmgr.h"
 
 
+static char const KEY [] = "Skeleton_Key";
+
 static Prototype const PROTOTYPES [] = {
 
 	{ "Night_Shift",	2,	SOFTWARETYPE_SECURITY,	4 },
@@ -44,7 +46,7 @@ static Prototype const PROTOTYPES [] = {
 	{ "Long_Ear",		2,	SOFTWARETYPE_OTHER,		5 },
 	{ "Mimic",			3,	SOFTWARETYPE_SECURITY,	6 },
 	{ "Deep_Freeze",	4,	SOFTWARETYPE_SECURITY,	7 },
-	{ "Skeleton_Key",	5,	SOFTWARETYPE_CRACKERS,	8 },
+	{ KEY,				5,	SOFTWARETYPE_CRACKERS,	8 },
 
 };
 
@@ -56,7 +58,8 @@ static char const *const BUILDERS [] = { "Tech", "Soft", "System", "Electronic",
 Prototypes::Prototypes ()
 {
 
-	keyuses = 0;
+	keyuses = keymade = 0;
+
 }
 
 int Prototypes::Count ()
@@ -95,7 +98,22 @@ bool Prototypes::Owned ( char const *title )
 {
 
 	Player *player = game->GetWorld ()->GetPlayer ();
-	return player->GetGateway ( GATEWAYSTATUS_FILES )->databank.ContainsData ( title ) || player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank.ContainsData ( title );
+	bool const key = strcmp ( title, KEY ) == 0;
+	for ( int i = 0; i < 2; ++i ) {
+		DataBank const &memory = player->GetGateway ( i ? GATEWAYSTATUS_SOFTWARE : GATEWAYSTATUS_FILES )->databank;
+		for ( size_t j = 0; j < memory.GetDataSize (); ++j ) {
+			Data const *file = memory.GetDataFile (j);
+			if ( file && strcmp ( file->title, title ) == 0 && !( key && game->GetWorld ()->plotgenerator.prototypes.KeyIsBroken ( file->version ) ) ) return true;
+		}
+	}
+	return false;
+
+}
+
+bool Prototypes::KeyIsBroken ( float version ) const
+{
+
+	return KeyUsesLeft () <= 0 || (int) version < keymade;
 
 }
 
@@ -161,9 +179,10 @@ bool Prototypes::Put ( Prototype const &prototype, Computer *comp )
 	UplinkAssert ( comp );
 	if ( comp->databank.generate ) generateRandomData ( comp );
 
+	bool const key = strcmp ( prototype.title, KEY ) == 0;
 	Data *file = new Data ();
 	file->SetTitle ( prototype.title );
-	file->SetDetails ( DATATYPE_PROGRAM, prototype.size, Encryption ( prototype ), 0, 0, 1.0f, prototype.softwareTYPE );
+	file->SetDetails ( DATATYPE_PROGRAM, prototype.size, Encryption ( prototype ), 0, 0, key ? keymade + 1.0f : 1.0f, prototype.softwareTYPE );
 	if ( comp->databank.FindValidPlacement ( file ) == (size_t) -1 ) comp->databank.setSize ( comp->databank.GetSize () + prototype.size + 2 );
 	if ( !comp->databank.insert ( file ) ) {
 		file->Deleteme ( true );
@@ -172,7 +191,10 @@ bool Prototypes::Put ( Prototype const &prototype, Computer *comp )
 
 	CrissCross::System::MutexHolder lock ( &m );
 	places [prototype.title].ip = comp->ip;
-	if ( strcmp ( prototype.title, "Skeleton_Key" ) == 0 ) keyuses = 0;
+	if ( key ) {
+		keyuses = 0;
+		++keymade;
+	}
 	return true;
 
 }
@@ -188,8 +210,9 @@ void Prototypes::UseKey ()
 	if ( KeyUsesLeft () > 0 ) return;
 
 	Player *player = game->GetWorld ()->GetPlayer ();
-	TakeAway ( player->GetGateway ( GATEWAYSTATUS_FILES ), "Skeleton_Key" );
-	TakeAway ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE ), "Skeleton_Key" );
+	TakeAway ( player->GetGateway ( GATEWAYSTATUS_FILES ), KEY );
+	TakeAway ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE ), KEY );
+	TakeAway ( At ( Where ( KEY ) ), KEY );									// Used up on the day it was found
 
 }
 
@@ -367,6 +390,7 @@ void Prototypes::Load ( DataFormat *data )
 		if ( parts.size () == 2 && parts [0] == "next" ) next.SetDate ( parts [1].c_str () );
 		else if ( parts.size () == 2 && parts [0] == "rivalhad" ) rivalhad = parts [1];
 		else if ( parts.size () == 2 && parts [0] == "keyuses" ) keyuses = atoi ( parts [1].c_str () );
+		else if ( parts.size () == 2 && parts [0] == "keymade" ) keymade = atoi ( parts [1].c_str () );
 		else if ( parts.size () == 4 && Get ( parts [0].c_str () ) ) {
 			Place &place = places [parts [0]];
 			place.ip = parts [1];
@@ -384,7 +408,9 @@ void Prototypes::Save ( DataFormat *data ) const
 	CrissCross::System::MutexHolder lock ( &m );
 
 	std::string text;
-	if ( !places.empty () ) text = std::string ( "next;" ) + next.GetSaveString () + "\nrivalhad;" + rivalhad + "\nkeyuses;" + (char) ( '0' + keyuses ) + "\n";
+	char made [32];
+	UplinkSnprintf ( made, sizeof ( made ), "keymade;%d\n", keymade );
+	if ( !places.empty () ) text = std::string ( "next;" ) + next.GetSaveString () + "\nrivalhad;" + rivalhad + "\nkeyuses;" + (char) ( '0' + keyuses ) + "\n" + made;
 	for ( std::map <std::string, Place>::const_iterator i = places.begin (); i != places.end (); ++i )
 		text += i->first + ";" + i->second.ip + ( i->second.owned ? ";1;" : ";0;" ) + i->second.again.GetSaveString () + "\n";
 	data->insert ( "prototypes", text.c_str (), DataFormat::TYPE_STRING );

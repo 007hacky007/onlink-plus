@@ -1847,6 +1847,8 @@ static int HoursLeft ( Mission const *mission )
 
 }
 
+static Computer *OpenServer ();
+
 static void RaceCheck ( char const *step )
 {
 
@@ -1951,6 +1953,19 @@ static void RaceCheck ( char const *step )
 		Answer ( BET );
 		printf ( "Driver: check race late %s, %d hours less, %s\n", races [mission->race], hours - HoursLeft ( mission ), LastMail ()->GetSubject () );
 		Drop ();
+	}
+	else if ( strcmp ( step, "visited" ) == 0 ) {					// The player has been there before the answer
+		for ( int i = 0; i < 2; ++i ) {
+			Mission *mission = Accept ();
+			mission->SetCompletion ( OpenServer ()->ip, "nothing", NULL, NULL, NULL );
+			rival.Offer ( mission );
+			int const hours = HoursLeft ( mission );
+			Go ( i ? mission->completionA : IP_INTERNIC );
+			Leave ();
+			Answer ( BET );
+			printf ( "Driver: check race visited %s;%s;%d hours less\n", LastMail ()->GetSubject (), races [mission->race], i ? hours - HoursLeft ( mission ) : 0 );
+			Drop ();
+		}
 	}
 	else if ( strcmp ( step, "jail" ) == 0 ) {
 		Mission *mission = Accept ();
@@ -2592,6 +2607,47 @@ static void PrototypeCheck ( char const *step )
 		int day = 0;
 		while ( Things ().KeyUsesLeft () == 0 && day < 400 ) { LookDays ( 1 ); ++day; for ( int i = 0; i < 5; ++i ) if ( day % 3 == 0 ) DeleteFile ( At ( Things ().Where ( Prototypes::Get (i).title ).c_str () ) ? At ( Things ().Where ( Prototypes::Get (i).title ).c_str () ) : comp, Prototypes::Get (i).title ); }
 		printf ( "Driver: check prototype new key %s, %d uses\n", day >= 60 && day < 400 ? "later" : "at once or never", Things ().KeyUsesLeft () );
+	}
+	else if ( strcmp ( step, "oldkey" ) == 0 ) {					// One copy was put away before the key broke
+		Me ()->rating.SetUplinkRating ( 8 );
+		memory->setSize ( memory->GetSize () + 12 );
+		SkeletonKey *key = (SkeletonKey *) Task ( "Skeleton_Key" );
+		Data *stored = NULL;
+		int page = 0;
+		Computer *comp = WithLock ( 1, page );
+		for ( int round = 0; round < 2; ++round ) {
+			int day = 0;											// Until there is a key, the others have to make room
+			while ( Things ().Where ( "Skeleton_Key" ).empty () && ++day < 600 ) {
+				LookDays ( 1 );
+				for ( int i = 0; day % 3 == 0 && i < 5; ++i ) DeleteFile ( At ( Things ().Where ( Prototypes::Get (i).title ).c_str () ), Prototypes::Get (i).title );
+			}
+			Computer *home = At ( Things ().Where ( "Skeleton_Key" ).c_str () );
+			if ( !home ) { printf ( "Driver: check prototype oldkey nowhere\n" ); return; }
+			Data *found = home->databank.get ( "Skeleton_Key" );
+			if ( round == 0 ) stored = new Data ( found );
+			else {
+				Data *old = new Data ( stored );
+				old->SetEncryption ( 0 );
+				old->position = -1;
+				memory->insert ( old );
+				LookDays ( 1 );
+				printf ( "Driver: check prototype oldkey new one %s\n", home->databank.ContainsData ( "Skeleton_Key" ) ? "stays" : "gone" );
+			}
+			Data *copy = new Data ( found );
+			copy->SetEncryption ( 0 );
+			copy->position = -1;
+			memory->insert ( copy );
+			for ( int i = round ? 0 : 1; i < ( round ? 2 : 4 ); ++i ) {
+				key->SetVersion ( round && !i ? stored->version : copy->version );
+				Go ( comp->ip );
+				game->GetInterface ()->GetRemoteInterface ()->RunScreen ( page, comp );
+				key->Start ();
+				bool const closed = game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen () == comp->GetComputerScreen ( page );
+				if ( round ) printf ( "Driver: check prototype oldkey %s %s, %d left\n", i ? "new" : "old", closed ? "closed" : "open", Things ().KeyUsesLeft () );
+				Leave ();
+			}
+			LookDays ( 1 );
+		}
 	}
 	else if ( strcmp ( step, "show" ) == 0 ) {
 		DataFormat data;
