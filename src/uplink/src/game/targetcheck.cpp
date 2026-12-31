@@ -3307,7 +3307,10 @@ static void AlertsVisits ()
 static bool Comes ()												// The administrator, on the next visit that is watched
 {
 
-	Company *company = Companies () [0];
+	std::vector <Company *> const companies = Companies ();
+	size_t which = 0;
+	while ( which + 1 < companies.size () && ServerOf ( companies [which] )->security.IsRunning_AccessControl () ) ++which;	// It would stop Night_Shift
+	Company *company = companies [which];
 	Surprises &surprises = game->GetWorld ()->plotgenerator.surprises;
 	NoAlerts ();
 	Hacks ( company, 3 );
@@ -3925,7 +3928,8 @@ static void DetailsCheck ( char const *step )
 static void Tomorrow ( int kind, Company const *enemy )				// Warned now, and it comes in a day
 {
 
-	TheAffairs ().Clear ();
+	TheAffairs ().CallOff ();										// Of the days before
+	TheAffairs ().phase = Affairs::NOTHING;
 	TheAffairs ().Begin ( kind, enemy->name );
 	TheAffairs ().due.SetDate ( &(game->GetWorld ()->date) );
 	TheAffairs ().due.AdvanceHour ( 24 );
@@ -3971,7 +3975,7 @@ static void Target ( int rating )
 			OnAlert ( other );
 			TheBreakIn ().Begin ( Trail::DrawAgent (), enemy->name );
 			while ( TheBreakIn ().Running () ) Wait ( 1 );
-			TheAffairs ().Clear ();
+			TheAffairs ().CallOff ();
 			TheAffairs ().Rest ();
 		}
 	}
