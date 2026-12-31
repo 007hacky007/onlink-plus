@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/gateway.cpp
 base-sha256 4a0f543f59f6e1b31716a284d3a0aed9a9beea5f40a76bfaa2f8a396d0ce88c6
-result-sha256 24e59248e0528f27a48fb4b0d08392b0fffd45824ba6112e7c2cb8fee8af6e47
+result-sha256 4a005468e5f3b51dd499adaf2784b0b906e36376d6d3ab7504a14bd7b6270d95
 @@ 3 1 1 -
 +#include <sstream>
 @@ 6 0 3 -
@@ -20,8 +20,9 @@ result-sha256 24e59248e0528f27a48fb4b0d08392b0fffd45824ba6112e7c2cb8fee8af6e47
 +#include "interface/remoteinterface/remoteinterface.h"
 @@ 15 0 1 -
 +#include "world/player.h"
-@@ 18 0 1 -
+@@ 18 0 2 -
 +#include "world/generator/numbergenerator.h"
++#include "world/generator/breakin.h"
 @@ 21 0 1 -
 +static CrissCross::System::Mutex m;
 @@ 22 1 2 Gateway::Gateway
@@ -962,7 +963,7 @@ result-sha256 24e59248e0528f27a48fb4b0d08392b0fffd45824ba6112e7c2cb8fee8af6e47
 +	}
 +
 +	return list;
-@@ 773 0 215 -
+@@ 773 0 217 -
 +LList <char const *> *Gateway::GetUpgrades () const
 +{
 +
@@ -984,6 +985,8 @@ result-sha256 24e59248e0528f27a48fb4b0d08392b0fffd45824ba6112e7c2cb8fee8af6e47
 +
 +void Gateway::Nuke ( bool newid )
 +{
++
++	game->GetWorld ()->plotgenerator.breakin.Lost ( this );
 +
 +	CrissCross::System::MutexHolder lock ( &m );
 +

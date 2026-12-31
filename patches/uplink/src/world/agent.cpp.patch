@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/agent.cpp
 base-sha256 d924feed419042b760088b25fee5ea1f6af99f76c79f5e69f4f34a6b25be8e60
-result-sha256 a2c75bb94efcc32d0bdc294b4ff90495fe8a303f8ce160e8ada8eaa289283328
+result-sha256 2f95d4fb7425f1d806f0a6e273e00232caad0575eb0652cfa200f12b912ee3be
 @@ 19 0 1 -
 +#include "eclipse.h"
 @@ 20 0 1 -
@@ -10,8 +10,9 @@ result-sha256 a2c75bb94efcc32d0bdc294b4ff90495fe8a303f8ce160e8ada8eaa289283328
 +#include "game/diary.h"
 @@ 38 0 1 -
 +#include "world/computer/gateway.h"
-@@ 41 0 2 -
+@@ 41 0 3 -
 +#include "world/generator/affairs.h"
++#include "world/generator/breakin.h"
 +#include "world/generator/namegenerator.h"
 @@ 43 0 2 -
 +#include "world/generator/relations.h"
@@ -121,7 +122,7 @@ result-sha256 a2c75bb94efcc32d0bdc294b4ff90495fe8a303f8ce160e8ada8eaa289283328
 @@ 114 3 2 Agent::GiveMission
 +	if ( mission->TYPE == MISSION_PLANTFILE ) MissionGenerator::SendFileToPlant ( mission, this );
 +	Jobs::Accepted ( mission );
-@@ 120 1 89 Agent::ParseAccessCode
+@@ 120 1 90 Agent::ParseAccessCode
 +void Agent::RemoveMission ( size_t index )
 +{
 +
@@ -150,6 +151,7 @@ result-sha256 a2c75bb94efcc32d0bdc294b4ff90495fe8a303f8ce160e8ada8eaa289283328
 +{
 +
 +	UplinkAssert ( gw );
++	if ( strcmp ( name, "PLAYER" ) == 0 ) game->GetWorld ()->plotgenerator.breakin.Lost ( gw );
 +
 +    bool found = false;
 +

@@ -29,6 +29,7 @@
 #include "world/generator/affairs.h"
 #include "world/generator/trail.h"
 #include "world/generator/framing.h"
+#include "world/generator/breakin.h"
 #include "world/generator/recordgenerator.h"
 #include "interface/taskmanager/mimic.h"
 #include "interface/taskmanager/recordmonitor.h"
@@ -78,6 +79,7 @@ static void Ready ( int rating )									// Nobody thinks anything, the rival is
 {
 
 	Dismiss ();
+	if ( game->GetWorld ()->plotgenerator.act >= 4 ) game->GetWorld ()->plotgenerator.act = 0;	// The checks jump over years, and the main story goes on by the calendar
 	Me ()->rating.SetUplinkRating ( rating );
 	TheAffairs ().Explain ();
 	game->GetWorld ()->date.AdvanceDay ( 20 );
@@ -1097,6 +1099,431 @@ static void FramingCheck ( char const *step )
 
 // ============================================================================
 
+// ============================================================================
+// Thieves in the gateway
+
+static BreakIn &TheBreakIn ()
+{
+
+	return game->GetWorld ()->plotgenerator.breakin;
+
+}
+
+static DataBank &Files ()
+{
+
+	return Me ()->GetGateway ( GATEWAYSTATUS_FILES )->databank;
+
+}
+
+static void Stolen ( char const *title, char const *company )		// A file as it lies on a server
+{
+
+	Data *file = new Data ();
+	file->SetTitle ( title );
+	file->SetDetails ( DATATYPE_DATA, 1, 0 );
+	file->SetContents ( ( std::string ( "TEXT;" ) + company + ";5;0;" ).c_str () );
+	Files ().insert ( file );
+
+}
+
+static int CountFiles ( int TYPE )
+{
+
+	int count = 0;
+	for ( size_t i = 0; i < Files ().GetDataSize (); ++i ) if ( Files ().GetDataFile (i) && Files ().GetDataFile (i)->TYPE == TYPE ) ++count;
+	return count;
+
+}
+
+static char const *const SPARES [] = { "Compressor", "Defrag", "Encrypter", "File_Viewer", "IP_Lookup", "IP_Probe", "Ping", "Traceroute" };
+
+static void Bare ()													// No data files, none of the eight programs
+{
+
+	for ( size_t i = 0; i < Files ().GetDataSize (); ++i ) {
+		Data const *file = Files ().GetDataFile (i);
+		bool gone = file && file->TYPE == DATATYPE_DATA;
+		for ( int j = 0; j < 8; ++j ) gone = gone || ( file && strcmp ( file->title, SPARES [j] ) == 0 );
+		if ( gone ) Files ().RemoveDataFile (i);
+	}
+
+}
+
+static bool Knock ()												// Warned, the day has come, and they are in
+{
+
+	World *world = game->GetWorld ();
+	Ready ( 8 );
+	TheTrail ().Update ();
+	Company *company = Companies () [0];
+	company->SetOpinion ( -80 );
+	if ( !TheAffairs ().Begin ( Affairs::BREAKIN, company->name ) ) return false;
+	for ( int i = 0; i < 10 && TheAffairs ().Phase () == Affairs::WARNED; ++i ) {
+		world->date.AdvanceDay ( 1 );
+		TheAffairs ().Update ();
+	}
+	return TheBreakIn ().Running ();
+
+}
+
+static void Wait ( int seconds )
+{
+
+	for ( int i = 0; i < seconds; ++i ) {
+		game->GetWorld ()->date.AdvanceSecond ( 1 );
+		TheBreakIn ().Update ();
+	}
+
+}
+
+static bool Dial ()													// As the player does it
+{
+
+	Computer *comp = OpenServer ();
+	Me ()->GetConnection ()->Reset ();
+	Me ()->GetConnection ()->AddVLocation ( Me ()->localhost );
+	Me ()->SaveConnection ();
+	bool const open = Routes::OpenTo ( comp->ip );
+	Leave ();
+	return open;
+
+}
+
+static char const *LineName ()
+{
+
+	Date until;
+	return TheBreakIn ().Blocked ( until ) ? "line cut" : "line open";
+
+}
+
+static bool HasWindow ()
+{
+
+	return Task ( "Intruder" ) != NULL;
+
+}
+
+static void BreakInCourse ( char const *step )
+{
+
+	World *world = game->GetWorld ();
+	BreakIn &breakin = TheBreakIn ();
+	std::vector <Company *> const companies = Companies ();
+	char const *const SCANNED = "Your gateway was scanned";
+
+	if ( strcmp ( step, "warning" ) == 0 ) {
+		int mails = 0, wrong = 0, ally = 0, friendly = 0;
+		bool distances [3] = { false, false, false };
+		for ( int i = 0; i < 100; ++i ) {
+			Date start;
+			start.SetDate ( &(world->date) );
+			Ready ( 8 );
+			companies [0]->SetOpinion ( -80 );
+			if ( i == 1 ) TheRival ().Change ( 100 );
+			if ( i == 2 ) companies [3]->SetOpinion ( 60 );
+			int const before = CountSubject ( SCANNED );
+			TheAffairs ().Begin ( Affairs::BREAKIN, companies [0]->name );
+			mails += CountSubject ( SCANNED ) - before;
+			Message const *mail = Me ()->messages.get ( LastSubject ( SCANNED ) );
+			std::string const text = mail->GetBody ();
+			size_t const at = text.find ( "it will be on " ) + 14;
+			std::string const named = text.substr ( at, text.find ( ',', at ) - at );
+			bool found = false;
+			for ( int j = 0; j < 3; ++j ) {
+				Date day;
+				day.SetDate ( &(TheAffairs ().Due ()) );
+				day.AdvanceDay ( j - 1 );
+				std::string const when = day.GetShortString ();
+				if ( when.substr ( when.rfind ( ' ' ) + 1 ) == named ) found = distances [j] = true;
+			}
+			if ( !found ) ++wrong;
+			if ( i == 1 && TheRival ().Address () == mail->from ) ++ally;
+			if ( i == 2 && Speaks ( text.c_str (), companies [3]->name ) ) ++friendly;
+			TheAffairs ().CallOff ();
+			world->date.SetDate ( &start );
+		}
+		printf ( "Driver: check breakin warning %d mails, %d wrong days, %d distances, from an ally %d, from a friend %d\n", mails, wrong, distances [0] + distances [1] + distances [2], ally, friendly );
+	}
+	else if ( strcmp ( step, "online" ) == 0 ) {
+		Ready ( 8 );
+		companies [0]->SetOpinion ( -80 );
+		TheAffairs ().Begin ( Affairs::BREAKIN, companies [0]->name );
+		Go ( OpenServer ()->ip );
+		for ( int i = 0; i < 10; ++i ) {
+			world->date.AdvanceDay ( 1 );
+			TheAffairs ().Update ();
+		}
+		std::string const during = PhaseName ();
+		Leave ();
+		TheAffairs ().Update ();
+		printf ( "Driver: check breakin online connected %s, then %s\n", during.c_str (), PhaseName () );
+		TheAffairs ().CallOff ();
+	}
+	else if ( strcmp ( step, "time" ) == 0 ) {
+		Ready ( 8 );
+		Date start;
+		start.SetDate ( &(world->date) );
+		int least = 10000, most = 0;
+		for ( int i = 0; i < 1000; ++i ) {
+			world->date.SetDate ( &start );
+			breakin.Begin ( Trail::DrawAgent (), companies [0]->name );
+			int all = 0;
+			for ( int j = 0; j < 3; ++j ) {
+				int const left = breakin.SecondsLeft ();
+				all += left;
+				world->date.AdvanceSecond ( left );
+				if ( j < 2 ) breakin.Update ();
+			}
+			least = std::min ( least, all );
+			most = std::max ( most, all );
+			breakin.Leave ();
+		}
+		printf ( "Driver: check breakin time %d to %d seconds\n", least, most );
+	}
+	else if ( strcmp ( step, "steps" ) == 0 ) {
+		Knock ();
+		Bare ();
+		companies [1]->SetOpinion ( 0 );
+		Stolen ( "Records 17", companies [1]->name );
+		int const mails = CountSubject ( "You had a visitor" );
+		std::ostringstream course;
+		int last = -1, taken = 0;
+		for ( int i = 0; i < 200; ++i ) {
+			if ( breakin.Step () != last ) course << ( last == -1 ? "" : " " ) << ( last = breakin.Step () );
+			if ( !taken && companies [1]->opinion < 0 ) taken = breakin.Step ();
+			if ( last == BreakIn::NOBODY ) break;
+			Wait ( 1 );
+		}
+		bool const address = Speaks ( Me ()->messages.get ( LastSubject ( "You had a visitor" ) )->GetBody (), TheTrail ().First () );
+		printf ( "Driver: check breakin steps %s, taken in %d, trail %s, %d mail %s, %s\n", course.str ().c_str (), taken, TheTrail ().Open () ? "open" : "closed",
+				 CountSubject ( "You had a visitor" ) - mails, address ? "with the address" : "without an address", PhaseName () );
+	}
+	else if ( strcmp ( step, "cut" ) == 0 ) {
+		printf ( "Driver: check breakin cut nobody there: %s\n", breakin.CutLine () ? "cut" : "refused" );
+		Knock ();
+		int const files = CountFiles ( DATATYPE_DATA ), programs = CountFiles ( DATATYPE_PROGRAM );
+		Wait ( 5 );
+		breakin.CutLine ();
+		bool const nothing = files == CountFiles ( DATATYPE_DATA ) && programs == CountFiles ( DATATYPE_PROGRAM );
+		world->date.AdvanceMinute ( 12 * 60 - 1 );
+		bool const early = Dial ();
+		int const mails = (int) Me ()->messages.size ();
+		Affairs::Write ( "internal@uplinkcorp.net", "Test", "Test" );
+		game->GetInterface ()->GetTaskManager ()->RunSoftware ( "Defrag", 1.0f );
+		bool const works = (int) Me ()->messages.size () == mails + 1 && Task ( "Defrag" );
+		if ( Task ( "Defrag" ) ) SvbRemoveTask ( SvbLookupPID ( Task ( "Defrag" ) ) );
+		world->date.AdvanceMinute ( 2 );
+		bool const late = Dial ();
+		printf ( "Driver: check breakin cut %s taken, trail %s, %s, connected %s %s, %s\n", nothing ? "nothing" : "something", TheTrail ().Open () ? "open" : "closed", PhaseName (), early ? "yes" : "no", late ? "yes" : "no",
+				 works ? "mail and programs work" : "nothing works" );
+	}
+	else if ( strncmp ( step, "lost-", 5 ) == 0 ) {
+		Knock ();
+		if ( strcmp ( step, "lost-seized" ) == 0 ) {				// The second one, which has the files
+			breakin.Leave ();
+			Gateway *second = new Gateway ();
+			second->SetName ( "Second" );
+			second->SetCompanyName ( "PLAYER" );
+			second->SetIP ( Me ()->localhost );
+			second->SetGateway ( Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->curgatewaydef );
+			second->SetStatus ( 0 );
+			Me ()->GiveGateway ( second );
+			Me ()->ChangeGatewayStatusMask ( GATEWAYSTATUS_FILES, 1 );
+			breakin.Begin ( Trail::DrawAgent (), companies [0]->name );
+			Wait ( 3 );
+			breakin.Lost ( second );								// As RemoveGateway does it
+			Me ()->ChangeGatewayStatusMask ( GATEWAYSTATUS_FILES, 0 );
+			Me ()->RemoveGateway ( second );
+		}
+		else {
+			Me ()->GetGateway ( GATEWAYSTATUS_FILES )->Nuke ( false );
+			Me ()->GetGateway ( GATEWAYSTATUS_FILES )->setNuked ( false );	// Else the game is over here
+		}
+		TheAffairs ().Update ();
+		printf ( "Driver: check breakin %s %s, %s, trail %s, %s\n", step, breakin.Running () ? "somebody" : "nobody", PhaseName (), TheTrail ().Open () ? "open" : "closed", LineName () );
+	}
+	else if ( strcmp ( step, "story" ) == 0 ) {
+		Knock ();
+		int const files = (int) Files ().NumDataFiles ();
+		StoryMission ();
+		TheAffairs ().Update ();
+		Drop ();
+		printf ( "Driver: check breakin story %s, %s, %s, %s\n", breakin.Running () ? "somebody" : "nobody", PhaseName (), files == (int) Files ().NumDataFiles () ? "nothing taken" : "something taken", LineName () );
+	}
+	else if ( strcmp ( step, "again" ) == 0 ) {
+		world->date.AdvanceDay ( 40 );
+		for ( int i = 0; i < 20; ++i ) breakin.Update ();
+		Knock ();
+		breakin.CutLine ();
+		Knock ();
+		Bare ();
+		Stolen ( "Records 18", companies [1]->name );
+		Wait ( 130 );
+		std::ostringstream text;
+		text << breakin.Visits ().size () << " visits:";
+		for ( size_t i = 0; i < breakin.Visits ().size (); ++i ) text << " " << breakin.Visits () [i].result << ",";
+		world->date.AdvanceDay ( 33 );
+		for ( int i = 0; i < 20; ++i ) breakin.Update ();
+		printf ( "Driver: check breakin again %s after 31 days %d\n", text.str ().c_str (), (int) breakin.Visits ().size () );
+	}
+	else printf ( "Driver: check target breakin %s is unknown\n", step );
+
+}
+
+static void Robbed ()												// To the beginning of the last step
+{
+
+	TheBreakIn ().Begin ( Trail::DrawAgent (), Companies () [0]->name );
+	while ( TheBreakIn ().Running () && TheBreakIn ().Step () != BreakIn::TAKES ) Wait ( 1 );
+
+}
+
+static void BreakInTakes ( char const *step )
+{
+
+	BreakIn &breakin = TheBreakIn ();
+	std::vector <Company *> const companies = Companies ();
+	Bare ();
+	SetMoney ( 200000 );
+
+	if ( strncmp ( step, "take-", 5 ) == 0 ) {
+		std::string const has = step + 5;
+		if ( has == "decoy" ) {
+			Stolen ( "Bank codes", companies [1]->name );
+			Files ().get ( "Bank codes" )->SetContents ( "DECOY" );
+		}
+		if ( has == "decoy" || has == "files" ) for ( int i = 0; i < 3; ++i ) Stolen ( i == 0 ? "Records 1" : i == 1 ? "Records 2" : "Records 3", companies [i + 1]->name );
+		if ( has != "poor" ) Give ( "Compressor", SOFTWARETYPE_FILEUTIL );
+		if ( has == "poor" ) {
+			Give ( "Compressor", SOFTWARETYPE_FILEUTIL );
+			SetMoney ( 100 );
+		}
+		int const before = (int) Files ().NumDataFiles ();
+		std::string const what = BreakIn::Takes ();
+		int const count = (int) std::count ( what.begin (), what.end (), ';' );
+		int const mails = CountSubject ( "You had a visitor" );
+		Robbed ();
+		Wait ( 60 );
+		int const gone = before - (int) Files ().NumDataFiles ();
+		bool const note = CountSubject ( "You had a visitor" ) == mails + 1 && Speaks ( Me ()->messages.get ( LastSubject ( "You had a visitor" ) )->GetBody (), "note" );
+		std::string const kind = what.substr ( 0, what.find ( ';' ) );
+		if ( kind.empty () )			printf ( "Driver: check breakin %s nothing, %s\n", step, note && !gone ? "a note" : "no note" );
+		else if ( kind == "decoy" )		printf ( "Driver: check breakin %s decoy, %s\n", step, gone ? "something is gone" : "all stays" );
+		else							printf ( "Driver: check breakin %s %s %d, %s\n", step, kind.c_str (), count, gone == 0 ? "all stays" : gone == 1 ? "one is gone" : "more are gone" );
+	}
+	else if ( strcmp ( step, "open" ) == 0 ) {
+		Give ( "Compressor", SOFTWARETYPE_FILEUTIL );
+		Stolen ( "Records 5", companies [1]->name );
+		Mission *mission = TestMission ( companies [2], MISSION_STEALFILE );
+		mission->SetCompletion ( IP_INTERNIC, "Records 5", NULL, NULL, NULL );
+		Me ()->GiveMission ( mission, 14 );
+		std::string const with = BreakIn::Takes ();
+		Drop ();
+		std::string const without = BreakIn::Takes ();
+		printf ( "Driver: check breakin open with the job %s, without it %s\n", with.substr ( 0, with.find ( ';' ) ).c_str (), without.substr ( 0, without.find ( ';' ) ).c_str () );
+	}
+	else if ( strcmp ( step, "owner" ) == 0 ) {
+		companies [1]->SetOpinion ( 0 );
+		Stolen ( "Records 6", companies [1]->name );
+		Stolen ( "Records 7", companies [1]->name );
+		Robbed ();
+		breakin.Leave ();
+		Data *proof = new Data ();
+		FileTexts::MarkProof ( proof, companies [2]->name, 1, "somebody" );
+		printf ( "Driver: check breakin owner %d, proof %s\n", companies [1]->opinion, FileTexts::Owner ( proof ).empty () ? "ignored" : "counts" );
+		proof->Deleteme ( true );
+	}
+	else if ( strcmp ( step, "list" ) == 0 ) {
+		Files ().setSize ( 2000 );
+		for ( int i = 0; i < NUM_STARTINGSOFTWAREUPGRADES; ++i ) {
+			for ( int version = 0; version < 2; ++version ) {		// And one that nobody sells
+				Data *file = Program ( SOFTWARE_UPGRADES [i].name, 1 );
+				file->version = version ? 77.0f : (float) SOFTWARE_UPGRADES [i].data;
+				Files ().insert ( file );
+			}
+		}
+		int const money [] = { 5000, 20000, 60000, 200000 };
+		int wrong = 0, expensive = 0, unsold = 0;
+		for ( int i = 0; i < 1000; ++i ) {
+			SetMoney ( money [i % 4] );
+			std::string const what = BreakIn::Takes ();
+			if ( what.empty () ) continue;
+			std::string const title = what.substr ( what.find ( ';' ) + 1 );
+			bool known = false;
+			for ( int j = 0; j < 8; ++j ) known = known || title == SPARES [j];
+			if ( !known || what.compare ( 0, 8, "program;" ) != 0 ) ++wrong;
+			int cheapest = 1000000;
+			for ( int j = 0; j < NUM_STARTINGSOFTWAREUPGRADES; ++j ) if ( title == SOFTWARE_UPGRADES [j].name ) cheapest = std::min ( cheapest, SOFTWARE_UPGRADES [j].cost );
+			if ( cheapest > 10000 || cheapest > money [i % 4] / 10 ) ++expensive;
+		}
+		for ( int i = 0; i < 40; ++i ) {							// What is really deleted
+			SetMoney ( 200000 );
+			int left [2] = { 0, 0 };
+			for ( int round = 0; round < 2; ++round ) {
+				for ( size_t j = 0; j < Files ().GetDataSize (); ++j ) if ( Files ().GetDataFile (j) && Files ().GetDataFile (j)->version == 77.0f ) ++left [round];
+				if ( round == 0 ) { Robbed (); breakin.Leave (); }
+			}
+			if ( left [0] != left [1] ) ++unsold;
+		}
+		printf ( "Driver: check breakin list %d wrong, %d too expensive, %d not in the shop\n", wrong, expensive, unsold );
+	}
+	else if ( strcmp ( step, "running" ) == 0 ) {
+		Give ( "Defrag", SOFTWARETYPE_FILEUTIL );
+		game->GetInterface ()->GetTaskManager ()->RunSoftware ( "Defrag", 1.0f );
+		std::string const during = BreakIn::Takes ();
+		if ( Task ( "Defrag" ) ) SvbRemoveTask ( SvbLookupPID ( Task ( "Defrag" ) ) );
+		std::string const after = BreakIn::Takes ();
+		printf ( "Driver: check breakin running running %s, closed %s\n", during.empty () ? "nothing" : during.c_str (), after.substr ( 0, after.find ( ';' ) ).c_str () );
+	}
+	else if ( strcmp ( step, "jobs" ) == 0 ) {
+		Files ().setSize ( 1000 );
+		for ( int i = 0; i < NUM_STARTINGSOFTWAREUPGRADES; ++i ) if ( !Files ().ContainsData ( SOFTWARE_UPGRADES [i].name ) ) Give ( SOFTWARE_UPGRADES [i].name, SOFTWARE_UPGRADES [i].TYPE );
+		std::vector <std::string> before;
+		for ( size_t i = 0; i < Files ().GetDataSize (); ++i ) if ( Files ().GetDataFile (i) ) before.push_back ( Files ().GetDataFile (i)->title );
+		for ( int i = 0; i < 50; ++i ) { Robbed (); breakin.Leave (); }
+		int missing = 0, tools = 0;
+		for ( size_t i = 0; i < before.size (); ++i ) {
+			bool spare = false;
+			for ( int j = 0; j < 8; ++j ) spare = spare || before [i] == SPARES [j];
+			if ( !spare ) ++tools;
+			if ( !spare && !Files ().ContainsData ( before [i].c_str () ) ) ++missing;
+		}
+		printf ( "Driver: check breakin jobs %d tools missing of %s\n", missing, tools >= 40 ? "40 or more" : "too few" );
+	}
+
+}
+
+static void BreakInCheck ( char const *step )
+{
+
+	BreakIn &breakin = TheBreakIn ();
+	if ( strcmp ( step, "window" ) == 0 ) {
+		Ready ( 8 );
+		game->SetGameSpeed ( GAMESPEED_FAST );
+		breakin.Begin ( Trail::DrawAgent (), Companies () [0]->name );
+	}
+	else if ( strcmp ( step, "windowed" ) == 0 )
+		printf ( "Driver: check breakin windowed %s, %s\n", HasWindow () ? "window" : "no window", breakin.Running () ? ( game->GameSpeed () == GAMESPEED_NORMAL ? "normal speed" : "too fast" ) : LineName () );
+	else if ( strcmp ( step, "close" ) == 0 ) SvbRemoveTask ( SvbLookupPID ( Task ( "Intruder" ) ) );
+	else if ( strcmp ( step, "press" ) == 0 ) {
+		char name [64];
+		UplinkSnprintf ( name, sizeof ( name ), "intruder_cut %d 0", SvbLookupPID ( Task ( "Intruder" ) ) );
+		if ( EclGetButton ( name ) ) EclGetButton ( name )->MouseUp ();
+	}
+	else if ( strncmp ( step, "prepare:", 8 ) == 0 ) {
+		Knock ();
+		while ( breakin.Running () && breakin.Step () < atoi ( step + 8 ) ) Wait ( 1 );
+		printf ( "Driver: check breakin prepare %d\n", breakin.Step () );
+	}
+	else if ( strcmp ( step, "show" ) == 0 )
+		printf ( "Driver: check breakin show %s, %s, %d visits, trail %s\n", breakin.Running () ? "somebody" : "nobody", LineName (), (int) breakin.Visits ().size (), TheTrail ().Open () ? "open" : "closed" );
+	else if ( strncmp ( step, "take-", 5 ) == 0 || strcmp ( step, "open" ) == 0 || strcmp ( step, "owner" ) == 0 || strcmp ( step, "list" ) == 0 || strcmp ( step, "running" ) == 0 || strcmp ( step, "jobs" ) == 0 ) BreakInTakes ( step );
+	else BreakInCourse ( step );
+
+}
+
 static int Different ( std::string const &text )					// Dates in a saved line
 {
 
@@ -1140,6 +1567,7 @@ void TargetCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "dates" ) == 0 )	DatesCheck ();
 	else if ( strcmp ( what, "trail" ) == 0 )	TrailCheck ( step );
 	else if ( strcmp ( what, "framing" ) == 0 )	FramingCheck ( step );
+	else if ( strcmp ( what, "breakin" ) == 0 )	BreakInCheck ( step );
 	else									printf ( "Driver: check target %s %s is unknown\n", what, step );
 
 }

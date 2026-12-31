@@ -58,6 +58,7 @@ public:
 	static void Mark ( Data *file, Computer *source );			// Only where nothing is noted yet
 	static void MarkNote ( Data *file, Computer *source, std::string const &handle );	// Of the rival agent
 	static void MarkProof ( Data *file, std::string const &company, int id, std::string const &handle );	// The order for an attack on the player, see trail.h
+	static std::string Owner ( Data const *data );		// Company that a data file belongs to, empty = none.  An order for an attack is nobody's
 	static bool Readable ( Data const *data );					// Neither encrypted nor compressed nor damaged
 	static std::string Read ( Data const *data );
 	static void Opened ( Data const *data );					// The player has read it

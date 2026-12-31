@@ -518,6 +518,14 @@ std::string FileTexts::Noise ( std::string const &text, int seed )
 
 }
 
+std::string FileTexts::Owner ( Data const *data )
+{
+
+	Mark_ mark;
+	return data && Parse ( data, mark ) && mark.hint != PROOF ? mark.company : "";
+
+}
+
 bool FileTexts::Readable ( Data const *data )
 {
 

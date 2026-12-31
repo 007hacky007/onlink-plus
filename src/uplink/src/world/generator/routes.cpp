@@ -28,6 +28,7 @@
 #include "world/generator/plotgenerator.h"
 #include "world/generator/retina.h"
 #include "world/generator/routes.h"
+#include "world/generator/breakin.h"
 #include "world/generator/worldgenerator.h"
 
 #include "interface/interface.h"
@@ -133,6 +134,23 @@ static Computer *Gateway ()
 
 }
 
+static void ShowPage ( char const *subtitle, std::string const &text )
+{
+
+	Computer *gateway = Gateway ();
+	gateway->RemoveComputerScreen ( PAGE_REFUSED );
+	MessageScreen *page = new MessageScreen ();
+	page->SetMainTitle ( "Failed to establish connection" );
+	page->SetSubTitle ( subtitle );
+	page->SetTextMessage ( text.c_str () );
+	page->SetButtonMessage ( "OK" );
+	page->SetNextPage ( 0 );
+	gateway->AddComputerScreen ( page, PAGE_REFUSED );
+
+	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( PAGE_REFUSED );
+
+}
+
 static void ShowRefused ( int delay, int limit )
 {
 
@@ -141,17 +159,7 @@ static void ShowRefused ( int delay, int limit )
 					 "Every place that your connection goes through takes time, and so does the way between them.\n"
 					 "Choose fewer places, or places that are closer to each other.", delay, limit );
 
-	Computer *gateway = Gateway ();
-	gateway->RemoveComputerScreen ( PAGE_REFUSED );
-	MessageScreen *page = new MessageScreen ();
-	page->SetMainTitle ( "Failed to establish connection" );
-	page->SetSubTitle ( "Connection Refused - Route Limiter" );
-	page->SetTextMessage ( text );
-	page->SetButtonMessage ( "OK" );
-	page->SetNextPage ( 0 );
-	gateway->AddComputerScreen ( page, PAGE_REFUSED );
-
-	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( PAGE_REFUSED );
+	ShowPage ( "Connection Refused - Route Limiter", text );
 
 }
 
@@ -178,6 +186,15 @@ bool Routes::Open ()
 	Connection *connection = game->GetWorld ()->GetPlayer ()->GetConnection ();
 	RemoteInterface *remote = game->GetInterface ()->GetRemoteInterface ();
 	slow = false;
+
+	// The line was cut because somebody was in the gateway
+
+	Date until;
+	if ( connection->GetTarget () && strcmp ( connection->GetTarget (), IP_LOCALHOST ) != 0 && game->GetWorld ()->plotgenerator.breakin.Blocked ( until ) ) {
+		remote->RunNewLocation ();
+		ShowPage ( "Line cut", std::string ( "You have cut the line of your gateway. It is open again at\n\n" ) + until.GetLongString () + "\n\nYour mail, your files and your programs work as usual." );
+		return false;
+	}
 
 	int delay, limit;
 	if ( Accepts ( connection, delay, limit ) ) {

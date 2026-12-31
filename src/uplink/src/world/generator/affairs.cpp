@@ -28,6 +28,7 @@
 #include "world/company/company.h"
 #include "world/company/mission.h"
 #include "world/generator/affairs.h"
+#include "world/generator/breakin.h"
 #include "world/generator/framing.h"
 #include "world/generator/trail.h"
 #include "world/generator/namegenerator.h"
@@ -217,6 +218,7 @@ bool Affairs::Possible ( int kind, std::string const &by )
 		case BLACKLIST	:	return Plot ().relations.CanStrike ( company );
 		case BOUNTY		:	return Plot ().relations.CanStrike ( company ) && rival.TakesBounty ();
 		case FRAMING	:	return Framing::Possible () && !Plot ().framing.Active ();
+		case BREAKIN	:	return !Plot ().breakin.Running ();
 		default			:	return false;
 	}
 
@@ -391,10 +393,24 @@ bool Affairs::Begin ( int newkind, std::string const &newby )
 void Affairs::WriteWarning () const
 {
 
-	if ( kind != FRAMING && kind != TRAP ) return;
-
 	std::string signature;
 	std::string const from = Friend ( signature );
+
+	if ( kind == BREAKIN ) {
+		Date day;
+		day.SetDate ( &due );
+		day.AdvanceDay ( Between ( -1, 1 ) );
+		std::string const when = day.GetShortString ();
+		static char const *const scans [] = {
+			"Somebody has scanned your gateway, from the outside and very slowly. People do that when they want to come back.",
+			"Your gateway is on a list that I was shown today. Next to it stood a day, and the word \"visit\".",
+			"I know somebody who boasts too much. This time they have boasted about your gateway, and that they already know how to get in."
+		};
+		Write ( from, "Your gateway was scanned", std::string ( scans [NumberGenerator::RandomNumber ( 3 )] ) + "\n\nI think it will be on " + when.substr ( when.rfind ( ' ' ) + 1 ) + ", a day earlier or later.\n\n"
+				"They only come while your line is free. When it happens, a window tells you, and you can cut the line at any time. Then you cannot connect anywhere for half a day, but nothing is lost.\n\n" + signature );
+		return;
+	}
+
 	static char const *const texts [] = {
 		"Somebody is asking about you. Which computers you use, who pays you, what your real name is. The questions were very polite, and that is what worries me.",
 		"I was offered money today for everything I know about you. I said that I know nothing. The next one they ask may need the money.",
@@ -402,6 +418,21 @@ void Affairs::WriteWarning () const
 	};
 	Write ( from, "Somebody asks about you", std::string ( texts [NumberGenerator::RandomNumber ( 3 )] ) +
 			"\n\nI do not know what they want to do. If I were you, I would keep an eye on my record and my mail for the next days, and have my tools ready.\n\n" + signature );
+
+}
+
+bool Affairs::Visit ()
+{
+
+	::Agent *who = Trail::DrawAgent ();
+	if ( !who ) return false;
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		agent = who->name;
+	}
+	Dirty ();
+	Plot ().breakin.Begin ( who, by );
+	return true;
 
 }
 
@@ -460,6 +491,7 @@ void Affairs::Attack ()
 		case TALK		:	Plot ().rival.Act ( TALK );
 							End ( "done" );						break;
 		case FRAMING	:	if ( !Frame () ) End ( "nobody could do it" );	break;
+		case BREAKIN	:	if ( !Visit () ) End ( "nobody could do it" );	break;
 		default			:	UplinkAbort ( "Unrecognised affair" );
 
 	}
@@ -490,6 +522,7 @@ bool Affairs::Over () const
 		case BOUNTY		:
 		case RACE		:	return !Plot ().rival.Racing () && ( late || !Plot ().rival.Forcing () );
 		case FRAMING	:	return !Plot ().framing.Active ();		// It ends by itself, solved or not
+		case BREAKIN	:	return !Plot ().breakin.Running ();
 		default			:	return late;
 	}
 
@@ -521,6 +554,7 @@ void Affairs::Withdraw ()
 		case BOUNTY		:
 		case RACE		:	Plot ().rival.StopRace ();					break;
 		case FRAMING	:	Plot ().framing.TakeBack ();				break;
+		case BREAKIN	:	Plot ().breakin.Leave ();					break;
 		default			:	break;
 	}
 

@@ -57,6 +57,7 @@ protected:
 	std::vector <std::string> Candidates ( int tier ) const;	// Empty name = the rival
 	void WriteWarning () const;
 	bool Frame ();										// False = nobody could do it
+	bool Visit ();
 
 public:
 
