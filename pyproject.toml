@@ -1,6 +1,6 @@
 [project]
 name = "uplink-reconnected"
-version = "1.1"
+version = "1.2"
 description = "Uplink: Reconnected, an unofficial mod for Uplink, and the tools that build it"
 requires-python = ">=3.13"
 license = "MIT"
