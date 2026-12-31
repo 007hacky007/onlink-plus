@@ -72,7 +72,7 @@ RowsInterface *RowsInterface::Current ()
 
 	LocalInterface *panel = game->GetInterface ()->GetLocalInterface ();
 	int const screen = panel->InScreen ();
-	return screen == SCREEN_BIOMETRICS || screen == SCREEN_PCCONTROL || screen == SCREEN_RELATIONS || screen == SCREEN_PCSECURE ? (RowsInterface *) panel->GetInterfaceScreen () : NULL;
+	return screen == SCREEN_BIOMETRICS || screen == SCREEN_PCCONTROL || screen == SCREEN_RELATIONS || screen == SCREEN_PCSECURE || screen == SCREEN_TERMINAL ? (RowsInterface *) panel->GetInterfaceScreen () : NULL;
 
 }
 

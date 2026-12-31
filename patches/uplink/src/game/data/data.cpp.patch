@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 c820bbb8a89efbd96a2b2f4eec6714f9872f210c93e9dbb0e571b56cf9f632da
+result-sha256 2865ab1a0c6a7cc2ecc0afeb376ee275bb571223dbabefe077193c5efdec9941
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -310,7 +310,7 @@ result-sha256 c820bbb8a89efbd96a2b2f4eec6714f9872f210c93e9dbb0e571b56cf9f632da
 +                            "HUD_IRC-Client",           11,      4000,   2,      1,      "IRC CLIENT V1.0\n"
 @@ 299 6 1 -
 +							"HUD_LANView",				11,		50000,	5,		1,	"LAN VIEW V1.0\n"
-@@ 309 1 15 -
+@@ 309 1 22 -
 +							"HUD_PcForce",				11,		20000,	5,		1,	"PC FORCE V1.0\n"
 +                                                                                        "TYPE: software.HUDUpgrade\n\n"
 +                                                                                        "Upgrades your HUD so that you can analyse and access PCs. The login screen is included.\n"
@@ -324,6 +324,13 @@ result-sha256 c820bbb8a89efbd96a2b2f4eec6714f9872f210c93e9dbb0e571b56cf9f632da
 +                                                                                        "The other parts need PC_Firewall, PC_Vault and PC_TraceBack in your memory.\n"
 +                                                                                        "\n"
 +                                                                                        "This upgrade is required before you can install any of them.",
++
++							"HUD_TerminalServer",	11,		25000,	3,		1,	"TERMINAL SERVER V1.0\n"
++                                                                                        "TYPE: software.HUDUpgrade\n\n"
++                                                                                        "Upgrades your HUD with a panel that shows all of your gateways, their memory, their tasks and whoever is connected to them.\n"
++                                                                                        "It moves files from one to another. When you cut the line, the next gateway takes over at once.\n"
++                                                                                        "\n"
++                                                                                        "Made for several gateways, but works with one.",
 +
 +							"IP_Lookup",				15,		500,	1,		1,  	"IP LOOKUP V1.0\n"
 @@ 313 1 1 -

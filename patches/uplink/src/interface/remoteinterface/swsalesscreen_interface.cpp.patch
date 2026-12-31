@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/swsalesscreen_interface.cpp
 base-sha256 4392e2449b2b767aabc9ab78c881dfafb1fdb4f2a301e2170d259c98a970b294
-result-sha256 f4e0fd466034c2b371a20b6275f864c3178e9d348024e6b261349363ccc933f3
+result-sha256 75e5a67428a10c1589adfe17cbaaf1cf0c2e6739ba2a6e6afb8b4663b61cca9e
 @@ 36 0 1 -
 +#include "world/generator/breakin.h"
 @@ 50 1 1 SWSalesScreenInterface::ClickSWButton
@@ -126,7 +126,7 @@ result-sha256 f4e0fd466034c2b371a20b6275f864c3178e9d348024e6b261349363ccc933f3
 +				gateway->AdjustRAM ();
 @@ 252 2 1 SWSalesScreenInterface::AcceptClick
 +				if ( gateway->freeram > sv->size ) {
-@@ 255 0 103 SWSalesScreenInterface::AcceptClick
+@@ 255 0 114 SWSalesScreenInterface::AcceptClick
 +					if ( strcmp ( sale->title, "OS_Uplink" ) == 0 )
 +						gateway->SetOldOperatingSystem ( 1 );
 +
@@ -206,6 +206,17 @@ result-sha256 f4e0fd466034c2b371a20b6275f864c3178e9d348024e6b261349363ccc933f3
 +					}
 +
 +					game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveHUDUpgrade ( HUDUPGRADE_LANVIEW );
++
++				}
++				else if ( strcmp ( sale->title, "HUD_TerminalServer" ) == 0 ) {
++
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasRamFor ( RAMCHECK_HUD, HUDUPGRADE_TERMINAL ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You do not have enough RAM for this upgrade." );
++						return;
++					}
++
++					game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveHUDUpgrade ( HUDUPGRADE_TERMINAL );
 +
 +				}
 +				else if ( strcmp ( sale->title, "HUD_PcSecure" ) == 0 ) {

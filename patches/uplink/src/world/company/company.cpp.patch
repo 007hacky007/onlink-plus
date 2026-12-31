@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/company/company.cpp
 base-sha256 5e5115b214ce89c517ba5292664f2b5609b9e16bedeb455a4b051a9f5cd66054
-result-sha256 425b13570b199763804bb10c9f1ab5068e70002e54797b7c408d3040b5a288e2
+result-sha256 3604fe83a4f4903cc04fa98403a155b836e0f13ac095901dff673ebf7f8dca63
 @@ 12 0 1 -
 +#include "game/data/data.h"
 @@ 15 0 7 -
@@ -164,7 +164,7 @@ result-sha256 425b13570b199763804bb10c9f1ab5068e70002e54797b7c408d3040b5a288e2
 +	Dirty ();
 @@ 227 3 1 Company::Print
 +}
-@@ 231 1 230 Company::Print
+@@ 231 1 231 Company::Print
 +void Company::SetNeighbours ( std::string const &newpartners, std::string const &newrivals )
 +{
 +
@@ -313,6 +313,7 @@ result-sha256 425b13570b199763804bb10c9f1ab5068e70002e54797b7c408d3040b5a288e2
 +			if ( strcmp ( title, "HUD_IRC-Client" ) == 0 && gateway->HasHUDUpgrade ( HUDUPGRADE_IRCCLIENT ) ) continue;
 +			if ( strcmp ( title, "HUD_LANView" ) == 0 && gateway->HasHUDUpgrade ( HUDUPGRADE_LANVIEW ) ) continue;
 +			if ( strcmp ( title, "HUD_PcForce" ) == 0 && gateway->HasHUDUpgrade ( HUDUPGRADE_PCFORCE ) ) continue;
++			if ( strcmp ( title, "HUD_TerminalServer" ) == 0 && gateway->HasHUDUpgrade ( HUDUPGRADE_TERMINAL ) ) continue;
 +			if ( strcmp ( title, "HUD_PcSecure" ) == 0 && gateway->HasHUDUpgrade ( HUDUPGRADE_PCSECURE ) ) continue;
 +			if ( strcmp ( title, "HUD_C++Client" ) == 0 && gateway->HasHUDUpgrade ( HUDUPGRADE_CPPCLIENT ) ) continue;
 +			if ( strcmp ( title, "SYS_MapShowTrace" ) == 0 && gateway->HasSYSUpgrade ( SYSUPGRADE_MAPSHOWTRACE ) ) continue;

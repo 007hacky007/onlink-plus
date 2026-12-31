@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/gateway.cpp
 base-sha256 4a0f543f59f6e1b31716a284d3a0aed9a9beea5f40a76bfaa2f8a396d0ce88c6
-result-sha256 ff2c3e94b67bfc2a3ffe3416b742fcab9638f9a58ffe43210baf8e680edf16a5
+result-sha256 0a4c411b216ff77785bf026b23b23a7f3bab24ba0d5633fb243fe41b40ac30b3
 @@ 3 1 1 -
 +#include <sstream>
 @@ 6 0 3 -
@@ -825,7 +825,7 @@ result-sha256 ff2c3e94b67bfc2a3ffe3416b742fcab9638f9a58ffe43210baf8e680edf16a5
 +size_t Gateway::HudRAM () const
 @@ 614 1 1 Gateway::GiveAllSoftware
 +	// Every upgrade takes some, even when it is switched off
-@@ 616 8 91 Gateway::GiveAllSoftware
+@@ 616 8 93 Gateway::GiveAllSoftware
 +	size_t ram = 0;
 +
 +	for ( size_t i = 0; i < 8; ++i )
@@ -837,6 +837,7 @@ result-sha256 ff2c3e94b67bfc2a3ffe3416b742fcab9638f9a58ffe43210baf8e680edf16a5
 +	if ( HUDActive ( HUDUPGRADE_CONNECTIONANALYSIS ) )	ram += 3;
 +	if ( HUDActive ( HUDUPGRADE_LANVIEW ) )				ram += 5;
 +	if ( HUDActive ( HUDUPGRADE_PCFORCE ) )				ram += 5;
++	if ( HUDActive ( HUDUPGRADE_TERMINAL ) )			ram += 2;
 +	if ( HUDActive ( HUDUPGRADE_PCSECURE ) )			ram += 3;
 +	if ( HUDActive ( HUDUPGRADE_CPPCLIENT ) )			ram += 9;
 +
@@ -873,6 +874,7 @@ result-sha256 ff2c3e94b67bfc2a3ffe3416b742fcab9638f9a58ffe43210baf8e680edf16a5
 +		else if ( upgrade == HUDUPGRADE_CONNECTIONANALYSIS )	return ( freeram >= 6 );
 +		else if ( upgrade == HUDUPGRADE_LANVIEW )				return ( freeram >= 8 );
 +		else if ( upgrade == HUDUPGRADE_PCFORCE )				return ( freeram >= 8 );
++		else if ( upgrade == HUDUPGRADE_TERMINAL )				return ( freeram >= 5 );
 +		else if ( upgrade == HUDUPGRADE_PCSECURE )				return ( freeram >= 6 );
 +		else if ( upgrade == HUDUPGRADE_CPPCLIENT )				return ( freeram >= 12 );
 +		else UplinkAbort ( "RAM not in check (HUD)" );

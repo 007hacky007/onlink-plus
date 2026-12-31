@@ -100,6 +100,7 @@ BreakIn::BreakIn ()
 	seconds [0] = seconds [1] = seconds [2] = 0;
 	unfinished = cut = tracing = traced = false;
 	firewall = traceback = true;
+	movingindex = from = to = -1;
 
 }
 
@@ -448,6 +449,132 @@ void BreakIn::Report ()
 }
 
 // ============================================================================
+// Terminal Server
+
+
+bool BreakIn::HasTerminal ()
+{
+
+	return Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_TERMINAL );
+
+}
+
+bool BreakIn::CutIsFree ()
+{
+
+	return HasTerminal () && Me ()->gateways.size () >= 2;
+
+}
+
+bool BreakIn::Visited ( Gateway const *gateway ) const
+{
+
+	return Running () && gateway == Me ()->GetGateway ( GATEWAYSTATUS_FILES );
+
+}
+
+int BreakIn::VisitsOf ( Gateway const *gateway ) const
+{
+
+	int count = 0;
+	for ( size_t i = 0; i < visits.size (); ++i ) if ( visits [i].gateway == gateway->name ) ++count;
+	return count;
+
+}
+
+void BreakIn::Stop ( std::string const &newnote )
+{
+
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		moving = "";
+		movingindex = from = to = -1;
+	}
+	note = newnote;
+	Dirty ();
+
+}
+
+std::string BreakIn::Move ( Gateway *source, int index, Gateway *target )
+{
+
+	Data const *file = source->databank.GetDataFile ( index );
+	if ( !file ) return "It is gone";
+	if ( !moving.empty () ) return "Another file is on its way";
+	if ( source == target ) return "It is there already";
+	if ( Visited ( source ) || Visited ( target ) ) return "Somebody is connected";
+	if ( file->TYPE == DATATYPE_PROGRAM && IsRunning ( file->title ) ) return std::string ( file->title ) + " is running";
+	if ( target->databank.FindValidPlacement ( file ) == (size_t) -1 ) return "No room";
+
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		moving = file->title;
+		movingindex = index;
+		LList <Gateway *> const &all = Me ()->gateways;
+		for ( int i = 0; i < (int) all.size (); ++i ) {
+			if ( all.get (i) == source ) from = i;
+			if ( all.get (i) == target ) to = i;
+		}
+		arrives.SetDate ( &(game->GetWorld ()->date) );
+		arrives.AdvanceSecond ( (int) file->size );
+	}
+	note = "";
+	Dirty ();
+	return "";
+
+}
+
+// It stays where it was until the last second, so nothing can get lost on the way
+
+void BreakIn::Arrive ()
+{
+
+	if ( moving.empty () || game->GetWorld ()->date.Before ( &arrives ) ) return;
+	LList <Gateway *> const &all = Me ()->gateways;
+	if ( from < 0 || to < 0 || from >= (int) all.size () || to >= (int) all.size () ) {
+		Stop ( moving + " did not arrive" );
+		return;
+	}
+	Gateway *source = all.get ( from ), *target = all.get ( to );
+	if ( Visited ( source ) || Visited ( target ) || IsRunning ( moving.c_str () ) ) return;
+
+	DataBank &bank = source->databank;
+	Data const *file = bank.GetDataFile ( movingindex );
+	for ( size_t i = 0; i < bank.GetDataSize () && ( !file || moving != file->title ); ++i ) {	// The memory can have been put in order
+		file = bank.GetDataFile (i);
+		movingindex = (int) i;
+	}
+	if ( !file || moving != file->title ) {
+		Stop ( moving + " is gone" );
+		return;
+	}
+	Data *copy = new Data ( file );
+	if ( !target->databank.insert ( copy ) ) {
+		copy->Deleteme ( true );
+		Stop ( "No room for " + moving );
+		return;
+	}
+	bank.RemoveDataFile ( movingindex );
+	Stop ( moving + " has arrived" );
+	SgPlaySound ( "sounds/done.wav", true );
+
+}
+
+std::string BreakIn::State () const
+{
+
+	if ( moving.empty () ) return note;
+	Date now;
+	now.SetDate ( &(game->GetWorld ()->date) );
+	int left = 0;
+	for ( ; left < 1000 && now.Before ( &arrives ); ++left ) now.AdvanceSecond ( 1 );
+	char text [128];
+	UplinkSnprintf ( text, sizeof ( text ), "%s moves, %d s", moving.c_str (), left );
+	return text;
+
+}
+
+// ============================================================================
 // The course
 
 
@@ -537,7 +664,7 @@ bool BreakIn::CutLine ()
 
 	if ( !Running () ) return false;
 	SetStep ( NOBODY );
-	{
+	if ( !CutIsFree () ) {
 		CrissCross::System::MutexHolder lock ( &m );
 		cut = true;
 		blocked.SetDate ( &(game->GetWorld ()->date) );
@@ -570,8 +697,20 @@ void BreakIn::Leave ()
 
 }
 
-void BreakIn::Lost ( Gateway const *gateway )
+void BreakIn::Lost ( Gateway const *gateway, bool removed )
 {
+
+	if ( !moving.empty () ) {
+		LList <Gateway *> const &all = Me ()->gateways;
+		int number = 0;
+		while ( number < (int) all.size () && all.get ( number ) != gateway ) ++number;
+		if ( number == from || number == to )	Stop ( moving + " did not arrive" );
+		else if ( removed ) {
+			CrissCross::System::MutexHolder lock ( &m );
+			if ( from > number ) --from;
+			if ( to > number ) --to;
+		}
+	}
 
 	if ( !Running () || gateway != Me ()->GetGateway ( GATEWAYSTATUS_FILES ) ) return;
 	Leave ();
@@ -637,6 +776,7 @@ void BreakIn::Update ()
 	}
 
 	Report ();
+	Arrive ();
 	if ( visits.empty () || game->GetWorld ()->date.DaysSince ( visits [0].date ) <= BREAKIN_VISIT_DAYS ) return;
 	{
 		CrissCross::System::MutexHolder lock ( &m );
@@ -673,6 +813,13 @@ void BreakIn::Load ( DataFormat *data )
 			reports = parts [1];
 			report.SetDate ( parts [2].c_str () );
 		}
+		else if ( parts [0] == "move" && parts.size () >= 6 ) {
+			from = atoi ( parts [1].c_str () );
+			to = atoi ( parts [2].c_str () );
+			movingindex = atoi ( parts [3].c_str () );
+			arrives.SetDate ( parts [4].c_str () );
+			moving = parts [5];
+		}
 		else if ( parts [0] == "blocked" ) {
 			cut = true;
 			blocked.SetDate ( parts [1].c_str () );
@@ -697,6 +844,11 @@ void BreakIn::Save ( DataFormat *data ) const
 	if ( step != NOBODY ) text += "running;1\n";
 	for ( std::map <std::string, Date>::const_iterator i = fooled.begin (); i != fooled.end (); ++i ) text += "fooled;" + i->first + ";" + i->second.GetSaveString () + "\n";
 	if ( !reports.empty () ) text += "report;" + reports + ";" + report.GetSaveString () + "\n";
+	if ( !moving.empty () ) {
+		char numbers [64];
+		UplinkSnprintf ( numbers, sizeof ( numbers ), "move;%d;%d;%d;", from, to, movingindex );
+		text += numbers + arrives.GetSaveString () + ";" + moving + "\n";
+	}
 	if ( cut ) text += "blocked;" + blocked.GetSaveString () + "\n";
 	for ( size_t i = 0; i < visits.size (); ++i ) text += "visit;" + visits [i].date.GetSaveString () + ";" + visits [i].result + ";" + visits [i].gateway + "\n";
 	data->insert ( "breakin", text.c_str (), DataFormat::TYPE_STRING );

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/network/clientconnection.cpp
 base-sha256 719728178bf4e60abe740cf041af52051585021d37bd29f51f1bfd4a8ffb76e7
-result-sha256 7ee7a764eabd4d3b22852f49ad57f3873186e2fb23e98554ef9cdb28825fd80b
+result-sha256 1d1444fe92da1129ad1d0660b4d75e6318c3e84cbdaeb79e4e366baa7d684564
 @@ 5 1 1 -
 +#include <sstream>
 @@ 114 1 1 ClientConnection::Handle_ClientCommsInterface
@@ -132,7 +132,7 @@ result-sha256 7ee7a764eabd4d3b22852f49ad57f3873186e2fb23e98554ef9cdb28825fd80b
 +				admin = true;
 @@ 355 2 1 ClientConnection::Handle_ClientStatusInterface
 +		if ( !admin ) {
-@@ 358 1 21 ClientConnection::Handle_ClientStatusInterface
+@@ 358 1 22 ClientConnection::Handle_ClientStatusInterface
 +			if ( !player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasAnyHUDUpgrade () )		msgstream << "None" << std::endl;
 +
 +		}
@@ -143,6 +143,7 @@ result-sha256 7ee7a764eabd4d3b22852f49ad57f3873186e2fb23e98554ef9cdb28825fd80b
 +		if ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_IRCCLIENT ) )		msgstream << "IRC Client" << std::endl;
 +		if ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_LANVIEW ) )		msgstream << "LAN View" << std::endl;
 +		if ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_PCFORCE ) )		msgstream << "PC Force" << std::endl;
++		if ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_TERMINAL ) )		msgstream << "Terminal Server" << std::endl;
 +		if ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_PCSECURE ) )		msgstream << "PC Secure" << std::endl;
 +		if ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_CPPCLIENT ) )		msgstream << "C++ Client" << std::endl;
 +

@@ -1914,6 +1914,282 @@ static void SecureCheck ( char const *step )
 
 }
 
+// ============================================================================
+// The Terminal Server
+
+static void Terminal ( bool on )
+{
+
+	Gateway *gateway = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
+	if ( on ) {
+		if ( !gateway->HasHUDUpgrade ( HUDUPGRADE_TERMINAL ) ) gateway->GiveHUDUpgrade ( HUDUPGRADE_TERMINAL );
+		gateway->HUDActivate ( HUDUPGRADE_TERMINAL );
+	}
+	else gateway->HUDDeactivate ( HUDUPGRADE_TERMINAL );
+
+}
+
+static Gateway *Number ( int number )								// Makes them until there are enough
+{
+
+	while ( (int) Me ()->gateways.size () <= number ) generateAuxiliaryGateway ( 1, Me () );
+	return Me ()->gateways.get ( number );
+
+}
+
+static int IndexOf ( Gateway *gateway, char const *title )
+{
+
+	for ( size_t i = 0; i < gateway->databank.GetDataSize (); ++i ) if ( gateway->databank.GetDataFile (i) && strcmp ( gateway->databank.GetDataFile (i)->title, title ) == 0 ) return (int) i;
+	return -1;
+
+}
+
+static char const *Where ( char const *title )						// Of the first two gateways
+{
+
+	bool const here = IndexOf ( Number (0), title ) != -1, there = IndexOf ( Number (1), title ) != -1;
+	return here && there ? "twice" : here ? "here" : there ? "there" : "nowhere";
+
+}
+
+static void Big ( char const *title, int size )
+{
+
+	Data *file = Program ( title, size );
+	file->version = 3.0f;
+	file->SetContents ( "What is written in it" );
+	Files ().insert ( file );
+	file->SetVault ( true );
+
+}
+
+static int Astray ()												// Tasks that are not on exactly one gateway
+{
+
+	int wrong = 0;
+	for ( int bit = 1; bit < GATEWAYSTATUS_ALL; bit <<= 1 ) {
+		int count = 0;
+		for ( int i = 0; i < (int) Me ()->gateways.size (); ++i ) if ( Me ()->gateways.get (i)->status & bit ) ++count;
+		if ( count != 1 ) ++wrong;
+	}
+	return wrong;
+
+}
+
+static void TerminalRefuses ()
+{
+
+	BreakIn &breakin = TheBreakIn ();
+	static char const *const cases [] = { "running", "room", "visitor", "second", "same" };
+	for ( int i = 0; i < 5; ++i ) {
+		Bare ();
+		Stolen ( "Records 1", Companies () [0]->name );
+		Stolen ( "Records 2", Companies () [0]->name );
+		char const *title = "Records 1";
+		int const second = (int) Number (1)->databank.GetSize ();
+		if ( i == 0 ) {
+			title = "File_Copier";
+			if ( IndexOf ( Number (0), title ) == -1 ) Give ( title, SOFTWARETYPE_FILEUTIL );
+			game->GetInterface ()->GetTaskManager ()->RunSoftware ( title, 1.0f );
+		}
+		if ( i == 1 ) while ( Number (1)->databank.FindValidPlacement ( 1 ) != (size_t) -1 ) Number (1)->databank.insert ( Program ( "Filler", 1 ) );
+		if ( i == 2 ) breakin.Begin ( Trail::DrawAgent (), Companies () [0]->name );
+		if ( i == 3 ) breakin.Move ( Number (0), IndexOf ( Number (0), "Records 2" ), Number (1) );
+		int const before = (int) Files ().NumDataFiles ();
+		std::string const problem = breakin.Move ( Number (0), IndexOf ( Number (0), title ), Number ( i == 4 ? 0 : 1 ) );
+		printf ( "Driver: check terminal refuse %s: %s, %s\n", cases [i], problem.c_str (), (int) Files ().NumDataFiles () == before && IndexOf ( Number (0), title ) != -1 && ( i == 0 || IndexOf ( Number (1), title ) == -1 ) ? "all there" : "something is lost" );
+		if ( i == 0 && Task ( "File_Copier" ) ) SvbRemoveTask ( SvbLookupPID ( Task ( "File_Copier" ) ) );
+		if ( i == 1 ) Number (1)->databank.Format ( true );
+		if ( i == 1 ) Number (1)->databank.setSize ( second );
+		if ( i == 2 ) breakin.Leave ();
+		breakin.Stop ( "" );
+	}
+
+}
+
+static void TerminalWaits ()
+{
+
+	BreakIn &breakin = TheBreakIn ();
+	Stolen ( "Records 1", Companies () [0]->name );
+	breakin.Move ( Number (0), IndexOf ( Number (0), "Records 1" ), Number (1) );
+	breakin.Begin ( Trail::DrawAgent (), Companies () [0]->name );
+	Wait ( 5 );
+	char const *const with = Where ( "Records 1" );
+	breakin.Leave ();
+	Wait ( 1 );
+	printf ( "Driver: check terminal waits with a visitor %s, without %s\n", with, Where ( "Records 1" ) );
+	Number (1)->databank.RemoveDataFile ( IndexOf ( Number (1), "Records 1" ) );
+
+	Stolen ( "Records 1", Companies () [0]->name );
+	breakin.Move ( Number (0), IndexOf ( Number (0), "Records 1" ), Number (1) );
+	Number (0)->databank.RemoveDataFile ( IndexOf ( Number (0), "Records 1" ) );
+	Wait ( 5 );
+	printf ( "Driver: check terminal waits deleted: %s\n", breakin.moving.empty () && strcmp ( Where ( "Records 1" ), "nowhere" ) == 0 ? "nothing moves" : "something moves" );
+
+	Stolen ( "Records 1", Companies () [0]->name );
+	breakin.Move ( Number (0), IndexOf ( Number (0), "Records 1" ), Number (1) );
+	while ( Number (1)->databank.FindValidPlacement ( 1 ) != (size_t) -1 ) Number (1)->databank.insert ( Program ( "Filler", 1 ) );
+	Wait ( 5 );
+	printf ( "Driver: check terminal waits full: %s %s\n", breakin.moving.empty () ? "stays" : "still moves", Where ( "Records 1" ) );
+	int const size = (int) Number (1)->databank.GetSize ();
+	Number (1)->databank.Format ( true );
+	Number (1)->databank.setSize ( size );
+
+}
+
+static void TerminalCheck ( char const *step )
+{
+
+	BreakIn &breakin = TheBreakIn ();
+
+	if ( strncmp ( step, "equip:", 6 ) == 0 ) {
+		int const count = atoi ( step + 6 );
+		if ( count == 1 ) {
+			Ready ( 8 );
+			Bare ();
+			Files ().setSize ( 40 );
+			Stolen ( "Records 1", Companies () [0]->name );
+		}
+		Terminal ( true );
+		Number ( count - 1 );
+	}
+	else if ( strcmp ( step, "panel" ) == 0 ) {
+		bool const open = game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_TERMINAL;
+		int count = 0;
+		for ( int i = 0; i < 6; ++i ) {
+			char name [32];
+			UplinkSnprintf ( name, sizeof ( name ), "terminal_details %d", i );
+			if ( EclGetButton ( name ) && strstr ( EclGetButton ( name )->caption, "Nobody is connected" ) ) ++count;
+		}
+		std::string icon = "none";
+		for ( int i = 0; i < 8; ++i ) if ( HUDInterface::hudUpgrades [i].number == HUDUPGRADE_TERMINAL ) icon = HUDInterface::hudUpgrades [i].buttonFilename;
+		printf ( "Driver: check terminal panel %s, icon %s, %d %s\n", open ? "open" : "closed", icon.substr ( icon.rfind ( '/' ) + 1 ).c_str (), count, count == 1 ? "gateway" : "gateways" );
+	}
+	else if ( strcmp ( step, "click" ) == 0 ) {
+		for ( int i = 0; i < 20; ++i ) {
+			char name [32];
+			UplinkSnprintf ( name, sizeof ( name ), "terminal_row %d", i );
+			if ( EclGetButton ( name ) && strstr ( EclGetButton ( name )->caption, "Records 1" ) ) {
+				EclGetButton ( name )->MouseUp ();
+				break;
+			}
+		}
+		if ( EclGetButton ( "terminal_gateway 1" ) ) EclGetButton ( "terminal_gateway 1" )->MouseUp ();
+	}
+	else if ( strcmp ( step, "clicked" ) == 0 || strcmp ( step, "arrive" ) == 0 ) {
+		if ( *step == 'a' ) Wait ( 700 );
+		printf ( "Driver: check terminal %s Records 1 %s\n", step, Where ( "Records 1" ) );
+	}
+	else if ( strcmp ( step, "show" ) == 0 )
+		printf ( "Driver: check terminal show %s on its way from %d to %d\n", breakin.moving.empty () ? "nothing" : breakin.moving.c_str (), breakin.from, breakin.to );
+	else {
+
+		Ready ( 8 );
+		Bare ();
+		SetMoney ( 200000 );
+		Files ().setSize ( 200 );
+
+		if ( strcmp ( step, "prepare" ) == 0 ) {
+			Terminal ( true );
+			Files ().insert ( Program ( "Records 1", 2 ) );
+			breakin.Move ( Number (0), IndexOf ( Number (0), "Records 1" ), Number (1) );
+			breakin.arrives.AdvanceSecond ( 600 );					// Quitting takes some seconds too
+		}
+		else if ( strcmp ( step, "shop" ) == 0 ) {
+			for ( int i = 0; i < NUM_STARTINGSOFTWAREUPGRADES; ++i ) if ( strcmp ( SOFTWARE_UPGRADES [i].name, "HUD_TerminalServer" ) == 0 )
+				printf ( "Driver: check terminal shop type %d, %d credits, %d GQ", SOFTWARE_UPGRADES [i].TYPE, SOFTWARE_UPGRADES [i].cost, SOFTWARE_UPGRADES [i].size );
+			bool const bought = Buy ( "HUD_TerminalServer" ) && Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_TERMINAL );
+			CompanyUplink *shop = (CompanyUplink *) game->GetWorld ()->GetCompany ( game->GetWorld ()->GetComputer ( NAME_UPLINKINTERNALSERVICES )->companyname );
+			shop->GenerateUpgrades ();
+			bool listed = false;
+			for ( int i = 0; shop->GetSWUpgrade (i); ++i ) listed = listed || strcmp ( shop->GetSWUpgrade (i)->title, "HUD_TerminalServer" ) == 0;
+			printf ( ", %s, %s\n", bought ? "bought" : "not bought", listed ? "still in the list" : "no longer in the list" );
+		}
+		else if ( strcmp ( step, "move" ) == 0 ) {
+			Terminal ( true );
+			Big ( "Thing", 3 );
+			breakin.Move ( Number (0), IndexOf ( Number (0), "Thing" ), Number (1) );
+			Wait ( 2 );
+			char const *const early = Where ( "Thing" );
+			Wait ( 1 );
+			char const *const late = Where ( "Thing" );
+			Data const *file = Number (1)->databank.get ( "Thing" );
+			bool const same = file && file->version == 3.0f && file->size == 3 && file->contents && strcmp ( file->contents, "What is written in it" ) == 0 && !file->vault;
+			printf ( "Driver: check terminal move 3 GQ: after 2 seconds %s, after 3 %s, %s\n", early, late, same ? "the same" : "changed" );
+		}
+		else if ( strcmp ( step, "refuse" ) == 0 )	TerminalRefuses ();
+		else if ( strcmp ( step, "waits" ) == 0 )	TerminalWaits ();
+		else if ( strcmp ( step, "line" ) == 0 ) {
+			while ( Me ()->gateways.size () > 1 ) Me ()->gateways.get (1)->Nuke ( false );
+			static char const *const names [] = { "1 gateway", "2 gateways", "without the panel" };
+			for ( int i = 0; i < 3; ++i ) {
+				if ( i ) Number (1);
+				Terminal ( i != 2 );
+				breakin.cut = false;
+				breakin.Begin ( Trail::DrawAgent (), Companies () [0]->name );
+				breakin.CutLine ();
+				bool const open = Dial ();
+				printf ( "Driver: check terminal line %s: %s%s\n", names [i], LineName (), open == ( i == 1 ) ? "" : ", but not for the player" );
+			}
+			breakin.cut = false;
+			Terminal ( true );
+		}
+		else if ( strcmp ( step, "tasks" ) == 0 ) {
+			Number (2);
+			Me ()->ChangeGatewayStatusMask ( GATEWAYSTATUS_FILES | GATEWAYSTATUS_PURCHASES, 1 );
+			int wrong = 0;
+			for ( int i = 0; i < 100; ++i ) {
+				Gateway *source = Number ( i % 3 ), *target = Number ( ( i + 1 ) % 3 );
+				for ( size_t j = 0; j < source->databank.GetDataSize (); ++j ) if ( source->databank.GetDataFile (j) ) {
+					breakin.Move ( source, (int) j, target );
+					break;
+				}
+				Wait ( 10 );
+				breakin.Begin ( Trail::DrawAgent (), Companies () [0]->name );
+				breakin.CutLine ();
+				wrong += Astray ();
+			}
+			Number (1)->Nuke ( false );
+			printf ( "Driver: check terminal tasks %d wrong, %d wrong after the loss\n", wrong, Astray () );
+		}
+		else if ( strcmp ( step, "visits" ) == 0 ) {
+			breakin.visits.clear ();
+			Number (1);
+			for ( int i = 0; i < 3; ++i ) {
+				Me ()->ChangeGatewayStatusMask ( GATEWAYSTATUS_FILES, i == 2 ? 1 : 0 );
+				breakin.Begin ( Trail::DrawAgent (), Companies () [0]->name );
+				breakin.CutLine ();
+			}
+			Me ()->ChangeGatewayStatusMask ( GATEWAYSTATUS_FILES, 0 );
+			int count [6];
+			for ( int i = 0; i < 3; ++i ) {
+				if ( i ) game->GetWorld ()->date.AdvanceDay ( i == 1 ? 25 : 10 );
+				Wait ( 5 );
+				count [i * 2] = breakin.VisitsOf ( Number (0) );
+				count [i * 2 + 1] = breakin.VisitsOf ( Number (1) );
+			}
+			printf ( "Driver: check terminal visits %d and %d, after 25 days %d and %d, after 35 days %d and %d\n", count [0], count [1], count [2], count [3], count [4], count [5] );
+		}
+		else if ( strcmp ( step, "lost" ) == 0 ) {
+			Stolen ( "Records 1", Companies () [0]->name );
+			breakin.Move ( Number (0), IndexOf ( Number (0), "Records 1" ), Number (1) );
+			Number (1)->Nuke ( false );
+			Wait ( 5 );
+			printf ( "Driver: check terminal lost target: file %s\n", breakin.moving.empty () ? Where ( "Records 1" ) : "still on its way" );
+			Number (1)->databank.insert ( Program ( "Thing", 1 ) );
+			std::string const problem = breakin.Move ( Number (1), IndexOf ( Number (1), "Thing" ), Number (0) );
+			Number (1)->Nuke ( false );
+			Wait ( 5 );
+			printf ( "Driver: check terminal lost source: %s\n", problem.empty () && breakin.moving.empty () && strcmp ( Where ( "Thing" ), "nowhere" ) == 0 ? "nothing moves" : "something moves" );
+		}
+		else printf ( "Driver: check target terminal %s is unknown\n", step );
+
+	}
+
+}
+
 static int Different ( std::string const &text )					// Dates in a saved line
 {
 
@@ -1959,6 +2235,7 @@ void TargetCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "framing" ) == 0 )	FramingCheck ( step );
 	else if ( strcmp ( what, "breakin" ) == 0 )	BreakInCheck ( step );
 	else if ( strcmp ( what, "secure" ) == 0 )	SecureCheck ( step );
+	else if ( strcmp ( what, "terminal" ) == 0 )	TerminalCheck ( step );
 	else									printf ( "Driver: check target %s %s is unknown\n", what, step );
 
 }

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/localinterface.cpp
 base-sha256 2344c8bbb294b3541c13349812faa3131453987aa2b1ed47646c86e630574631
-result-sha256 fc2b8bdce6aba079183b459c2404b060fb0fc43e0afdb6043de655898ea0c506
+result-sha256 10b27e441a585eaf253ab3c803e90b3bb2b425e2de255b2fd0eb312c9ad2fe89
 @@ 16 0 4 -
 +#include "world/world.h"
 +#include "world/scheduler/uplinkevent.h"
@@ -16,7 +16,7 @@ result-sha256 fc2b8bdce6aba079183b459c2404b060fb0fc43e0afdb6043de655898ea0c506
 @@ 30 1 1 -
 +#include "interface/localinterface/connection_interface.h"
 @@ 38 1 0 -
-@@ 42 0 11 -
+@@ 42 0 12 -
 +#include "interface/localinterface/admin_interface.h"
 +#include "interface/localinterface/inbox_interface.h"
 +#include "interface/localinterface/keymapper_interface.h"
@@ -28,6 +28,7 @@ result-sha256 fc2b8bdce6aba079183b459c2404b060fb0fc43e0afdb6043de655898ea0c506
 +#include "interface/localinterface/notepad_interface.h"
 +#include "interface/localinterface/pcforce_interface.h"
 +#include "interface/localinterface/pcsecure_interface.h"
++#include "interface/localinterface/terminal_interface.h"
 @@ 56 0 5 LocalInterface::LocalInterface
 +	TodoInterface::sortindex = 0;
 +	TodoInterface::lastindex = -1;
@@ -87,13 +88,17 @@ result-sha256 fc2b8bdce6aba079183b459c2404b060fb0fc43e0afdb6043de655898ea0c506
 +		case SCREEN_IRC:
 +			screen = new IRCInterface ();
 +			break;
-@@ 158 3 15 LocalInterface::RunScreen
+@@ 158 3 19 LocalInterface::RunScreen
 +		case SCREEN_LAN:
 +			screen = new LanInterface ();
 +			break;
 +
 +		case SCREEN_PCFORCE:
 +			screen = new PcForceInterface ();
++			break;
++
++		case SCREEN_TERMINAL:
++			screen = new TerminalInterface ();
 +			break;
 +
 +		case SCREEN_PCSECURE:
@@ -147,7 +152,7 @@ result-sha256 fc2b8bdce6aba079183b459c2404b060fb0fc43e0afdb6043de655898ea0c506
 +void LocalInterface::RunShortcut ( char const *name )
 @@ 205 1 1 LocalInterface::VerifyScreen
 +	int SCREENCODE;
-@@ 207 17 66 LocalInterface::VerifyScreen
+@@ 207 17 70 LocalInterface::VerifyScreen
 +	if ( strcmp ( name, "hud_notepad" ) == 0 ) {
 +		SCREENCODE = SCREEN_NOTEPAD;
 +	}
@@ -204,6 +209,10 @@ result-sha256 fc2b8bdce6aba079183b459c2404b060fb0fc43e0afdb6043de655898ea0c506
 +	else if ( strcmp ( name, "hud_pcforce" ) == 0 ) {
 +		if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_PCFORCE ) ) return;
 +		SCREENCODE = SCREEN_PCFORCE;
++	}
++	else if ( strcmp ( name, "hud_terminal" ) == 0 ) {
++		if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_TERMINAL ) ) return;
++		SCREENCODE = SCREEN_TERMINAL;
 +	}
 +	else if ( strcmp ( name, "hud_pcsecure" ) == 0 ) {
 +		if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_PCSECURE ) ) return;

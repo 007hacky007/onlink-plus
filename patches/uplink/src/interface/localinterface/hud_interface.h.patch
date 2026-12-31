@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/hud_interface.h
 base-sha256 25796e73a5e04d2315c8ba0db5fed8f4be3d2d170501b45e6109488ff21f017f
-result-sha256 b7e881a7f31f465f5f77de9506a92ea2018eee204353f73ac53110c921b8bd62
+result-sha256 2dff082c047c90c9e4fa2b2dfb5d1037df65c04fe9455f36a253cc4c7efd9f05
 @@ 24 1 1 -
 +    unsigned char number;
 @@ 31 1 2 -
@@ -28,13 +28,14 @@ result-sha256 b7e881a7f31f465f5f77de9506a92ea2018eee204353f73ac53110c921b8bd62
 +	static void AnalyserClick	  ( EclButton *button );
 +    static void IRCClick          ( EclButton *button );
 +    static void LANClick          ( EclButton *button );
-@@ 67 5 7 -
+@@ 67 5 8 -
 +	static void InboxClick        ( EclButton *button );
 +	static void TodoClick         ( EclButton *button );
 +	static void KeyMapperClick    ( EclButton *button );
 +	static void AdminClick        ( EclButton *button );
 +	static void PcForceClick      ( EclButton *button );
 +	static void PcSecureClick     ( EclButton *button );
++	static void TerminalClick     ( EclButton *button );
 +	static void CompilerClick     ( EclButton *button );
 @@ 73 2 7 -
 +	static void NoteClick         ( EclButton *button );

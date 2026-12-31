@@ -178,7 +178,7 @@ void PcSecureInterface::Create ()
 	int y = paneltop + 25;
 	AddPart ( "who", y, "", NULL );
 	AddPart ( "step", y += LINE, "", NULL );
-	AddPart ( "cut", y += LINE, "Throw out whoever is connected. You cannot connect anywhere for 12 hours", CutClick );
+	AddPart ( "cut", y += LINE, BreakIn::CutIsFree () ? "Throw out whoever is connected. Your next gateway takes over the line" : "Throw out whoever is connected. You cannot connect anywhere for 12 hours", CutClick );
 	AddPart ( "firewall", y += LINE, "Switch PC_Firewall on or off", FirewallClick );
 	AddPart ( "traceback", y += LINE, "Switch PC_TraceBack on or off. It starts by itself when somebody comes", TraceBackClick );
 	AddPart ( "vault", y += LINE, "", NULL );

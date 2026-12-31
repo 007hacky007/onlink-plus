@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/agent.cpp
 base-sha256 d924feed419042b760088b25fee5ea1f6af99f76c79f5e69f4f34a6b25be8e60
-result-sha256 2f95d4fb7425f1d806f0a6e273e00232caad0575eb0652cfa200f12b912ee3be
+result-sha256 658b94cb0d4d1deef50e1558b37263ed8a1dffdc63d690b1c9bb4452f0e0313f
 @@ 19 0 1 -
 +#include "eclipse.h"
 @@ 20 0 1 -
@@ -151,7 +151,7 @@ result-sha256 2f95d4fb7425f1d806f0a6e273e00232caad0575eb0652cfa200f12b912ee3be
 +{
 +
 +	UplinkAssert ( gw );
-+	if ( strcmp ( name, "PLAYER" ) == 0 ) game->GetWorld ()->plotgenerator.breakin.Lost ( gw );
++	if ( strcmp ( name, "PLAYER" ) == 0 ) game->GetWorld ()->plotgenerator.breakin.Lost ( gw, true );
 +
 +    bool found = false;
 +

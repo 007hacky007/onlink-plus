@@ -42,7 +42,9 @@ void Intruder::CreateParts ()
 	AddPart ( "bar", 0, 0, y, 0, 5, "", "How far they are with it" );
 	EclRegisterButtonCallbacks ( PartName ( "bar" ).c_str (), ProgressDraw, NULL, NULL, NULL );
 	y += 5;
-	AddPart ( "cut", 0, 0, y, WIDTH, ROW, "Cut the line", "They are gone at once. You cannot connect anywhere for 12 hours, and only PC_TraceBack can tell you who it was" );
+	AddPart ( "cut", 0, 0, y, WIDTH, ROW, "Cut the line",
+			  BreakIn::CutIsFree () ? "They are gone at once, and your next gateway takes over the line. Only PC_TraceBack can tell you who it was"
+									: "They are gone at once. You cannot connect anywhere for 12 hours, and only PC_TraceBack can tell you who it was" );
 	EclRegisterButtonCallback ( PartName ( "cut" ).c_str (), CutClick );
 
 }
