@@ -3,13 +3,14 @@
 Prices are in credits (c). The size of a program is the memory it takes, and a running one needs
 half of that as RAM. The [README](README.md) has the short version.
 
-Version 1.2 added companies that remember you, a rival, prototypes and texts in files. Saved games of
-older versions may load, but companies have partners and rivals only in a new game. Start a new
-agent to be sure of everything here.
+Version 1.3 makes you the target: others frame you, break into your gateway and set traps, and you can
+find out who it was. See "You are the target". Version 1.2 added companies that remember you, a rival,
+prototypes and texts in files. Saved games of older versions may load, but start a new agent to be sure
+of everything here.
 
 ## Software
 
-Uplink's shop has 165 entries instead of 73 (an entry is one version of one program). Every software company sells 5 more, and Uplink Laboratories 15. No program of 1.55 costs more or less than before.
+Uplink's shop has 178 entries instead of 73 (an entry is one version of one program). Every software company sells 5 more, and Uplink Laboratories 15. No program of 1.55 costs more or less than before.
 
 ### Sold by Uplink
 
@@ -49,6 +50,14 @@ Uplink's shop has 165 entries instead of 73 (an entry is one version of one prog
 | PC SHA-512Crack | v1: 17000 | 2 | cracks the "root" password |
 | HUD AdministrationPanel | v1: 7500 | 2 | manages RAM and several gateways, see "Interface" |
 | PATCH SystemProcessor | v1: 7500, v2: 12500 | 3, 5 | lets the gateway use Nano (v1) and Hyper (v2) processors |
+| HUD PcSecure | v1: 15000 | 4 | panel that protects your own gateway, with a first lock. See "You are the target" |
+| PC Firewall | v1-3: 8000, 18000, 35000 | 2, 3, 3 | holds a thief up for 20, 40 or 60 seconds more |
+| PC Vault | v1-2: 12000, 26000 | 2, 3 | keeps 4 or 8 files and programs from thieves |
+| PC TraceBack | v1-3: 10000, 22000, 40000 | 2, 3, 4 | finds out who is in your gateway, in 90, 60 or 40 seconds and more for good agents |
+| Decoy Maker | v1: 6000 | 1 | makes a file that a thief takes first. Six hours later it reports their address |
+| Record Monitor | v1: 12000 | 2 | watches your criminal record for 90 days and tells you when it changes |
+| Traceroute | v1: 3500 | 1 | shows place, delay and owner of a server without connecting to it. What does not fit is red |
+| HUD TerminalServer | v1: 25000 | 3 | panel with all your gateways. Moves files between them, and when a line is cut, the next gateway takes over |
 | Dependency Check | v1: 800 | 1 | tells what a source file still needs |
 | C++ Compiler | v1: 6000 | 3 | makes an object file from source code |
 | C++ Linker | v1: 4000 | 2 | makes a program from an object file |
@@ -199,6 +208,7 @@ Bigger companies have more of these. The number is the size of the company from 
 - Surprise: the administrator logs in 30 to 90 seconds after you, and 20 seconds later a trace starts.
 - Surprise: the file has moved to another computer of the company. The client writes and pays a fifth more.
 - Surprise: the client lied, and the security is one level higher. You get half of the payment on top.
+- Surprise, from rating Skilled on: the address in the job belongs to a fake server. See "Fake servers".
 - Surprises come in about one of six missions to steal, destroy or plant a file or to remove a computer, from rating Novice on.
 - Hunts for a hacker appear only when there is a trail to follow, and only once for each hacker and computer.
 - Tracing a money transfer now deals with about 100000 instead of about 1000000 credits, unless you change the option.
@@ -212,7 +222,7 @@ Bigger companies have more of these. The number is the size of the company from 
 - Opinions go back to 0 by 1 every 5 days.
 - From 20 a company is friendly and pays 5% more. From 50 it trusts you, pays 10% more and offers more contracts. From -20 it distrusts you and pays nothing in advance. From -50 it is hostile and does not hire you.
 - As soon as three companies like you, 4 of 10 new jobs come from such companies.
-- A hostile company may strike back, from rating Confident on: one of them at most once in 14 days, all together at most once a week. It writes to you first.
+- A hostile company may strike back, from rating Confident on, at most once in 14 days. It writes to you first, a day before.
 - Blacklist: for 10 days its partners and their partners do not hire you and think 15 less of you. Delete the file `blacklist_` with your handle on its internal server, and that is over at once.
 - Bounty: it pays your rival to be faster. Your next job that allows it is a race.
 - The button "Relations" on your status page shows who is not neutral, and the partners and rivals that you know of. The page of a company names its partners.
@@ -231,9 +241,56 @@ Bigger companies have more of these. The number is the size of the company from 
 - They take jobs that have been in the list for a week. The list shows who has taken a job.
 - Races: for one job in ten they bet that they are faster. Ignore it, and nothing happens. Answer, and you have 48 to 72 hours. If you win, they pay you 20% more. If you lose, the job is theirs and your rating stays as it is.
 - Notes: on some servers they were there before you and left a file for the File Viewer.
-- They can become an enemy or an ally. An enemy talks about you or takes a job from you every 20 days. An ally does not race, and has a tip every 10 days.
+- They can become an enemy or an ally. An enemy talks about you or takes a job from you, at most every 20 days. An ally does not race, and has a tip every 10 days.
 - Sometimes they need help, and remember who gave it.
 - They can go to jail like any other agent, and they will know if it was you. After the second time they are gone, and somebody else may turn up 60 days later.
+
+## You are the target
+
+From rating Skilled on, whoever does not like you can do more than talk. Uplink explains it in a mail, and nothing of it
+begins in the 10 days after that.
+
+- Only one thing at a time. You always get a warning, 2 to 6 days before (a day before a blacklist or a bounty), and at least 12 quiet days follow. Nothing begins during a story, a race, or shortly before one of your jobs has to be done.
+- It is more likely when companies are hostile to you or the rival is your enemy. Without enemies it happens about every 50 days, with several about every 30.
+- None of it ends a career: no gateway is lost, nobody is arrested, and no program that you need for a job is taken.
+- Option "How often companies and their agents act against you": normal, rare or off. "Off" stops framing, break-ins and traps. Blacklists, bounties and the rival stay.
+
+### Framing
+
+- Somebody writes a false line into your criminal record. You have six days to remove it. The Record Monitor tells you at once, a friend after two days. Later you pay a tenth of your credits, at most 5000.
+- Or your address is in the logs of a company that likes you. Its administrator writes to you. Delete or change the log within four days, or the company thinks 25 less of you and its partners 10 less.
+- It only happens to somebody who owns the tools to repair it.
+
+### Break-ins
+
+- From rating Experienced on. A mail names the day, give or take one.
+- A thief comes while your line is free, and a window shows what they do. "Cut the line" always works and costs nothing, but you cannot connect for 12 hours.
+- They copy up to two files that you have stolen, and the owners think 10 less of you. If there are none, they delete one small program that you can buy again, for example Defrag or Ping.
+- PC Secure shows more: who is there, a lock, and switches for PC Firewall, PC Vault and PC TraceBack. When PC TraceBack is done, you know name and address of the thief and can cut the line.
+
+### Traps
+
+- A job in the list can come from an enemy with a made-up name. It pays 30 to 50% more than usual, InterNIC does not know the client, Traceroute shows red lines, and Long Ear names who is behind it.
+- Giving it back costs nothing. Whoever does the work is never paid.
+- Whoever is caught on that server gets a line in the criminal record, and the enemy thinks 25 less of them. There is no fine and no police.
+- The order for the trap lies on the same server. Get it and get out, and you have a proof.
+
+### Fake servers
+
+- Their names are almost right, and InterNIC does not know them. They trace you from the first second, but Trace Tracker and map show it only from the half on.
+- If the address in a job belongs to one and it catches you, only your line is cut. The client writes the right address and pays 20% more, also if you find the right server yourself.
+
+### Who was it?
+
+- Every framing, and every break-in that you do not cut off, leaves a trail for 12 days: from log to log over 2 to 4 servers to the computer of an agent. One log on the way may have to be restored.
+- The order lies there, encrypted. Read it with the File Viewer and it names the company. Then you can publish it (they leave you alone for 120 days), sell it to a rival of theirs for one and a half jobs, or make peace.
+- An order is worth something for 30 days, and only once.
+
+### Companies on alert
+
+- From rating Skilled on, a company that notices three hacks of yours within 30 days is on alert for 21 days: every security system is one level higher (up to 5), and in one of three visits the administrator logs in.
+- The page of a job says "The target is on alert.", and such jobs pay 10% more.
+- At most three companies at once, and none that is the target of a job you already have. Delete your logs, and it never happens.
 
 ## Files with texts
 
@@ -275,7 +332,8 @@ The plot of ARC and Arunmor from 1.55 is still there.
 - Connection Manager: all links on one side, the route on the other, a filter for each, save and load, and a phone keypad.
 - Links can be marked in a colour of your choice. Links from missions and mails are marked in green.
 - PC Force: for a personal computer or a company's gateway, lifting or access control server it shows the owner, the addresses and four coded passwords. Each cracked password lets you put in the next screen: login, main menu, admin menu, console. All but the first need their own program in your memory. The admin one also shows the owner's bank account.
-- PC Control: lists the computers with a backdoor or a Packet Sniffer of yours, how long they have been there, what has been collected and how high the suspicion is. A click connects you by the route you have saved.
+- PC Secure and Terminal Server: the last two grey buttons of the bar work, see "You are the target".
+- PC Control: lists the computers with a backdoor, a Packet Sniffer or a Record Monitor of yours, how long they have been there, what has been collected and how high the suspicion is. A click connects you by the route you have saved.
 - Biometrics: lists your copied eyes, printed eyes and recorded voices, with name, face and the days they are still good for. A click gives them to the Retina Printer or the Voice Analyser.
 - Music List: the songs, previous, next, stop and volume.
 - Administration Panel: shows what uses RAM, switches system and HUD upgrades off and on, chooses the task of each gateway, and opens your own logs and console.

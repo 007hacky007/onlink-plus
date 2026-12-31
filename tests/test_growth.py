@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from tests.jobs import play_steps, sizes
+from tests.jobs import numbers, play_steps, said, sizes
 from tests.test_play import USERS
 
 pytestmark = [
@@ -32,6 +32,9 @@ def year(tmp_path_factory):
         assert int(line.split()[4]) > 60 and int(line.split()[6]) > 15, line
         # With everything of 1.2: programs lie somewhere, companies have struck back, and there is a rival
         assert int(line.split()[10]) >= 1 and int(line.split()[12]) >= 1 and not line.endswith("rival 0"), line
+        # And of 1.3: whatever it leaves behind belongs to something, or goes
+        affairs, trails, doubles, alerts = numbers(said(report, "check hostile")[0])
+        assert affairs >= 3 and trails >= 1 and doubles >= 1 and alerts >= 1
         return home
 
     def loaded(home):

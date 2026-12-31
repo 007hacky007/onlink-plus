@@ -118,7 +118,7 @@ with versions and prices.
 
 | | |
 |---|---|
-| **Software** | 165 entries in the shop instead of 73. Packet Sniffer, Token Cloner, Retina Printer, ARP Poisoner, VSEC Cracker, Trace Jammer, Backdoor, faster password breakers, compressors, and tools against each new kind of security. |
+| **Software** | 178 entries in the shop instead of 73. Packet Sniffer, Token Cloner, Retina Printer, ARP Poisoner, VSEC Cracker, Trace Jammer, Backdoor, faster password breakers, compressors, and tools against each new kind of security. |
 | **Compilers** | Steal source code and turn it into better tools than the shop sells. |
 | **Hardware** | Processors up to 500 GHz, satellite and qBit modems, RAM, liquid nitrogen cooling. Uplink Laboratories sells the rarest things. |
 | **Gateways** | Up to five for one agent. |
@@ -128,6 +128,7 @@ with versions and prices.
 | **Contracts** | A client writes to you with several jobs against one rival, and pays a bonus at the end. |
 | **Companies that remember** | Every company has an opinion of you, and partners and rivals of its own. Friends pay more and tell you secrets. Enemies warn others about you, or pay somebody to be faster. Your reputation decides who hires you. |
 | **A rival** | Another agent takes jobs from the list, bets that they are faster, and leaves notes on servers. Make them an ally or an enemy. |
+| **You are the target** | Enemies write lies into your criminal record, break into your gateway and offer jobs that are traps. You always get a warning, and you can find out who it was. Can be made rarer or switched off. |
 | **Prototypes** | Six programs that no shop sells. Somebody has to tell you where one is. |
 | **Texts in files** | The File Viewer shows what you have stolen. Some of it is useful. |
 | **Surprises** | The administrator logs in, the file has moved, or the client did not tell you everything. |
