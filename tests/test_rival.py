@@ -29,6 +29,7 @@ GAMES = {
     "races": "".join(f"{RACE}{step}\n" for step in ("chance", "kinds", "ignore", "win:0", "win:15", "haggle", "lose", "late", "jail")),
     "bounties": f"{RACE}bounty\n{RACE}letters\n{RACE}enemy\n",
     "ally": f"{RACE}ally\n",
+    "orphan": f"{RACE}orphan\n",
     "racing": f"{RACE}running\npause 1000\nclick hud_todo\nclick todo_message 0\npause 1500\ntext mission_description\n{RACE}show\n",
     "saved": f"{CHECK}prepare\n{CHECK}show\n",
 }
@@ -115,7 +116,7 @@ def test_player_can_have_them_arrested(run):
 
 
 def test_second_time_they_are_gone_and_somebody_new_comes(run):
-    assert said(run("safe"), "check rival second time") == ["gone enemy -100, 0 mails"]
+    assert said(run("safe"), "check rival second time") == ["gone enemy -100, 1 mails"]  # from Uplink
     assert said(run("safe"), "check rival somebody new") == ["active competitor 0, another name"]
 
 
@@ -230,3 +231,7 @@ def test_running_race_survives_saving(run, tmp_path):
     again = play_steps(tmp_path, f"{RACE}show\n", run("racing", home=True), "racing-again")[0]
     assert before and before[0].startswith("running;") and "forcedby" in before[0]
     assert said(again, "check race show") == before
+
+
+def test_job_whose_computer_is_gone_does_not_end_the_game(run):
+    assert said(run("orphan"), "check race orphan") == ["as before"]
