@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from tests.jobs import play_steps, said
+from tests.jobs import numbers, play_steps, said
 
 pytestmark = [pytest.mark.container, pytest.mark.inputs, pytest.mark.xdist_group("terminal")]
 CHECK = "check target terminal "
@@ -14,7 +14,7 @@ GAMES = {
     "panel": (
         f"{CHECK}equip:1\npause 1500\n{OPEN}picture one\n{CHECK}panel\n"
         f"{CHECK}equip:2\npause 2500\npicture two\n{CHECK}panel\n{CHECK}click\npause 1500\npicture moving\npause 7000\n{CHECK}clicked\n"
-        f"{CHECK}equip:5\npause 2500\npicture five\n{CHECK}panel\n{OPEN}{CHECK}panel\n"
+        f"{CHECK}equip:5\npause 2500\npicture five\n{CHECK}panel\n{OPEN}{CHECK}panel\n{OPEN}{CHECK}lines\n"
     ),
     "saved": f"{CHECK}prepare\n{CHECK}show\n",
 }
@@ -75,6 +75,11 @@ def test_grey_icon_becomes_the_panel(run):
     assert two == "open, icon terminal.png, 2 gateways"
     assert five == "open, icon terminal.png, 5 gateways"
     assert closed == "closed, icon terminal.png, 0 gateways"
+
+
+def test_no_line_is_too_long_for_a_small_screen(run):
+    """Whatever the tasks. A line that wraps hides who is connected."""
+    assert numbers(said(run("panel"), "check terminal lines")[0])[0] <= 31
 
 
 def test_click_on_file_and_gateway_moves_it(run):
