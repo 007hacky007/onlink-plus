@@ -1315,8 +1315,8 @@ static void BreakInCourse ( char const *step )
 		std::ostringstream course;
 		int last = -1, taken = 0;
 		for ( int i = 0; i < 200; ++i ) {
+			if ( !taken && companies [1]->opinion < 0 ) taken = last;
 			if ( breakin.Step () != last ) course << ( last == -1 ? "" : " " ) << ( last = breakin.Step () );
-			if ( !taken && companies [1]->opinion < 0 ) taken = breakin.Step ();
 			if ( last == BreakIn::NOBODY ) break;
 			Wait ( 1 );
 		}
@@ -1396,11 +1396,11 @@ static void BreakInCourse ( char const *step )
 
 }
 
-static void Robbed ()												// To the beginning of the last step
+static void Robbed ()												// From the beginning to the end
 {
 
 	TheBreakIn ().Begin ( Trail::DrawAgent (), Companies () [0]->name );
-	while ( TheBreakIn ().Running () && TheBreakIn ().Step () != BreakIn::TAKES ) Wait ( 1 );
+	while ( TheBreakIn ().Running () ) Wait ( 1 );
 
 }
 
@@ -3715,6 +3715,211 @@ static void AllCheck ( char const *step )
 
 }
 
+// What a player does that is not in the plan
+
+static bool Box () { return EclGetButton ( "msgbox_text" ) != NULL; }
+
+static void CloseBox () { if ( Box () ) EclGetButton ( "msgbox_title" )->MouseUp (); }
+
+static void ProofOf ( Company const *company )						// Found and opened
+{
+
+	TheTrail ().Lay ( Trail::DrawAgent (), OpenServer (), company->name );
+	Open ( TheProof () );
+
+}
+
+static void Say ( char const *sentence )							// To the archive, without the mail it answers
+{
+
+	Message *answer = new Message ();
+	answer->SetTo ( "archive@uplinkcorp.net" );
+	answer->SetFrom ( "PLAYER" );
+	answer->SetSubject ( "Order" );
+	answer->SetBody ( sentence );
+	TheTrail ().PlayerWrites ( answer );
+	answer->Deleteme ( true );
+
+}
+
+static void DetailsCheck ( char const *step )
+{
+
+	World *world = game->GetWorld ();
+	PlotGenerator &plot = world->plotgenerator;
+	std::vector <Company *> const companies = Companies ();
+	BreakIn &breakin = TheBreakIn ();
+	Gateway *gateway = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
+
+	if ( strcmp ( step, "third" ) == 0 ) {							// Cut while they are taking something
+		for ( int i = 0; i < 2; ++i ) {
+			Knock ();
+			Bare ();
+			SetMoney ( 200000 );
+			companies [1]->SetOpinion ( 0 );
+			if ( i )	Give ( "Compressor", SOFTWARETYPE_FILEUTIL );
+			else		Stolen ( "Records 17", companies [1]->name );
+			while ( breakin.Running () && breakin.Step () != BreakIn::TAKES ) Wait ( 1 );
+			Wait ( 3 );
+			int const during = breakin.Step ();
+			breakin.CutLine ();
+			printf ( "Driver: check details third %s in step %d, opinion %d, %s\n", i ? "program" : "file", during, companies [1]->opinion, !i || Files ().ContainsData ( "Compressor" ) ? "nothing taken" : "something taken" );
+		}
+	}
+	else if ( strcmp ( step, "ram" ) == 0 ) {
+		Ready ( 8 );
+		Install ( 1, 1, 1 );
+		for ( int i = 0; i < 2; ++i ) {
+			if ( i ) Panel ( true );								// Not bought before
+			gateway->AdjustRAM ();
+			int const before = gateway->freeram;
+			for ( int j = 0; j < 9; ++j ) game->GetInterface ()->GetTaskManager ()->RunSoftware ( SECURE [j % 3], 1.0f );
+			printf ( "Driver: check details ram %s %d lost, %s\n", i ? "with the panel" : "without the panel", before - (int) gateway->freeram, Box () ? "a box" : "no box" );
+			CloseBox ();
+		}
+	}
+	else if ( strcmp ( step, "speed" ) == 0 ) {
+		for ( int i = 0; i < 2; ++i ) {
+			Frame ( i ? Framing::LOG : Framing::ENTRY );
+			TheFraming ().told = false;
+			TheFraming ().tell.SetDate ( &(world->date) );
+			game->SetGameSpeed ( GAMESPEED_MEGAFAST );
+			TheFraming ().Update ();
+			printf ( "Driver: check details speed %s %s\n", i ? "log" : "entry", game->GameSpeed () == GAMESPEED_NORMAL ? "normal" : "fast" );
+			TheAffairs ().CallOff ();
+		}
+		game->SetGameSpeed ( GAMESPEED_NORMAL );
+	}
+	else if ( strcmp ( step, "off" ) == 0 ) {						// Switched while something is on its way
+		for ( int i = 0; i < 4; ++i ) {
+			Company *company = Culprit ();
+			if ( i == 0 ) {
+				Ready ( 8 );
+				company->SetOpinion ( -80 );
+				TheAffairs ().Begin ( Affairs::BREAKIN, company->name );
+			}
+			else if ( i == 1 ) Frame ( Framing::ENTRY );
+			else if ( i == 2 ) TrapRuns ( Fresh ( 8 ) );
+			else {
+				Ready ( 8 );
+				company->SetOpinion ( -80 );
+				TheAffairs ().Begin ( Affairs::BLACKLIST, company->name );
+			}
+			std::string const before = PhaseName ();
+			app->GetOptions ()->SetOptionValue ( "game_attacks", 2 );
+			TheAffairs ().Update ();
+			printf ( "Driver: check details off %s, then %s, record %s, %s\n", before.c_str (), PhaseName (), Framing::Lines ( MyRecord ()->getConviction () ).empty () ? "clean" : "not clean", Traps::Open () ? "a trap" : "no trap" );
+			app->GetOptions ()->SetOptionValue ( "game_attacks", 0 );
+			TheAffairs ().CallOff ();
+		}
+	}
+	else if ( strcmp ( step, "full" ) == 0 ) {						// No room for the window of PC_TraceBack
+		Ready ( 8 );
+		Panel ( true );
+		Install ( 1, 0, 3 );
+		gateway->AdjustRAM ();
+		int const left = gateway->freeram;
+		gateway->AllocateRAM ( left );
+		breakin.Begin ( OfRating ( 7 ), companies [0]->name );
+		int boxes = 0;
+		bool const window = Task ( "Intruder" ) != NULL;
+		while ( breakin.Running () ) {
+			Wait ( 1 );
+			if ( Box () ) ++boxes;
+			CloseBox ();
+		}
+		gateway->AllocateRAM ( -left );
+		printf ( "Driver: check details full %d boxes, %s, %s\n", boxes, window ? "alarm" : "no alarm", breakin.traced ? "traced" : "not traced" );
+	}
+	else if ( strcmp ( step, "keys" ) == 0 ) {						// The player is choosing a key when it happens
+		Ready ( 8 );
+		LocalInterface *panel = game->GetInterface ()->GetLocalInterface ();
+		panel->RunScreen ( SCREEN_KEYMAPPER );
+		panel->GetHUD ()->SetFreeze ( true );
+		breakin.Begin ( Trail::DrawAgent (), companies [0]->name );
+		Wait ( 2 );
+		bool const choosing = panel->GetHUD ()->IsFrozen (), early = Task ( "Intruder" ) != NULL;
+		panel->GetHUD ()->SetFreeze ( false );
+		Wait ( 2 );
+		printf ( "Driver: check details keys %s, alarm %s, then %s\n", choosing ? "still choosing" : "key taken", early ? "open" : "waits", Task ( "Intruder" ) ? "open" : "not there" );
+		breakin.Leave ();
+		panel->RunScreen ( SCREEN_NONE );
+	}
+	else if ( strcmp ( step, "proofs" ) == 0 ) {					// Two of them, and the newer one is used first
+		Ready ( 7 );
+		ProofOf ( companies [1] );
+		world->date.AdvanceDay ( 1 );
+		ProofOf ( companies [0] );
+		Tell ( "I want peace." );
+		int const stories = (int) Uplink ()->news.size ();
+		Say ( "I publish it." );
+		printf ( "Driver: check details proofs %d news, %s\n", (int) Uplink ()->news.size () - stories, LastMail ()->GetSubject () );
+	}
+	else if ( strcmp ( step, "price" ) == 0 ) {						// As in the mail, whatever has become of the list, and with an empty one too
+		Ready ( 7 );
+		for ( int i = 0; i < 2; ++i ) {
+			if ( i ) world->date.AdvanceDay ( 1 );
+			else for ( int j = 0; Uplink ()->missions.size () < 10 && j < 200; ++j ) MissionGenerator::GenerateTierMission ( 3 );
+			ProofOf ( companies [0] );
+			std::string const mail = LastMail ()->GetBody ();
+			int const offer = atoi ( mail.substr ( mail.find ( "rivals pays " ) + 12 ).c_str () );
+			while ( Uplink ()->missions.size () > 0 ) Uplink ()->RemoveMission ( 0 )->Deleteme ( true );
+			int const before = Me ()->GetBalance ();
+			Tell ( "I sell it." );
+			printf ( "Driver: check details price %s, %s\n", offer > 1000 ? "an offer" : "no offer", Me ()->GetBalance () - before == offer ? "paid" : "something else" );
+		}
+	}
+	else if ( strcmp ( step, "clients" ) == 0 ) {					// They count the ends of lines
+		Frame ( Framing::ENTRY );
+		std::string const with = MyRecord ()->getConviction ();
+		TheAffairs ().CallOff ();
+		std::string const without = MyRecord ()->getConviction ();
+		Frame ( Framing::ENTRY );
+		MyRecord ()->setConviction ( ( std::string ( "Something else\nAnd this\n" ) + MyRecord ()->getConviction () ).c_str () );
+		TheAffairs ().CallOff ();
+		std::string const real = MyRecord ()->getConviction ();
+		MyRecord ()->setConviction ( "None" );
+		printf ( "Driver: check details clients %d with the entry, %d without, %d of others\n", (int) std::count ( with.begin (), with.end (), '\n' ), (int) std::count ( without.begin (), without.end (), '\n' ), (int) std::count ( real.begin (), real.end (), '\n' ) );
+	}
+	else if ( strcmp ( step, "tools" ) == 0 ) {						// Somebody has sold one, and nothing can ever begin
+		Ready ( 8 );
+		Equip ();
+		companies [0]->SetOpinion ( -80 );
+		TheAffairs ().Begin ( Affairs::FRAMING, companies [0]->name );
+		DeleteFile ( Files ().ContainsData ( "VDPIN_Cracker" ) ? Me ()->GetGateway ( GATEWAYSTATUS_FILES ) : NULL, "VDPIN_Cracker" );
+		int days = 0;
+		while ( TheAffairs ().Phase () == Affairs::WARNED && days < 100 ) { world->date.AdvanceDay ( 1 ); TheAffairs ().Update (); ++days; }
+		printf ( "Driver: check details tools %s after %d days\n", PhaseName (), days );
+		Equip ();
+	}
+	else if ( strcmp ( step, "twice" ) == 0 ) {						// Caught by the same fake server while it is still there
+		Ready ( 8 );
+		Mission const *mission = DoubleJob ( MISSION_STEALFILE );
+		Company *company = Named ( IpOf ( mission->completionA )->companyname );
+		company->SetOpinion ( 0 );
+		int const letters = CountSubject ( "This was not our server" ) + CountSubject ( "The right address" );
+		for ( int i = 0; i < 2; ++i ) {
+			Go ( firstdouble.c_str () );
+			ConsequenceGenerator::CaughtHacking ( Me (), IpOf ( firstdouble ) );
+		}
+		printf ( "Driver: check details twice opinion %d, %d letters, %s\n", company->opinion, CountSubject ( "This was not our server" ) + CountSubject ( "The right address" ) - letters, Me ()->IsConnected () ? "connected" : "not connected" );
+		NoDoubles ();
+	}
+	else if ( strcmp ( step, "nobody" ) == 0 ) {					// A fresh order of a company that is gone
+		Ready ( 7 );
+		TheTrail ().Lay ( Trail::DrawAgent (), OpenServer (), companies [0]->name );
+		Data *order = Decrypted ( TheProof () );
+		world->companies.erase ( companies [0]->name );
+		FileTexts::Opened ( order );
+		world->companies.insert ( companies [0]->name, companies [0] );
+		order->Deleteme ( true );
+		printf ( "Driver: check details nobody %s\n", LastMail ()->GetSubject () );
+	}
+	else printf ( "Driver: check target details %s is unknown\n", step );
+	plot.Dirty ();
+
+}
+
 // For the owner's saved agents, after "check new agent" and "check world tester": somebody to whom something happens
 
 static void Tomorrow ( int kind, Company const *enemy )				// Warned now, and it comes in a day
@@ -3824,6 +4029,7 @@ void TargetCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "traps" ) == 0 )	TrapsCheck ( step );
 	else if ( strcmp ( what, "alerts" ) == 0 )	AlertsCheck ( step );
 	else if ( strcmp ( what, "all" ) == 0 )		AllCheck ( step );
+	else if ( strcmp ( what, "details" ) == 0 )	DetailsCheck ( step );
 	else if ( strcmp ( what, "tester" ) == 0 )	Target ( atoi ( step ) );
 	else if ( strcmp ( what, "terminal" ) == 0 )	TerminalCheck ( step );
 	else									printf ( "Driver: check target %s %s is unknown\n", what, step );

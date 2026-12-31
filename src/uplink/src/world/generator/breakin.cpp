@@ -377,7 +377,7 @@ void BreakIn::Follow ()
 		CloseWindow ( TRACER );
 		return;
 	}
-	if ( !IsRunning ( TRACER ) ) game->GetInterface ()->GetTaskManager ()->RunSoftware ( TRACER, (float) Version ( TRACER ) );
+	if ( !IsRunning ( TRACER ) ) game->GetInterface ()->GetTaskManager ()->RunSoftware ( TRACER, (float) Version ( TRACER ), true );
 
 	// It has to be done before they leave, also when the game was fast
 
@@ -766,13 +766,13 @@ void BreakIn::Update ()
 	if ( Running () ) {
 		Follow ();
 		while ( Running () && SecondsLeft () == 0 ) {
-			if ( step == TAKES ) Finish ();
-			else {
-				SetStep ( step + 1 );
-				if ( step == TAKES ) Take ();
+			if ( step == TAKES ) {									// Whoever cuts the line before has lost nothing
+				Take ();
+				Finish ();
 			}
+			else SetStep ( step + 1 );
 		}
-		if ( Running () && !IsRunning ( WINDOW ) ) game->GetInterface ()->GetTaskManager ()->RunSoftware ( WINDOW, 1.0f );	// Also when it was closed
+		if ( Running () && !IsRunning ( WINDOW ) ) game->GetInterface ()->GetTaskManager ()->RunSoftware ( WINDOW, 1.0f, true );	// Also when it was closed
 	}
 
 	Report ();

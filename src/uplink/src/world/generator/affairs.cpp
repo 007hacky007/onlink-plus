@@ -628,13 +628,18 @@ void Affairs::Update ()
 	Explain ();
 
 	if ( Active () ) {
-		if ( StoryRuns () )							CallOff ();
+		if ( StoryRuns () || ( kind > TALK && Switch () == 2 ) )	CallOff ();
 		else if ( Gone () ) {
 			Withdraw ();
 			End ( "nobody is behind it any more" );
 		}
 		else if ( phase == WARNED ) {
-			if ( !now->Before ( &due ) && !MustWait ( kind ) ) Attack ();
+			if ( now->Before ( &due ) ) return;
+			Date last;
+			last.SetDate ( &due );
+			last.AdvanceDay ( AFFAIR_WAIT_MOST );
+			if ( !MustWait ( kind ) )				Attack ();
+			else if ( !now->Before ( &last ) )		CallOff ();			// Else nothing would ever happen again
 		}
 		else if ( Over () )							End ( "over" );
 		return;

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/data/data.h
 base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
-result-sha256 9308bc247a1cc5352c73e9c8271ffb051ebd3a6a48084a84ceee4332d12e1ced
+result-sha256 2156bae6acc1de5d9f5540ce5cb90df362806eb068a52d66c8cdd0b38790bfec
 @@ 26 2 2 -
 +#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
 +#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
@@ -171,7 +171,7 @@ result-sha256 9308bc247a1cc5352c73e9c8271ffb051ebd3a6a48084a84ceee4332d12e1ced
 +#define RELATION_DISTRUSTS -20
 +#define RELATION_FRIENDLY 20
 +#define RELATION_TRUSTS 50
-@@ 417 0 113 -
+@@ 417 0 114 -
 +#define RELATION_CIRCLE 40								// Percent of the new jobs are of companies that like the player
 +#define RELATION_CIRCLE_LEAST 3						// As soon as there are so many
 +#define RELATION_RIVAL_TARGET 50						// Percent of the targets are rivals of the client
@@ -212,6 +212,7 @@ result-sha256 9308bc247a1cc5352c73e9c8271ffb051ebd3a6a48084a84ceee4332d12e1ced
 +#define TRAIL_MOST 4
 +#define PROOF_DAYS 30									// Worthless after that
 +#define PROOF_PUBLISHED_DAYS 120						// So long the company does nothing
++#define AFFAIR_WAIT_MOST 10								// Days that a warned attack waits for its chance
 +#define PROOF_SOLD_PERCENT 150							// Of what a job pays
 +#define PROOF_SOLD_OPINION 10							// Of the rival who buys it
 +#define PROOF_PEACE_OPINION -10						// Of the company, whatever it was before

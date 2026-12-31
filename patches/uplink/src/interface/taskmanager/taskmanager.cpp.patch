@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/taskmanager.cpp
 base-sha256 3de4d4664de77019e52f34ea9080b2db7b132cc8778e4e553619420117c9ef26
-result-sha256 e715d1031d19b325c648452aa1b91afc8f2550c14cab46d137ff4d910e9959af
+result-sha256 7022e32c0ca24bc013cb2125c39c82b732a69ebc8cc238ceb445e8d61d281bdf
 @@ 5 0 1 -
 +#include "app/opengl_interface.h"
 @@ 9 0 1 -
@@ -58,14 +58,25 @@ result-sha256 e715d1031d19b325c648452aa1b91afc8f2550c14cab46d137ff4d910e9959af
 +#include "interface/localinterface/localinterface.h"
 @@ 56 1 0 TaskManager::TaskManager
 @@ 71 1 1 TaskManager::RunSoftware
-+void TaskManager::RunSoftware ( char const *name, float version )
-@@ 73 0 57 TaskManager::RunSoftware
++void TaskManager::RunSoftware ( char const *name, float version, bool byitself )
+@@ 73 0 68 TaskManager::RunSoftware
 +
 +	//
 +	// While the player chooses a key, a program is only picked for that key
 +
 +	if ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->IsFrozen () ) {
++		if ( byitself ) return;
 +		((KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ())->SetMapping ( name );
++		return;
++	}
++
++	//
++	// Parts of PC Secure work by themselves, only the trace has a window while somebody is there
++
++	bool const part = strcmp ( name, "PC_Firewall" ) == 0 || strcmp ( name, "PC_Vault" ) == 0 || strcmp ( name, "PC_TraceBack" ) == 0;
++	if ( part && ( strcmp ( name, "PC_TraceBack" ) != 0 || game->GetWorld ()->plotgenerator.breakin.TraceDone () < 0.0f ) ) {
++		if ( BreakIn::Refused ( name ) )	create_msgbox ( name, "It needs HUD_PcSecure to work." );
++		else								game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_PCSECURE );
 +		return;
 +	}
 +
@@ -74,9 +85,9 @@ result-sha256 e715d1031d19b325c648452aa1b91afc8f2550c14cab46d137ff4d910e9959af
 +
 +	char used [96];
 +	UplinkSnprintf ( used, sizeof ( used ), "%s %.1f", name, version );
-+	Diary::Write ( "program", used );
++	if ( !byitself ) Diary::Write ( "program", used );
 +
-+	if ( game->GetWorld ()->GetPlayer ()->IsConnected () && strcmp ( name, "Note_Viewer" ) != 0 ) {
++	if ( !byitself && game->GetWorld ()->GetPlayer ()->IsConnected () && strcmp ( name, "Note_Viewer" ) != 0 ) {
 +
 +		Computer *comp = game->GetWorld ()->GetVLocation ( game->GetWorld ()->GetPlayer ()->GetConnection ()->GetTarget () )->GetComputer ();
 +
@@ -104,13 +115,13 @@ result-sha256 e715d1031d19b325c648452aa1b91afc8f2550c14cab46d137ff4d910e9959af
 +	if ( program ) {
 +
 +		if ( program->encrypted || ( program->compressed && !gateway->SYSActive ( SYSUPGRADE_FILESYSTEM ) ) ) {
-+			create_msgbox ( "Error", "Could not initialise: Unable to locate .code section of program." );
++			if ( !byitself ) create_msgbox ( "Error", "Could not initialise: Unable to locate .code section of program." );
 +		return;
 +		}
 +
 +		if ( ( program->compressed && program->size + program->compressed > gateway->freeram ) ||
 +			 ( !program->compressed && program->size / 2 + program->size % 2 > gateway->freeram ) ) {
-+			create_msgbox ( "Error", "Could not initialise: Out of memory" );
++			if ( !byitself ) create_msgbox ( "Error", "Could not initialise: Out of memory" );
 +		return;
 +		}
 +
@@ -136,7 +147,7 @@ result-sha256 e715d1031d19b325c648452aa1b91afc8f2550c14cab46d137ff4d910e9959af
 @@ 122 0 2 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Agent" ) == 0 ) {	task = new LanAgent ();
 +																task->SetFollowMouse ( true ); }
-@@ 124 0 37 TaskManager::RunSoftware
+@@ 124 0 58 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Spike" ) == 0 ) {	task = new LanSpike ();
 +																task->SetFollowMouse ( true ); }
 +	else if ( strcmp ( name, "Decompressor" ) == 0 ) {	task = new Decompressor ();
@@ -172,15 +183,7 @@ result-sha256 e715d1031d19b325c648452aa1b91afc8f2550c14cab46d137ff4d910e9959af
 +	else if ( strcmp ( name, "Latency_Masker" ) == 0 ) {	task = new LatencyMasker (); }
 +	else if ( strcmp ( name, "Traceroute" ) == 0 ) {	task = new Traceroute (); }
 +	else if ( strcmp ( name, "Decoy_Maker" ) == 0 ) {	task = new DecoyMaker (); }
-+	else if ( strcmp ( name, "PC_TraceBack" ) == 0 && game->GetWorld ()->plotgenerator.breakin.TraceDone () >= 0.0f ) {	task = new PcTraceBack (); }
-+	else if ( strncmp ( name, "PC_", 3 ) == 0 && !BreakIn::Refused ( name ) && ( strstr ( name, "Firewall" ) || strstr ( name, "Vault" ) || strstr ( name, "TraceBack" ) ) ) {
-@@ 125 1 37 TaskManager::RunSoftware
-+		// Parts of the panel, which work by themselves
-+
-+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_PCSECURE );
-+		return;
-+
-+	}
++	else if ( strcmp ( name, "PC_TraceBack" ) == 0 ) {	task = new PcTraceBack (); }
 +	else if ( strcmp ( name, "Intruder" ) == 0 ) {		task = new Intruder (); }
 +	else if ( strcmp ( name, "Record_Monitor" ) == 0 ) {	task = new RecordMonitor (); }
 +	else if ( strcmp ( name, "Ping" ) == 0 ) {				task = new Ping (); }
@@ -203,7 +206,7 @@ result-sha256 e715d1031d19b325c648452aa1b91afc8f2550c14cab46d137ff4d910e9959af
 +																task->SetFollowMouse ( true ); }
 +	else if ( strcmp ( name, "C++_PatchUtil" ) == 0 ) {	task = new Compiler ( COMPILER_PATCH );
 +																task->SetFollowMouse ( true ); }
-+
+@@ 125 1 8 TaskManager::RunSoftware
 +	// Attachments of mails that only look like tools
 +
 +	else if ( strcmp ( name, "Fi1e_c0pier" ) == 0 )	task = new PornVirus ();

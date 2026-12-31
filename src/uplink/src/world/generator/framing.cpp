@@ -18,6 +18,7 @@
 #include "game/game.h"
 #include "game/diary.h"
 #include "game/data/data.h"
+#include "interface/localinterface/hud_interface.h"
 
 #include "world/world.h"
 #include "world/agent.h"
@@ -164,7 +165,7 @@ static void Write ( CriminalRecord *record, std::vector <std::string> const &lin
 {
 
 	std::string text;
-	for ( size_t i = 0; i < lines.size (); ++i ) text += ( i ? "\n" : "" ) + lines [i];
+	for ( size_t i = 0; i < lines.size (); ++i ) text += lines [i] + "\n";				// Clients count the ends of lines
 	record->setConviction ( text.empty () ? "None" : text.c_str () );
 
 }
@@ -348,6 +349,7 @@ void Framing::Tell ()
 		told = true;
 	}
 	Dirty ();
+	HUDInterface::NormalSpeed ();										// Now the days count
 
 	if ( form == LOG ) {
 

@@ -41,6 +41,7 @@ protected:
 		std::string company, agent;							// Agent = handle, empty = nobody
 		Date since;
 		int state;
+		int price;											// That was offered for it
 	};
 
 	std::string place, first, home;							// Addresses.  First = where they came from, seen from the place
@@ -60,7 +61,7 @@ protected:
 	void Introduce ();
 	Proof *Find ( int id );
 	void Publish ( Company *company );
-	bool Sell ( Company *company );							// False = nobody wants it
+	bool Sell ( Company *company, int price );				// False = nobody wants it
 	void Peace ( Company *company );
 
 public:

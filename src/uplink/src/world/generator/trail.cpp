@@ -162,6 +162,7 @@ Data *Trail::MakeProof ( std::string const &forwhom, std::string const &handle )
 		proof.agent = handle;
 		proof.since.SetDate ( &(game->GetWorld ()->date) );
 		proof.state = FOUND;
+		proof.price = 0;
 		if ( proofs.size () >= MOST_PROOFS ) proofs.erase ( proofs.begin () );
 		proofs.push_back ( proof );
 	}
@@ -337,7 +338,7 @@ int Trail::WorthOfAJob ()
 		Mission const *mission = uplink->missions.get (i);
 		if ( mission->TYPE != MISSION_SPECIAL && mission->payment > 0 && mission->acceptrating <= rating && mission->minuplinkrating <= rating ) payments.push_back ( mission->payment );
 	}
-	if ( payments.empty () ) return 0;
+	if ( payments.empty () ) return PAYMENT_MISSION_STEALFILE * std::max ( rating, 1 );
 	std::sort ( payments.begin (), payments.end () );
 	return payments [payments.size () / 2];
 
@@ -352,7 +353,8 @@ void Trail::Read ( int id )
 	Date limit;
 	limit.SetDate ( &(game->GetWorld ()->date) );
 	limit.AdvanceDay ( -PROOF_DAYS );
-	if ( !proof || !proof->since.After ( &limit ) || !Relations::Ordinary ( Named ( proof->company ) ) ) {
+	bool const late = proof && !proof->since.After ( &limit );
+	if ( !proof || late || !Relations::Ordinary ( Named ( proof->company ) ) ) {
 		if ( !proof ) return;
 		{
 			CrissCross::System::MutexHolder lock ( &m );
@@ -364,6 +366,10 @@ void Trail::Read ( int id )
 			"The order that you have just read is too old. The people in it have found better excuses since then.",
 			"About that order: it would have been a nice story last month. Now it is only paper."
 		};
+		if ( !late ) {
+			Affairs::Write ( ARCHIVE, "Nobody is left", "You have opened an order of " + proof->company + ". That company does not exist any more, so there is nobody to blame and nobody to pay for it.\n\nUplink Corporation, Archive" );
+			return;
+		}
 		Affairs::Write ( ARCHIVE, "Too late for that", std::string ( texts [NumberGenerator::RandomNumber ( 3 )] ) + "\n\nUplink Corporation, Archive" );
 		return;
 	}
@@ -372,6 +378,7 @@ void Trail::Read ( int id )
 	{
 		CrissCross::System::MutexHolder lock ( &m );
 		proof->state = TOLD;
+		proof->price = WorthOfAJob () * PROOF_SOLD_PERCENT / 100;
 	}
 	Dirty ();
 
@@ -384,7 +391,7 @@ void Trail::Read ( int id )
 	text.replace ( text.find ( "{c}" ), 3, company );
 	text += "\n\nYou can do three things with it, and only one of them. Reply with the sentence:\n\n"
 			"I publish it.\nEverybody will read it, and " + company + " will not dare to try again for a long time.\n\n"
-			"I sell it.\nOne of their rivals pays " + Number ( WorthOfAJob () * PROOF_SOLD_PERCENT / 100 ) + " credits and will remember who has sold it to them.\n\n"
+			"I sell it.\nOne of their rivals pays " + Number ( proof->price ) + " credits and will remember who has sold it to them.\n\n"
 			"I want peace.\nThey get it back. Then they forget what was between you, and leave you alone.\n\n"
 			"The offer is good for " + Number ( PROOF_DAYS ) + " days after the order was given.\n\nUplink Corporation, Archive";
 	game->GetWorld ()->LoadMailAddress ( ARCHIVE, NULL );
@@ -419,7 +426,7 @@ void Trail::Publish ( Company *company )
 
 }
 
-bool Trail::Sell ( Company *company )
+bool Trail::Sell ( Company *company, int price )
 {
 
 	std::vector <std::string> const rivals = Relations::Rivals ( company );
@@ -427,7 +434,6 @@ bool Trail::Sell ( Company *company )
 	for ( size_t i = 0; i < rivals.size (); ++i ) if ( !buyer || Named ( rivals [i] )->opinion > buyer->opinion ) buyer = Named ( rivals [i] );
 	if ( !buyer ) return false;
 
-	int const price = WorthOfAJob () * PROOF_SOLD_PERCENT / 100;
 	game->GetWorld ()->GetPlayer ()->ChangeBalance ( price, ( std::string ( buyer->name ) + " : Consulting" ).c_str () );
 	Relations::Change ( buyer, PROOF_SOLD_OPINION );
 	Relations::Learn ( company->name, buyer->name );
@@ -452,13 +458,13 @@ bool Trail::PlayerWrites ( Message *message )
 	UplinkAssert ( message );
 	if ( strcmp ( message->to, ARCHIVE ) != 0 ) return false;
 
-	// The newest one that the answer names, or the newest of all
+	// The newest one that the answer names, or the newest of all.  One that can still be used comes first
 
 	std::string text = message->GetBody ();
 	int id = -1;
-	for ( size_t i = proofs.size (); i-- > 0; )
-		if ( proofs [i].state != FOUND && text.find ( SUBJECT + proofs [i].company ) != std::string::npos ) { id = proofs [i].id; break; }
-	for ( size_t i = proofs.size (); i-- > 0 && id == -1; ) if ( proofs [i].state != FOUND ) id = proofs [i].id;
+	for ( int pass = 0; pass < 4; ++pass )
+		for ( size_t i = proofs.size (); i-- > 0 && id == -1; )
+			if ( proofs [i].state == ( pass % 2 ? USED : TOLD ) && ( pass > 1 || text.find ( SUBJECT + proofs [i].company ) != std::string::npos ) ) id = proofs [i].id;
 	Proof *proof = id == -1 ? NULL : Find ( id );
 
 	Date limit;
@@ -503,7 +509,7 @@ bool Trail::PlayerWrites ( Message *message )
 		Publish ( company );
 		Affairs::Write ( ARCHIVE, "Published", "It is out. Read the news, and enjoy it while it lasts.\n\nUplink Corporation, Archive" );
 	}
-	else if ( sell )	Sell ( company );
+	else if ( sell )	Sell ( company, proof->price );
 	else				Peace ( company );
 	return true;
 
@@ -530,7 +536,7 @@ void Trail::Update ()
 }
 
 // ============================================================================
-// Lines: name;value, and proof;id;company;agent;since;state
+// Lines: name;value, and proof;id;company;agent;since;state;price
 
 
 void Trail::Load ( DataFormat *data )
@@ -570,6 +576,7 @@ void Trail::Load ( DataFormat *data )
 			proof.agent = parts [3];
 			proof.since.SetDate ( parts [4].c_str () );
 			proof.state = atoi ( parts [5].c_str () );
+			proof.price = parts.size () > 6 ? atoi ( parts [6].c_str () ) : 0;
 			proofs.push_back ( proof );
 		}
 
@@ -587,7 +594,7 @@ void Trail::Save ( DataFormat *data ) const
 		text += "place;" + place + "\nfirst;" + first + "\nhome;" + home + "\nagent;" + agent + "\ncompany;" + company + "\ntitle;" + title +
 				"\nuntil;" + until.GetSaveString () + "\nintroduced;" + ( introduced ? "1" : "0" ) + "\n";
 	for ( size_t i = 0; i < proofs.size (); ++i )
-		text += "proof;" + Number ( proofs [i].id ) + ";" + proofs [i].company + ";" + proofs [i].agent + ";" + proofs [i].since.GetSaveString () + ";" + Number ( proofs [i].state ) + "\n";
+		text += "proof;" + Number ( proofs [i].id ) + ";" + proofs [i].company + ";" + proofs [i].agent + ";" + proofs [i].since.GetSaveString () + ";" + Number ( proofs [i].state ) + ";" + Number ( proofs [i].price ) + "\n";
 	data->insert ( "trail", text.c_str (), DataFormat::TYPE_STRING );
 
 }

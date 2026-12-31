@@ -305,7 +305,7 @@ bool Doubles::Caught ( Computer *comp )
 
 	Double const *found = Find ( comp->ip );
 	if ( !found ) return false;
-	bool const job = found->job;
+	bool const job = found->job, before = found->gone;
 	std::string const real = found->real;
 	Diary::Write ( "caught", comp->name );
 
@@ -321,6 +321,7 @@ bool Doubles::Caught ( Computer *comp )
 		return true;
 	}
 
+	if ( before ) return true;										// It is only still there because a map shows it
 	Company *company = game->GetWorld ()->GetCompany ( comp->companyname );
 	if ( Relations::Ordinary ( company ) ) Relations::Change ( company, DOUBLE_OPINION );
 	Message *warning = new Message ();
