@@ -11,6 +11,9 @@
 #ifndef MOD_PORT
 
 #include "game/checktools.h"
+#include "world/generator/alerts.h"
+#include "world/generator/doubles.h"
+#include "world/generator/trail.h"
 
 
 static int jobsdone = 0, networks = 0;
@@ -66,12 +69,37 @@ static int const SAVEDAYS = 5;								// A save takes a second of real time
 static void Busy ( int days )
 {
 
+	// Everything that is hostile happens to somebody like this
+
+	PlotGenerator &world = game->GetWorld ()->plotgenerator;
+	if ( Me ()->rating.uplinkrating < 8 ) Me ()->rating.SetUplinkRating ( 8 );
+	static char const *const NEEDED [] = { "Password_Breaker", "Proxy_Bypass", "VDPIN_Cracker", "Log_Deleter" };
+	for ( size_t i = 0; i < sizeof ( NEEDED ) / sizeof ( NEEDED [0] ); ++i ) if ( !Prototypes::Owned ( NEEDED [i] ) ) Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank.insert ( Program ( NEEDED [i], 1 ) );
+	Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveSYSUpgrade ( SYSUPGRADE_VDPINVIEW );
+	int affairs = 0, doubles = 0, alerts = 0, trails = 0;
+	std::string home;
+
 	for ( int day = 0; day < days; ++day ) {
 		if ( Me ()->GetBalance () < 50000 ) Me ()->ChangeBalance ( 50000, "Savings" );
 		if ( day % 40 == 20 ) Companies () [day % 7]->SetOpinion ( -90 );		// Somebody to strike back
+		bool const active = world.affairs.Active ();
+		size_t const servers = world.doubles.Count (), warned = world.alerts.Count ();
+		if ( day % 30 == 10 ) Surprises::Force ( SURPRISE_DOUBLE );
 		if ( day % 2 == 0 ) DoJobOfTheList ( day % 4 == 0 );
 		if ( day % 10 == 5 ) VisitNetwork ();
+		doubles += world.doubles.Count () > servers ? 1 : 0;
+		if ( day % 60 < 12 && day % 4 == 0 ) {									// Careless at one company
+			Computer *careless = game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( Companies () [day / 60 % 5]->name ) );
+			AccessLog *log = new AccessLog ();
+			log->SetProperties ( &(game->GetWorld ()->date), IP_INTERNIC, "PLAYER", LOG_SUSPICIOUSANDNOTICED, LOG_TYPE_CONNECTIONOPENED );
+			world.alerts.Noticed ( careless, log );
+			log->Deleteme ( true );
+		}
 		Day ();
+		affairs += world.affairs.Active () && !active ? 1 : 0;
+		alerts += world.alerts.Count () > warned ? 1 : 0;
+		trails += !world.trail.Home ().empty () && world.trail.Home () != home ? 1 : 0;
+		home = world.trail.Home ();
 		if ( day % SAVEDAYS == 0 || day == days - 1 ) SaveNow ();
 	}
 	int placed = 0;
@@ -79,6 +107,7 @@ static void Busy ( int days )
 	for ( int i = 0; i < Prototypes::Count (); ++i ) if ( !plot.prototypes.Where ( Prototypes::Get (i).title ).empty () ) ++placed;
 	printf ( "Driver: check busy %d days, %d jobs, %d networks, %d mails, %d prototypes, %d strikes, rival %d\n", days, jobsdone, networks, (int) Me ()->messages.size (),
 			 placed, (int) plot.relations.Strikes ().size (), plot.rival.State () );
+	printf ( "Driver: check hostile %d affairs, %d trails, %d fake servers, %d alerts\n", affairs, trails, doubles, alerts );
 
 }
 

@@ -53,6 +53,7 @@ protected:
 
 public:
 
+	size_t Count () const { return until.size (); }
 	bool On ( std::string const &company ) const;
 	bool Target ( Mission const *mission ) const;			// Of this job
 	bool Visit ( char const *ip ) const;					// True = an administrator will look in
