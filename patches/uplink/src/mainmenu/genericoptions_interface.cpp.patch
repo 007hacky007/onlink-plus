@@ -1,14 +1,30 @@
 uplink-patch 1
 file uplink/src/mainmenu/genericoptions_interface.cpp
 base-sha256 734bcdc74714b2c479cf312cbaf0ac8fbdc38cba3217d2d859b0227cce2a1e86
-result-sha256 595ee543b0a3a9cb61083d813bd1680904e99720cd01d4b106b2a7c0819b822c
+result-sha256 ceb1cca074f71ec5275c9dc89a6f7c8e90be342f0b0b26688466c0426d567c09
 @@ 27 1 1 GenericOptionsInterface::ReturnToMainMenuClick
 +void GenericOptionsInterface::ReturnToMainMenuClick ( EclButton *button )
-@@ 34 1 1 GenericOptionsInterface::ApplyClick
+@@ 34 1 14 GenericOptionsInterface::ApplyClick
++// Options with words instead of numbers
++
++static char const *const ATTACKS [] = { "normal", "rare", "off" };
++static int const NUM_ATTACKS = sizeof ( ATTACKS ) / sizeof ( ATTACKS [0] );
++
++static int Attacks ( char const *caption )						// -1 = it is another option
++{
++
++	for ( int i = 0; i < NUM_ATTACKS; ++i ) if ( strcmp ( caption, ATTACKS [i] ) == 0 ) return i;
++	return -1;
++
++}
++
 +void GenericOptionsInterface::ApplyClick ( EclButton *button )
 @@ 51 2 2 GenericOptionsInterface::ApplyClick
 +		EclButton *namebutton = EclGetButton ( name1 );
 +		EclButton *valuebutton = EclGetButton ( name2 );
+@@ 62 1 2 GenericOptionsInterface::ApplyClick
++		if ( Attacks ( valuebutton->caption ) != -1 ) newvalue = Attacks ( valuebutton->caption );
++		else sscanf ( valuebutton->caption, "%d", &newvalue );
 @@ 80 1 1 GenericOptionsInterface::ToggleBoxDraw
 +void GenericOptionsInterface::ToggleBoxDraw ( EclButton *button, bool highlighted, bool clicked )
 @@ 93 1 1 GenericOptionsInterface::ToggleBoxClick
@@ -18,6 +34,13 @@ result-sha256 595ee543b0a3a9cb61083d813bd1680904e99720cd01d4b106b2a7c0819b822c
 +	sscanf ( button->name, "%*s %d", &buttonindex );
 @@ 108 1 1 GenericOptionsInterface::ToggleBoxClick
 +	EclButton *button2 = EclGetButton ( name2 );
+@@ 110 0 6 GenericOptionsInterface::ToggleBoxClick
++
++	int const attacks = Attacks ( button2->caption );
++	if ( attacks != -1 ) {
++		button2->SetCaption ( ATTACKS [( attacks + 1 ) % NUM_ATTACKS] );
++		return;
++	}
 @@ 130 1 1 GenericOptionsInterface::ChangeOptionValue
 +void GenericOptionsInterface::ChangeOptionValue ( char const *option, int newvalue )
 @@ 138 0 27 GenericOptionsInterface::ChangeOptionValue
@@ -63,6 +86,13 @@ result-sha256 595ee543b0a3a9cb61083d813bd1680904e99720cd01d4b106b2a7c0819b822c
 +		UplinkSnprintf ( name2, sizeof ( name2 ), "generic_value %lu", i );
 @@ 205 1 1 GenericOptionsInterface::SetOptionTYPE
 +			button_assignbitmaps ( name2, "mainmenu/optionno.png", "mainmenu/optionyes.png", "mainmenu/optionyes.png" );
+@@ 207 0 6 GenericOptionsInterface::SetOptionTYPE
++
++		}
++		else if ( strcmp ( option->name, "game_attacks" ) == 0 ) {
++
++			EclRegisterButton ( screenw - 60, screenh - 40, 50, 15, ATTACKS [option->value >= 0 && option->value < NUM_ATTACKS ? option->value : 0], "click for the next one", name2 );
++			EclRegisterButtonCallbacks ( name2, button_draw, ToggleBoxClick, button_click, button_highlight );
 @@ 213 1 1 GenericOptionsInterface::SetOptionTYPE
 +            EclMakeButtonEditable ( name2, EclButton::EDITABLE_NUMBER );
 @@ 217 1 1 GenericOptionsInterface::SetOptionTYPE

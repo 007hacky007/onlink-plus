@@ -1,11 +1,18 @@
 uplink-patch 2
 file uplink/src/world/generator/plotgenerator.cpp
 base-sha256 2acb21d56e819e5b970f153d5948c8b8d6549dc8c416f62fe66992519628ff1f
-result-sha256 57e4a3286c93e9fade0eaad0ccf2eb294dcdb4a41ac8a04dedf6b6ad20bd3ebc
+result-sha256 070e98bb3384a0ce61920c2c38eda51c47801d4081e9489dc68f25b27541ebad
 @@ 2 0 1 -
 +#include <sstream>
-@@ 12 0 1 -
+@@ 12 0 8 -
 +#include "world/darwinia.h"
++#include "world/generator/affairs.h"
++#include "world/generator/alerts.h"
++#include "world/generator/breakin.h"
++#include "world/generator/doubles.h"
++#include "world/generator/framing.h"
++#include "world/generator/trail.h"
++#include "world/generator/traps.h"
 @@ 32 0 6 -
 +#include "world/generator/computergenerator.h"
 +#include "world/computer/computerscreen/vdpinscreen.h"
@@ -34,6 +41,8 @@ result-sha256 57e4a3286c93e9fade0eaad0ccf2eb294dcdb4a41ac8a04dedf6b6ad20bd3ebc
 +                                    "infectdarwinia",
 +                                    "whereangelsdare",
 +                                    "15"
+@@ 79 1 1 PlotGenerator::PlotGenerator
++PlotGenerator::PlotGenerator () : affairs ( *new Affairs () ), trail ( *new Trail () ), framing ( *new Framing () ), breakin ( *new BreakIn () ), doubles ( *new Doubles () ), traps ( *new Traps () ), alerts ( *new Alerts () )
 @@ 114 0 19 -
 +	darwinia = new Darwinia ();
 +
@@ -54,10 +63,17 @@ result-sha256 57e4a3286c93e9fade0eaad0ccf2eb294dcdb4a41ac8a04dedf6b6ad20bd3ebc
 +	asideonewarningexpire = false;
 +	asideonefailed = false;
 +
-@@ 118 0 3 PlotGenerator::~PlotGenerator
+@@ 118 0 10 PlotGenerator::~PlotGenerator
 +
 +	DeleteLListData ( &infected );
 +	delete darwinia;
++	delete &affairs;
++	delete &trail;
++	delete &framing;
++	delete &breakin;
++	delete &doubles;
++	delete &traps;
++	delete &alerts;
 @@ 128 0 3 PlotGenerator::Initialise
 +	Initialise_FERROUSMOON ();
 +	Initialise_Others ();
@@ -3971,6 +3987,19 @@ result-sha256 57e4a3286c93e9fade0eaad0ccf2eb294dcdb4a41ac8a04dedf6b6ad20bd3ebc
 @@ 4737 1 2 PlotGenerator::IsPlotCompany
 +	     strcmp ( companyname, "Darwin Research Associates" ) != 0 &&
 +	     !SideStory::IsStoryCompany ( companyname ) )
+@@ 4741 0 12 PlotGenerator::IsPlotCompany
++
++}
++
++bool PlotGenerator::StoryRuns () const
++{
++
++	if ( act == 4 || act == 5 || ( asideoneaccepted && !asideonemiahfinished && !asideonefailed ) ) return true;
++
++	LList <Mission *> const &missions = game->GetWorld ()->GetPlayer ()->missions;
++	for ( size_t i = 0; i < missions.size (); ++i )
++		if ( missions.get (i)->TYPE == MISSION_SPECIAL || IsPlotCompany ( missions.get (i)->employer ) ) return true;
++	return false;
 @@ 4752 16 13 PlotGenerator::MessageIncompatibleSaveGame
 +	std::ostringstream body;
 +    body << "Agent," << std::endl
@@ -3994,7 +4023,7 @@ result-sha256 57e4a3286c93e9fade0eaad0ccf2eb294dcdb4a41ac8a04dedf6b6ad20bd3ebc
 +void PlotGenerator::Load ( DataFormat *data )
 @@ 4800 1 1 PlotGenerator::Load
 +	saveid = data->getID ();
-@@ 4802 2 13 PlotGenerator::Load
+@@ 4802 2 20 PlotGenerator::Load
 +	sidestory.Load ( data );
 +	nagi.Load ( data );
 +	backdoors.Load ( data );
@@ -4003,6 +4032,13 @@ result-sha256 57e4a3286c93e9fade0eaad0ccf2eb294dcdb4a41ac8a04dedf6b6ad20bd3ebc
 +	sniffers.Load ( data );
 +	retina.Load ( data );
 +	filetexts.Load ( data );
++	affairs.Load ( data );
++	trail.Load ( data );
++	framing.Load ( data );
++	breakin.Load ( data );
++	doubles.Load ( data );
++	traps.Load ( data );
++	alerts.Load ( data );
 +	relations.Load ( data );
 +	offers.Load ( data );
 +	rival.Load ( data );
@@ -4100,7 +4136,7 @@ result-sha256 57e4a3286c93e9fade0eaad0ccf2eb294dcdb4a41ac8a04dedf6b6ad20bd3ebc
 +	DataFormat *data = new DataFormat ( "plotgenerator", saveid );
 @@ 4888 3 1 PlotGenerator::Save
 +	CrissCross::System::MutexHolder lock ( &plotmu );
-@@ 4892 3 52 PlotGenerator::Save
+@@ 4892 3 59 PlotGenerator::Save
 +	data->insert ( "act", act );
 +	data->insert ( "scene", scene );
 +	data->insert ( "act1scene3agent", act1scene3agent, DataFormat::TYPE_STRING );
@@ -4148,6 +4184,13 @@ result-sha256 57e4a3286c93e9fade0eaad0ccf2eb294dcdb4a41ac8a04dedf6b6ad20bd3ebc
 +	sniffers.Save ( data );
 +	retina.Save ( data );
 +	filetexts.Save ( data );
++	affairs.Save ( data );
++	trail.Save ( data );
++	framing.Save ( data );
++	breakin.Save ( data );
++	doubles.Save ( data );
++	traps.Save ( data );
++	alerts.Save ( data );
 +	relations.Save ( data );
 +	offers.Save ( data );
 +	rival.Save ( data );
@@ -4155,7 +4198,7 @@ result-sha256 57e4a3286c93e9fade0eaad0ccf2eb294dcdb4a41ac8a04dedf6b6ad20bd3ebc
 +	data->insert ( "spamwarned", spamwarned );
 @@ 4896 62 1 PlotGenerator::Save
 +	return data;
-@@ 4963 0 22 -
+@@ 4963 0 29 -
 +
 +	darwinia->Update ();
 +	sidestory.Update ( act != 4 && act != 5 );
@@ -4172,6 +4215,13 @@ result-sha256 57e4a3286c93e9fade0eaad0ccf2eb294dcdb4a41ac8a04dedf6b6ad20bd3ebc
 +	offers.Update ();
 +	rival.Update ();
 +	prototypes.Update ();
++	affairs.Update ();
++	trail.Update ();
++	framing.Update ();
++	breakin.Update ();
++	doubles.Update ();
++	traps.Update ();
++	alerts.Update ();
 +	jobs.Update ();
 +	Routes::Update ();
 +

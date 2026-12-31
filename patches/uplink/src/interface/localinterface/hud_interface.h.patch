@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/hud_interface.h
 base-sha256 25796e73a5e04d2315c8ba0db5fed8f4be3d2d170501b45e6109488ff21f017f
-result-sha256 59ea2e17dbe23443ef34f44bf8f0fe48c38317697ce3a5177704b8b7157fb4ed
+result-sha256 4529d0158917aa64feec1fe2b6e6779fd2c2d1d956e6da5152d3f9e58111c380
 @@ 24 1 1 -
 +    unsigned char number;
 @@ 31 1 2 -
@@ -58,12 +58,13 @@ result-sha256 59ea2e17dbe23443ef34f44bf8f0fe48c38317697ce3a5177704b8b7157fb4ed
 +	bool IsVisible () const;
 @@ 98 1 1 -
 +	int ScreenID () const;
-@@ 104 0 6 -
+@@ 103 0 7 -
++	static void NormalSpeed ();									// Something needs the player, unless the game stands still
++
 +	static void LockNote   ( int index );						// While it is open in the notepad
 +	static void UnlockNote ( int index );
 +
 +	bool IsFrozen ();
 +	void SetFreeze ( bool newfrozen );								// Buttons can not be used while a key is chosen
-+
 @@ 106 3 0 -
 @@ 110 1 0 -

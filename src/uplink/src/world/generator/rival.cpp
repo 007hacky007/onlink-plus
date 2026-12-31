@@ -30,6 +30,7 @@
 #include "world/computer/databank.h"
 #include "world/computer/logbank.h"
 #include "world/computer/recordbank.h"
+#include "world/generator/affairs.h"
 #include "world/generator/consequencegenerator.h"
 #include "world/generator/contracts.h"
 #include "world/generator/filetexts.h"
@@ -193,18 +194,14 @@ void Rival::Arrested ( bool byplayer )
 
 	// Nobody races from a cell
 
-	Mission *race = Race ( Mission::RACE_RUNNING );
-	if ( race ) {
-		race->SetDueDate ( &olddue );
-		race->SetRace ( Mission::RACE_NEVER );
-	}
+	StopRace ();
 
 	{
 		CrissCross::System::MutexHolder lock ( &m );
 		state = INJAIL;
 		until.SetDate ( &(game->GetWorld ()->date) );
 		until.AdvanceDay ( RIVAL_JAIL_DAYS );
-		logip = forcedby = "";
+		logip = "";
 		mood = COMPETITOR;
 		if ( byplayer && ++arrests >= 2 ) {						// They do not come back this time
 			state = GONE;
@@ -463,6 +460,13 @@ Mission *Rival::Race ( int race ) const
 
 }
 
+bool Rival::Racing () const
+{
+
+	return Race ( Mission::RACE_RUNNING ) != NULL;
+
+}
+
 bool Rival::CanForce () const
 {
 
@@ -574,7 +578,7 @@ void Rival::MaybeRace ( Mission *mission )
 
 	}
 
-	if ( Attitude () != ALLY && !Race ( Mission::RACE_OFFERED ) && NumberGenerator::RandomNumber ( 100 ) < RACE_CHANCE ) Offer ( mission );
+	if ( Attitude () != ALLY && !game->GetWorld ()->plotgenerator.affairs.Active () && !Race ( Mission::RACE_OFFERED ) && NumberGenerator::RandomNumber ( 100 ) < RACE_CHANCE ) Offer ( mission );
 
 }
 
@@ -600,6 +604,30 @@ void Rival::Completed ( Mission const *mission )
 	Change ( RIVAL_RACE_WON );
 	Write ( "You were faster", "I had just found the right door when they told me that the job was done. By you.\n\n" + Credits ( extra ) +
 			" are in your account. I pay my debts. Next time I will sleep less." );
+
+}
+
+void Rival::StopRace ()
+{
+
+	Mission *race = Race ( Mission::RACE_RUNNING );
+	if ( race ) {
+		race->SetDueDate ( &olddue );
+		race->SetRace ( Mission::RACE_NEVER );
+	}
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		forcedby = "";
+	}
+	Dirty ();
+
+}
+
+void Rival::EndBet ()
+{
+
+	Mission *offered = Race ( Mission::RACE_OFFERED );
+	if ( offered ) offered->SetRace ( Mission::RACE_NEVER );
 
 }
 
@@ -692,22 +720,37 @@ void Rival::Deed ()
 		nextdeed.AdvanceDay ( mood == ENEMY ? RIVAL_ENEMY_DAYS : RIVAL_TIP_DAYS );
 		return;
 	}
-	if ( mood == COMPETITOR || now->Before ( &nextdeed ) ) return;
-
-	if ( mood == ENEMY ) {
-		if ( forcedby.empty () && CanForce () && NumberGenerator::RandomNumber ( 2 ) == 0 ) {
-			CrissCross::System::MutexHolder lock ( &m );
-			forcedby = name;
-		}
-		else Talk ();
-	}
-	else if ( !Tip () ) return;														// Tomorrow, perhaps
+	if ( mood != ALLY || now->Before ( &nextdeed ) || !Tip () ) return;				// Tomorrow, perhaps
 
 	{
 		CrissCross::System::MutexHolder lock ( &m );
-		if ( mood == ALLY ) ++tips;
+		++tips;
 		nextdeed.SetDate ( now );
-		nextdeed.AdvanceDay ( mood == ENEMY ? RIVAL_ENEMY_DAYS : RIVAL_TIP_DAYS );
+		nextdeed.AdvanceDay ( RIVAL_TIP_DAYS );
+	}
+	Dirty ();
+
+}
+
+// An enemy waits for their turn, like everybody who wants to harm the player
+
+bool Rival::CanAct ( int kind ) const
+{
+
+	if ( state != ACTIVE || Attitude () != ENEMY || mood != ENEMY || game->GetWorld ()->date.Before ( &nextdeed ) ) return false;
+	return kind == Affairs::TALK || ( kind == Affairs::RACE && forcedby.empty () && CanForce () );
+
+}
+
+void Rival::Act ( int kind )
+{
+
+	if ( kind == Affairs::TALK ) Talk ();
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		if ( kind == Affairs::RACE ) forcedby = name;
+		nextdeed.SetDate ( &(game->GetWorld ()->date) );
+		nextdeed.AdvanceDay ( RIVAL_ENEMY_DAYS );
 	}
 	Dirty ();
 

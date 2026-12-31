@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/databank.h
 base-sha256 1cf6372e690d5e7c80fec801608f6b369fa6b301121ca713eb54623a329feb21
-result-sha256 37cb096d67c012c2ca8bcca5243783f416382334bc15d0944e7b565518ced479
+result-sha256 b30eadfe8f86fa94fea1a3db8ab211cfdbd2b456c7059d088d83dfcf636dc4de
 @@ 16 0 1 -
 +#include "world/date.h"
 @@ 26 0 2 -
@@ -72,8 +72,9 @@ result-sha256 37cb096d67c012c2ca8bcca5243783f416382334bc15d0944e7b565518ced479
 +	int position;						// In memory, -1 = has no place
 @@ 110 0 1 -
 +	int corrupt;						// -1 = beyond repair
-@@ 113 0 1 -
+@@ 113 0 2 -
 +	char *contents;						// Text of the file, or NULL
++	bool vault;							// PC_Vault keeps it from thieves
 @@ 117 1 1 -
 +	Data ( Data const *copyme );
 @@ 120 4 10 -

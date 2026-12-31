@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/securitysystem.cpp
 base-sha256 c4293f118fbd17735876e5d4c7bbd2ff94e8c0b6ac9020a38674acb6f8d3c682
-result-sha256 287899cff756e06b46e3b0196d4e9b7a042282543933d0e622f641238d4c0436
+result-sha256 03dc4b09b7099dfbcc8d8411092d75a752da3149dcb6c3fea862774d61bbce2e
 @@ 2 0 1 -
 +#include "app/globals.h"
 @@ 8 0 2 -
@@ -16,6 +16,8 @@ result-sha256 287899cff756e06b46e3b0196d4e9b7a042282543933d0e622f641238d4c0436
 +							"",
 +							"",
 +							"EBS" };
+@@ 24 0 1 SecuritySystem::SecuritySystem
++	raised = 0;
 @@ 35 0 1 SecuritySystem::SetTYPE
 +	CrissCross::System::MutexHolder lock ( &m );
 @@ 36 0 1 SecuritySystem::SetTYPE
@@ -63,13 +65,14 @@ result-sha256 287899cff756e06b46e3b0196d4e9b7a042282543933d0e622f641238d4c0436
 +
 @@ 111 1 1 SecuritySystem::Print
 +void SecuritySystem::Load ( DataFormat *data )
-@@ 114 2 21 SecuritySystem::Print
+@@ 114 2 23 SecuritySystem::Print
 +	UplinkObject::Load ( data );
 +
 +	TYPE = data->getInt ( "type" );
 +	if ( TYPE < SECURITY_TYPE_NONE || TYPE > SECURITY_TYPE_SAN ) TYPE = SECURITY_TYPE_NONE;
 +	enabled = ( data->getInt ( "enabled" ) != 0 );
 +	level = (float) data->getReal ( "level" );
++	raised = data->getInt ( "raised" );
 +
 +}
 +
@@ -83,6 +86,7 @@ result-sha256 287899cff756e06b46e3b0196d4e9b7a042282543933d0e622f641238d4c0436
 +	data->insert ( "type", TYPE );
 +	data->insert ( "enabled", enabled );
 +	data->insert ( "level", level );
++	data->insert ( "raised", raised );
 +
 +	return data;
 @@ 123 9 1 -

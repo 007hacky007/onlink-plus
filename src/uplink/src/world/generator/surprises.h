@@ -23,6 +23,7 @@ class Mission;
 #define SURPRISE_ADMIN			2							// Will log in some time after a connection
 #define SURPRISE_MOVED			3
 #define SURPRISE_LIED			4							// Uplink still has to pay for it
+#define SURPRISE_DOUBLE			5							// The address belongs to a fake server, see doubles.h
 
 
 class Surprises

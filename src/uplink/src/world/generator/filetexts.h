@@ -24,7 +24,7 @@ class FileTexts
 
 public:
 
-	enum { NOTHING, LOGIN, RIVAL, PROTOTYPE, NOTE, JOB };		// Why a file is worth reading. JOB is no hint, only what the client wanted
+	enum { NOTHING, LOGIN, RIVAL, PROTOTYPE, NOTE, JOB, PROOF };		// Why a file is worth reading. JOB is no hint, only what the client wanted
 
 protected:
 

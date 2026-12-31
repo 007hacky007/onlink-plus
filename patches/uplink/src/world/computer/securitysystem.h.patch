@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/securitysystem.h
 base-sha256 505ba03dbf4c58c7df10208d78829d3290b9739ffbd452945b944ff22766252c
-result-sha256 0efdb56108598ec3a7f225ab7996fa8f0fc9afac1c27f7163db7f91d02aafeb8
+result-sha256 2cfef41c52105f2506035b687f0fc7247723f6128b349bc456cae4e35d53386a
 @@ 30 0 11 -
 +#define SECURITY_TYPE_SENTRY		5
 +#define SECURITY_TYPE_BANDWIDTHMONITOR	6
@@ -14,8 +14,9 @@ result-sha256 0efdb56108598ec3a7f225ab7996fa8f0fc9afac1c27f7163db7f91d02aafeb8
 +#define SECURITY_TYPE_LIFTER2		13
 +#define SECURITY_TYPE_ACCESSCONTROL	14
 +#define SECURITY_TYPE_SAN			15
-@@ 42 1 1 -
+@@ 42 1 2 -
 +	float level;							// Difficulty level
++	int raised;								// So much of it only as long as the company is on alert
 @@ 53 1 1 -
 +	void SetLevel ( float newlevel );
 @@ 61 1 2 -

@@ -44,12 +44,6 @@ public:
 
 protected:
 
-	struct Plan {
-		std::string company;						// Empty = nobody is up to anything
-		int kind;
-		Date date;
-	};
-
 	Date nextdecay;
 	std::map <std::string, Date> found;				// Companies that have found the player, and when
 	std::set <std::string> known;					// "A;B": rivals that the player has heard of, both in the order of the alphabet
@@ -57,7 +51,6 @@ protected:
 	std::map <std::string, Date> struck;			// When a company did something last
 	std::map <std::string, Blacklist> blacklists;	// By the company that made it
 	std::map <std::string, Date> feuds;				// Pairs who are rivals only for a time, and until when
-	Plan plan;
 	mutable CrissCross::System::Mutex m;			// All this is saved by another thread
 
 protected:
@@ -66,9 +59,7 @@ protected:
 	static std::vector <std::string> Existing ( std::string const &names );
 	void Remember ( Company const *company, std::string const &reason );
 	std::vector <Company *> Angry ( Date const &when ) const;	// Who may do something on that day
-	void MakePlan ();
 	void CheckBlacklists ();
-	void RemoveBlacklist ( std::string const &name );
 	static void ChangeAll ( std::vector <std::string> const &names, int amount );
 
 public:
@@ -101,7 +92,10 @@ public:
 
 	bool Blacklisted ( Company const *company ) const;
 	static std::string ListName ();											// Of the file
+	bool CanStrike ( Company const *company ) const;						// Tomorrow: hostile, and the last time is long enough ago
+	void Warn ( Company *company, int kind ) const;						// The mail about tomorrow
 	void Strike ( Company *company, int kind );
+	void RemoveBlacklist ( std::string const &name );
 	std::string Striker () const;											// Who is about to do something, empty = nobody
 	std::map <std::string, Date> const &Strikes () const { return struck; }
 	std::map <std::string, Blacklist> const &Blacklists () const { return blacklists; }

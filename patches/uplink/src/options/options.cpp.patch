@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/options/options.cpp
 base-sha256 a7bc3b079d0c3df1494a27745453fa0ccf0b5b59dab7603961bbcc8bb74b010b
-result-sha256 171d66aba4e61b27831ee23d7a09e49a2d8f386ea9b52ef889a6005f09b14db0
+result-sha256 f6d185f92a29b414e7604f4e5dcfe6dfc5452dd240c39cd9d908b9a76a617c50
 @@ 6 1 1 -
 +#include <sstream>
 @@ 8 2 3 -
@@ -111,12 +111,13 @@ result-sha256 171d66aba4e61b27831ee23d7a09e49a2d8f386ea9b52ef889a6005f09b14db0
 +
 @@ 166 0 1 Options::GetAllOptions
 +
-@@ 175 1 11 Options::CreateDefaultOptions
+@@ 175 1 12 Options::CreateDefaultOptions
 +	SetDefaultOptionValue ( "game_debugstart", 0, NULL, true, false );
 +	SetDefaultOptionValue ( "game_enhancedtaskmanager", 1, "Adds extra buttons to the task manager", true, true );
 +	SetDefaultOptionValue ( "game_newmissiongeneration", 1, "Uses the new mechanism to generate missions", true, true );
 +	SetDefaultOptionValue ( "game_lessmoneytransfered", 1, "Trace a Balance transfer generates less money", true, true );
 +	SetDefaultOptionValue ( "game_easystart", 0, "More missions at game start", true, true );
++	SetDefaultOptionValue ( "game_attacks", 0, "How often companies and their agents act against you", false, true );
 +	SetDefaultOptionValue ( "game_highlight_r", 255, "z", false, false );
 +	SetDefaultOptionValue ( "game_highlight_g", 0, "z", false, false );
 +	SetDefaultOptionValue ( "game_highlight_b", 0, "z", false, false );

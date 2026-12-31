@@ -1,0 +1,3 @@
+#ifndef _included_terminalinterface_h
+#define _included_terminalinterface_h
+#endif

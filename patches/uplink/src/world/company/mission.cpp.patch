@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/company/mission.cpp
 base-sha256 09cd76fa5e6f3aef5a85d1fdeac4852cc43b0f82bc5e43132f1111fbebaa1f01
-result-sha256 5d3d12e824c38c2e5cfe21eae12106944391df0e2b98ff7db6bc775bbcd1a42c
+result-sha256 76c5c7a02d484fb921ceb9911e2f7ae189c988431370f18d82c4d5ca208ae090
 @@ 10 0 1 -
 +#include "app/miscutils.h"
 @@ 14 0 2 -
@@ -19,8 +19,9 @@ result-sha256 5d3d12e824c38c2e5cfe21eae12106944391df0e2b98ff7db6bc775bbcd1a42c
 @@ 32 0 2 Mission::Mission
 +	tier = 0;
 +	surprise = SURPRISE_UNDECIDED;
-@@ 50 0 2 Mission::Mission
+@@ 50 0 3 Mission::Mission
 +	race = RACE_NONE;
++	trap = false;
 +	bonus = 0;
 @@ 56 5 5 Mission::~Mission
 +	delete [] details;
@@ -273,7 +274,7 @@ result-sha256 5d3d12e824c38c2e5cfe21eae12106944391df0e2b98ff7db6bc775bbcd1a42c
 +	text = data->getData ( "completionB" );
 +	if ( !text ) completionB [0] = '\0';
 +	else UplinkStrncpy ( completionB, text, sizeof ( completionB ) );
-@@ 368 3 50 Mission::Load
+@@ 368 3 51 Mission::Load
 +	text = data->getData ( "completionC" );
 +	if ( !text ) completionC [0] = '\0';
 +	else UplinkStrncpy ( completionC, text, sizeof ( completionC ) );
@@ -295,6 +296,7 @@ result-sha256 5d3d12e824c38c2e5cfe21eae12106944391df0e2b98ff7db6bc775bbcd1a42c
 +	npcpriority = ( data->getInt ( "npcpriority" ) != 0 );
 +	surprise = data->getInt ( "surprise" );
 +	race = data->getInt ( "race" );
++	trap = data->getInt ( "trap" ) != 0;
 +	bonus = data->getInt ( "bonus" );
 +	text = data->getData ( "takenby" );
 +	takenby = text ? text : "";
@@ -330,7 +332,7 @@ result-sha256 5d3d12e824c38c2e5cfe21eae12106944391df0e2b98ff7db6bc775bbcd1a42c
 @@ 389 1 2 Mission::Save
 +	CrissCross::System::MutexHolder lock ( &m );
 +	DataFormat *data = UplinkObject::Save ( children, removed );
-@@ 391 7 28 Mission::Save
+@@ 391 7 29 Mission::Save
 +	data->insert ( "type", TYPE );
 +	data->insert ( "tier", tier );
 +	data->insert ( "employer", employer, DataFormat::TYPE_STRING );
@@ -350,6 +352,7 @@ result-sha256 5d3d12e824c38c2e5cfe21eae12106944391df0e2b98ff7db6bc775bbcd1a42c
 +	data->insert ( "npcpriority", npcpriority );
 +	data->insert ( "surprise", surprise );
 +	data->insert ( "race", race );
++	data->insert ( "trap", trap );
 +	data->insert ( "bonus", bonus );
 +	data->insert ( "takenby", takenby.c_str (), DataFormat::TYPE_STRING );
 +	data->insert ( "details", details, DataFormat::TYPE_STRING );

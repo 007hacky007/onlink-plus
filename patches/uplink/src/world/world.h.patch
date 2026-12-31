@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/world.h
 base-sha256 a05179399448dcbc7005f90b9b0803c40eca0dc7b582d4c0336d9cc20643338e
-result-sha256 953d76349603ff45aa8e32d1decf2f1e0ee009663b4a762acfbb30261208b412
+result-sha256 42e9cd2d4a826704460ee84fa6ceaecadb2b6e05730d94c03c4c6cbdfca1063d
 @@ 25 1 0 -
 @@ 34 0 1 -
 +class Gateway;
@@ -57,6 +57,9 @@ result-sha256 953d76349603ff45aa8e32d1decf2f1e0ee009663b4a762acfbb30261208b412
 +	Computer  *CreateComputer  ( char const *name, char const *companyname, char const *ip );
 +	Person    *CreatePerson	   ( char const *name, char const *localhost );
 +	void	   CreatePassword  ( char const *password );
+@@ 80 0 2 -
++
++	void RemoveComputer ( Computer *comp );						// And everything of the player that leads to it
 @@ 81 6 7 -
 +	VLocation  *GetVLocation  ( char const *ip ) const;				//  These all return NULL  
 +	Company    *GetCompany	  ( char const *name ) const;			//  if the specified object

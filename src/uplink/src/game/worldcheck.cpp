@@ -10,266 +10,8 @@
 
 #ifndef MOD_PORT
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
+#include "game/checktools.h"
 
-#include <algorithm>
-#include <map>
-#include <string>
-#include <vector>
-
-#include "eclipse.h"
-#include "gucci.h"
-#include "sgplaylist.h"
-#include "vanbakel.h"
-
-#include "app/app.h"
-#include "app/globals.h"
-#include "app/miscutils.h"
-#include "app/serialise.h"
-
-#include "options/options.h"
-
-#include "game/game.h"
-#include "game/data/data.h"
-#include "game/scriptlibrary.h"
-
-#define protected public
-#include "world/generator/surprises.h"
-#include "world/generator/filetexts.h"
-#include "world/generator/prototypes.h"
-#include "interface/taskmanager/mimic.h"
-#include "interface/taskmanager/skeletonkey.h"
-#include "interface/taskmanager/smalltools.h"
-#undef protected
-
-#include "world/world.h"
-#include "world/connection.h"
-#include "world/message.h"
-#include "world/note.h"
-#include "world/player.h"
-#include "world/vlocation.h"
-#include "world/company/companyuplink.h"
-#include "world/company/mission.h"
-#include "world/company/news.h"
-#include "world/computer/bankaccount.h"
-#include "world/computer/bankcomputer.h"
-#include "world/computer/computer.h"
-#include "world/computer/securitysystem.h"
-#include "world/computer/computerscreen/genericscreen.h"
-#include "world/computer/databank.h"
-#include "world/computer/gateway.h"
-#include "world/computer/lancomputer.h"
-#include "world/computer/logbank.h"
-#include "world/computer/recordbank.h"
-#include "world/generator/backdoors.h"
-#include "world/generator/computergenerator.h"
-#include "world/generator/contracts.h"
-#include "world/generator/missiongenerator.h"
-#include "world/generator/namegenerator.h"
-#include "world/generator/newsgenerator.h"
-#include "world/generator/numbergenerator.h"
-#include "world/generator/offers.h"
-#include "world/generator/relations.h"
-#include "world/generator/recordgenerator.h"
-#include "world/generator/retina.h"
-#include "world/generator/rival.h"
-#include "world/generator/routes.h"
-#include "world/generator/sniffers.h"
-#include "world/generator/worldgenerator.h"
-#include "world/scheduler/arrestevent.h"
-
-#include "interface/interface.h"
-#include "interface/remoteinterface/remoteinterface.h"
-#include "interface/taskmanager/filecopier.h"
-#include "interface/taskmanager/taskmanager.h"
-
-#include "mmgr.h"
-
-
-// As if the player ran the viewer and clicked on the file
-
-static void FileViewerOpen ( int index )
-{
-
-	TaskManager *tasks = game->GetInterface ()->GetTaskManager ();
-	if ( !SvbGetTask ( "File_Viewer" ) ) tasks->RunSoftware ( "File_Viewer", 1.0f );
-	tasks->SetTargetProgram ( SvbLookupPID ( SvbGetTask ( "File_Viewer" ) ) );
-	tasks->SetProgramTarget ( &(game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank), "hud_memory", index );
-
-}
-
-static Player *Me ()
-{
-
-	return game->GetWorld ()->GetPlayer ();
-
-}
-
-static CompanyUplink *Uplink ()
-{
-
-	return (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
-
-}
-
-static Computer *At ( char const *ip )
-{
-
-	VLocation *vl = ip ? game->GetWorld ()->GetVLocation ( ip ) : NULL;
-	return vl ? vl->GetComputer () : NULL;
-
-}
-
-// Four times a day the game does what was planned
-
-static void Day ()
-{
-
-	for ( int i = 0; i < 4; ++i ) {
-		game->GetWorld ()->date.AdvanceHour ( 6 );
-		game->GetWorld ()->Update ();
-	}
-
-}
-
-// Until everything that has changed is in the file
-
-static void SaveNow ()
-{
-
-	for ( int i = 0; i < 600; ++i ) {
-		app->sync.forceSync ( app->savegameid );
-		usleep ( 20000 );
-		if ( app->sync.isReady ( app->savegameid ) ) return;
-	}
-	printf ( "Driver: check world could not save\n" );
-
-}
-
-// Over so many other computers to this one
-
-static void Route ( Computer *target, int hops )
-{
-
-	Connection *connection = Me ()->GetConnection ();
-	if ( connection->Connected () ) connection->Disconnect ();
-	connection->Reset ();
-
-	std::vector <VLocation *> others;
-	DArray <VLocation *> *all = game->GetWorld ()->locations.ConvertToDArray ();
-	for ( size_t i = 0; i < all->size (); ++i )
-		if ( all->valid (i) && all->get (i)->listed && !strchr ( all->get (i)->ip, '-' ) && all->get (i)->GetComputer () &&
-			 all->get (i)->GetComputer () != target && !( all->get (i)->GetComputer ()->TYPE & COMPUTER_TYPE_LOCALMACHINE ) ) others.push_back ( all->get (i) );
-	delete all;
-
-	for ( int i = 0; i < hops && !others.empty (); ++i ) {
-		size_t const next = NumberGenerator::RandomNumber ( (int) others.size () );
-		connection->AddVLocation ( others [next]->ip );
-		others.erase ( others.begin () + next );
-	}
-
-	connection->AddVLocation ( target->ip );
-	connection->Connect ();
-	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
-
-}
-
-static void Leave ()
-{
-
-	Me ()->GetConnection ()->Disconnect ();
-	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
-
-}
-
-// What the Log Deleter of this version leaves of the player's logs
-
-static void CleanLogs ( Computer *comp, int version )
-{
-
-	LogBank *bank = &(comp->logbank);
-	for ( size_t i = bank->logs.size (); i-- > 0; ) {
-		if ( !bank->logs.valid (i) || strcmp ( bank->logs.get (i)->fromname, "PLAYER" ) != 0 ) continue;
-		if ( version == 4 ) {
-			bank->RemoveLog ( (int) i );
-			for ( size_t j = i; j + 1 < bank->logs.size (); ++j ) {
-				if ( !bank->logs.valid (j + 1) ) continue;
-				bank->AddLog ( bank->logs.get (j + 1), j );
-				bank->logs.remove (j + 1);
-			}
-			bank->logs.setSize ( bank->logs.size () - 1 );
-		}
-		else {
-			AccessLog *log = new AccessLog ();
-			char const *from = version == 1 ? "Unknown" : version == 2 ? " " : IP_INTERNIC;
-			log->SetProperties ( &(bank->logs.get (i)->date), from, " ", LOG_NOTSUSPICIOUS, version == 3 ? LOG_TYPE_TEXT : LOG_TYPE_DELETED );
-			if ( version == 3 ) log->SetData1 ( "Accessed File" );
-			bank->AddLog ( log, i );
-		}
-	}
-
-}
-
-static void DeleteFile ( Computer *comp, char const *title )
-{
-
-	for ( size_t i = 0; comp && i < comp->databank.GetDataSize (); ++i ) {
-		Data *data = comp->databank.GetDataFile (i);
-		if ( data && strcmp ( data->title, title ) == 0 ) comp->databank.RemoveDataFile (i);
-	}
-
-}
-
-static bool CanDo ( Mission const *mission )
-{
-
-	if ( !At ( mission->completionA ) || !At ( mission->completionA )->isrunning ) return false;
-	if ( mission->TYPE == MISSION_REMOVECOMPUTER ) return true;
-	if ( mission->TYPE != MISSION_STEALFILE && mission->TYPE != MISSION_DESTROYFILE && mission->TYPE != MISSION_CHANGEDATA ) return false;
-
-	Computer *target = At ( mission->completionA );
-	if ( !mission->completionB || strcmp ( mission->completionB, "ALL" ) == 0 ) return false;
-	return mission->TYPE == MISSION_CHANGEDATA ? target->recordbank.GetRecordFromName ( mission->completionB ) != NULL
-											   : target->databank.get ( mission->completionB ) != NULL;
-
-}
-
-// Does what the job asks for on its computer, and writes to the client
-
-static void Work ( Mission *mission )
-{
-
-	Computer *target = At ( mission->completionA );
-	Message *report = new Message ();
-	report->SetTo ( mission->contact );
-	report->SetFrom ( "PLAYER" );
-	report->SetSubject ( mission->description );
-	report->SetBody ( mission->description );
-
-	if ( mission->TYPE == MISSION_STEALFILE ) {
-		Gateway *gateway = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
-		Data *copy = new Data ( target->databank.get ( mission->completionB ) );
-		copy->SetEncryption ( 0 );
-		if ( !gateway->databank.insert ( copy ) ) copy->Deleteme ( true );
-		copy = new Data ( target->databank.get ( mission->completionB ) );
-		copy->SetEncryption ( 0 );
-		report->AttachData ( copy );
-	}
-	else if ( mission->TYPE == MISSION_DESTROYFILE ) {
-		if ( target->gatewayip [0] != 0 ) DeleteFile ( At ( target->gatewayip ), mission->completionB );
-		DeleteFile ( target, mission->completionB );
-	}
-	else if ( mission->TYPE == MISSION_CHANGEDATA )
-		target->recordbank.GetRecordFromName ( mission->completionB )->setFieldValue ( mission->completionC, mission->completionD );
-	else
-		NewsGenerator::ComputerDestroyed ( target, true, true );
-
-	report->Send ();
-
-}
 
 static int jobsdone = 0, networks = 0;
 
@@ -320,8 +62,6 @@ static void VisitNetwork ()
 static int const SAVEDAYS = 5;								// A save takes a second of real time
 
 // So many days of an agent who works all the time
-
-static std::vector <Company *> Companies ();
 
 static void Busy ( int days )
 {
@@ -484,39 +224,6 @@ static void PcControl ( char const *step )
 }
 
 // ============================================================================
-// File Viewer
-
-static std::vector <Computer *> Servers ()							// Of ordinary companies, all kinds that keep files
-{
-
-	std::vector <Computer *> found;
-	DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
-	for ( size_t i = 0; i < all->size (); ++i )
-		if ( all->valid (i) && all->get (i)->isrunning && ( all->get (i)->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE || all->get (i)->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME ) &&
-			 game->GetWorld ()->GetCompany ( all->get (i)->companyname ) ) found.push_back ( all->get (i) );
-	delete all;
-	return found;
-
-}
-
-static Data *NewFile ( Computer *comp )
-{
-
-	Data *file = new Data ();
-	file->SetTitle ( NameGenerator::GenerateDataName ( comp->companyname, DATATYPE_DATA ) );
-	file->SetDetails ( DATATYPE_DATA, 1 );
-	return file;
-
-}
-
-static std::string OneLine ( std::string text )
-{
-
-	for ( size_t i = 0; i < text.size (); ++i ) if ( text [i] == '\n' ) text [i] = '|';
-	return text;
-
-}
-
 static void Files ( char const *step )
 {
 
@@ -671,95 +378,6 @@ static void Files ( char const *step )
 }
 
 // ============================================================================
-// Relations
-
-static std::vector <Company *> Companies ()							// With partners and rivals
-{
-
-	std::vector <Company *> found;
-	DArray <Company *> *all = game->GetWorld ()->companies.ConvertToDArray ();
-	for ( size_t i = 0; i < all->size (); ++i )
-		if ( all->valid (i) && !all->get (i)->partners.empty () ) found.push_back ( all->get (i) );
-	delete all;
-	return found;
-
-}
-
-static Company *Named ( std::string const &name )
-{
-
-	return game->GetWorld ()->GetCompany ( name.c_str () );
-
-}
-
-static bool Has ( std::vector <std::string> const &names, char const *name )
-{
-
-	return std::find ( names.begin (), names.end (), name ) != names.end ();
-
-}
-
-static void Forget ()												// Nobody has an opinion
-{
-
-	DArray <Company *> *all = game->GetWorld ()->companies.ConvertToDArray ();
-	for ( size_t i = 0; i < all->size (); ++i ) if ( all->valid (i) ) all->get (i)->SetOpinion ( 0 );
-	delete all;
-
-	// And nobody hunts the player
-
-	for ( size_t i = Uplink ()->missions.size (); i-- > 0; ) {
-		Mission const *mission = Uplink ()->missions.get (i);
-		if ( mission->TYPE == MISSION_TRACEUSER && strcmp ( mission->completionC, "PLAYER" ) == 0 ) Uplink ()->RemoveMission ( (int) i )->Deleteme ( true );
-	}
-
-}
-
-static std::string Opinions ( Company *company )
-{
-
-	std::string text;
-	std::vector <std::string> names = Relations::Partners ( company ), rivals = Relations::Rivals ( company );
-	names.insert ( names.end (), rivals.begin (), rivals.end () );
-	names.insert ( names.begin (), company->name );
-	for ( size_t i = 0; i < names.size (); ++i ) {
-		char number [16];
-		UplinkSnprintf ( number, sizeof ( number ), "%s%d", i ? " " : "", Named ( names [i] )->opinion );
-		text += number;
-	}
-	return text;
-
-}
-
-static Mission *TestMission ( Company const *employer, int TYPE )
-{
-
-	Mission *mission = new Mission ();
-	mission->SetTYPE ( TYPE );
-	mission->SetEmployer ( employer->name );
-	mission->SetContact ( "internal@uplinkcorp.net" );
-	mission->SetCompletion ( IP_INTERNIC, "nothing", NULL, NULL, NULL );
-	mission->SetDescription ( "Test" );
-	mission->SetDetails ( "Test" );
-	mission->SetFullDetails ( "Test" );
-	mission->SetPayment ( 1000, 1100 );
-	return mission;
-
-}
-
-static void Finish ( Mission *mission )
-{
-
-	Message *report = new Message ();
-	report->SetTo ( mission->contact );
-	report->SetFrom ( "PLAYER" );
-	report->SetSubject ( "Test" );
-	report->SetBody ( "Test" );
-	MissionGenerator::MissionCompleted ( mission, Me (), report );
-	report->Deleteme ( true );
-
-}
-
 // A visit of the player that somebody notices.  Returns what is in all logs of the route
 
 static std::string AllLogs ( std::vector <std::string> const &route )
@@ -963,39 +581,12 @@ static void RelationsCheck ( char const *step )
 }
 
 // ============================================================================
-// Clients
-
-static Mission *JobOf ( Company *client, int tier )					// Not left in the list
-{
-
-	Mission *mission = NULL;
-	for ( int i = 0; !mission && i < 50; ++i ) mission = MissionGenerator::GenerateTierMission ( tier, client );
-	UplinkAssert ( mission );
-	Uplink ()->RemoveMission ( Uplink ()->missions.find ( mission ) );
-	return mission;
-
-}
-
 static bool PageSays ( Mission const *mission )						// The payment of the list and of the page are the same
 {
 
 	char text [64];
 	UplinkSnprintf ( text, sizeof ( text ), "Payment for this job is %d credits", mission->payment );
 	return strstr ( mission->GetDetails (), text ) != NULL;
-
-}
-
-static void Go ( char const *ip )
-{
-
-	Connection *connection = Me ()->GetConnection ();
-	if ( connection->Connected () ) connection->Disconnect ();
-	connection->Reset ();
-	connection->AddVLocation ( Me ()->localhost );
-	connection->AddVLocation ( IP_INTERNIC );
-	connection->AddVLocation ( ip );
-	connection->Connect ();
-	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
 
 }
 
@@ -1190,6 +781,17 @@ static void Hours ( int hours )
 
 	game->GetWorld ()->date.AdvanceHour ( hours );
 	game->GetWorld ()->plotgenerator.relations.Update ();
+	game->GetWorld ()->plotgenerator.affairs.Update ();
+
+}
+
+static bool Announce ( Company *company, int kind )				// At once, instead of waiting for their turn
+{
+
+	Affairs &affairs = game->GetWorld ()->plotgenerator.affairs;
+	affairs.CallOff ();
+	affairs.Clear ();
+	return affairs.Begin ( kind, company->name );
 
 }
 
@@ -1227,6 +829,7 @@ static void Strikes ( char const *step )
 			else Relations::Discovered ( world->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( victim->name ) ) );
 			if ( i == 2 ) victim->SetOpinion ( 0 );
 			size_t const mails = Me ()->messages.size ();
+			Announce ( company, Affairs::BLACKLIST );
 			Hours ( 1 );
 			Message const *last = Me ()->messages.get ( Me ()->messages.size () - 1 );
 			printf ( "Driver: check strikes letter %d;%s;%s;%s;%s;%s\n", (int) ( Me ()->messages.size () - mails ), company->name, victim->name, last->from, last->GetSubject (), OneLine ( last->GetBody () ).c_str () );
@@ -1237,28 +840,6 @@ static void Strikes ( char const *step )
 			DeleteFile ( server, file.c_str () );
 			Hours ( 1 );
 		}
-	}
-	else if ( strcmp ( step, "distance" ) == 0 ) {					// 60 days with four of them
-		Forget ();
-		Me ()->rating.SetUplinkRating ( 8 );
-		std::map <std::string, Date> last;
-		int count = 0, nearest = 1000, own = 1000;
-		Date latest;
-		for ( int day = 0; day < 60; ++day ) {
-			for ( int i = 0; i < 4; ++i ) companies [i]->SetOpinion ( -80 );
-			for ( int i = 0; i < 4; ++i ) Hours ( 6 );
-			std::map <std::string, Date> const &struck = relations.Strikes ();
-			for ( std::map <std::string, Date>::const_iterator i = struck.begin (); i != struck.end (); ++i ) {
-				Date when = i->second;
-				if ( last.count ( i->first ) && !when.After ( &last [i->first] ) ) continue;
-				if ( last.count ( i->first ) ) own = std::min ( own, when.DaysSince ( last [i->first] ) );
-				if ( count ) nearest = std::min ( nearest, when.DaysSince ( latest ) );
-				last [i->first] = when;
-				latest = when;
-				++count;
-			}
-		}
-		printf ( "Driver: check strikes distance %d strikes of %d companies, %d days, %d days for the same\n", count, (int) last.size (), nearest, own );
 	}
 	else if ( strcmp ( step, "beginner" ) == 0 ) {
 		Forget ();
@@ -1272,6 +853,7 @@ static void Strikes ( char const *step )
 		Forget ();
 		Me ()->rating.SetUplinkRating ( 8 );
 		company->SetOpinion ( -55 );
+		Announce ( company, Affairs::BLACKLIST );
 		Hours ( 1 );
 		company->SetOpinion ( -45 );
 		Hours ( 30 );
@@ -1317,6 +899,7 @@ static void Strikes ( char const *step )
 		world->date.AdvanceDay ( 8 );
 		company->SetOpinion ( -80 );
 		Hours ( 0 );
+		Announce ( company, Affairs::BLACKLIST );
 		printf ( "Driver: check strikes planned %d refuse\n", Refusing () );
 	}
 	else if ( strcmp ( step, "show" ) == 0 ) printf ( "Driver: check strikes show %d refuse, %d lists\n", Refusing (), (int) relations.Blacklists ().size () );
@@ -1333,20 +916,6 @@ static Company *WithCharacter ( int character )
 	std::vector <Company *> const companies = Companies ();
 	for ( size_t i = 0; i < companies.size (); ++i ) if ( Relations::Character ( companies [i] ) == character ) return companies [i];
 	return NULL;
-
-}
-
-static void Points ( int points )
-{
-
-	Me ()->rating.ChangeNeuromancerScore ( points - Me ()->rating.neuromancerscore );
-
-}
-
-static Message *LastMail ()
-{
-
-	return Me ()->messages.get ( Me ()->messages.size () - 1 );
 
 }
 
@@ -1479,15 +1048,6 @@ static void ReputationCheck ( char const *step )
 }
 
 // ============================================================================
-// The rival agent
-
-static Rival &TheRival ()
-{
-
-	return game->GetWorld ()->plotgenerator.rival;
-
-}
-
 static void RivalDays ( int days )									// Only what the rival does
 {
 
@@ -1517,13 +1077,6 @@ static void Arrest ( bool in )										// As the page of the criminal database 
 	event->SetReason ( in ? "breaking parole after 2 previous convictions" : "falsely accused" );
 	event->Run ();
 	event->Deleteme ( true );
-
-}
-
-static bool Speaks ( char const *text, std::string const &name )
-{
-
-	return text && strstr ( text, name.c_str () ) != NULL;
 
 }
 
@@ -1806,23 +1359,6 @@ static void RivalCheck ( char const *step )
 
 static char const BET [] = "I bet I am faster";
 
-static Mission *Accept ( int TYPE = MISSION_STEALFILE )				// The mission is the last one of the player then
-{
-
-	Mission *mission = TestMission ( Companies () [0], TYPE );
-	mission->SetPayment ( 4000, 4400 );
-	Me ()->GiveMission ( mission, 14 );
-	return mission;
-
-}
-
-static void Drop ()
-{
-
-	Me ()->RemoveMission ( Me ()->missions.size () - 1 );
-
-}
-
 static void Answer ( char const *subject )
 {
 
@@ -1835,19 +1371,6 @@ static void Answer ( char const *subject )
 	answer->Deleteme ( true );
 
 }
-
-static int HoursLeft ( Mission const *mission )
-{
-
-	Date day;
-	day.SetDate ( &(game->GetWorld ()->date) );
-	int hours = 0;
-	while ( day.Before ( mission->GetDueDate () ) && hours < 1000 ) { day.AdvanceHour ( 1 ); ++hours; }
-	return hours;
-
-}
-
-static Computer *OpenServer ();
 
 static void RaceCheck ( char const *step )
 {
@@ -2016,7 +1539,7 @@ static void RaceCheck ( char const *step )
 			Accept ();
 			Drop ();
 			companies [0]->SetOpinion ( -80 );
-			Hours ( 1 );
+			Announce ( companies [0], i % 2 ? Affairs::BOUNTY : Affairs::BLACKLIST );
 			std::string const body = LastMail ()->GetBody ();
 			if ( Speaks ( body.c_str (), "Agent " + rival.Handle () ) ) { ++bounties; text = body; }
 			else if ( Speaks ( body.c_str (), "get a list" ) ) ++lists;
@@ -2033,6 +1556,8 @@ static void RaceCheck ( char const *step )
 		for ( int day = 0; day < 201; ++day ) {
 			Forget ();
 			RivalDays ( 1 );
+			bool const race = rival.CanAct ( Affairs::RACE ) && talks > forced;
+			if ( race || rival.CanAct ( Affairs::TALK ) ) rival.Act ( race ? Affairs::RACE : Affairs::TALK );
 			for ( size_t i = 0; i < companies.size (); ++i ) if ( companies [i]->opinion == -10 ) { ++talks; text = std::string ( companies [i]->name ) + ";" + LastMail ()->GetBody (); }
 			if ( Accept ()->race == Mission::RACE_RUNNING ) {
 				++forced;
@@ -2099,16 +1624,6 @@ static Prototypes &Things ()
 
 }
 
-static Data *Program ( char const *title, int size )
-{
-
-	Data *file = new Data ();
-	file->SetTitle ( title );
-	file->SetDetails ( DATATYPE_PROGRAM, size, 0, 0, 0, 1.0f, SOFTWARETYPE_OTHER );
-	return file;
-
-}
-
 static std::vector <std::string> Placed ()
 {
 
@@ -2128,16 +1643,6 @@ static void LookDays ( int days )
 
 }
 
-static UplinkTask *Task ( char const *name )
-{
-
-	LList <TaskWrapper *> *tasks = SvbGetTaskList ();
-	for ( size_t i = 0; i < tasks->size (); ++i )
-		if ( tasks->valid (i) && strcmp ( tasks->get (i)->name, name ) == 0 ) return (UplinkTask *) SvbGetTask ( tasks->get (i)->pid );
-	return NULL;
-
-}
-
 static std::string Caption ( UplinkTask *task, char const *part )	// Of a tool with a window
 {
 
@@ -2145,25 +1650,6 @@ static std::string Caption ( UplinkTask *task, char const *part )	// Of a tool w
 	UplinkSnprintf ( name, sizeof ( name ), "%s %d 0", part, SvbLookupPID ( task ) );
 	EclButton *button = EclGetButton ( name );
 	return button ? button->caption : "";
-
-}
-
-static Computer *OpenServer ()										// That lets everybody connect
-{
-
-	std::vector <Computer *> const servers = Servers ();
-	for ( size_t i = 0; i < servers.size (); ++i )
-		if ( servers [i]->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE && !Routes::Limit ( servers [i] ) && !servers [i]->security.IsRunning_AccessControl () && servers [i]->isexternallyopen && !servers [i]->security.IsRunning_Gateway () ) return servers [i];
-	return NULL;
-
-}
-
-static void Empty ( Computer *comp )
-{
-
-	comp->databank.setGenerate ( false );
-	for ( size_t i = 0; i < comp->databank.GetDataSize (); ++i ) if ( comp->databank.GetDataFile (i) ) comp->databank.RemoveDataFile (i);
-	comp->databank.setSize ( 40 );
 
 }
 

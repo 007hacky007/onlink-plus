@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/data/data.h
 base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
-result-sha256 ad9eb1c80a3733cbc45475404ea2cc168bf65d4f929933c698e5bf9fc4ed0465
+result-sha256 0710529549cdd22b0e3aa312fe7bc209a0f7d6c4ead2c81886a62cb59dbe6112
 @@ 26 2 2 -
 +#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
 +#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
@@ -171,7 +171,7 @@ result-sha256 ad9eb1c80a3733cbc45475404ea2cc168bf65d4f929933c698e5bf9fc4ed0465
 +#define RELATION_DISTRUSTS -20
 +#define RELATION_FRIENDLY 20
 +#define RELATION_TRUSTS 50
-@@ 417 0 34 -
+@@ 417 0 113 -
 +#define RELATION_CIRCLE 40								// Percent of the new jobs are of companies that like the player
 +#define RELATION_CIRCLE_LEAST 3						// As soon as there are so many
 +#define RELATION_RIVAL_TARGET 50						// Percent of the targets are rivals of the client
@@ -183,11 +183,90 @@ result-sha256 ad9eb1c80a3733cbc45475404ea2cc168bf65d4f929933c698e5bf9fc4ed0465
 +#define PROB_CONTRACT_TRUSTS 40						// Percent, after a mission
 +
 +#define STRIKE_COMPANY_DAYS 14						// At least so many between two strikes of one company
-+#define STRIKE_ALL_DAYS 7								// And of all together
 +#define STRIKE_MINRATING 4							// Confident
 +#define BLACKLIST_DAYS 10
 +#define BLACKLIST_SIZE 6								// Partners, and their partners
 +#define BLACKLIST_OPINION -15							// Counts for those on the list
++
++// Affairs: whatever begins by itself and is hostile to the player, one at a time
++
++#define AFFAIR_WARN_LEAST 2							// Days from the warning to the attack
++#define AFFAIR_WARN_MOST 6
++#define AFFAIR_WARN_STRIKE 1							// A blacklist or a bounty
++#define AFFAIR_QUIET_LEAST 12							// Days after it, nothing hostile begins
++#define AFFAIR_QUIET_MOST 18
++#define AFFAIR_CHANCE 3								// Percent on each day after that
++#define AFFAIR_CHANCE_HOSTILE 3						// More for each hostile company
++#define AFFAIR_CHANCE_HOSTILE_MOST 9
++#define AFFAIR_CHANCE_ENEMY 3							// More when the rival is an enemy
++#define AFFAIR_BOUNTY_DAYS 20							// Without a job that can be a race
++#define AFFAIR_UNLOCK_DAYS 10							// From the mail that explains something to the first time
++#define AFFAIR_DUE_HOURS 48							// Nothing attacks while a job of the player ends so soon
++#define AFFAIR_RATING_FRAMING 6						// Skilled, traps as well
++#define AFFAIR_RATING_BREAKIN 7						// Experienced
++
++// The way to the agent who did it, and what lies at its end
++
++#define TRAIL_DAYS 12
++#define TRAIL_LEAST 2									// Servers between the place and their computer
++#define TRAIL_MOST 4
++#define PROOF_DAYS 30									// Worthless after that
++#define PROOF_PUBLISHED_DAYS 120						// So long the company does nothing
++#define PROOF_PUBLISHED_PARTNERS -5					// Opinion that its partners have of it, see Trail
++#define PROOF_SOLD_PERCENT 150							// Of what a job pays
++#define PROOF_SOLD_OPINION 10							// Of the rival who buys it
++#define PROOF_PEACE_OPINION -10						// Of the company, whatever it was before
++#define PROOF_PEACE_DAYS 60
++
++// Framing
++
++#define FRAMING_DAYS 6									// From the entry to the penalty
++#define FRAMING_TOLD_DAYS 2							// Until an acquaintance notices, without a Record_Monitor
++#define FRAMING_LOG_DAYS 4
++#define FRAMING_PENALTY 10								// Percent of the credits
++#define FRAMING_PENALTY_MOST 5000
++#define FRAMING_LOG_OPINION -25
++#define FRAMING_LOG_PARTNERS -10
++#define MONITOR_DAYS 90								// That a Record_Monitor runs in the criminal database
++
++// Break-ins.  Seconds of the game, all three steps of the thief together
++
++#define BREAKIN_LEAST 60
++#define BREAKIN_SPREAD 55
++#define BREAKIN_SHARE_IN 50							// Percent of it, to get in
++#define BREAKIN_SHARE_LOOK 30							// And to look around, the rest is for taking
++#define BREAKIN_BLOCKED_HOURS 12						// No line after it was cut
++#define BREAKIN_FILES 2
++#define BREAKIN_FILES_OPINION -10
++#define BREAKIN_PROGRAM_MOST 10000						// Credits
++#define BREAKIN_PROGRAM_SHARE 10						// Percent of all credits
++#define BREAKIN_VISIT_DAYS 30
++#define PCSECURE_LOCK_SECONDS 20
++#define PCSECURE_FIREWALL_SECONDS 20					// For each version
++#define DECOY_HOURS 6									// Until it reports
++#define DECOY_AGAIN_DAYS 60							// The same agent does not fall for it before
++
++// Fake servers and traps
++
++#define DOUBLE_RATING 6								// Skilled
++#define DOUBLE_ONE_IN 24								// Jobs, a quarter of all that go wrong
++#define DOUBLE_OPINION -10
++#define DOUBLE_EXTRA 20								// Percent more for the right server
++#define TRAP_DAYS 10
++#define TRAP_PAY_LEAST 30								// Percent more than usual
++#define TRAP_PAY_MOST 50
++#define TRAP_OPINION -25
++
++// Companies that learn
++
++#define ALERT_HACKS 3									// Noticed ones
++#define ALERT_WINDOW_DAYS 30							// Within so many
++#define ALERT_DAYS 21
++#define ALERT_MOST 3									// Companies at once
++#define ALERT_LEVEL 1
++#define ALERT_LEVEL_MOST 5								// The best tools of the shop beat this one
++#define ALERT_ADMIN_ONE_IN 3
++#define BONUS_ALERT 10									// Percent
 +
 +#define ALIGNMENT_HONOURABLE 14						// From here on, about one company in five
 +#define ALIGNMENT_RUTHLESS -14
@@ -200,7 +279,7 @@ result-sha256 ad9eb1c80a3733cbc45475404ea2cc168bf65d4f929933c698e5bf9fc4ed0465
 +#define FILEHINT_CHANCE 8								// One file in so many says something useful
 +#define FILEHINT_DAYS 30								// Between two of one company
 +
-+#define NUM_STARTINGSOFTWAREUPGRADES 165
++extern int const NUM_STARTINGSOFTWAREUPGRADES;
 +#define NUM_STARTINGHARDWAREUPGRADES 43
 +#define NUM_UPLINKLABSSOFTWAREUPGRADES 15		// Sold by Uplink Laboratories
 +#define NUM_UPLINKLABSHARDWAREUPGRADES 16

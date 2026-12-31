@@ -1,7 +1,9 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/motionsensor.cpp
 base-sha256 63d1b2c56d9c76fd17b907bcb2fc42653b2265424d4392280ef50e1d87bf764a
-result-sha256 6db679aa7c2590a9d24b199a1d53cfb99ea84408b4aa92224a384003f4704571
+result-sha256 80695c4828cc5d012ed42f4cab419f1653d08c70d5c10578f6b5112a1c97331f
+@@ 23 0 1 -
++#include "interface/localinterface/hud_interface.h"
 @@ 28 1 1 MotionSensor::SensorDraw
 +void MotionSensor::SensorDraw ( EclButton *button, bool highlighted, bool clicked )
 @@ 69 1 1 MotionSensor::SensorClose
@@ -12,9 +14,9 @@ result-sha256 6db679aa7c2590a9d24b199a1d53cfb99ea84408b4aa92224a384003f4704571
 @@ 108 2 0 MotionSensor::Tick
 @@ 112 1 1 MotionSensor::Tick
 +		int numpeople = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->proximity;
-@@ 115 0 1 MotionSensor::Tick
+@@ 115 7 2 MotionSensor::Tick
 +
-@@ 120 2 0 MotionSensor::Tick
++			HUDInterface::NormalSpeed ();
 @@ 133 1 1 MotionSensor::Tick
 +		UplinkAssert ( EclGetButton(bname) );
 @@ 139 1 1 MotionSensor::Tick

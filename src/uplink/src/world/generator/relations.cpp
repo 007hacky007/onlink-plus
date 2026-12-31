@@ -26,6 +26,7 @@
 #include "world/company/mission.h"
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
+#include "world/generator/affairs.h"
 #include "world/generator/contracts.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/namegenerator.h"
@@ -66,9 +67,6 @@ static std::vector <Company *> AllOrdinary ()
 
 Relations::Relations ()
 {
-
-	plan.kind = STRIKE_BLACKLIST;
-
 }
 
 bool Relations::Ordinary ( Company const *company )
@@ -427,7 +425,7 @@ static void Mail ( Company const *company, char const *subject, std::string cons
 
 }
 
-// One company at a time writes to the player what it will do tomorrow
+// Which of them does something is up to the affairs
 
 std::vector <Company *> Relations::Angry ( Date const &when ) const
 {
@@ -450,37 +448,29 @@ std::vector <Company *> Relations::Angry ( Date const &when ) const
 std::string Relations::Striker () const
 {
 
-	if ( !plan.company.empty () ) return plan.company;
+	Affairs const &affairs = game->GetWorld ()->plotgenerator.affairs;
+	if ( affairs.Phase () == Affairs::WARNED ) return affairs.By ();
 	std::vector <Company *> const angry = Angry ( game->GetWorld ()->date );
 	return angry.empty () ? "" : angry [0]->name;
 
 }
 
-void Relations::MakePlan ()
+bool Relations::CanStrike ( Company const *company ) const
 {
-
-	if ( !plan.company.empty () || game->GetWorld ()->GetPlayer ()->rating.uplinkrating < STRIKE_MINRATING ) return;
 
 	Date tomorrow;
 	tomorrow.SetDate ( &(game->GetWorld ()->date) );
-	tomorrow.AdvanceDay ( 1 );
-	for ( std::map <std::string, Date>::const_iterator i = struck.begin (); i != struck.end (); ++i )
-		if ( tomorrow.DaysSince ( i->second ) < STRIKE_ALL_DAYS ) return;
-
+	tomorrow.AdvanceDay ( AFFAIR_WARN_STRIKE );
 	std::vector <Company *> const angry = Angry ( tomorrow );
-	if ( angry.empty () ) return;
+	return std::find ( angry.begin (), angry.end (), company ) != angry.end ();
 
-	Company const *company = angry [NumberGenerator::RandomNumber ( (int) angry.size () )];
+}
+
+void Relations::Warn ( Company *company, int kind ) const
+{
+
+	UplinkAssert ( company );
 	Rival const &agent = game->GetWorld ()->plotgenerator.rival;
-	int const kind = agent.TakesBounty () && NumberGenerator::RandomNumber ( 2 ) == 0 ? STRIKE_BOUNTY : STRIKE_BLACKLIST;
-	{
-		CrissCross::System::MutexHolder lock ( &m );
-		plan.company = company->name;
-		plan.kind = kind;
-		plan.date.SetDate ( &tomorrow );
-	}
-	game->GetWorld ()->plotgenerator.Dirty ();
-
 	std::map <std::string, std::string>::const_iterator const found = reasons.find ( company->name );
 	std::string const reason = found == reasons.end () ? "" : found->second;
 	std::string body =
@@ -764,18 +754,6 @@ void Relations::Update ()
 		}
 		else ++i;
 
-	if ( !plan.company.empty () && !now->Before ( &plan.date ) ) {
-		Company *company = Find ( plan.company );
-		int const kind = plan.kind;
-		{
-			CrissCross::System::MutexHolder lock ( &m );
-			plan.company = "";
-		}
-		game->GetWorld ()->plotgenerator.Dirty ();
-		if ( company && company->opinion <= RELATION_HOSTILE ) Strike ( company, kind );	// Or they have calmed down
-	}
-	MakePlan ();
-
 }
 
 // ============================================================================
@@ -791,7 +769,6 @@ void Relations::Load ( DataFormat *data )
 	feuds.clear ();
 	struck.clear ();
 	blacklists.clear ();
-	plan.company = "";
 	char const *text = data->getData ( "relations" );
 	std::string rest = text ? text : "";
 
@@ -814,11 +791,6 @@ void Relations::Load ( DataFormat *data )
 		else if ( fields.size () >= 4 && fields [0] == "feud" )		feuds [fields [1] + ";" + fields [2]].SetDate ( fields [3].c_str () );
 		else if ( fields.size () >= 3 && fields [0] == "reason" )	reasons [fields [1]] = fields [2];
 		else if ( fields.size () >= 3 && fields [0] == "struck" )	struck [fields [1]].SetDate ( fields [2].c_str () );
-		else if ( fields.size () >= 4 && fields [0] == "plan" ) {
-			plan.company = fields [1];
-			plan.kind = atoi ( fields [2].c_str () );
-			plan.date.SetDate ( fields [3].c_str () );
-		}
 		else if ( fields.size () >= 3 && fields [0] == "blacklist" ) {
 			Blacklist &list = blacklists [fields [1]];
 			list.ends.SetDate ( fields [2].c_str () );
@@ -844,7 +816,6 @@ void Relations::Save ( DataFormat *data ) const
 	for ( std::map <std::string, std::string>::const_iterator i = reasons.begin (); i != reasons.end (); ++i ) text += "reason;" + i->first + ";" + i->second + ";\n";
 	for ( std::map <std::string, Date>::const_iterator i = struck.begin (); i != struck.end (); ++i )
 		text += "struck;" + i->first + ";" + i->second.GetSaveString () + ";\n";
-	if ( !plan.company.empty () ) text += "plan;" + plan.company + ( plan.kind == STRIKE_BOUNTY ? ";1;" : ";0;" ) + plan.date.GetSaveString () + ";\n";
 	for ( std::map <std::string, Blacklist>::const_iterator i = blacklists.begin (); i != blacklists.end (); ++i ) {
 		text += "blacklist;" + i->first + ";" + i->second.ends.GetSaveString () + ";";
 		for ( size_t j = 0; j < i->second.names.size (); ++j ) text += i->second.names [j] + ";";

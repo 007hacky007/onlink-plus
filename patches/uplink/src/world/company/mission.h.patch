@@ -1,18 +1,19 @@
 uplink-patch 1
 file uplink/src/world/company/mission.h
 base-sha256 6923ba48221b3a6ecc3a942715257a4622b6d13111af54e592fdecfef2b5df5e
-result-sha256 cd3a1ade9ee35921e00355f648c91932a7b1d47958d2ae87122a7950e5c9f394
+result-sha256 f904ff4fc66ba25e661195ed742596cd9611d58dc6f1d07633ecd538a46f39e5
 @@ 16 0 2 -
 +
 +#include <string>
 @@ 49 0 1 -
 +	int tier;												// How hard its computer is, 0 = not counted
-@@ 69 0 7 -
+@@ 69 0 8 -
 +	int surprise;						// What goes wrong, see surprises.h
 +
 +	int race;							// Against the rival agent, see rival.h
 +	int bonus;							// Percent that are in the payment already, see Relations::Pay
 +
++	bool trap;							// Nobody has ordered it, see traps.h
 +	std::string takenby;				// Handle of the rival agent, one day before it goes
 +
 @@ 76 0 2 -

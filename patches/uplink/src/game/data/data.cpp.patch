@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 913f5e8da769609b0988710feff32b530fbb9543bdca32aa66c3217d9a3b4285
+result-sha256 7d0e1a91b38c22220313bbd468657022633bee5ac5680a66bead1f880ce4a6fa
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -632,7 +632,9 @@ result-sha256 913f5e8da769609b0988710feff32b530fbb9543bdca32aa66c3217d9a3b4285
 +                                                                                        "Can store and load voice data to and from gateway memory.\n"
 +                                                                                        "Can be used to simulate voice authorisations."
 +
-@@ 530 0 13 -
+@@ 530 0 15 -
++
++int const NUM_STARTINGSOFTWAREUPGRADES = sizeof ( SOFTWARE_UPGRADES ) / sizeof ( SOFTWARE_UPGRADES [0] );
 +
 +
 +// Sold by every company that sells software

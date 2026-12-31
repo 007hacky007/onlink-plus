@@ -100,7 +100,7 @@ protected:
 	void MaybeRace ( Mission *mission );
 	Mission *Race ( int race ) const;					// Of the player, or NULL
 	bool CanForce () const;							// The last one was long enough ago
-	void Deed ();										// What an enemy or an ally does now and then
+	void Deed ();										// What an ally does now and then
 	void Talk ();
 	bool Tip ();
 
@@ -129,7 +129,13 @@ public:
 	void Visited ( std::string const &ip );			// By the player: nobody bets on work that is done
 	void Lost ( Mission *mission );
 	void Completed ( Mission const *mission );		// By the player
+	bool Racing () const;
+	void EndBet ();										// An offer that nobody has answered yet
 	bool TakesBounty () const;
+	bool Forcing () const { return !forcedby.empty (); }
+	void StopRace ();									// Of somebody who pays, or their own: as if nobody had asked for it
+	bool CanAct ( int kind ) const;					// Affairs::RACE or TALK, as an enemy
+	void Act ( int kind );
 	void Bounty ( Company const *company );			// The next possible job is a race
 	void PlaceNote ( Computer *comp );
 	void AskForJail ();

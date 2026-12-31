@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/databank.cpp
 base-sha256 742d73e0aaab45d16ce34f8c1d14748ddb6ac3fff2eec0d5d6bdeb4d39ebdffb
-result-sha256 285aa8f84efee400b8619eeb18f458e2b679af930dadd9c5c4accab19515a994
+result-sha256 327224905f58a8b59956addd42532edd6b861966015e29581950eb0fe6dd7331
 @@ 11 0 3 -
 +#include "game/game.h"
 +
@@ -483,8 +483,9 @@ result-sha256 285aa8f84efee400b8619eeb18f458e2b679af930dadd9c5c4accab19515a994
 +	position = 0;
 @@ 423 0 1 Data::Data
 +	corrupt = 0;
-@@ 425 0 1 Data::Data
+@@ 425 0 2 Data::Data
 +	contents = NULL;
++	vault = false;
 @@ 428 1 1 Data::Data
 +Data::Data ( Data const *copyme )
 @@ 431 1 1 Data::Data
@@ -497,8 +498,9 @@ result-sha256 285aa8f84efee400b8619eeb18f458e2b679af930dadd9c5c4accab19515a994
 +	position = copyme->position;
 @@ 438 0 1 Data::Data
 +	corrupt = copyme->corrupt;
-@@ 440 0 3 Data::Data
+@@ 440 0 4 Data::Data
 +	contents = cc_newstr ( copyme->contents );
++	vault = false;								// The copy lies somewhere else
 +
 +	Dirty ();
 @@ 445 1 0 -
@@ -542,7 +544,7 @@ result-sha256 285aa8f84efee400b8619eeb18f458e2b679af930dadd9c5c4accab19515a994
 +	Dirty ();
 @@ 506 1 1 Data::Print
 +void Data::SetEncryption ( int newencrypted )
-@@ 508 4 77 Data::Print
+@@ 508 4 79 Data::Print
 +
 +	CrissCross::System::MutexHolder lock ( &m );
 +	encrypted = newencrypted;
@@ -599,6 +601,7 @@ result-sha256 285aa8f84efee400b8619eeb18f458e2b679af930dadd9c5c4accab19515a994
 +
 +	text = data->getData ( "contents" );
 +	contents = text ? cc_newstr ( text ) : NULL;
++	vault = data->getInt ( "vault" ) != 0;
 +
 +}
 +
@@ -618,6 +621,7 @@ result-sha256 285aa8f84efee400b8619eeb18f458e2b679af930dadd9c5c4accab19515a994
 +	data->insert ( "version", version );
 +	data->insert ( "softwaretype", softwareTYPE );
 +	data->insert ( "contents", contents, DataFormat::TYPE_STRING );
++	data->insert ( "vault", vault );
 +
 +	return data;
 @@ 519 8 1 Data::GetID

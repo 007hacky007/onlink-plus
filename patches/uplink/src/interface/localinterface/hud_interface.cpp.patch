@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/hud_interface.cpp
 base-sha256 4f664cc7c2f0035a173f89be6af962da5cd8c1ffd25b5f06cbb7cdcd3120acae
-result-sha256 21e10a96fb71ac37d7414a0ab853102a37c92fd45cd4880a1776e9b2f6cf54f4
+result-sha256 006b5aa75efbe93eaf1b0b272484ce3d8701ba0c9408c4a0ae229f6d10d02f93
 @@ 31 0 1 -
 +#include "interface/localinterface/keymapper_interface.h"
 @@ 41 0 1 -
@@ -381,7 +381,19 @@ result-sha256 21e10a96fb71ac37d7414a0ab853102a37c92fd45cd4880a1776e9b2f6cf54f4
 +	game->SetGameSpeed ( index );
 @@ 307 17 1 HUDInterface::SpeedButtonDraw
 +	EclDirtyButton ( "hud_speed 0" );
-@@ 328 4 0 HUDInterface::SpeedButtonClick
+@@ 328 3 12 HUDInterface::SpeedButtonClick
++}
++
++void HUDInterface::NormalSpeed ()
++{
++
++	if ( game->GameSpeed () <= GAMESPEED_NORMAL ) return;
++	game->SetGameSpeed ( GAMESPEED_NORMAL );
++
++	EclDirtyButton ( "hud_speed 0" );
++	EclDirtyButton ( "hud_speed 1" );
++	EclDirtyButton ( "hud_speed 2" );
++	EclDirtyButton ( "hud_speed 3" );
 @@ 334 1 1 HUDInterface::UnPauseClick
 +void HUDInterface::UnPauseClick ( EclButton *button )
 @@ 351 1 1 HUDInterface::PauseButtonClick
