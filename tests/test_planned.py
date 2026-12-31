@@ -79,7 +79,7 @@ GAMES["pccontrol"] = (
 MAP_KEY = "click keymapper_key_title 0\nwait keymapper_cancel\nclick {}\ngone keymapper_cancel\n"
 GAMES["shortcuts"] = (
     "gone hud_bio\ngone hud_pc\ncheck give Voice_Analyser 1\nwait hud_bio\ngone hud_pc\n"
-    + "check give Backdoor 1\nwait hud_pc\n"
+    + "check give Backdoor 1\nwait hud_pc\npause 1500\n"  # they slide over the others to their place
     + "click hud_keymap\nwait keymapper_title\nclick keymapper_page 1\nwait keymapper_mod 2\n"
     + MAP_KEY.format("hud_finance")
     + "click keymapper_mod 2\npause 500\n" + MAP_KEY.format("hud_pc")  # and Shift

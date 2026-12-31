@@ -118,7 +118,7 @@ with versions and prices.
 
 | | |
 |---|---|
-| **Software** | 178 entries in the shop instead of 73. Packet Sniffer, Token Cloner, Retina Printer, ARP Poisoner, VSEC Cracker, Trace Jammer, Backdoor, faster password breakers, compressors, and tools against each new kind of security. |
+| **Software** | 180 entries in the shop instead of 73. Packet Sniffer, Token Cloner, Retina Printer, ARP Poisoner, VSEC Cracker, Trace Jammer, Backdoor, faster password breakers, compressors, and tools against each new kind of security. |
 | **Compilers** | Steal source code and turn it into better tools than the shop sells. |
 | **Hardware** | Processors up to 500 GHz, satellite and qBit modems, RAM, liquid nitrogen cooling. Uplink Laboratories sells the rarest things. |
 | **Gateways** | Up to five for one agent. |

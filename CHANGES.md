@@ -10,7 +10,7 @@ of everything here.
 
 ## Software
 
-Uplink's shop has 178 entries instead of 73 (an entry is one version of one program). Every software company sells 5 more, and Uplink Laboratories 15. No program of 1.55 costs more or less than before.
+Uplink's shop has 180 entries instead of 73 (an entry is one version of one program). Every software company sells 5 more, and Uplink Laboratories 15. No program of 1.55 costs more or less than before.
 
 ### Sold by Uplink
 
@@ -57,6 +57,7 @@ Uplink's shop has 178 entries instead of 73 (an entry is one version of one prog
 | Decoy Maker | v1: 6000 | 1 | makes a file that a thief takes first. Six hours later it reports their address |
 | Record Monitor | v1: 12000 | 2 | watches your criminal record for 90 days and tells you when it changes |
 | Traceroute | v1: 3500 | 1 | shows place, delay and owner of a server without connecting to it. What does not fit is red |
+| Task Scheduler | v1-2: 5000, 15000 | 1, 2 | gives 90% of the CPU to the program that you started last. When that one ends, v1 shares equally and v2 goes on with the next one at work. See "Interface" |
 | HUD TerminalServer | v1: 25000 | 3 | panel with all your gateways. Moves files between them, and when a line is cut, the next gateway takes over |
 | Dependency Check | v1: 800 | 1 | tells what a source file still needs |
 | C++ Compiler | v1: 6000 | 3 | makes an object file from source code |
@@ -344,6 +345,7 @@ The plot of ARC and Arunmor from 1.55 is still there.
 - Three world maps instead of two. The new one is finer and is the standard.
 - Nine more pieces of music, a playlist, and your own music from the folder "music".
 - IRC: server, port, channel and names are saved. More commands, for example /nick and /msg.
+- Task Scheduler: a small window beside the CPU usage shows the processor as a field of cells, every program has as many as it gets of the time. A wave runs over it when a program starts or closes. What you set by hand stays until you start the next program, and programs that only have to be there, like the Trace Tracker and the bypassers, are never chosen.
 
 ### Keyboard
 

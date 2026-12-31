@@ -144,7 +144,7 @@ CLIENTS = {
         f"click bbs_contact\npause 8000\ncheck new route chat\nbuttons\nclick contact_question 7 = OK, Fine*\npause 1000\n{CLIENT}state\n"
     ),
     "window": (
-        "click hud_status\npause 1000\nclick status_relations\npause 500\ntext relations_nothing\nclick relations_title\n"
+        "click hud_status\npause 1000\nclick status_relations\npause 500\ncheck world scrollbar relations_scroll\ntext relations_nothing\nclick relations_title\n"
         f"{CLIENT}many:4\nclick hud_status\npause 1000\nclick status_relations\npause 500\ntext relations_row 0\ntext relations_row 1\n"
         "text relations_row 2\ntext relations_row 3\npicture relations\nclick relations_row 0\npause 8000\ntext msgbox_title\ntext msgbox_text\n"
         "picture neighbours\nclick msgbox_close\nclick relations_title\n"

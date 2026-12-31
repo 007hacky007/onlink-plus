@@ -94,7 +94,8 @@ GAMES = {
     "jobs": "check new agent 5\ncheck new harvest many\ncheck new harvest tiers\ncheck new harvest extra\ncheck new harvest little\n"
             "check new harvest old\ncheck new harvest foreign\ncheck new harvest found\ncheck new harvest safe\ncheck new harvest words\n",
     "talk": "check new agent 5\ncheck new harvest talk\nwait contact_question 3 = I want more money*\nwait contact_question 6 = OK, agreed*\n"
-            "wait contact_question 7 = No thanks*\nbuttons\npicture talk\n",
+            "wait contact_question 7 = No thanks*\nbuttons\npicture talk\n"
+            "click contact_question 7\ngone contact_title\ngone contact_question 7\ngone contact_questionb 7\ngone contact_question 6\npause 100\n",
     "tool": TOOL,
     "days": "check new sniff all\n",
     "keep": "check new sniff place 1\ncheck new sniff install\ncheck new sniff leave\ncheck new sniff state\n"
@@ -246,6 +247,10 @@ def test_found_sniffer_ends_the_job(games):
 
 def test_who_has_the_traffic_already_can_still_send_it(games):
     assert said(games["jobs"].result()[0], "check safe") == ["missions 1, then yes"]
+
+
+def test_no_question_stays_when_the_talk_is_over(games):
+    assert "pause 100" in games["talk"].result()[0]
 
 
 def test_no_payment_in_advance(games):

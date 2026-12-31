@@ -29,6 +29,13 @@ GAMES = {
         + f"{FILES}at:capture\npause 1000\n{FILES}shown\n"
         + f"{FILES}at:File_Viewer\npause 1000\ntext fileviewer_file *\n"
     ),
+    # With the mouse, as a player does it. The window hangs on the mouse, and there is no room for it at the right
+    "mouse": (
+        f"check give File_Viewer 1\n{FILES}give\nclick hud_memory\nwait memory_title\npause 1500\ncheck run File_Viewer 1\npause 500\n"
+        + f"click memory_block 0\nwait fileviewer_file * = This is not a data file\n{FILES}beside\npicture beside\n"
+        + f"{FILES}at:Plain\npause 500\ntext fileviewer_file *\n"
+        + "click fileviewer_title *\npause 500\nclick memory_block 0\nwait fileviewer_file * = This is not a data file\npause 100\n"
+    ),
 }
 
 
@@ -47,6 +54,13 @@ def shown(report):
 def gave(run):
     """Company, boss, administrator, and what the hint is about."""
     return said(run("viewer"), "check files gave")[0].split(";")
+
+
+def test_viewer_leaves_the_file_under_the_mouse_free(run):
+    report = run("mouse")
+    assert [line for line in report if line.startswith("text fileviewer_file")] == ["text fileviewer_file * = Plain-data-1"]
+    assert said(report, "check files beside") == ["yes"]  # the names are at the left of the list
+    assert "pause 100" in report
 
 
 def test_48_texts_with_real_names(run):
