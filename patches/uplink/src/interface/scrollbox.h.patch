@@ -1,20 +1,23 @@
 uplink-patch 1
 file uplink/src/interface/scrollbox.h
 base-sha256 fdafb2b8921ada3eaf842df4aeb75c2dca37e875a29bd08e02f0826f23b9cd34
-result-sha256 f03714776362cd6f10098323bf012132a7d0863447da5f9c50f32f5d976c8432
+result-sha256 6843bd28b834b7ee39e19fdc3ef1950b3dd0ce94df93b2e186dde8d5fe3c0202
 @@ 33 3 1 -
 +    void (*callback) ( char const *, int );   // Function callback for when value is changed
 @@ 42 1 1 -
 +    void SetName            ( char const *newname );
 @@ 44 0 1 -
 +    void SetDimensions      ( int newx, int newy, int neww, int newh, int steps );		// Moves only 1 / steps of the way
-@@ 47 1 6 -
+@@ 47 1 9 -
 +    void SetCallback        ( void (*newcallback) (char const *, int) );
 +
 +    void ScrollUp ( int distance );
 +    void ScrollDown ( int distance );
 +
 +    void MoveTo ( int newx, int newy, int time_ms );
++
++    int HandleTop () const;									// The part of the bar that can be dragged
++    int HandleHeight () const;
 @@ 57 0 1 -
 +    void ShowInterface ();
 @@ 60 9 6 -

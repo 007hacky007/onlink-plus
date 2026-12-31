@@ -83,6 +83,7 @@
 #include "world/scheduler/arrestevent.h"
 
 #include "interface/interface.h"
+#include "interface/scrollbox.h"
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/taskmanager/filecopier.h"
 #include "interface/taskmanager/taskmanager.h"

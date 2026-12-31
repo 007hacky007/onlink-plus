@@ -1,7 +1,7 @@
 uplink-patch 1
 file lib/gucci/gucci_sdl.cpp
 base-sha256 e0a7bdd08b43fcf106ddb5ad252ec06d9df66cf14faa56e6f9425ff015799824
-result-sha256 2b795fbb86937d81c8fd5eceb5d3a5282db740bff63b4663473cf218926b237e
+result-sha256 fe1c92dec82099b05995d0828479feea10219cc1539ee4c85e6a3334639bf092
 @@ 11 0 3 -
 +#include <png.h>
 +#include <setjmp.h>
@@ -225,7 +225,19 @@ result-sha256 2b795fbb86937d81c8fd5eceb5d3a5282db740bff63b4663473cf218926b237e
 @@ 331 3 1 GciMainLoop
 +  while (!finished) {
 @@ 335 6 0 GciMainLoop
-@@ 373 1 1 GciMainLoop
+@@ 373 1 13 GciMainLoop
++	/* The game knows a letter with Ctrl or Alt by the codes of SDL 1.2. The newer
++	   SDL below gives the plain letter, and with Alt what the keyboard writes */
++	int const held = event.key.keysym.mod;
++	if ( SDLK_a <= event.key.keysym.sym && event.key.keysym.sym <= SDLK_z ) {
++		if ( ( held & KMOD_CTRL ) && ( held & KMOD_ALT ) )
++			unicode = 0;
++		else if ( held & KMOD_CTRL )
++			unicode = event.key.keysym.sym - SDLK_a + 1;
++		else if ( held & KMOD_ALT )
++			unicode = event.key.keysym.sym - SDLK_a + ( ( held & KMOD_SHIFT ) ? 'A' : 'a' );
++	}
++
 +	if (unicode == 0 || unicode > 0xF703) {
 @@ 379 1 1 GciMainLoop
 +	    (*gciKeyboardHandlerP)(unicode, x, y);

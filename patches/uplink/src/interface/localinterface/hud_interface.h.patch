@@ -1,17 +1,23 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/hud_interface.h
 base-sha256 25796e73a5e04d2315c8ba0db5fed8f4be3d2d170501b45e6109488ff21f017f
-result-sha256 2dff082c047c90c9e4fa2b2dfb5d1037df65c04fe9455f36a253cc4c7efd9f05
+result-sha256 c9e97ceeb37a6102f32ff30fd304542ab30e351312165330622480fb8e2b66fe
+@@ 22 0 4 -
++#define NUMHUDBUTTONS			10
++#define HUDBUTTON_PCCONTROL		256							// Not hardware, they come with the first program for them
++#define HUDBUTTON_BIOMETRICS	512
++
 @@ 24 1 1 -
-+    unsigned char number;
++    int number;
 @@ 31 1 2 -
 +	char *buttonFilename_d;									// Switched off, or the bar is frozen
 +    void (*callback) (EclButton *);
 @@ 46 1 1 -
 +public:
-@@ 51 1 2 -
+@@ 51 2 3 -
 +	bool frozen;												// Only the pictures of the buttons change
-+    unsigned char visibleUpgrades[8];                                    // Entries corrispond to visual position on screen. 
++    int visibleUpgrades [NUMHUDBUTTONS];                                 // Entries corrispond to visual position on screen. 
++    static HUDInterfaceUpgrade hudUpgrades [NUMHUDBUTTONS];				// The first 8 are hardware, see gateway.h
 @@ 56 10 15 -
 +	static void MainMenuClick     ( EclButton *button );
 +	static void SoftwareClick	  ( EclButton *button );
@@ -51,11 +57,11 @@ result-sha256 2dff082c047c90c9e4fa2b2dfb5d1037df65c04fe9455f36a253cc4c7efd9f05
 @@ 79 1 1 -
 +	static void HighlightToolbarButton   ( char const *bname );
 @@ 89 4 5 -
-+    bool IsUpgradeVisible ( unsigned char upgrade );
-+    void AddUpgrade       ( unsigned char upgrade );
-+    void RemoveUpgrade ( unsigned char upgrade );
++    bool IsUpgradeVisible ( int upgrade );
++    void AddUpgrade       ( int upgrade );
++    void RemoveUpgrade ( int upgrade );
 +	void UpgradeCheck     ();									// Buttons for what the gateways have by now
-+    HUDInterfaceUpgrade *GetUpgrade ( unsigned char upgrade );
++    HUDInterfaceUpgrade *GetUpgrade ( int upgrade );
 @@ 96 1 1 -
 +	bool IsVisible () const;
 @@ 98 1 1 -

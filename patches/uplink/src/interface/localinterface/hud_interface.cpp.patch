@@ -1,14 +1,18 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/hud_interface.cpp
 base-sha256 4f664cc7c2f0035a173f89be6af962da5cd8c1ffd25b5f06cbb7cdcd3120acae
-result-sha256 26541f5b986f2b3a1e3b50c653d880828b30004409dc9f9b692e94965c01c036
+result-sha256 34db3a1631f7614c7d1a15b517f137c3fc4a8a19db6da81f36745d83c0ff082c
 @@ 31 0 1 -
 +#include "interface/localinterface/keymapper_interface.h"
 @@ 41 0 1 -
 +#include "world/note.h"
-@@ 42 0 1 -
+@@ 42 0 3 -
 +#include "world/computer/gateway.h"
-@@ 48 3 16 -
++#include "world/generator/framing.h"
++#include "world/generator/prototypes.h"
+@@ 46 1 1 -
++HUDInterfaceUpgrade HUDInterface::hudUpgrades [NUMHUDBUTTONS] = {
+@@ 48 3 20 -
 +	{ HUDUPGRADE_ADMINISTRATION, "Administration Interface", "Show the administration panel", "hud_admin",
 +	  "hud/admin.png", "hud/admin_h.png", "hud/admin_c.png", "hud/admin_d.png", AdminClick },
 +	{ HUDUPGRADE_TERMINAL, "Terminal Server", "Show the Terminal Server panel", "hud_terminal",
@@ -24,10 +28,29 @@ result-sha256 26541f5b986f2b3a1e3b50c653d880828b30004409dc9f9b692e94965c01c036
 +	{ HUDUPGRADE_PCSECURE, "PC Secure", "Show the PC Secure panel", "hud_pcsecure",
 +	  "hud/pcs.png", "hud/pcs_h.png", "hud/pcs_c.png", "hud/pcs_d.png", PcSecureClick },
 +	{ HUDUPGRADE_CPPCLIENT, "C++ Client", "Show the C++ client", "hud_programmer",
-+	  "hud/programmer.png", "hud/programmer_h.png", "hud/programmer_c.png", "hud/programmer_d.png", CompilerClick }
-@@ 61 0 2 HUDInterface::HUDInterface
++	  "hud/programmer.png", "hud/programmer_h.png", "hud/programmer_c.png", "hud/programmer_d.png", CompilerClick },
++	{ HUDBUTTON_PCCONTROL, "PC Control", "Shows the computers that you control", "hud_pc",
++	  "hud/pc.png", "hud/pc_h.png", "hud/pc_c.png", "hud/pc_d.png", PcControlClick },
++	{ HUDBUTTON_BIOMETRICS, "Biometrics", "Shows your retina samples and voice recordings", "hud_bio",
++	  "hud/bio.png", "hud/bio_h.png", "hud/bio_c.png", "hud/bio_d.png", BiometricsClick }
+@@ 54 0 13 -
++
++// There from the first program on that needs it, and then until the game is left
++
++static bool HasProgramFor ( int button )
++{
++
++	if ( button == HUDBUTTON_PCCONTROL )
++		return Prototypes::Owned ( "Backdoor" ) || Prototypes::Owned ( "Packet_Sniffer" ) || Prototypes::Owned ( "Record_Monitor" ) ||
++			   game->GetWorld ()->plotgenerator.backdoors.Count () > 0 || game->GetWorld ()->plotgenerator.sniffers.Count () > 0 ||
++			   game->GetWorld ()->plotgenerator.framing.Watching ();
++	return Prototypes::Owned ( "Retina_Printer" ) || Prototypes::Owned ( "Voice_Analyser" );
++
++}
+@@ 61 1 3 HUDInterface::HUDInterface
 +	frozen = false;
 +
++    for ( int i = 0; i < NUMHUDBUTTONS; ++i )
 @@ 70 1 0 HUDInterface::~HUDInterface
 @@ 74 1 1 HUDInterface::MainMenuClick
 +void HUDInterface::MainMenuClick ( EclButton *button )
@@ -41,7 +64,7 @@ result-sha256 26541f5b986f2b3a1e3b50c653d880828b30004409dc9f9b692e94965c01c036
 +	gateway->SetOperatingSystem ( gateway->oldos );
 @@ 97 6 1 HUDInterface::CloseGame
 +	app->CloseGame ();
-@@ 106 1 141 HUDInterface::SoftwareClick
+@@ 106 1 146 HUDInterface::SoftwareClick
 +void HUDInterface::NoteClick ( EclButton *button )
 +{
 +
@@ -122,8 +145,6 @@ result-sha256 26541f5b986f2b3a1e3b50c653d880828b30004409dc9f9b692e94965c01c036
 +
 +	if ( newfrozen ) {
 +
-+		button_assignbitmaps ( "hud_pc", "hud/pc_d.png", "hud/pc_d.png", "hud/pc_d.png" );
-+		button_assignbitmaps ( "hud_bio", "hud/bio_d.png", "hud/bio_d.png", "hud/bio_d.png" );
 +		button_assignbitmaps ( "hud_keypad", "hud/connect_d.png", "hud/connect_d.png", "hud/connect_d.png" );
 +		button_assignbitmaps ( "hud_notepad", "hud/notepad_d.png", "hud/notepad_d.png", "hud/notepad_d.png" );
 +		button_assignbitmaps ( "hud_hardware", "hud/hardware_d.png", "hud/hardware_d.png", "hud/hardware_d.png" );
@@ -139,12 +160,13 @@ result-sha256 26541f5b986f2b3a1e3b50c653d880828b30004409dc9f9b692e94965c01c036
 +			if ( gateway->HasHUDUpgrade ( 1 << i ) )
 +				button_assignbitmaps ( upgrade->buttonName, upgrade->buttonFilename_d, upgrade->buttonFilename_d, upgrade->buttonFilename_d );
 +		}
++		for ( int i = 8; i < NUMHUDBUTTONS; i++ )
++			if ( EclGetButton ( hudUpgrades [i].buttonName ) )
++				button_assignbitmaps ( hudUpgrades [i].buttonName, hudUpgrades [i].buttonFilename_d, hudUpgrades [i].buttonFilename_d, hudUpgrades [i].buttonFilename_d );
 +
 +	}
 +	else {
 +
-+		button_assignbitmaps ( "hud_pc", "hud/pc.png", "hud/pc_h.png", "hud/pc_c.png" );
-+		button_assignbitmaps ( "hud_bio", "hud/bio.png", "hud/bio_h.png", "hud/bio_c.png" );
 +		button_assignbitmaps ( "hud_keypad", "hud/connect.png", "hud/connect_h.png", "hud/connect_c.png" );
 +		button_assignbitmaps ( "hud_notepad", "hud/notepad.png", "hud/notepad_h.png", "hud/notepad_c.png" );
 +		button_assignbitmaps ( "hud_hardware", "hud/hardware.png", "hud/hardware_h.png", "hud/hardware_c.png" );
@@ -160,6 +182,9 @@ result-sha256 26541f5b986f2b3a1e3b50c653d880828b30004409dc9f9b692e94965c01c036
 +			if ( gateway->HasHUDUpgrade ( 1 << i ) && gateway->HUDActive ( 1 << i ) )
 +				button_assignbitmaps ( upgrade->buttonName, upgrade->buttonFilename, upgrade->buttonFilename_h, upgrade->buttonFilename_c );
 +		}
++		for ( int i = 8; i < NUMHUDBUTTONS; i++ )
++			if ( EclGetButton ( hudUpgrades [i].buttonName ) )
++				button_assignbitmaps ( hudUpgrades [i].buttonName, hudUpgrades [i].buttonFilename, hudUpgrades [i].buttonFilename_h, hudUpgrades [i].buttonFilename_c );
 +
 +	}
 +
@@ -179,6 +204,9 @@ result-sha256 26541f5b986f2b3a1e3b50c653d880828b30004409dc9f9b692e94965c01c036
 +			if ( gateway->HasHUDUpgrade ( 1 << i ) && !IsUpgradeVisible ( 1 << i ) ) AddUpgrade ( 1 << i );
 +
 +		}
++
++	for ( int i = 8; i < NUMHUDBUTTONS; i++ )
++		if ( !IsUpgradeVisible ( hudUpgrades [i].number ) && HasProgramFor ( hudUpgrades [i].number ) ) AddUpgrade ( hudUpgrades [i].number );
 +
 +}
 +
@@ -366,20 +394,20 @@ result-sha256 26541f5b986f2b3a1e3b50c653d880828b30004409dc9f9b692e94965c01c036
 +
 +}
 +
-+void HUDInterface::TerminalClick ( EclButton *button )
-+{
-+
-+	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
-+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
-+
-+	else if ( GetHUD ()->IsFrozen () )
-+		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
-+
-+	else if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_TERMINAL ) )
-+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_TERMINAL );
-+
-+}
-+
++void HUDInterface::TerminalClick ( EclButton *button )
++{
++
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
++
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
++
++	else if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_TERMINAL ) )
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_TERMINAL );
++
++}
++
 +void HUDInterface::CompilerClick ( EclButton *button )
 +{
 +
@@ -485,15 +513,7 @@ result-sha256 26541f5b986f2b3a1e3b50c653d880828b30004409dc9f9b692e94965c01c036
 @@ 504 2 0 HUDInterface::Create
 @@ 513 1 1 HUDInterface::Create
 +		button_assignbitmaps ( "hud_software", "hud/software.png", "hud/software_h.png", "hud/software_c.png" );
-@@ 518 2 18 HUDInterface::Create
-+		EclRegisterButton ( 60, screenh - 70, 24, 24, "PC Control", "Shows the computers that you control", "hud_pc" );
-+		button_assignbitmaps ( "hud_pc", "hud/pc.png", "hud/pc_h.png", "hud/pc_c.png" );
-+		EclRegisterButtonCallbacks ( "hud_pc", ToolbarButtonDraw, PcControlClick, button_click, button_highlight );
-+
-+		EclRegisterButton ( 60, screenh - 42, 24, 24, "Biometrics", "Shows your retina samples and voice recordings", "hud_bio" );
-+		button_assignbitmaps ( "hud_bio", "hud/bio.png", "hud/bio_h.png", "hud/bio_c.png" );
-+		EclRegisterButtonCallbacks ( "hud_bio", ToolbarButtonDraw, BiometricsClick, button_click, button_highlight );
-+
+@@ 518 2 10 HUDInterface::Create
 +		EclRegisterButton ( 60, screenh - 70, 24, 24, "Connection Manager", "Show the connection manager", "hud_keypad" );
 +		button_assignbitmaps ( "hud_keypad", "hud/connect.png", "hud/connect_h.png", "hud/connect_c.png" );
 +		EclRegisterButtonCallbacks ( "hud_keypad", ToolbarButtonDraw, DiallerClick, button_click, button_highlight );
@@ -515,7 +535,7 @@ result-sha256 26541f5b986f2b3a1e3b50c653d880828b30004409dc9f9b692e94965c01c036
 +		EclRegisterButton ( 60, screenh - 70, 24, 24, "Mission List", "Check the status of your missions", "hud_todo" );
 +		button_assignbitmaps ( "hud_todo", "hud/todo.png", "hud/todo_h.png", "hud/todo_c.png" );
 +		EclRegisterButtonCallbacks ( "hud_todo", ToolbarButtonDraw, TodoClick, button_click, button_highlight );
-@@ 538 6 25 HUDInterface::Create
+@@ 538 6 23 HUDInterface::Create
 +		EclRegisterButton ( 60, screenh - 42, 24, 24, "Mail Archive", "Browse your old emails", "hud_inbox" );
 +		button_assignbitmaps ( "hud_inbox", "hud/email.png", "hud/email_h.png", "hud/email_c.png" );
 +		EclRegisterButtonCallbacks ( "hud_inbox", ToolbarButtonDraw, InboxClick, button_click, button_highlight );
@@ -528,18 +548,16 @@ result-sha256 26541f5b986f2b3a1e3b50c653d880828b30004409dc9f9b692e94965c01c036
 +		button_assignbitmaps ( "hud_music", "hud/music.png", "hud/music_h.png", "hud/music_c.png" );
 +		EclRegisterButtonCallbacks ( "hud_music", ToolbarButtonDraw, MusicClick, button_click, button_highlight );
 +
-+		EclRegisterMovement ( "hud_pc", 60, screenh - 70, 200 );
-+		EclRegisterMovement ( "hud_bio", 60, screenh - 42, 200 );
-+		EclRegisterMovement ( "hud_keypad", 87, screenh - 70, 300 );
-+		EclRegisterMovement ( "hud_notepad", 87, screenh - 42, 300 );
-+		EclRegisterMovement ( "hud_hardware", 114, screenh - 70, 400 );
-+		EclRegisterMovement ( "hud_memory", 114, screenh - 42, 400 );
-+		EclRegisterMovement ( "hud_status", 141, screenh - 70, 500 );
-+		EclRegisterMovement ( "hud_finance", 141, screenh - 42, 500 );
-+		EclRegisterMovement ( "hud_todo", 168, screenh - 70, 600 );
-+		EclRegisterMovement ( "hud_inbox", 168, screenh - 42, 600 );
-+		EclRegisterMovement ( "hud_keymap", 195, screenh - 70, 700 );
-+		EclRegisterMovement ( "hud_music", 195, screenh - 42, 700 );
++		EclRegisterMovement ( "hud_keypad", 60, screenh - 70, 300 );
++		EclRegisterMovement ( "hud_notepad", 60, screenh - 42, 300 );
++		EclRegisterMovement ( "hud_hardware", 87, screenh - 70, 400 );
++		EclRegisterMovement ( "hud_memory", 87, screenh - 42, 400 );
++		EclRegisterMovement ( "hud_status", 114, screenh - 70, 500 );
++		EclRegisterMovement ( "hud_finance", 114, screenh - 42, 500 );
++		EclRegisterMovement ( "hud_todo", 141, screenh - 70, 600 );
++		EclRegisterMovement ( "hud_inbox", 141, screenh - 42, 600 );
++		EclRegisterMovement ( "hud_keymap", 168, screenh - 70, 700 );
++		EclRegisterMovement ( "hud_music", 168, screenh - 42, 700 );
 +
 @@ 547 1 1 HUDInterface::Create
 +		button_assignbitmaps ( "hud_mainmenu","close.png", "close_h.png", "close_c.png" );
@@ -559,20 +577,22 @@ result-sha256 26541f5b986f2b3a1e3b50c653d880828b30004409dc9f9b692e94965c01c036
 @@ 584 1 1 HUDInterface::Create
 +		SvbCreateInterface ( screenw - panelwidth - 140, 15 );
 @@ 591 1 1 HUDInterface::IsUpgradeVisible
-+bool HUDInterface::IsUpgradeVisible ( unsigned char upgrade )
-@@ 602 1 0 HUDInterface::IsUpgradeVisible
++bool HUDInterface::IsUpgradeVisible ( int upgrade )
+@@ 596 1 1 HUDInterface::IsUpgradeVisible
++    for ( int i = 0; i < NUMHUDBUTTONS; ++i ) 
+@@ 601 1 0 HUDInterface::IsUpgradeVisible
 @@ 611 1 1 HUDInterface::AddUpgrade
-+void HUDInterface::AddUpgrade ( unsigned char upgrade )
++void HUDInterface::AddUpgrade ( int upgrade )
 @@ 614 12 1 HUDInterface::AddUpgrade
 +	if ( IsUpgradeVisible ( upgrade ) ) return;
 @@ 627 1 1 HUDInterface::AddUpgrade
-+	for ( int place = 0; place < 8; place++ ) {
++	for ( int place = 0; place < NUMHUDBUTTONS; place++ ) {
 @@ 629 1 1 HUDInterface::AddUpgrade
 +		if ( visibleUpgrades [place] == 0 ) {
 @@ 631 1 1 HUDInterface::AddUpgrade
 +			visibleUpgrades [place] = upgrade;
 @@ 633 2 1 HUDInterface::AddUpgrade
-+			for ( int i = 0; i < 8; i++ ) {
++			for ( int i = 0; i < NUMHUDBUTTONS; i++ ) {
 @@ 636 4 1 HUDInterface::AddUpgrade
 +				if ( hudUpgrades [i].number != upgrade ) continue;
 @@ 641 1 1 HUDInterface::AddUpgrade
@@ -581,14 +601,14 @@ result-sha256 26541f5b986f2b3a1e3b50c653d880828b30004409dc9f9b692e94965c01c036
 +				int y = app->GetOptions ()->GetOptionValue ( "graphics_screenheight" ) - ( place % 2 ? 70 : 42 );
 +				EclRegisterButton ( 60, y, 24, 24, hudUpgrades [i].name, hudUpgrades [i].tooltip, hudUpgrades [i].buttonName );
 +
-+				bool active = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( upgrade );
-+				if ( upgrade == 1 || active )
++				bool active = upgrade <= 128 && game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( upgrade );
++				if ( upgrade == 1 || upgrade > 128 || active )
 +					button_assignbitmaps ( hudUpgrades [i].buttonName, hudUpgrades [i].buttonFilename, hudUpgrades [i].buttonFilename_h, hudUpgrades [i].buttonFilename_c );
 +				else
 +					button_assignbitmaps ( hudUpgrades [i].buttonName, hudUpgrades [i].buttonFilename_d, hudUpgrades [i].buttonFilename_d, hudUpgrades [i].buttonFilename_d );
 +
 +				EclRegisterButtonCallbacks ( hudUpgrades [i].buttonName, ToolbarButtonDraw, hudUpgrades [i].callback, button_click, button_highlight );
-+				EclRegisterMovement ( hudUpgrades [i].buttonName, place / 2 * 27 + 222, y, 800 );
++				EclRegisterMovement ( hudUpgrades [i].buttonName, place / 2 * 27 + 195, y, 800 );
 +				return;
 +
 +			}
@@ -599,9 +619,11 @@ result-sha256 26541f5b986f2b3a1e3b50c653d880828b30004409dc9f9b692e94965c01c036
 +
 +	}
 @@ 647 1 1 HUDInterface::RemoveUpgrade
-+void HUDInterface::RemoveUpgrade ( unsigned char upgrade )
++void HUDInterface::RemoveUpgrade ( int upgrade )
 @@ 654 1 1 HUDInterface::GetUpgrade
-+HUDInterfaceUpgrade *HUDInterface::GetUpgrade ( unsigned char upgrade )
++HUDInterfaceUpgrade *HUDInterface::GetUpgrade ( int upgrade )
+@@ 657 1 1 HUDInterface::GetUpgrade
++    for ( int i = 0; i < NUMHUDBUTTONS; ++i ) {
 @@ 679 1 1 HUDInterface::Update
 +		char *place = game->GetWorld ()->GetPlayer ()->remotehost;
 @@ 682 1 2 HUDInterface::Update

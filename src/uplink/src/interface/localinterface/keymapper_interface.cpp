@@ -53,6 +53,16 @@ void KeyMapperInterface::TitleClick ( EclButton *button )
 
 }
 
+// A button can be away again when its last program is gone
+
+static char const *HudName ( char const *action )
+{
+
+	EclButton *button = EclGetButton ( action );
+	return button ? button->caption : action;
+
+}
+
 void KeyMapperInterface::SetModifier ( EclButton *button )
 {
 
@@ -136,7 +146,7 @@ void KeyMapperInterface::Create_FunctionInterface ( EclButton *button )
 		else strcpy ( action, "Unused" );
 
 		if ( action [0] == 'h' )
-			UplinkSnprintf ( action, sizeof ( action ), "Launch HUD: %s", EclGetButton ( action )->caption );
+			UplinkSnprintf ( action, sizeof ( action ), "Launch HUD: %s", HudName ( action ) );
 
 		else if ( action [0] >= '0' && action [0] <= '9' )
 			UplinkSnprintf ( action, sizeof ( action ), "Connect: %s", game->GetWorld ()->GetVLocation ( action )->computer );
@@ -205,7 +215,7 @@ void KeyMapperInterface::ShowPage ( EclButton *button )
 		UplinkSnprintf ( keyname, sizeof ( keyname ), "keymapper_key %d", i );
 
 		if ( action [0] == 'h' )
-			UplinkSnprintf ( action, sizeof ( action ), "Launch HUD: %s", EclGetButton ( action )->caption );
+			UplinkSnprintf ( action, sizeof ( action ), "Launch HUD: %s", HudName ( action ) );
 
 		else if ( action [0] >= '0' && action [0] <= '9' )
 			UplinkSnprintf ( action, sizeof ( action ), "Connect: %s", game->GetWorld ()->GetVLocation ( action )->computer );
@@ -274,7 +284,7 @@ void KeyMapperInterface::SetMapping ( char const *action )
 	char caption [64];
 
 	if ( action [0] == 'h' )
-		UplinkSnprintf ( caption, sizeof ( caption ), "Launch HUD: %s", EclGetButton ( action )->caption );
+		UplinkSnprintf ( caption, sizeof ( caption ), "Launch HUD: %s", HudName ( action ) );
 
 	else if ( action [0] >= '0' && action [0] <= '9' )
 		UplinkSnprintf ( caption, sizeof ( caption ), "Connect: %s", game->GetWorld ()->GetVLocation ( action )->computer );

@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/interface/scrollbox.cpp
 base-sha256 209b6a7ae19f06a14f47fd633554c5922cfaf47722876012d2b5dbf724db8802
-result-sha256 deffaf711eb9c4aecba241915c579dd2eafdbc8b72016594782a5bc69e3ea834
+result-sha256 81f80bc0aff797d15400df66287dad6223da32aec02ae5fdd3536074a70a6431
 @@ 43 1 1 ScrollBox::SetName
 +void ScrollBox::SetName ( char const *newname )
 @@ 48 0 14 ScrollBox::SetName
@@ -21,11 +21,30 @@ result-sha256 deffaf711eb9c4aecba241915c579dd2eafdbc8b72016594782a5bc69e3ea834
 +	h = newh;
 @@ 86 1 1 ScrollBox::SetCallback
 +void ScrollBox::SetCallback ( void (*newcallback) (char const *, int) )
-@@ 91 1 1 ScrollBox::DrawScrollBar
+@@ 91 1 17 ScrollBox::DrawScrollBar
++int ScrollBox::HandleTop () const
++{
++
++    if ( numItems <= windowSize ) return y + 15;				// Nothing to scroll, or nothing at all
++    return (int) ( y + 15 + ((float) currentIndex / (float) numItems) * (h - 30) );
++
++}
++
++int ScrollBox::HandleHeight () const
++{
++
++    if ( numItems <= windowSize ) return h - 30;
++    return (int) ( ((float) windowSize / (float) numItems) * (h - 30) );
++
++}
++
 +void ScrollBox::DrawScrollBar ( EclButton *button, bool highlighted, bool clicked )
 @@ 107 1 0 ScrollBox::DrawScrollBar
 @@ 109 1 1 ScrollBox::DrawScrollBar
 +    sscanf ( button->name, "%*s %127s", name );
+@@ 116 3 2 ScrollBox::DrawScrollBar
++        int y = thisBox->HandleTop ();
++        int h = thisBox->HandleHeight ();
 @@ 137 1 1 ScrollBox::ScrollUp
 +void ScrollBox::ScrollUp ( int distance )
 @@ 140 7 1 ScrollBox::ScrollUp
@@ -65,6 +84,9 @@ result-sha256 deffaf711eb9c4aecba241915c579dd2eafdbc8b72016594782a5bc69e3ea834
 @@ 195 1 0 ScrollBox::ClickScrollBar
 @@ 197 1 1 ScrollBox::ClickScrollBar
 +    sscanf ( button->name, "%*s %127s", name );
+@@ 204 2 2 ScrollBox::ClickScrollBar
++        int y = thisBox->HandleTop ();
++        int h = thisBox->HandleHeight ();
 @@ 232 1 1 ScrollBox::MouseDownScrollBar
 +void ScrollBox::MouseDownScrollBar ( EclButton *button )
 @@ 236 1 0 ScrollBox::MouseDownScrollBar

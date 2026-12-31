@@ -2517,6 +2517,13 @@ void WorldCheck ( char const *what, char const *step )
 	}
 	else if ( strcmp ( what, "biometrics" ) == 0 )	Biometrics ( step );
 	else if ( strcmp ( what, "pccontrol" ) == 0 )	PcControl ( step );
+	else if ( strcmp ( what, "scrollbar" ) == 0 ) {
+		ScrollBox *box = ScrollBox::GetScrollBox ( step );
+		int const top = box ? box->HandleTop () : 0, height = box ? box->HandleHeight () : 0;
+		bool const inside = box && top >= box->y + 15 && height > 0 && top + height <= box->y + box->h - 15;
+		if ( inside ) printf ( "Driver: check scrollbar inside\n" );
+		else printf ( "Driver: check scrollbar %d high at %d\n", height, top );
+	}
 	else if ( strcmp ( what, "save" ) == 0 )		for ( int i = 0; i < atoi ( step ); ++i ) { game->GetWorld ()->Dirty (); SaveNow (); }
 	else											printf ( "Driver: check world %s %s is unknown\n", what, step );
 
