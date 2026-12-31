@@ -65,12 +65,12 @@ def test_has_three_answers(run):
 
 
 def test_note_can_be_read(run):
-    """It names them, and never who is a client. Some have a login in them."""
+    """It names them, and never who is a client. Some have a login in them, or say where a prototype is."""
     notes = [line.split(";") for line in said(run("appear"), "check rival note")]
     assert len(notes) == 20
     for handle, text, clients, hint in notes:
         assert text.rstrip("|").endswith(f"- {handle}") and "{" not in text and clients == "0"
-        assert not hint or re.search(r"Name: .+\|Code: .+", hint)
+        assert not hint or re.search(r"Name: .+\|Code: .+", hint) or hint.startswith("Prototype|")
     assert 1 <= sum(bool(hint) for *_, hint in notes) <= 14
     assert len({text for _, text, *_ in notes}) >= 8
 
