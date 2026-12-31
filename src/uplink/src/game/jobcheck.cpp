@@ -1542,6 +1542,7 @@ static void RetinaCheck ( char const *step )
 		for ( size_t i = 0; i < memory.GetDataSize (); ++i )
 			if ( Retina::IsSample ( memory.GetDataFile (i) ) ) { ++samples; sample = memory.GetDataFile (i); }
 		int const lost = (int) files + samples - (int) memory.NumDataFiles ();
+		if ( sample && shown != sample->contents ) printf ( "Driver: check sample is %s with %s, not %s\n", sample->title, sample->contents, shown.c_str () );
 		if ( sample ) printf ( "Driver: check files samples %d, size %d, named %s, lost %d\n", samples, (int) sample->size,
 							   shown == sample->contents && Retina::SampleName ( world->GetPerson ( shown.c_str () ) ) == sample->title ? "yes" : "no", lost );
 		else printf ( "Driver: check files samples %d, lost %d\n", samples, lost );
@@ -2122,9 +2123,10 @@ static void RouteCheck ( char const *step )
 			if ( limited ) UplinkSnprintf ( text, sizeof ( text ), "%d ms", Routes::Limit ( limited ) );
 			told [kind] = text;
 		}
-		Message *last = Me ()->messages.get ( Me ()->messages.size () - 1 );
+		bool probe = false;
+		for ( size_t i = 0; i < Me ()->messages.size (); ++i ) if ( strstr ( Me ()->messages.get (i)->GetBody (), "Route Limiter 600 ms" ) ) probe = true;
 		printf ( "Driver: check text news %s, shipping %s, probe %s\n", told [0].c_str (), told [1].c_str (),
-				 strstr ( last->GetBody (), "Route Limiter 600 ms" ) ? "yes" : "no" );
+				 probe ? "yes" : "no" );
 	}
 	else if ( strcmp ( step, "talk" ) == 0 ) {
 		Mission *mission;

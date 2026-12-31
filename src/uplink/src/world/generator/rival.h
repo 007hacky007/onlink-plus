@@ -92,6 +92,7 @@ protected:
 	void CheckRating ();
 	void CheckJobs ();
 	void CheckJail ();
+	void RemoveFreeJobs () const;						// To let them out of jail
 	void CheckRequests ();
 	void CheckLog ();
 	bool LogStands () const;

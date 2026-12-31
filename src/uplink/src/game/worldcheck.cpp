@@ -54,6 +54,8 @@
 #include "world/company/companyuplink.h"
 #include "world/company/mission.h"
 #include "world/company/news.h"
+#include "world/computer/bankaccount.h"
+#include "world/computer/bankcomputer.h"
 #include "world/computer/computer.h"
 #include "world/computer/securitysystem.h"
 #include "world/computer/computerscreen/genericscreen.h"
@@ -704,6 +706,13 @@ static void Forget ()												// Nobody has an opinion
 	for ( size_t i = 0; i < all->size (); ++i ) if ( all->valid (i) ) all->get (i)->SetOpinion ( 0 );
 	delete all;
 
+	// And nobody hunts the player
+
+	for ( size_t i = Uplink ()->missions.size (); i-- > 0; ) {
+		Mission const *mission = Uplink ()->missions.get (i);
+		if ( mission->TYPE == MISSION_TRACEUSER && strcmp ( mission->completionC, "PLAYER" ) == 0 ) Uplink ()->RemoveMission ( (int) i )->Deleteme ( true );
+	}
+
 }
 
 static std::string Opinions ( Company *company )
@@ -801,7 +810,7 @@ static void RelationsCheck ( char const *step )
 	std::vector <Company *> const companies = Companies ();
 	Company *company = companies [0];
 	Computer *target = world->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( company->name ) );
-	target->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_WARNINGMAIL );
+	target->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_LEGAL );	// Only these read their logs
 
 	if ( strcmp ( step, "rings" ) == 0 ) {
 		int wrong = 0, others = 0, count = 0;
@@ -867,11 +876,14 @@ static void RelationsCheck ( char const *step )
 	}
 	else if ( strcmp ( step, "trace" ) == 0 ) {						// To the end, while connected
 		Forget ();
+		target->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_WARNINGMAIL );
 		Route ( target, 3 );
 		Me ()->GetConnection ()->BeginTrace ();
 		Me ()->GetConnection ()->traceprogress = (int) Me ()->GetConnection ()->GetSize () - 1;
 		Me ()->Update ();
 		printf ( "Driver: check relations trace %s\n", Opinions ( company ).c_str () );
+		Leave ();
+		target->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_LEGAL );
 		Notice ( target );											// The logs of the same visit
 		printf ( "Driver: check relations once %s\n", Opinions ( company ).c_str () );
 		world->date.AdvanceDay ( 2 );
@@ -902,6 +914,24 @@ static void RelationsCheck ( char const *step )
 			Notice ( target );
 			printf ( "Driver: check relations target version %d: %s\n", version, Opinions ( company ).c_str () );
 		}
+	}
+	else if ( strcmp ( step, "small" ) == 0 ) {						// A company that never takes legal action
+		Forget ();
+		target->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_WARNINGMAIL );
+		target->logbank.empty ();
+		Visit ( target );
+		Notice ( target );
+		printf ( "Driver: check relations small %s\n", Opinions ( company ).c_str () );
+	}
+	else if ( strcmp ( step, "lost" ) == 0 ) {						// A job whose computer has disappeared
+		Forget ();
+		Me ()->rating.SetUplinkRating ( 6 );
+		Mission *mission = TestMission ( company, MISSION_HARVEST );
+		mission->SetCompletion ( "1.1.1.1", "3", "0", NULL, NULL );
+		Me ()->GiveMission ( mission );
+		size_t const mine = Me ()->missions.size ();
+		world->plotgenerator.jobs.Update ();
+		printf ( "Driver: check relations lost %d jobs, %s\n", (int) ( mine - Me ()->missions.size () ), Opinions ( company ).c_str () );
 	}
 	else if ( strcmp ( step, "fade" ) == 0 ) {
 		Forget ();
@@ -1656,7 +1686,11 @@ static void RivalCheck ( char const *step )
 		}
 		for ( int i = 0; i < 300; ++i ) {
 			Mission *job = JobOf ( NULL, i % 10 + 1 );
-			if ( Speaks ( job->GetFullDetails (), name ) || name == job->completionB || name == job->completionC || name == job->completionA ) ++mission;
+			if ( Speaks ( job->GetFullDetails (), name ) || name == job->completionB || name == job->completionC || name == job->completionA ) {
+				++mission;
+				printf ( "Driver: check rival named %s;%d;%s;%s;%s;%s\n", name.c_str (), job->TYPE, OneLine ( job->GetFullDetails () ).c_str (), job->completionA ? job->completionA : "",
+						 job->completionB ? job->completionB : "", job->completionC ? job->completionC : "" );
+			}
 			job->Deleteme ( true );
 		}
 		for ( int i = 0; i < 8; ++i ) ScriptLibrary::RunScript ( 72 );
@@ -1666,10 +1700,20 @@ static void RivalCheck ( char const *step )
 		std::string const first = rival.Get ()->name;
 		Arrest ( true );
 		printf ( "Driver: check rival arrested %s, %s\n", RivalState ().c_str (), rival.Get ()->GetStatus () == PERSON_STATUS_INJAIL ? "behind bars" : "free" );
+		Mission *job = TestMission ( Companies () [0], MISSION_FREEAGENT );
+		job->SetCompletion ( first.c_str (), NULL, NULL, NULL, NULL );
+		Me ()->GiveMission ( job );
+		int const score = Me ()->rating.uplinkscore;
 		RivalDays ( 29 );
 		printf ( "Driver: check rival after 29 days %s\n", RivalState ().c_str () );
 		RivalDays ( 2 );
 		printf ( "Driver: check rival after 31 days %s, %s, %s\n", RivalState ().c_str (), rival.Get ()->GetStatus () == PERSON_STATUS_NONE ? "free" : "behind bars", LastMail ()->GetSubject () );
+		int jobs = 0, failed = 0;									// Nobody can free them any more
+		for ( size_t i = 0; i < Me ()->missions.size (); ++i ) if ( Me ()->missions.get (i)->TYPE == MISSION_FREEAGENT ) ++jobs;
+		for ( size_t i = 0; i < uplink->missions.size (); ++i )
+			if ( uplink->missions.get (i)->TYPE == MISSION_FREEAGENT && uplink->missions.get (i)->completionA && first == uplink->missions.get (i)->completionA ) ++jobs;
+		for ( size_t i = 0; i < Me ()->messages.size (); ++i ) if ( strcmp ( Me ()->messages.get (i)->GetSubject (), "Mission FAILED" ) == 0 ) ++failed;
+		printf ( "Driver: check rival job to free them %d left, %d failed, %d points\n", jobs, failed, Me ()->rating.uplinkscore - score );
 		size_t const mails = Me ()->messages.size ();
 		Arrest ( true );
 		RivalDays ( 59 );
@@ -1868,7 +1912,9 @@ static void RaceCheck ( char const *step )
 		bool const same = hours == HoursLeft ( mission );
 		Finish ( mission );
 		int const paid = Me ()->GetBalance () - balance, more = rival.Points () - points;
-		std::string const end = LastMail ()->GetSubject ();
+		std::string end = LastMail ()->GetSubject ();				// By chance the client writes as well
+		for ( size_t i = Me ()->messages.size (); i-- > 0 && i + 5 > Me ()->messages.size (); )
+			if ( strcmp ( Me ()->messages.get (i)->GetSubject (), "You were faster" ) == 0 ) { end = "You were faster"; break; }
 		Drop ();
 		Answer ( BET );
 		printf ( "Driver: check race win %d;%d hours;%s;%s;%d credits;%d points;%s;%s, %d more\n", number, hours, letter.c_str (), same ? "same" : "changed", paid, more, end.c_str (),
@@ -2103,6 +2149,15 @@ static void Empty ( Computer *comp )
 	comp->databank.setGenerate ( false );
 	for ( size_t i = 0; i < comp->databank.GetDataSize (); ++i ) if ( comp->databank.GetDataFile (i) ) comp->databank.RemoveDataFile (i);
 	comp->databank.setSize ( 40 );
+
+}
+
+static int OpenedLog ( Computer *comp )								// Where it says that the player came
+{
+
+	for ( size_t i = comp->logbank.logs.size (); i-- > 0; )
+		if ( comp->logbank.logs.valid (i) && comp->logbank.logs.get (i)->TYPE == LOG_TYPE_CONNECTIONOPENED ) return (int) i;
+	return -1;
 
 }
 
@@ -2360,13 +2415,20 @@ static void PrototypeCheck ( char const *step )
 		Computer *comp = OpenServer ();
 		comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_LEGAL );
 		comp->security.RemoveAllSystems ();
+		comp->SetTraceSpeed ( 1000 );
 		comp->logbank.empty ();
-		Visit ( comp );
+		AccessLog *text = new AccessLog ();
+		text->SetProperties ( &(world->date), IP_INTERNIC, "PLAYER" );
+		text->SetData1 ( "Accessed File" );
+		comp->logbank.AddLog ( text );
 		Go ( comp->ip );
+		Me ()->GetConnection ()->BeginTrace ();
 		Mimic *mimic = (Mimic *) Task ( "Mimic" );
 		std::string const other = Relations::Partners ( Named ( comp->companyname ) ) [0];
 		EclGetButton ( mimic->PartName ( "name" ).c_str () )->SetCaption ( other.substr ( 0, other.size () - 1 ).c_str () );
-		game->GetInterface ()->GetTaskManager ()->SetProgramTarget ( &(comp->logbank), "", 0 );
+		mimic->SetTarget ( &(comp->logbank), "", 0 );
+		printf ( "Driver: check prototype other log %s\n", Caption ( mimic, "mimic_status" ).c_str () );
+		game->GetInterface ()->GetTaskManager ()->SetProgramTarget ( &(comp->logbank), "", OpenedLog ( comp ) );
 		mimic->Tick ( 1 );
 		printf ( "Driver: check prototype chosen %s;%s;%s\n", comp->companyname, other.c_str (), Caption ( mimic, "mimic_company" ).c_str () );
 	}
@@ -2377,10 +2439,9 @@ static void PrototypeCheck ( char const *step )
 		std::string name;
 		for ( size_t i = 0; i < bank.logs.size (); ++i ) if ( bank.logs.valid (i) ) { ++logs; if ( Mimic::Blamed ( bank.logs.get (i), name ) ) ++marked; }
 		Mimic *mimic = (Mimic *) Task ( "Mimic" );
-		mimic->SetTarget ( &bank, "", 0 );
+		mimic->SetTarget ( &bank, "", OpenedLog ( comp ) );
 		printf ( "Driver: check prototype marked %d of %d;%s;%s\n", marked, logs, name.c_str (), Caption ( mimic, "mimic_status" ).c_str () );
-		Leave ();
-		for ( size_t i = 0; i < bank.logs.size (); ++i ) if ( bank.logs.valid (i) ) bank.logs.get (i)->SetData3 ( ( "MIMIC " + name ).c_str () );
+		Leave ();													// While the trace is on its way
 		Company *victim = Named ( comp->companyname );
 		size_t const news = Uplink ()->news.size ();
 		int const jobs = TraceJobs ();
@@ -2411,7 +2472,9 @@ static void PrototypeCheck ( char const *step )
 		Forget ();													// The same visit without the tool
 		bank.empty ();
 		int const before = TraceJobs ();
-		Visit ( comp );
+		Go ( comp->ip );
+		Me ()->GetConnection ()->BeginTrace ();
+		Leave ();
 		Notice ( comp );
 		printf ( "Driver: check prototype honest %d opinion, %d jobs\n", victim->opinion, TraceJobs () - before );
 	}
@@ -2474,6 +2537,37 @@ static void PrototypeCheck ( char const *step )
 		int const before = Things ().KeyUsesLeft ();
 		key->Start ();
 		printf ( "Driver: check prototype no lock %d\n", before - Things ().KeyUsesLeft () );
+		Leave ();
+	}
+	else if ( strcmp ( step, "bank" ) == 0 ) {						// The login needs an account, and what comes after it shows this one
+		BankComputer *bank = NULL;
+		BankAccount *account = NULL;
+		DArray <Computer *> *all = world->computers.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size () && !account; ++i ) {
+			if ( !all->valid (i) || all->get (i)->TYPE != COMPUTER_TYPE_PUBLICBANKSERVER ) continue;
+			bank = (BankComputer *) all->get (i);
+			DArray <BankAccount *> *accounts = bank->accounts.ConvertToDArray ();
+			for ( size_t j = 0; j < accounts->size () && !account; ++j ) if ( accounts->valid (j) ) account = accounts->get (j);
+			delete accounts;
+		}
+		delete all;
+		SkeletonKey *key = (SkeletonKey *) Task ( "Skeleton_Key" );
+		RemoteInterface *remote = game->GetInterface ()->GetRemoteInterface ();
+		char number [16];
+		UplinkSnprintf ( number, sizeof ( number ), "%d", account->accountnumber );
+		bank->SetRouteLimit ( 0 );
+		Go ( bank->ip );
+		remote->RunScreen ( 2, bank );
+		Things ().keyuses = 0;
+		for ( int i = 0; i < 2; ++i ) {
+			EclGetButton ( "useridscreen_name" )->SetCaption ( i ? number : "nobody" );
+			key->Start ();
+			printf ( "Driver: check prototype account %s, %d left, %s\n", remote->GetComputerScreen ()->GetOBJECTID () == OID_USERIDSCREEN ? "closed" : "open", Things ().KeyUsesLeft (),
+					 strcmp ( remote->security_name, number ) == 0 ? "theirs" : "not theirs" );
+		}
+		remote->RunScreen ( 12, bank );
+		remote->RunScreen ( 11, bank );
+		printf ( "Driver: check prototype account shown\n" );
 		Leave ();
 	}
 	else if ( strncmp ( step, "use:", 4 ) == 0 ) {					// Two copies in the memory, and so many uses

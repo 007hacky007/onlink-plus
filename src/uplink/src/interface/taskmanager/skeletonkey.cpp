@@ -1,5 +1,7 @@
 #include <stdio.h>
 
+#include <string>
+
 #include "vanbakel.h"
 #include "eclipse.h"
 #include "gucci.h"
@@ -19,10 +21,13 @@
 #include "world/connection.h"
 #include "world/player.h"
 #include "world/vlocation.h"
+#include "world/computer/bankaccount.h"
+#include "world/computer/bankcomputer.h"
 #include "world/computer/computer.h"
 #include "world/computer/logbank.h"
 #include "world/computer/computerscreen/computerscreen.h"
 #include "world/computer/computerscreen/genericscreen.h"
+#include "world/generator/computergenerator.h"
 #include "world/generator/prototypes.h"
 
 #include "interface/taskmanager/skeletonkey.h"
@@ -83,6 +88,22 @@ void SkeletonKey::Start ()
 
 	Computer *comp = screen->GetComputer ();
 	UplinkAssert ( comp );
+
+	// Behind the login of a bank is one account, so somebody has to say which
+
+	std::string name = "Admin";
+	int level = 1;
+	if ( comp->TYPE == COMPUTER_TYPE_PUBLICBANKSERVER && screen->GetOBJECTID () == OID_USERIDSCREEN ) {
+		EclButton const *typed = EclGetButton ( "useridscreen_name" );
+		name = typed ? typed->caption : "";
+		level = 3;
+		BankAccount *account = ( (BankComputer *) comp )->accounts.find ( name.c_str () );
+		if ( !account ) {
+			SetText ( "Type an account" );
+			return;
+		}
+		if ( account->log.generate ) generateRandomBankLogs ( comp, account );
+	}
 	int const nextpage = screen->nextpage, kind = screen->GetOBJECTID ();
 
 	// Those that keep a list of their visitors do it now as well
@@ -90,13 +111,15 @@ void SkeletonKey::Start ()
 	if ( kind == OID_PASSWORDSCREEN || kind == OID_USERIDSCREEN ) {
 		AccessLog *log = new AccessLog ();
 		log->SetProperties ( &(game->GetWorld ()->date), player->GetConnection ()->GetGhost (), "PLAYER" );
-		log->SetData1 ( kind == OID_USERIDSCREEN ? "User [admin] logged on (level 1)" : "Password authentication accepted" );
+		char text [128];
+		UplinkSnprintf ( text, sizeof ( text ), "User [%s] logged on (level %d)", level == 1 ? "admin" : name.c_str (), level );
+		log->SetData1 ( kind == OID_USERIDSCREEN ? text : "Password authentication accepted" );
 		comp->logbank.AddLog ( log );
 	}
-	if ( kind == OID_USERIDSCREEN || comp->security.IsRunning_Monitor () ) player->GetConnection ()->BeginTrace ();
+	if ( ( kind == OID_USERIDSCREEN && level == 1 ) || comp->security.IsRunning_Monitor () ) player->GetConnection ()->BeginTrace ();
 
 	SgPlaySound ( "sounds/login.wav", false );
-	remote->SetSecurity ( "Admin", 1 );
+	remote->SetSecurity ( name.c_str (), level );
 	remote->RunScreen ( nextpage, comp );
 
 	prototypes.UseKey ();

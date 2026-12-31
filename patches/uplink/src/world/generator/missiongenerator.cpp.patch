@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/missiongenerator.cpp
 base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
-result-sha256 2861e9463b1487179ed17c9b3c0e84e1f740fb9a21f0013d8e4eddeab6fe229b
+result-sha256 e56ab46f80926c25f7e6a119b9878d8c9e15af8371b33aad22dbbae6c2fff173
 @@ 11 0 4 -
 +#include <sstream>
 +#include <set>
@@ -3108,9 +3108,9 @@ result-sha256 2861e9463b1487179ed17c9b3c0e84e1f740fb9a21f0013d8e4eddeab6fe229b
 +	m->SetBody ( body.str ().c_str () );
 @@ 4045 3 0 MissionGenerator::MissionNotCompleted
 @@ 4050 1 1 MissionGenerator::MissionFailed
-+void MissionGenerator::MissionFailed ( Mission *mission, Person *person, char const *reason )
++void MissionGenerator::MissionFailed ( Mission *mission, Person *person, char const *reason, bool blamed )
 @@ 4058 0 1 MissionGenerator::MissionFailed
-+	Relations::Failed ( mission );
++	if ( blamed ) Relations::Failed ( mission );
 @@ 4075 9 8 MissionGenerator::MissionFailed
 +	    std::ostringstream body;
 +		body << "You have failed the following mission: " << std::endl

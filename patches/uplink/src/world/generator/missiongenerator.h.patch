@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/generator/missiongenerator.h
 base-sha256 d61e9cb7945cd99ae6147f1d9287b8666422bb4e026201ad7320f4f64277b0ab
-result-sha256 be50dc469a303123053012b52ffe02847d219e260f31e9824e0ec079806f6e9e
+result-sha256 b7e8d54a2438b0b10c1ab37b1ca82dbbadb40699b6221cdc2067269bb721eb78
 @@ 7 0 2 -
 +
 +#include <string>
@@ -105,4 +105,4 @@ result-sha256 be50dc469a303123053012b52ffe02847d219e260f31e9824e0ec079806f6e9e
 @@ 124 1 1 -
 +	static void MissionNotCompleted ( Mission *mission, Person *person, Message *message, char const *reason );
 @@ 132 1 1 -
-+	static void MissionFailed ( Mission *mission, Person *person, char const *reason );
++	static void MissionFailed ( Mission *mission, Person *person, char const *reason, bool blamed = true );	// False: the client knows that nobody could do it

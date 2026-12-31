@@ -213,6 +213,24 @@ void Rival::Arrested ( bool byplayer )
 
 }
 
+static bool ToFree ( Mission const *mission, std::string const &name )
+{
+
+	return mission && mission->TYPE == MISSION_FREEAGENT && mission->completionA && name == mission->completionA;
+
+}
+
+void Rival::RemoveFreeJobs () const
+{
+
+	Player *player = game->GetWorld ()->GetPlayer ();
+	CompanyUplink *uplink = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
+	UplinkAssert ( uplink );
+	for ( size_t i = player->missions.size (); i-- > 0; ) if ( ToFree ( player->missions.get (i), name ) ) player->RemoveMission (i);
+	for ( size_t i = uplink->missions.size (); i-- > 0; ) if ( ToFree ( uplink->missions.get (i), name ) ) uplink->RemoveMission ( (int) i )->Deleteme ( true );
+
+}
+
 void Rival::CheckJail ()
 {
 
@@ -249,6 +267,10 @@ void Rival::CheckJail ()
 		}
 		Dirty ();
 		if ( agent ) agent->SetStatus ( PERSON_STATUS_NONE );
+
+		// Nobody can free them any more, and nobody has failed to
+
+		RemoveFreeJobs ();
 		Write ( "I am back", Attitude () == ENEMY ? "Thirty days are a long time, and I have used them to find out who wrote those lines into my record. It was you.\n\n"
 													"Look over your shoulder now and then."
 												  : "Thirty days without a keyboard. The food was bad and the locks were worse.\n\nWhat have I missed?" );

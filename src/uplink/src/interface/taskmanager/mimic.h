@@ -3,7 +3,8 @@
   Mimic
 
 	Writes the name of another company into a log.  Whoever finds the log
-	blames that company for the visit, and the player for nothing
+	blames that company for the visit, and the player for nothing.  Only the
+	log of the connection counts, it is the one that looks suspicious
 
   */
 

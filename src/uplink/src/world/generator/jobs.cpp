@@ -152,7 +152,7 @@ void Jobs::Update ()
 		if ( !mission || mission->TYPE != MISSION_HARVEST ) continue;
 		VLocation *vl = game->GetWorld ()->GetVLocation ( mission->completionA );
 		if ( ( vl && vl->GetComputer () && vl->GetComputer ()->isrunning ) || HasEnough ( mission ) ) continue;
-		MissionGenerator::MissionFailed ( mission, player, "The computer with this traffic is gone." );
+		MissionGenerator::MissionFailed ( mission, player, "The computer with this traffic is gone.", false );
 		player->RemoveMission ( (int) i-- );
 	}
 

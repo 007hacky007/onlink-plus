@@ -61,7 +61,7 @@ void Mimic::CreateParts ()
 {
 
 	int y = 13;
-	AddPart ( "status", 0, 0, y, WIDTH, ROW, "Select a log on the server", "The log that is going to be changed" );
+	AddPart ( "status", 0, 0, y, WIDTH, ROW, "Select a connection log", "The log that is going to be changed" );
 	EclRegisterButtonCallbacks ( PartName ( "status" ).c_str (), PanelDraw, NULL, NULL, NULL );
 	y += ROW;
 	AddPart ( "name", 0, 0, y, WIDTH, ROW, "", "Type the beginning of a company's name" );
@@ -137,6 +137,7 @@ void Mimic::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
 
 	if ( !comp || bank != &(comp->logbank) )		Stop ( "Only for logs on a server" );
 	else if ( !log || log->TYPE == LOG_TYPE_DELETED )	Stop ( "There is no log" );
+	else if ( log->TYPE != LOG_TYPE_CONNECTIONOPENED )	Stop ( "Take the log of a connection" );		// The one that looks suspicious later
 	else if ( Blamed ( log, company ) )				Stop ( "They blame somebody already" );
 	else if ( log->data3 && *log->data3 )			Stop ( "No room for a name" );
 	else {

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/generator/consequencegenerator.cpp
 base-sha256 773b8e983b1db270bf87962b76fbeef66824fe5651f05151c37e29b505b8f6b2
-result-sha256 0423ff94287424aabbf5ea41889e7e74b97fd222152d6a7a2c1697894502b170
+result-sha256 994be9df2e79f9097a6d45f1763356928d01ba0137f51ffa004871f64b3c5b9f
 @@ 2 1 1 -
 +#include <sstream>
 @@ 20 0 3 -
@@ -162,7 +162,7 @@ result-sha256 0423ff94287424aabbf5ea41889e7e74b97fd222152d6a7a2c1697894502b170
 +
 +}
 +
-@@ 454 1 9 ConsequenceGenerator::ComputerHacked
+@@ 454 1 7 ConsequenceGenerator::ComputerHacked
 +	std::string scapegoat;
 +	if ( Mimic::Blamed ( al, scapegoat ) ) {
 +		Relations::Blame ( comp, scapegoat );
@@ -170,8 +170,9 @@ result-sha256 0423ff94287424aabbf5ea41889e7e74b97fd222152d6a7a2c1697894502b170
 +	}
 +
 +	NewsGenerator::ComputerHacked ( comp, &al->date );
+@@ 457 0 2 ConsequenceGenerator::ComputerHacked
 +
-+	if ( comp->logbank.LeadsToPlayer ( comp->ip, &al->date ) ) Relations::Discovered ( comp );
++		if ( comp->logbank.LeadsToPlayer ( comp->ip, &al->date ) ) Relations::Discovered ( comp );
 @@ 475 3 1 ConsequenceGenerator::ComputerHacked
 +			for ( size_t i = 0; i < uplink->missions.size (); ++i ) {
 @@ 482 8 3 ConsequenceGenerator::ComputerHacked
