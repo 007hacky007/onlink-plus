@@ -209,6 +209,11 @@ void Trail::Lay ( ::Agent *who, Computer *where, std::string const &forwhom )
 	connection.AddVLocation ( where->ip );
 	connection.Connect ();
 	connection.Disconnect ();
+	if ( connection.Connected () ) {							// The gateway of the player lets nobody go by itself
+		who->SetRemoteHost ( who->localhost );
+		++connection.bounceid;
+		connection.Reset ();
+	}
 	if ( way.empty () ) return;
 
 	// They cover their tracks on one of them at most, and what they delete can be restored

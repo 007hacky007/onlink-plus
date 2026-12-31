@@ -78,7 +78,7 @@ Affairs::Affairs ()
 #ifndef MOD_PORT
 	rehearsal = false;
 #endif
-	explained = false;
+	explained = warned = false;
 	phase = NOTHING;
 	kind = BLACKLIST;
 	last = -1;
@@ -93,8 +93,9 @@ void Affairs::Clear ()
 	kind = BLACKLIST;
 	last = -1;
 	by = agent = "";
-	explained = false;
+	explained = warned = false;
 	opens.SetDate ( 0, 0, 0, 1, 1, 1970 );
+	opensbreakin.SetDate ( 0, 0, 0, 1, 1, 1970 );
 	alone.clear ();
 	due.SetDate ( 0, 0, 0, 1, 1, 1970 );
 	quiet.SetDate ( &due );
@@ -162,6 +163,7 @@ bool Affairs::Unlocked ( int kind )
 #ifndef MOD_PORT
 	if ( affairs.rehearsal ) return true;
 #endif
+	if ( kind == BREAKIN ) return affairs.warned && !game->GetWorld ()->date.Before ( &(affairs.opensbreakin) );
 	return affairs.explained && !game->GetWorld ()->date.Before ( &(affairs.opens) );
 
 }
@@ -174,28 +176,51 @@ int Affairs::Price ( char const *title )
 
 }
 
-void Affairs::Explain ()
+bool Affairs::Announce ( int rating, bool &told, Date &from )
 {
 
-	if ( explained || Switch () == 2 || game->GetWorld ()->GetPlayer ()->rating.uplinkrating < AFFAIR_RATING_FRAMING ) return;
+	if ( told || Switch () == 2 || game->GetWorld ()->GetPlayer ()->rating.uplinkrating < rating ) return false;
 #ifndef MOD_PORT
-	if ( rehearsal ) return;
+	if ( rehearsal ) return false;
 #endif
 	{
 		CrissCross::System::MutexHolder lock ( &m );
-		explained = true;
-		InDays ( opens, AFFAIR_UNLOCK_DAYS );
+		told = true;
+		InDays ( from, AFFAIR_UNLOCK_DAYS );
 	}
 	Dirty ();
+	return true;
 
-	char price [32];
-	UplinkSnprintf ( price, sizeof ( price ), "%d", Price ( "Record_Monitor" ) );
-	Write ( "internal@uplinkcorp.net", "People know your name now",
+}
+
+static std::string Offer ( char const *title )							// With its price
+{
+
+	char text [96];
+	UplinkSnprintf ( text, sizeof ( text ), "%s, %d credits", title, Affairs::Price ( title ) );
+	return text;
+
+}
+
+void Affairs::Explain ()
+{
+
+	if ( Announce ( AFFAIR_RATING_FRAMING, explained, opens ) ) Write ( "internal@uplinkcorp.net", "People know your name now",
 			"You are good enough to be noticed, and not only by clients. From now on somebody may pay another agent to harm you. It happens to everybody at your level, and we cannot prevent it.\n\n"
 			"They like to make you look guilty: with a line in your criminal record, or with your address in the logs of a company that trusts you. Both can be removed like any other entry or log. If you are quick, it costs you nothing.\n\n"
 			"Our shop has something that helps:\n\n"
-			"Record_Monitor, " + std::string ( price ) + " credits. Install it in the Global Criminal Database, and it tells you at once when your record changes, and where the change came from.\n\n"
+			+ Offer ( "Record_Monitor" ) + ". Install it in the Global Criminal Database, and it tells you at once when your record changes, and where the change came from.\n\n"
 			"There is always a sign before something happens. Read your mail.\n\nUplink Corporation" );
+
+	if ( Announce ( AFFAIR_RATING_BREAKIN, warned, opensbreakin ) ) Write ( "internal@uplinkcorp.net", "Look after your gateway",
+			"What you do to others, others can do to you. Agents of your level are worth a visit, so somebody may be paid to break into your gateway.\n\n"
+			"You always get rid of them for free. A window opens when they come, and Cut the line throws them out. You cannot connect anywhere for 12 hours after that, and you do not find out who it was.\n\n"
+			"If you want to know, or keep them out for longer, our shop has this:\n\n"
+			+ Offer ( "HUD_PcSecure" ) + ". A panel for your gateway, with a lock. The others need it.\n"
+			+ Offer ( "PC_Firewall" ) + ". Holds them up.\n"
+			+ Offer ( "PC_TraceBack" ) + ". Finds out who they are, also when you cut the line.\n"
+			+ Offer ( "PC_Vault" ) + ". Keeps some of your files from them.\n"
+			+ Offer ( "Decoy_Maker" ) + ". Gives them something to steal, and tells you where they took it.\n\nUplink Corporation" );
 
 }
 
@@ -660,6 +685,10 @@ void Affairs::Load ( DataFormat *data )
 			explained = true;
 			opens.SetDate ( value.c_str () );
 		}
+		else if ( key == "opensbreakin" ) {
+			warned = true;
+			opensbreakin.SetDate ( value.c_str () );
+		}
 		else if ( key == "alone" )	alone [value.substr ( 0, value.find ( ';' ) )].SetDate ( value.substr ( value.find ( ';' ) + 1 ).c_str () );
 
 	}
@@ -676,6 +705,7 @@ void Affairs::Save ( DataFormat *data ) const
 	std::string text = std::string ( numbers ) + "by;" + by + "\nagent;" + agent + "\ndue;" + due.GetSaveString () + "\nquiet;" + quiet.GetSaveString () +
 					   "\nnext;" + nextlook.GetSaveString () + "\n";
 	if ( explained ) text += std::string ( "opens;" ) + opens.GetSaveString () + "\n";
+	if ( warned ) text += std::string ( "opensbreakin;" ) + opensbreakin.GetSaveString () + "\n";
 	for ( std::map <std::string, Date>::const_iterator i = alone.begin (); i != alone.end (); ++i ) text += "alone;" + i->first + ";" + i->second.GetSaveString () + "\n";
 	data->insert ( "affairs", text.c_str (), DataFormat::TYPE_STRING );
 

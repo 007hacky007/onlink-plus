@@ -1,7 +1,9 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/swsalesscreen_interface.cpp
 base-sha256 4392e2449b2b767aabc9ab78c881dfafb1fdb4f2a301e2170d259c98a970b294
-result-sha256 11aee1bfeda205fc964cbc09d38171975f5e5466b3b5cdb629cf0ab2683f71fe
+result-sha256 f4e0fd466034c2b371a20b6275f864c3178e9d348024e6b261349363ccc933f3
+@@ 36 0 1 -
++#include "world/generator/breakin.h"
 @@ 50 1 1 SWSalesScreenInterface::ClickSWButton
 +void SWSalesScreenInterface::ClickSWButton ( EclButton *button )
 @@ 54 1 1 SWSalesScreenInterface::ClickSWButton
@@ -124,7 +126,7 @@ result-sha256 11aee1bfeda205fc964cbc09d38171975f5e5466b3b5cdb629cf0ab2683f71fe
 +				gateway->AdjustRAM ();
 @@ 252 2 1 SWSalesScreenInterface::AcceptClick
 +				if ( gateway->freeram > sv->size ) {
-@@ 255 0 92 SWSalesScreenInterface::AcceptClick
+@@ 255 0 103 SWSalesScreenInterface::AcceptClick
 +					if ( strcmp ( sale->title, "OS_Uplink" ) == 0 )
 +						gateway->SetOldOperatingSystem ( 1 );
 +
@@ -204,6 +206,17 @@ result-sha256 11aee1bfeda205fc964cbc09d38171975f5e5466b3b5cdb629cf0ab2683f71fe
 +					}
 +
 +					game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveHUDUpgrade ( HUDUPGRADE_LANVIEW );
++
++				}
++				else if ( strcmp ( sale->title, "HUD_PcSecure" ) == 0 ) {
++
++					if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasRamFor ( RAMCHECK_HUD, HUDUPGRADE_PCSECURE ) ) {
++						SgPlaySound ( "sounds/failure.wav", true );
++						EclRegisterCaptionChange ( "swsales_details", "You do not have enough RAM for this upgrade." );
++						return;
++					}
++
++					game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveHUDUpgrade ( HUDUPGRADE_PCSECURE );
 +
 +				}
 +				else if ( strcmp ( sale->title, "HUD_PcForce" ) == 0 ) {
@@ -374,8 +387,10 @@ result-sha256 11aee1bfeda205fc964cbc09d38171975f5e5466b3b5cdb629cf0ab2683f71fe
 +						problem = "You require a HUD_PcForce upgrade before purchasing any PC tools.";
 +				}
 @@ 267 1 1 SWSalesScreenInterface::AcceptClick
++				if ( !problem ) problem = BreakIn::Refused ( sale->title );
+@@ 269 1 1 SWSalesScreenInterface::AcceptClick
 +				if ( problem ) {
-@@ 269 3 3 SWSalesScreenInterface::AcceptClick
+@@ 271 1 3 SWSalesScreenInterface::AcceptClick
 +					if ( olddata ) databank->insert ( olddata );
 +					SgPlaySound ( "sounds/failure.wav", true );
 +					EclRegisterCaptionChange ( "swsales_details", problem );

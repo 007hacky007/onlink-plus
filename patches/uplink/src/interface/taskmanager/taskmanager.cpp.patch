@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/taskmanager.cpp
 base-sha256 3de4d4664de77019e52f34ea9080b2db7b132cc8778e4e553619420117c9ef26
-result-sha256 49f6047eab37412dd131e47e72f66c8f2cab4f8299328617eb77325eee0cf350
+result-sha256 197b9796f0bc31ee666d1dab09c3d91b7b65a85b722a6cceed3d580f104f419b
 @@ 5 0 1 -
 +#include "app/opengl_interface.h"
 @@ 9 0 1 -
@@ -30,12 +30,17 @@ result-sha256 49f6047eab37412dd131e47e72f66c8f2cab4f8299328617eb77325eee0cf350
 +#include "interface/taskmanager/tracejammer.h"
 +#include "interface/taskmanager/darwinmonitor.h"
 +#include "interface/taskmanager/compiler.h"
-@@ 42 0 15 -
+@@ 42 0 20 -
 +#include "interface/taskmanager/lanagent.h"
 +#include "interface/taskmanager/lanspike.h"
 +#include "interface/taskmanager/backdoor.h"
 +#include "interface/taskmanager/recordmonitor.h"
 +#include "interface/taskmanager/intruder.h"
++#include "interface/taskmanager/decoymaker.h"
++#include "interface/taskmanager/pctraceback.h"
++#include "interface/localinterface/localinterface.h"
++#include "world/world.h"
++#include "world/generator/breakin.h"
 +#include "interface/taskmanager/arppoisoner.h"
 +#include "interface/taskmanager/packetsniffer.h"
 +#include "interface/taskmanager/tokencloner.h"
@@ -130,7 +135,7 @@ result-sha256 49f6047eab37412dd131e47e72f66c8f2cab4f8299328617eb77325eee0cf350
 @@ 122 0 2 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Agent" ) == 0 ) {	task = new LanAgent ();
 +																task->SetFollowMouse ( true ); }
-@@ 124 0 55 TaskManager::RunSoftware
+@@ 124 0 36 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Spike" ) == 0 ) {	task = new LanSpike ();
 +																task->SetFollowMouse ( true ); }
 +	else if ( strcmp ( name, "Decompressor" ) == 0 ) {	task = new Decompressor ();
@@ -164,6 +169,16 @@ result-sha256 49f6047eab37412dd131e47e72f66c8f2cab4f8299328617eb77325eee0cf350
 +	else if ( strcmp ( name, "Token_Cloner" ) == 0 ) {	task = new TokenCloner (); }
 +	else if ( strcmp ( name, "Retina_Printer" ) == 0 ) {	task = new RetinaPrinter (); }
 +	else if ( strcmp ( name, "Latency_Masker" ) == 0 ) {	task = new LatencyMasker (); }
++	else if ( strcmp ( name, "Decoy_Maker" ) == 0 ) {	task = new DecoyMaker (); }
++	else if ( strcmp ( name, "PC_TraceBack" ) == 0 && game->GetWorld ()->plotgenerator.breakin.TraceDone () >= 0.0f ) {	task = new PcTraceBack (); }
++	else if ( strncmp ( name, "PC_", 3 ) == 0 && !BreakIn::Refused ( name ) && ( strstr ( name, "Firewall" ) || strstr ( name, "Vault" ) || strstr ( name, "TraceBack" ) ) ) {
+@@ 125 1 37 TaskManager::RunSoftware
++		// Parts of the panel, which work by themselves
++
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_PCSECURE );
++		return;
++
++	}
 +	else if ( strcmp ( name, "Intruder" ) == 0 ) {		task = new Intruder (); }
 +	else if ( strcmp ( name, "Record_Monitor" ) == 0 ) {	task = new RecordMonitor (); }
 +	else if ( strcmp ( name, "Ping" ) == 0 ) {				task = new Ping (); }
@@ -186,7 +201,7 @@ result-sha256 49f6047eab37412dd131e47e72f66c8f2cab4f8299328617eb77325eee0cf350
 +																task->SetFollowMouse ( true ); }
 +	else if ( strcmp ( name, "C++_PatchUtil" ) == 0 ) {	task = new Compiler ( COMPILER_PATCH );
 +																task->SetFollowMouse ( true ); }
-@@ 125 1 8 TaskManager::RunSoftware
++
 +	// Attachments of mails that only look like tools
 +
 +	else if ( strcmp ( name, "Fi1e_c0pier" ) == 0 )	task = new PornVirus ();

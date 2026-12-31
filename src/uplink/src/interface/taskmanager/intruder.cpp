@@ -42,7 +42,7 @@ void Intruder::CreateParts ()
 	AddPart ( "bar", 0, 0, y, 0, 5, "", "How far they are with it" );
 	EclRegisterButtonCallbacks ( PartName ( "bar" ).c_str (), ProgressDraw, NULL, NULL, NULL );
 	y += 5;
-	AddPart ( "cut", 0, 0, y, WIDTH, ROW, "Cut the line", "They are gone at once. You cannot connect anywhere for 12 hours, and never know who it was" );
+	AddPart ( "cut", 0, 0, y, WIDTH, ROW, "Cut the line", "They are gone at once. You cannot connect anywhere for 12 hours, and only PC_TraceBack can tell you who it was" );
 	EclRegisterButtonCallback ( PartName ( "cut" ).c_str (), CutClick );
 
 }
@@ -62,6 +62,7 @@ void Intruder::Tick ( int n )
 	static char const *const steps [] = { "", "1 of 3: they are getting in", "2 of 3: they are looking around", "3 of 3: they are taking something" };
 	BreakIn const &breakin = game->GetWorld ()->plotgenerator.breakin;
 	SetText ( "step", 0, steps [breakin.Step ()] );
+	SetText ( "who", 0, breakin.Name ().empty () ? "Somebody is connected to your gateway" : ( breakin.Name () + " is in your gateway" ).c_str () );
 	SetWidth ( "bar", 0, (int) ( WIDTH * breakin.Done () ) );
 
 }

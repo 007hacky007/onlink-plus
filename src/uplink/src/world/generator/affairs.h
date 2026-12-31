@@ -39,8 +39,8 @@ protected:
 	Date due;											// Of the attack, and while it runs the end at the latest
 	Date quiet;											// Until then
 	Date nextlook;
-	bool explained;										// Uplink has written what can happen from Skilled on
-	Date opens;											// None of that before
+	bool explained, warned;								// Uplink has written what can happen from Skilled on, and from Experienced on
+	Date opens, opensbreakin;							// None of that before
 	std::map <std::string, Date> alone;					// Companies that do nothing until then
 	mutable CrissCross::System::Mutex m;				// All this is saved by another thread
 
@@ -77,7 +77,8 @@ public:
 	static int Switch ();								// Of the options: 0 normal, 1 rare, 2 off
 	static bool Unlocked ( int kind );
 	static bool Possible ( int kind, std::string const &by );
-	void Explain ();									// Once, as soon as the rating is reached
+	void Explain ();									// Each once, as soon as the rating is reached
+	bool Announce ( int rating, bool &told, Date &from );	// True = now is the time to write about it
 	static int Price ( char const *title );				// In the shop, of the first version
 	static bool StoryRuns ();							// A mission of a story is open, or act 4 or 5
 	static bool MustWait ( int kind );

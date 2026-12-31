@@ -50,10 +50,10 @@ RowsInterface::~RowsInterface ()
 {
 }
 
-int RowsInterface::NumRows ()
+int RowsInterface::NumRows () const
 {
 
-	return std::max ( 1, std::min ( MOSTROWS, ( screenh - ( paneltop + 120 ) ) / ROW ) );
+	return std::max ( 1, std::min ( MOSTROWS, ( screenh - ( paneltop + 120 + Above () ) ) / ROW ) );
 
 }
 
@@ -72,7 +72,7 @@ RowsInterface *RowsInterface::Current ()
 
 	LocalInterface *panel = game->GetInterface ()->GetLocalInterface ();
 	int const screen = panel->InScreen ();
-	return screen == SCREEN_BIOMETRICS || screen == SCREEN_PCCONTROL || screen == SCREEN_RELATIONS ? (RowsInterface *) panel->GetInterfaceScreen () : NULL;
+	return screen == SCREEN_BIOMETRICS || screen == SCREEN_PCCONTROL || screen == SCREEN_RELATIONS || screen == SCREEN_PCSECURE ? (RowsInterface *) panel->GetInterfaceScreen () : NULL;
 
 }
 
@@ -215,7 +215,7 @@ void RowsInterface::Create ()
 
 	EclRegisterButton ( x, y, width, 15, heading, "Remove this screen", Name ( "title" ).c_str () );
 	EclRegisterButtonCallback ( Name ( "title" ).c_str (), TitleClick );
-	y += 22;
+	y += 22 + Above ();
 
 	rows.clear ();
 	Read ();

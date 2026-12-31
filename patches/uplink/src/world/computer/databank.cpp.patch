@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/databank.cpp
 base-sha256 742d73e0aaab45d16ce34f8c1d14748ddb6ac3fff2eec0d5d6bdeb4d39ebdffb
-result-sha256 89e19e409d630017f59c1ee7d3e7c9995d8c38f409e091ca340e7a597830b59b
+result-sha256 f590560d055a99e1fce9042d7cad5447122201d21da16e09751a2a61d1742f36
 @@ 11 0 3 -
 +#include "game/game.h"
 +
@@ -543,8 +543,17 @@ result-sha256 89e19e409d630017f59c1ee7d3e7c9995d8c38f409e091ca340e7a597830b59b
 +	compressed = newcompressed;
 +	Dirty ();
 @@ 506 1 1 Data::Print
++void Data::SetVault ( bool newvault )
+@@ 508 4 88 Data::Print
++
++	CrissCross::System::MutexHolder lock ( &m );
++	vault = newvault;
++	Dirty ();
++
++}
++
 +void Data::SetEncryption ( int newencrypted )
-@@ 508 4 79 Data::Print
++{
 +
 +	CrissCross::System::MutexHolder lock ( &m );
 +	encrypted = newencrypted;

@@ -11,6 +11,7 @@
 #ifndef _included_breakin_h
 #define _included_breakin_h
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -45,6 +46,12 @@ protected:
 	Date begun;
 	int seconds [3];										// Until the end of each step, from the beginning
 	std::string taken;										// As Takes says it, once they have done it
+	bool tracing, traced;									// PC_TraceBack follows the line, and has reached the end
+	Date tracestart;
+	bool firewall, traceback;								// Switched on in the panel
+	std::map <std::string, Date> fooled;					// Agents who have taken a decoy, and when
+	Date report;											// Of the last one
+	std::string reports;									// The agent it is about, empty = none
 	bool unfinished;										// The player has quit in the middle of it
 	bool cut;
 	Date blocked;											// Until then there is no line, if it was cut
@@ -61,6 +68,9 @@ protected:
 	void Take ();
 	void Finish ();
 	void Remember ( std::string const &result );
+	bool CanTrace () const;
+	void Follow ();											// One look at PC_TraceBack
+	void Report ();
 
 public:
 
@@ -81,6 +91,26 @@ public:
 	static std::string Takes ();							// decoy;title  files;title;title  program;title  or nothing
 
 	std::vector <Visit> const &Visits () const { return visits; }	// Of the last 30 days
+
+	// PC Secure
+
+	static bool HasPanel ();
+	static char const *Refused ( char const *title );		// Why the shop does not sell it, NULL = it does
+	static int Lock ();										// Seconds
+	int Firewall () const;
+	static int Version ( char const *title );				// The best in the memory, 0 = none
+	static int VaultSize ();
+	static int Vaulted ();									// Places in use
+	static bool InVault ( Data const *file );
+	static bool Protect ( Data *file );						// Or not any more.  False = the vault is full
+	int TraceSeconds () const;								// That PC_TraceBack needs for this agent
+	bool Traced () const { return Running () && traced; }
+	float TraceDone () const;								// 0 to 1, below 0 = it does not run
+	std::string Name () const;								// Of whoever is there, once it is known
+	bool IsOn ( bool wall ) const { return wall ? firewall : traceback; }
+	void Switch ( bool wall );
+	static char const *MakeDecoy ();						// NULL = it is made, else why not
+	int Fooled () const { return (int) fooled.size (); }
 
 	void Update ();
 

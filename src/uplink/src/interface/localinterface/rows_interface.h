@@ -49,7 +49,8 @@ protected:
 	virtual bool HasPictures () const { return false; }
 	virtual void Click ( int index, char const *buttonname ) = 0;
 
-	static int NumRows ();							// How many fit
+	int NumRows () const;							// How many fit
+	virtual int Above () const { return 0; }		// Room for other things between the title and the list
 	std::string Name ( char const *part, int number = -1 ) const;
 	void Show ();
 	void SetRows ();								// Reads them, and shows them when something is different

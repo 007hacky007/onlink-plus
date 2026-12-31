@@ -33,7 +33,12 @@
 #include "world/generator/recordgenerator.h"
 #include "interface/taskmanager/mimic.h"
 #include "interface/taskmanager/recordmonitor.h"
+#include "interface/taskmanager/decoymaker.h"
 #include "interface/localinterface/pccontrol_interface.h"
+#include "interface/localinterface/localinterface.h"
+#include "interface/localinterface/hud_interface.h"
+#include "world/company/sale.h"
+#include "interface/remoteinterface/swsalesscreen_interface.h"
 #include "world/generator/plotgenerator.h"
 #undef protected
 
@@ -1426,6 +1431,16 @@ static void BreakInTakes ( char const *step )
 		std::string const without = BreakIn::Takes ();
 		printf ( "Driver: check breakin open with the job %s, without it %s\n", with.substr ( 0, with.find ( ';' ) ).c_str (), without.substr ( 0, without.find ( ';' ) ).c_str () );
 	}
+	else if ( strcmp ( step, "free" ) == 0 ) {						// They go home, and somebody can hire them again
+		int stuck = 0;
+		for ( int i = 0; i < 20; ++i ) {
+			Agent *agent = Trail::DrawAgent ();
+			breakin.Begin ( agent, companies [0]->name );
+			while ( breakin.Running () ) Wait ( 1 );
+			if ( agent->IsConnected () ) ++stuck;
+		}
+		printf ( "Driver: check breakin free %d of 20 are still connected\n", stuck );
+	}
 	else if ( strcmp ( step, "owner" ) == 0 ) {
 		companies [1]->SetOpinion ( 0 );
 		Stolen ( "Records 6", companies [1]->name );
@@ -1521,8 +1536,381 @@ static void BreakInCheck ( char const *step )
 	}
 	else if ( strcmp ( step, "show" ) == 0 )
 		printf ( "Driver: check breakin show %s, %s, %d visits, trail %s\n", breakin.Running () ? "somebody" : "nobody", LineName (), (int) breakin.Visits ().size (), TheTrail ().Open () ? "open" : "closed" );
-	else if ( strncmp ( step, "take-", 5 ) == 0 || strcmp ( step, "open" ) == 0 || strcmp ( step, "owner" ) == 0 || strcmp ( step, "list" ) == 0 || strcmp ( step, "running" ) == 0 || strcmp ( step, "jobs" ) == 0 ) BreakInTakes ( step );
+	else if ( strncmp ( step, "take-", 5 ) == 0 || strcmp ( step, "open" ) == 0 || strcmp ( step, "free" ) == 0 || strcmp ( step, "owner" ) == 0 || strcmp ( step, "list" ) == 0 || strcmp ( step, "running" ) == 0 || strcmp ( step, "jobs" ) == 0 ) BreakInTakes ( step );
 	else BreakInCourse ( step );
+
+}
+
+// ============================================================================
+// PC Secure and the decoy
+
+static char const *const SECURE [] = { "PC_Firewall", "PC_Vault", "PC_TraceBack" };
+
+static void Without ()												// The three programs, the panel and what the player has switched
+{
+
+	for ( size_t i = 0; i < Files ().GetDataSize (); ++i ) {
+		Data const *file = Files ().GetDataFile (i);
+		if ( file && ( strcmp ( file->title, SECURE [0] ) == 0 || strcmp ( file->title, SECURE [1] ) == 0 || strcmp ( file->title, SECURE [2] ) == 0 || BreakIn::IsDecoy ( file ) ) ) Files ().RemoveDataFile (i);
+	}
+	TheBreakIn ().firewall = TheBreakIn ().traceback = true;
+	TheBreakIn ().fooled.clear ();
+
+}
+
+static void Panel ( bool on )
+{
+
+	Gateway *gateway = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
+	if ( on ) {
+		if ( !gateway->HasHUDUpgrade ( HUDUPGRADE_PCSECURE ) ) gateway->GiveHUDUpgrade ( HUDUPGRADE_PCSECURE );
+		gateway->HUDActivate ( HUDUPGRADE_PCSECURE );
+	}
+	else gateway->HUDDeactivate ( HUDUPGRADE_PCSECURE );
+
+}
+
+static void Install ( int wall, int vault, int trace )
+{
+
+	Files ().setSize ( 200 );
+	Without ();
+	int const versions [] = { wall, vault, trace };
+	for ( int i = 0; i < 3; ++i ) if ( versions [i] ) {
+		Data *file = Program ( SECURE [i], 1 );
+		file->version = (float) versions [i];
+		Files ().insert ( file );
+	}
+
+}
+
+static bool Buy ( char const *title )								// In the shop, with its own button
+{
+
+	Computer *comp = game->GetWorld ()->GetComputer ( NAME_UPLINKINTERNALSERVICES );
+	CompanyUplink *shop = (CompanyUplink *) game->GetWorld ()->GetCompany ( comp->companyname );
+	RemoteInterface *remote = game->GetInterface ()->GetRemoteInterface ();
+	Go ( comp->ip );
+	for ( size_t i = 0; i < comp->screens.size (); ++i )
+		if ( comp->screens.valid (i) && comp->screens.get (i)->GetOBJECTID () == OID_GENERICSCREEN && ( (GenericScreen *) comp->screens.get (i) )->SCREEN_TYPE == SCREEN_SWSALESSCREEN ) { remote->RunScreen ( (int) i, comp ); break; }
+	int const before = Me ()->GetBalance ();
+	for ( int i = 0; shop->GetSWUpgrade (i); ++i ) if ( strcmp ( shop->GetSWUpgrade (i)->title, title ) == 0 ) {
+		SWSalesScreenInterface::currentselect = i;
+		SWSalesScreenInterface::currentversion = 1;
+		SWSalesScreenInterface::AcceptClick ( NULL );
+		break;
+	}
+	bool const paid = Me ()->GetBalance () < before;
+	Leave ();
+	return paid;
+
+}
+
+static Agent *OfRating ( int rating )
+{
+
+	static Agent *last = NULL;										// Gets its own rating back, or nobody is left to draw in the end
+	static int own = 0;
+	if ( last ) last->rating.uplinkrating = own;
+	last = Trail::DrawAgent ();
+	UplinkAssert ( last );
+	own = last->rating.uplinkrating;
+	last->rating.uplinkrating = rating;
+	return last;
+
+}
+
+static int Course ( Agent *agent )									// Percent of 1 if the name was known: 0 = never, 1 = too late, 2 = before anything was taken
+{
+
+	BreakIn &breakin = TheBreakIn ();
+	breakin.Begin ( agent, Companies () [0]->name );
+	bool early = false;
+	while ( breakin.Running () ) {
+		if ( breakin.Step () != BreakIn::TAKES && breakin.Traced () ) early = true;
+		Wait ( 1 );
+	}
+	return early ? 2 : breakin.traced ? 1 : 0;
+
+}
+
+static void SecureParts ( char const *step )
+{
+
+	BreakIn &breakin = TheBreakIn ();
+
+	if ( strcmp ( step, "shop" ) == 0 ) {
+		for ( int i = 0; i < NUM_STARTINGSOFTWAREUPGRADES; ++i ) {
+			ComputerUpgrade const &sold = SOFTWARE_UPGRADES [i];
+			if ( strcmp ( sold.name, "HUD_PcSecure" ) == 0 || strcmp ( sold.name, "Decoy_Maker" ) == 0 || Has ( std::vector <std::string> ( SECURE, SECURE + 3 ), sold.name ) )
+				printf ( "Driver: check secure row %s %d;%d credits, %d GQ\n", sold.name, sold.data, sold.cost, sold.size );
+		}
+		SetMoney ( 200000 );
+		Files ().setSize ( 200 );
+		int without = 0, with = 0;
+		for ( int i = 0; i < 3; ++i ) if ( Buy ( SECURE [i] ) ) ++without;
+		Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->AdjustRAM ();
+		Buy ( "HUD_PcSecure" );
+		Panel ( true );												// A small gateway may have no RAM for it
+		for ( int i = 0; i < 3; ++i ) if ( Buy ( SECURE [i] ) && Files ().get ( SECURE [i] ) ) ++with;
+		printf ( "Driver: check secure shop without the panel %s, with it %s\n", without ? "sold" : "refused", with == 3 ? "sold" : "refused" );
+	}
+	else if ( strcmp ( step, "memory" ) == 0 ) {
+		static char const *const names [] = { "without programs", "with programs", "without the panel" };
+		for ( int i = 0; i < 3; ++i ) {
+			Install ( i ? 1 : 0, i ? 1 : 0, i ? 1 : 0 );
+			Panel ( i != 2 );
+			breakin.Begin ( OfRating ( 7 ), Companies () [0]->name );
+			Wait ( 1 );
+			printf ( "Driver: check secure memory %s: lock %d, firewall %d, vault %d, trace %s\n", names [i], BreakIn::Lock (), breakin.Firewall (), BreakIn::VaultSize (), breakin.TraceDone () >= 0.0f ? "yes" : "no" );
+			breakin.Leave ();
+		}
+		Panel ( true );
+	}
+	else if ( strcmp ( step, "seconds" ) == 0 ) {
+		printf ( "Driver: check secure seconds" );
+		for ( int i = 0; i < 5; ++i ) {
+			Install ( i > 1 ? i - 1 : 0, 0, 0 );
+			Panel ( i > 0 );
+			int least = 1000;
+			for ( int j = 0; j < 300; ++j ) {
+				breakin.Begin ( OfRating ( 7 ), Companies () [0]->name );
+				least = std::min ( least, breakin.seconds [2] );
+				breakin.Leave ();
+			}
+			printf ( " %d", least );
+		}
+		printf ( "\n" );
+		Panel ( true );
+	}
+	else if ( strcmp ( step, "odds" ) == 0 || strcmp ( step, "good" ) == 0 ) {
+		bool const good = strcmp ( step, "good" ) == 0;
+		for ( int i = 0; i < 3; ++i ) {
+			Install ( good ? 2 : 0, 0, i + 1 );
+			int known = 0, early = 0;
+			for ( int j = 0; j < ( good ? 300 : 1000 ); ++j ) {
+				int const result = Course ( OfRating ( 7 + i * 3 ) );
+				if ( result ) ++known;
+				if ( result == 2 ) ++early;
+			}
+			if ( good )	printf ( "Driver: check secure good %d%% at %d\n", early * 100 / 300, 7 + i * 3 );
+			else		printf ( "Driver: check secure odds %d: %d%%\n", 7 + i * 3, known / 10 );
+		}
+	}
+	else if ( strcmp ( step, "cut" ) == 0 ) {
+		Install ( 3, 0, 1 );
+		for ( int i = 0; i < 2; ++i ) {
+			TheTrail ().Forget ();
+			Agent *agent = OfRating ( 7 );
+			int const before = (int) Files ().NumDataFiles ();
+			breakin.Begin ( agent, Companies () [0]->name );
+			Wait ( i ? 91 : 85 );
+			std::string const name = breakin.Name ();
+			bool const cut = breakin.Running () && breakin.CutLine ();
+			if ( !TheTrail ().Open () )	printf ( "Driver: check secure cut %s: trail closed, %s\n", cut ? "too early" : "not there", name.empty () ? "no name" : "name" );
+			else printf ( "Driver: check secure cut %s: trail open, %s and %s, %s\n", cut ? "in time" : "not there", name == agent->handle ? "name" : "wrong name",
+						  TheTrail ().Home () == agent->localhost && Me ()->HasLink ( agent->localhost ) ? "address" : "no address", (int) Files ().NumDataFiles () == before ? "nothing taken" : "something is gone" );
+		}
+	}
+	else if ( strcmp ( step, "off" ) == 0 ) {
+		Install ( 2, 0, 1 );
+		int wall [2];
+		bool trace [2];
+		for ( int i = 0; i < 2; ++i ) {
+			breakin.Begin ( OfRating ( 7 ), Companies () [0]->name );
+			Wait ( 5 );
+			wall [i] = breakin.Firewall ();
+			trace [i] = breakin.TraceDone () > 0.0f && Task ( "PC_TraceBack" );
+			breakin.Leave ();
+			breakin.Switch ( true );
+			breakin.Switch ( false );
+		}
+		printf ( "Driver: check secure off firewall %d %d, trace %s %s\n", wall [0], wall [1], trace [0] ? "yes" : "no", trace [1] ? "yes" : "no" );
+	}
+	else if ( strcmp ( step, "unlock" ) == 0 ) {
+		char const *const LETTER = "Look after your gateway";
+		Affairs &affairs = TheAffairs ();
+		affairs.Clear ();
+		Me ()->rating.SetUplinkRating ( 6 );
+		affairs.Explain ();
+		for ( int day = 0; day < 20; ++day ) game->GetWorld ()->date.AdvanceDay ( 1 );
+		int const mails = CountSubject ( LETTER );
+		if ( Affairs::Unlocked ( Affairs::BREAKIN ) ) printf ( "Driver: check secure unlock already at 6\n" );
+		Me ()->rating.SetUplinkRating ( 7 );
+		for ( int i = 0; i < 3; ++i ) affairs.Explain ();
+		int const last = LastSubject ( LETTER );
+		std::string const text = last == -1 ? "" : Me ()->messages.get ( last )->GetBody ();
+		printf ( "Driver: check secure unlock %d mail, %s", CountSubject ( LETTER ) - mails, Speaks ( text.c_str (), "HUD_PcSecure, 15000 credits" ) ? "HUD_PcSecure 15000" : "no offer" );
+		for ( int day = 1; day <= 10; ++day ) {
+			game->GetWorld ()->date.AdvanceDay ( 1 );
+			if ( day >= 9 ) printf ( ", day %d %s", day, Affairs::Unlocked ( Affairs::BREAKIN ) ? "open" : "locked" );
+		}
+		printf ( "\n" );
+	}
+
+}
+
+static std::string Kind ()											// Of what they would take
+{
+
+	std::string const what = BreakIn::Takes ();
+	return what.substr ( 0, what.find ( ';' ) );
+
+}
+
+static void SecureFiles ( char const *step )
+{
+
+	BreakIn &breakin = TheBreakIn ();
+	std::vector <Company *> const companies = Companies ();
+	Bare ();
+	Panel ( true );
+	breakin.Update ();												// The letter about the last decoy
+
+	if ( strncmp ( step, "vault:", 6 ) == 0 ) {
+		int const version = atoi ( step + 6 ), places = version * 4;
+		Install ( 0, version, 0 );
+		SetMoney ( 200000 );
+		for ( int i = 0; i < places + 2; ++i ) {
+			char title [32];
+			UplinkSnprintf ( title, sizeof ( title ), "Records %d", 100 + i );
+			Stolen ( title, companies [1]->name );
+		}
+		int inside = 0, taken = 0;
+		bool refused = false;
+		for ( int i = 0; i < places + 2; ++i ) {
+			char title [32];
+			UplinkSnprintf ( title, sizeof ( title ), "Records %d", 100 + i );
+			if ( BreakIn::Protect ( Files ().get ( title ) ) ) ++inside;
+			else refused = true;
+		}
+		for ( int i = 0; i < 200; ++i ) {
+			std::string const what = BreakIn::Takes ();
+			if ( what.compare ( 0, 6, "files;" ) != 0 ) ++taken;		// The two outside are there for them
+			for ( int j = 0; j < places; ++j ) {
+				char title [32];
+				UplinkSnprintf ( title, sizeof ( title ), "Records %d", 100 + j );
+				if ( what.find ( title ) != std::string::npos ) ++taken;
+			}
+		}
+		printf ( "Driver: check secure vault:%d %d places, the next %s, %d of 200 from the vault\n", version, inside, refused ? "refused" : "taken", taken );
+	}
+	else if ( strcmp ( step, "gateway" ) == 0 ) {
+		Install ( 1, 1, 1 );
+		for ( int i = 0; i < 3; ++i ) Stolen ( i == 0 ? "Records 1" : i == 1 ? "Records 2" : "Records 3", companies [i + 1]->name );
+		BreakIn::Protect ( Files ().get ( "Records 1" ) );
+		BreakIn::Protect ( Files ().get ( "Records 3" ) );
+		int const before = BreakIn::Vaulted ();
+		Gateway *gateway = Me ()->GetGateway ( GATEWAYSTATUS_FILES );
+		gateway->ExchangeGateway ( game->GetWorld ()->gatewaydefs.get (4) );
+		gateway->ExchangeGatewayComplete ();
+		printf ( "Driver: check secure gateway vault %d then %d, panel %s, firewall %d\n", before, BreakIn::Vaulted (), BreakIn::HasPanel () ? "yes" : "no", breakin.Firewall () );
+	}
+	else if ( strcmp ( step, "room" ) == 0 ) {
+		Without ();
+		int const before = (int) Files ().NumDataFiles ();
+		while ( Files ().FindValidPlacement ( 1 ) != -1 ) Stolen ( "Records", companies [1]->name );
+		int const full = (int) Files ().NumDataFiles ();
+		char const *problem = BreakIn::MakeDecoy ();
+		printf ( "Driver: check secure room %s, %s\n", problem ? "no room" : "made", full > before && (int) Files ().NumDataFiles () == full ? "nothing lost" : "something is different" );
+		Bare ();
+	}
+	else if ( strcmp ( step, "one" ) == 0 ) {
+		Without ();
+		game->GetInterface ()->GetTaskManager ()->RunSoftware ( "Decoy_Maker", 1.0f );
+		DecoyMaker *tool = (DecoyMaker *) Task ( "Decoy_Maker" );
+		if ( tool ) tool->Start ();
+		char const *problem = BreakIn::MakeDecoy ();
+		int decoys = 0;
+		for ( size_t i = 0; i < Files ().GetDataSize (); ++i ) if ( BreakIn::IsDecoy ( Files ().GetDataFile (i) ) ) ++decoys;
+		printf ( "Driver: check secure one %s, %d decoy\n", problem ? "refused" : "made", decoys );
+	}
+	else {
+		Install ( 0, 0, 0 );
+		for ( int i = 0; i < 3; ++i ) Stolen ( i == 0 ? "Records 1" : i == 1 ? "Records 2" : "Records 3", companies [i + 1]->name );
+		companies [1]->SetOpinion ( 0 );
+		char const *problem = BreakIn::MakeDecoy ();
+		if ( strcmp ( step, "decoy" ) == 0 ) {
+			int const before = (int) Files ().NumDataFiles ();
+			std::string const kind = Kind ();
+			Course ( OfRating ( 7 ) );
+			printf ( "Driver: check secure decoy %s, %s, %s\n", problem ? "not made" : "made", kind.c_str (), companies [1]->opinion == 0 && (int) Files ().NumDataFiles () == before ? "nothing else" : "more" );
+		}
+		else if ( strcmp ( step, "reports" ) == 0 ) {
+			char const *const LETTER = "The decoy has arrived";
+			int const mails = CountSubject ( LETTER );
+			Agent *agent = OfRating ( 7 );
+			Course ( agent );
+			int count [2];
+			for ( int i = 0; i < 2; ++i ) {
+				game->GetWorld ()->date.AdvanceHour ( i ? 2 : 5 );
+				breakin.Update ();
+				count [i] = CountSubject ( LETTER ) - mails;
+			}
+			int const last = LastSubject ( LETTER );
+			bool const right = last != -1 && Speaks ( Me ()->messages.get ( last )->GetBody (), agent->localhost ) && TheTrail ().Home () == agent->localhost && Me ()->HasLink ( agent->localhost );
+			printf ( "Driver: check secure reports after 5 hours %d, after 7 hours %d, %s\n", count [0], count [1], right ? "the address of their computer" : "no address" );
+		}
+		else if ( strcmp ( step, "again" ) == 0 ) {
+			Agent *agent = OfRating ( 7 ), *other = agent;
+			for ( int i = 0; i < 1000 && other == agent; ++i ) other = OfRating ( 7 );
+			Course ( agent );
+			std::string seen [3];
+			for ( int i = 0; i < 3; ++i ) {
+				if ( i == 2 ) {
+					game->GetWorld ()->date.AdvanceDay ( 65 );
+					breakin.Update ();
+				}
+				breakin.Begin ( i == 1 ? other : agent, companies [0]->name );
+				seen [i] = Kind ();
+				breakin.Leave ();
+			}
+			printf ( "Driver: check secure again same %s, another %s, same after 65 days %s\n", seen [0].c_str (), seen [1].c_str (), seen [2].c_str () );
+		}
+	}
+
+}
+
+static void SecureCheck ( char const *step )
+{
+
+	BreakIn &breakin = TheBreakIn ();
+	if ( strcmp ( step, "equip" ) == 0 ) {
+		Ready ( 8 );
+		Bare ();
+		Panel ( true );
+		Install ( 2, 1, 2 );
+		for ( int i = 0; i < 3; ++i ) Stolen ( i == 0 ? "Records 1" : i == 1 ? "Records 2" : "Records 3", Companies () [i + 1]->name );
+		BreakIn::Protect ( Files ().get ( "Records 2" ) );
+	}
+	else if ( strcmp ( step, "attack" ) == 0 ) breakin.Begin ( OfRating ( 7 ), Companies () [0]->name );
+	else if ( strcmp ( step, "panel" ) == 0 ) {
+		bool const open = game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_PCSECURE;
+		static char const *const parts [] = { "pcsecure_firewall", "pcsecure_traceback", "pcsecure_vault" };
+		int count = 0;
+		for ( int i = 0; i < 3; ++i ) if ( EclGetButton ( parts [i] ) && strstr ( EclGetButton ( parts [i] )->caption, " v" ) ) ++count;
+		std::string icon = "none";
+		for ( int i = 0; i < 8; ++i ) if ( HUDInterface::hudUpgrades [i].number == HUDUPGRADE_PCSECURE ) icon = HUDInterface::hudUpgrades [i].buttonFilename;
+		printf ( "Driver: check secure panel %s, icon %s, %s, %d parts\n", open ? "open" : "closed", icon.substr ( icon.rfind ( '/' ) + 1 ).c_str (), open ? EclGetButton ( "pcsecure_who" )->caption : "nothing", count );
+	}
+	else if ( strcmp ( step, "prepare" ) == 0 ) {
+		Ready ( 8 );
+		SecureCheck ( "equip" );
+		BreakIn::Protect ( Files ().get ( "Records 3" ) );
+		BreakIn::MakeDecoy ();
+		Course ( OfRating ( 7 ) );
+		breakin.Switch ( true );
+	}
+	else if ( strcmp ( step, "show" ) == 0 ) {
+		int decoys = 0;
+		for ( size_t i = 0; i < Files ().GetDataSize (); ++i ) if ( BreakIn::IsDecoy ( Files ().GetDataFile (i) ) ) ++decoys;
+		printf ( "Driver: check secure show firewall %s, trace %s, vault %d, panel %s, %d fooled, %d decoy\n", breakin.IsOn ( true ) ? "on" : "off", breakin.IsOn ( false ) ? "on" : "off", BreakIn::Vaulted (), BreakIn::HasPanel () ? "yes" : "no", breakin.Fooled (), decoys );
+	}
+	else {
+		Ready ( 8 );
+		if ( strncmp ( step, "vault:", 6 ) == 0 || strcmp ( step, "gateway" ) == 0 || strcmp ( step, "decoy" ) == 0 || strcmp ( step, "reports" ) == 0 || strcmp ( step, "again" ) == 0 || strcmp ( step, "room" ) == 0 || strcmp ( step, "one" ) == 0 ) SecureFiles ( step );
+		else SecureParts ( step );
+	}
 
 }
 
@@ -1570,6 +1958,7 @@ void TargetCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "trail" ) == 0 )	TrailCheck ( step );
 	else if ( strcmp ( what, "framing" ) == 0 )	FramingCheck ( step );
 	else if ( strcmp ( what, "breakin" ) == 0 )	BreakInCheck ( step );
+	else if ( strcmp ( what, "secure" ) == 0 )	SecureCheck ( step );
 	else									printf ( "Driver: check target %s %s is unknown\n", what, step );
 
 }

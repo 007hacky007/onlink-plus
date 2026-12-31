@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/databank.h
 base-sha256 1cf6372e690d5e7c80fec801608f6b369fa6b301121ca713eb54623a329feb21
-result-sha256 b30eadfe8f86fa94fea1a3db8ab211cfdbd2b456c7059d088d83dfcf636dc4de
+result-sha256 d2815c4389366313f52e4d857788fc59c1e9ade6e71c7d2292469f3ef2e49306
 @@ 16 0 1 -
 +#include "world/date.h"
 @@ 26 0 2 -
@@ -77,8 +77,9 @@ result-sha256 b30eadfe8f86fa94fea1a3db8ab211cfdbd2b456c7059d088d83dfcf636dc4de
 +	bool vault;							// PC_Vault keeps it from thieves
 @@ 117 1 1 -
 +	Data ( Data const *copyme );
-@@ 120 4 10 -
+@@ 120 4 11 -
 +	void SetTitle ( char const *newtitle );
++	void SetVault ( bool newvault );
 +	void SetDetails ( int newTYPE, size_t newsize, 
 +					  int newencrypted = 0, int newcompressed = 0, int newcorrupt = 0,
 +					  float newversion = 1.0, int newsoftwareTYPE = SOFTWARETYPE_NONE, char const *newcontents = NULL );

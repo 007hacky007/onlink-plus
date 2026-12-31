@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/hud_interface.cpp
 base-sha256 4f664cc7c2f0035a173f89be6af962da5cd8c1ffd25b5f06cbb7cdcd3120acae
-result-sha256 006b5aa75efbe93eaf1b0b272484ce3d8701ba0c9408c4a0ae229f6d10d02f93
+result-sha256 4f73a5bbb6b68c58b00af01c662cf61e2eac130173b98a1489f2bb413d8805f5
 @@ 31 0 1 -
 +#include "interface/localinterface/keymapper_interface.h"
 @@ 41 0 1 -
@@ -22,7 +22,7 @@ result-sha256 006b5aa75efbe93eaf1b0b272484ce3d8701ba0c9408c4a0ae229f6d10d02f93
 +	{ HUDUPGRADE_PCFORCE, "PC Force", "Show the PC Force panel", "hud_pcforce",
 +	  "hud/pcf.png", "hud/pcf_h.png", "hud/pcf_c.png", "hud/pcf_d.png", PcForceClick },
 +	{ HUDUPGRADE_PCSECURE, "PC Secure", "Show the PC Secure panel", "hud_pcsecure",
-+	  "hud/pcs_d.png", "hud/pcs_d.png", "hud/pcs_d.png", "hud/pcs_d.png", NULL },
++	  "hud/pcs.png", "hud/pcs_h.png", "hud/pcs_c.png", "hud/pcs_d.png", PcSecureClick },
 +	{ HUDUPGRADE_CPPCLIENT, "C++ Client", "Show the C++ client", "hud_programmer",
 +	  "hud/programmer.png", "hud/programmer_h.png", "hud/programmer_c.png", "hud/programmer_d.png", CompilerClick }
 @@ 61 0 2 HUDInterface::HUDInterface
@@ -337,7 +337,7 @@ result-sha256 006b5aa75efbe93eaf1b0b272484ce3d8701ba0c9408c4a0ae229f6d10d02f93
 +		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
 +
 +	else if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_LANVIEW ) )
-@@ 201 1 29 HUDInterface::ToolbarButtonDraw
+@@ 201 1 43 HUDInterface::ToolbarButtonDraw
 +void HUDInterface::PcForceClick ( EclButton *button )
 +{
 +
@@ -349,6 +349,20 @@ result-sha256 006b5aa75efbe93eaf1b0b272484ce3d8701ba0c9408c4a0ae229f6d10d02f93
 +
 +	else if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_PCFORCE ) )
 +		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_PCFORCE );
++
++}
++
++void HUDInterface::PcSecureClick ( EclButton *button )
++{
++
++	if ( GetHUD ()->previoushighlight && strcmp ( GetHUD ()->previoushighlight, button->name ) == 0 && !GetHUD ()->IsFrozen () )
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_NONE );
++
++	else if ( GetHUD ()->IsFrozen () )
++		( (KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->SetMapping ( button->name );
++
++	else if ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HUDActive ( HUDUPGRADE_PCSECURE ) )
++		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_PCSECURE );
 +
 +}
 +
@@ -414,10 +428,11 @@ result-sha256 006b5aa75efbe93eaf1b0b272484ce3d8701ba0c9408c4a0ae229f6d10d02f93
 +		case SCREEN_MISSION:			 HighlightToolbarButton ( "hud_todo" );				break;
 +		case SCREEN_SENDMAIL:			 HighlightToolbarButton ( "hud_inbox" );				break;
 +		case SCREEN_INBOX:			 HighlightToolbarButton ( "hud_inbox" );				break;
-@@ 397 5 12 HUDInterface::MoveSelecter
+@@ 397 5 13 HUDInterface::MoveSelecter
 +		case SCREEN_IRC:			HighlightToolbarButton ( "hud_ircclient" );				break;
 +		case SCREEN_LAN:			HighlightToolbarButton ( "hud_lanview" );				break;
 +		case SCREEN_PCFORCE:		HighlightToolbarButton ( "hud_pcforce" );				break;
++		case SCREEN_PCSECURE:		HighlightToolbarButton ( "hud_pcsecure" );				break;
 +		case SCREEN_ADMIN:			HighlightToolbarButton ( "hud_admin" );					break;
 +		case SCREEN_COMPILER:		HighlightToolbarButton ( "hud_programmer" );			break;
 +		case SCREEN_KEYMAPPER:		HighlightToolbarButton ( "hud_keymap" );				break;
