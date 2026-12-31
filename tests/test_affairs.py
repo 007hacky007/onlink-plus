@@ -10,7 +10,7 @@ from tests.test_play import play
 
 pytestmark = [pytest.mark.container, pytest.mark.inputs, pytest.mark.xdist_group("affairs")]
 CHECK = "check target affairs "
-WAITS = ["race", "due"]
+WAITS = ["race", "due", "tools"]
 GAMES = {
     "careers": f"{CHECK}careers:0\n{CHECK}careers:1\n",
     "guard": (
@@ -20,6 +20,7 @@ GAMES = {
     ),
     "hostile": f"{CHECK}strikes\n{CHECK}enemy\n{CHECK}switch\n",
     "saved": f"{CHECK}prepare\n{CHECK}show\n",
+    "dates": "check target dates now\n",
 }
 OPTIONS = (
     "wait userid_proceed\npause 2000\nclick options\npause 3000\nclick gameoptions\npause 2000\n"
@@ -146,3 +147,8 @@ def test_affair_survives_saving(run, tmp_path):
     again = play_steps(tmp_path, f"{CHECK}show\n", run("saved", home=True), "affairs-again")[0]
     assert before and all(f"{key};" in before[0] for key in ("phase", "kind", "by", "due", "last", "alone"))
     assert re.search(r"phase;1\|kind;1\|", before[0]) and said(again, "check affairs show") == before
+
+
+def test_dates_in_one_saved_line_stay_different(run):
+    """When a backdoor is found and when it was made, the next day of a sniffer and its first, and the dates of an affair."""
+    assert said(run("dates"), "check dates") == ["backdoor 2, sniffer 2, affair 3"]
