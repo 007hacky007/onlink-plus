@@ -32,6 +32,7 @@ GAMES = {
         "pause 6000\ntext tracetracker_display *\npicture freeze\npause 18000\ntext tracetracker_display *\n"
     ),
     "key": f"check run Skeleton_Key 1\npause 300\n{CHECK}bank\n{CHECK}locks\npause 2000\ntext skeletonkey_progress *\npicture key\n{CHECK}use:4\npause 2000\ntext skeletonkey_progress *\n",
+    "oldkey": f"check run Skeleton_Key 1\npause 300\n{CHECK}oldkey\n",
     "used": f"check run Skeleton_Key 1\npause 300\n{CHECK}use:1\npause 1000\n{CHECK}show\n",
     # Everything with tools that a shop sells
     "visit": (
@@ -215,6 +216,11 @@ def test_key_breaks_after_three_uses(run):
         "1;2 left;2 copies", "2;1 left;2 copies", "3;0 left;0 copies", "4;0 left;0 copies"
     ]
     assert said(run("key"), "check prototype new key") == ["later, 3 uses"]
+
+
+def test_old_copy_of_the_key_stays_broken(run):
+    """A copy that was put away has no new uses, and does not take the next key out of the world."""
+    assert said(run("oldkey"), "check prototype oldkey") == ["new one stays", "old closed, 3 left", "new open, 2 left"]
 
 
 def test_uses_count_after_loading(run, tmp_path):

@@ -26,7 +26,7 @@ GAMES = {
         "click BBmessage 0\npause 3000\ntext bbs_details\npicture taken\nclick bbs_accept\npause 4000\ntext bbs_details\n"
         f"click bbs_contact\npause 4000\ntext bbs_details\n{CHECK}later\n"
     ),
-    "races": "".join(f"{RACE}{step}\n" for step in ("chance", "kinds", "ignore", "win:0", "win:15", "haggle", "lose", "late", "jail")),
+    "races": "".join(f"{RACE}{step}\n" for step in ("chance", "kinds", "ignore", "win:0", "win:15", "haggle", "lose", "late", "visited", "jail")),
     "bounties": f"{RACE}bounty\n{RACE}letters\n{RACE}enemy\n",
     "ally": f"{RACE}ally\n",
     "orphan": f"{RACE}orphan\n",
@@ -190,6 +190,14 @@ def test_losing_costs_no_rating(run):
 
 def test_late_answer_does_nothing(run):
     assert said(run("races"), "check race late") == ["never, 0 hours less, Too late"]
+
+
+def test_no_bet_after_the_work(run):
+    """Nobody bets with somebody who was there already."""
+    assert said(run("races"), "check race visited") == [
+        "The clock is running;running;0 hours less",
+        "Too late;never;0 hours less",
+    ]
 
 
 def test_nobody_races_from_a_cell(run):
