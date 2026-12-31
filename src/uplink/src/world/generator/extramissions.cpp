@@ -297,7 +297,8 @@ void MissionGenerator::SendFileToPlant ( Mission *mission, Person *person )
 	body << "This is the file for the job you accepted:" << std::endl
 		 << mission->description << std::endl
 		 << std::endl
-		 << "Store it in the memory of your gateway until you have reached the target." << std::endl;
+		 << "Store it in the memory of your gateway until you have reached the target. A firewall lets nobody write there, "
+			"so if they have one, disable or bypass it first." << std::endl;
 
 	Message *message = new Message ();
 	message->SetFrom ( mission->contact );

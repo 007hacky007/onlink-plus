@@ -1,15 +1,16 @@
 uplink-patch 1
 file uplink/src/world/generator/consequencegenerator.cpp
 base-sha256 773b8e983b1db270bf87962b76fbeef66824fe5651f05151c37e29b505b8f6b2
-result-sha256 960da4b710774f40eb3b9985c8c61bac7486e852eedc5fcad7d6f8e2d972c4ba
+result-sha256 0423ff94287424aabbf5ea41889e7e74b97fd222152d6a7a2c1697894502b170
 @@ 2 1 1 -
 +#include <sstream>
 @@ 20 0 3 -
 +#include "world/computer/gateway.h"
 +#include "world/computer/recordbank.h"
 +#include "world/darwinia.h"
-@@ 28 0 1 -
+@@ 28 0 2 -
 +#include "world/generator/relations.h"
++#include "interface/taskmanager/mimic.h"
 @@ 29 0 1 -
 +#include "world/generator/namegenerator.h"
 @@ 64 5 1 ConsequenceGenerator::CaughtHacking
@@ -161,7 +162,13 @@ result-sha256 960da4b710774f40eb3b9985c8c61bac7486e852eedc5fcad7d6f8e2d972c4ba
 +
 +}
 +
-@@ 454 1 3 ConsequenceGenerator::ComputerHacked
+@@ 454 1 9 ConsequenceGenerator::ComputerHacked
++	std::string scapegoat;
++	if ( Mimic::Blamed ( al, scapegoat ) ) {
++		Relations::Blame ( comp, scapegoat );
++		return;
++	}
++
 +	NewsGenerator::ComputerHacked ( comp, &al->date );
 +
 +	if ( comp->logbank.LeadsToPlayer ( comp->ip, &al->date ) ) Relations::Discovered ( comp );

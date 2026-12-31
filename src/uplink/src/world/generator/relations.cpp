@@ -20,6 +20,8 @@
 #include "world/player.h"
 #include "world/vlocation.h"
 #include "world/company/company.h"
+#include "world/company/companyuplink.h"
+#include "world/company/news.h"
 #include "world/company/mission.h"
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
@@ -141,17 +143,32 @@ std::vector <std::string> Relations::Existing ( std::string const &names )
 
 }
 
+static std::string Pair ( std::string const &company, std::string const &rival );
+
 std::vector <std::string> Relations::Partners ( Company const *company )
 {
 
-	return company ? Existing ( company->partners ) : std::vector <std::string> ();
+	if ( !company ) return std::vector <std::string> ();
+	std::vector <std::string> partners = Existing ( company->partners );
+	std::map <std::string, Date> const &feuds = game->GetWorld ()->plotgenerator.relations.feuds;
+	for ( size_t i = partners.size (); i-- > 0; ) if ( feuds.count ( Pair ( company->name, partners [i] ) ) ) partners.erase ( partners.begin () + i );
+	return partners;
 
 }
 
 std::vector <std::string> Relations::Rivals ( Company const *company )
 {
 
-	return company ? Existing ( company->rivals ) : std::vector <std::string> ();
+	if ( !company ) return std::vector <std::string> ();
+	std::vector <std::string> rivals = Existing ( company->rivals );
+	std::map <std::string, Date> const &feuds = game->GetWorld ()->plotgenerator.relations.feuds;
+	for ( std::map <std::string, Date>::const_iterator i = feuds.begin (); i != feuds.end (); ++i ) {
+		size_t const split = i->first.find ( ';' );
+		std::string const one = i->first.substr ( 0, split ), other = i->first.substr ( split + 1 );
+		std::string const theirs = one == company->name ? other : other == company->name ? one : "";
+		if ( !theirs.empty () && Find ( theirs ) && std::find ( rivals.begin (), rivals.end (), theirs ) == rivals.end () ) rivals.push_back ( theirs );
+	}
+	return rivals;
 
 }
 
@@ -159,6 +176,52 @@ static std::string Pair ( std::string const &company, std::string const &rival )
 {
 
 	return company < rival ? company + ";" + rival : rival + ";" + company;
+
+}
+
+void Relations::Feud ( std::string const &a, std::string const &b, int days )
+{
+
+	if ( a == b || !Ordinary ( Find ( a ) ) || !Ordinary ( Find ( b ) ) ) return;
+	Relations &relations = game->GetWorld ()->plotgenerator.relations;
+	{
+		CrissCross::System::MutexHolder lock ( &relations.m );
+		Date &end = relations.feuds [Pair ( a, b )];
+		end.SetDate ( &(game->GetWorld ()->date) );
+		end.AdvanceDay ( days );
+	}
+	game->GetWorld ()->plotgenerator.Dirty ();
+	Learn ( a, b );
+
+}
+
+void Relations::Blame ( Computer *comp, std::string const &company )
+{
+
+	UplinkAssert ( comp );
+	std::string const victim = comp->companyname;
+	std::string const headline = company + " accused of hacking";
+	CompanyUplink *uplink = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
+	UplinkAssert ( uplink );
+	Feud ( victim, company, FEUD_DAYS );
+
+	// More logs of the same visit are no news
+
+	Date yesterday;
+	yesterday.SetDate ( &(game->GetWorld ()->date) );
+	yesterday.AdvanceDay ( -1 );
+	for ( size_t i = 0; i < uplink->news.size (); ++i ) {
+		News const *old = uplink->news.valid (i) ? uplink->news.get (i) : NULL;
+		if ( old && old->date.After ( &yesterday ) && headline == old->headline && strcmp ( old->data1, comp->ip ) == 0 ) return;
+	}
+
+	News *news = new News ();
+	news->SetHeadline ( headline.c_str () );
+	news->SetDetails ( ( victim + " has found the name of " + company + " in the logs of one of its computers.\n\nThe intruder came at night, knew the way and forgot to clean up. \"We have always known that they have no ideas of their own,\" says the management of " +
+						 victim + ". \"Now we can prove it.\"\n\n" + company + " denies everything. Its lawyers call the log a forgery, and a bad one. An independent expert has looked at it for an hour and sent an invoice.\n\n"
+						 "Both companies have ended their talks. Nobody can remember what the talks were about." ).c_str () );
+	news->SetData ( NEWS_TYPE_HACKED, comp->ip );
+	uplink->CreateNews ( news );
 
 }
 
@@ -691,6 +754,13 @@ void Relations::Update ()
 
 	CheckBlacklists ();
 
+	for ( std::map <std::string, Date>::iterator i = feuds.begin (); i != feuds.end (); )
+		if ( now->After ( &(i->second) ) ) {
+			CrissCross::System::MutexHolder lock ( &m );
+			feuds.erase ( i++ );
+		}
+		else ++i;
+
 	if ( !plan.company.empty () && !now->Before ( &plan.date ) ) {
 		Company *company = Find ( plan.company );
 		int const kind = plan.kind;
@@ -715,6 +785,7 @@ void Relations::Load ( DataFormat *data )
 	found.clear ();
 	known.clear ();
 	reasons.clear ();
+	feuds.clear ();
 	struck.clear ();
 	blacklists.clear ();
 	plan.company = "";
@@ -737,6 +808,7 @@ void Relations::Load ( DataFormat *data )
 		if ( fields.size () >= 2 && fields [0] == "decay" )			nextdecay.SetDate ( fields [1].c_str () );
 		else if ( fields.size () >= 3 && fields [0] == "found" )	found [fields [1]].SetDate ( fields [2].c_str () );
 		else if ( fields.size () >= 3 && fields [0] == "known" )	known.insert ( fields [1] + ";" + fields [2] );
+		else if ( fields.size () >= 4 && fields [0] == "feud" )		feuds [fields [1] + ";" + fields [2]].SetDate ( fields [3].c_str () );
 		else if ( fields.size () >= 3 && fields [0] == "reason" )	reasons [fields [1]] = fields [2];
 		else if ( fields.size () >= 3 && fields [0] == "struck" )	struck [fields [1]].SetDate ( fields [2].c_str () );
 		else if ( fields.size () >= 4 && fields [0] == "plan" ) {
@@ -765,6 +837,7 @@ void Relations::Save ( DataFormat *data ) const
 
 	for ( std::set <std::string>::const_iterator i = known.begin (); i != known.end (); ++i ) text += "known;" + *i + ";\n";
 
+	for ( std::map <std::string, Date>::const_iterator i = feuds.begin (); i != feuds.end (); ++i ) text += "feud;" + i->first + ";" + i->second.GetSaveString () + ";\n";
 	for ( std::map <std::string, std::string>::const_iterator i = reasons.begin (); i != reasons.end (); ++i ) text += "reason;" + i->first + ";" + i->second + ";\n";
 	for ( std::map <std::string, Date>::const_iterator i = struck.begin (); i != struck.end (); ++i )
 		text += "struck;" + i->first + ";" + i->second.GetSaveString () + ";\n";

@@ -38,6 +38,11 @@
 
 #define protected public
 #include "world/generator/surprises.h"
+#include "world/generator/filetexts.h"
+#include "world/generator/prototypes.h"
+#include "interface/taskmanager/mimic.h"
+#include "interface/taskmanager/skeletonkey.h"
+#include "interface/taskmanager/smalltools.h"
 #undef protected
 
 #include "world/world.h"
@@ -59,7 +64,7 @@
 #include "world/computer/recordbank.h"
 #include "world/generator/backdoors.h"
 #include "world/generator/computergenerator.h"
-#include "world/generator/filetexts.h"
+#include "world/generator/contracts.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/namegenerator.h"
 #include "world/generator/newsgenerator.h"
@@ -314,17 +319,24 @@ static int const SAVEDAYS = 5;								// A save takes a second of real time
 
 // So many days of an agent who works all the time
 
+static std::vector <Company *> Companies ();
+
 static void Busy ( int days )
 {
 
 	for ( int day = 0; day < days; ++day ) {
 		if ( Me ()->GetBalance () < 50000 ) Me ()->ChangeBalance ( 50000, "Savings" );
+		if ( day % 40 == 20 ) Companies () [day % 7]->SetOpinion ( -90 );		// Somebody to strike back
 		if ( day % 2 == 0 ) DoJobOfTheList ( day % 4 == 0 );
 		if ( day % 10 == 5 ) VisitNetwork ();
 		Day ();
 		if ( day % SAVEDAYS == 0 || day == days - 1 ) SaveNow ();
 	}
-	printf ( "Driver: check busy %d days, %d jobs, %d networks, %d mails\n", days, jobsdone, networks, (int) Me ()->messages.size () );
+	int placed = 0;
+	PlotGenerator const &plot = game->GetWorld ()->plotgenerator;
+	for ( int i = 0; i < Prototypes::Count (); ++i ) if ( !plot.prototypes.Where ( Prototypes::Get (i).title ).empty () ) ++placed;
+	printf ( "Driver: check busy %d days, %d jobs, %d networks, %d mails, %d prototypes, %d strikes, rival %d\n", days, jobsdone, networks, (int) Me ()->messages.size (),
+			 placed, (int) plot.relations.Strikes ().size (), plot.rival.State () );
 
 }
 
@@ -1599,7 +1611,8 @@ static void RivalCheck ( char const *step )
 			FileTexts::Hint ( file, note );
 			int named = 0;
 			for ( size_t j = 0; j < clients.size (); ++j )
-				if ( clients [j] != servers [i]->companyname && text.find ( clients [j] ) != std::string::npos ) ++named;
+				if ( clients [j] != servers [i]->companyname && text.find ( clients [j] ) != std::string::npos &&
+					 text.find ( clients [j] + " has something nice" ) == std::string::npos ) ++named;			// Where a prototype is says nothing about jobs
 			printf ( "Driver: check rival note %s;%s;%d;%s\n", rival.Handle ().c_str (), OneLine ( text ).c_str (), named, OneLine ( note ).c_str () );
 		}
 		int lie = 0;
@@ -1694,7 +1707,7 @@ static void RivalCheck ( char const *step )
 		Computer *comp = At ( ip.c_str () );
 		int logs = 0;
 		for ( size_t i = 0; comp && i < comp->logbank.logs.size (); ++i )
-			if ( comp->logbank.logs.valid (i) && strcmp ( comp->logbank.logs.get (i)->fromname, rival.Get ()->name ) == 0 ) ++logs;
+			if ( comp->logbank.logs.valid (i) && comp->logbank.logs.get (i)->TYPE != LOG_TYPE_DELETED && strcmp ( comp->logbank.logs.get (i)->fromname, rival.Get ()->name ) == 0 ) ++logs;
 		int const before = rival.Points ();
 		RivalDays ( 1 );
 		if ( number ) {
@@ -2079,7 +2092,7 @@ static Computer *OpenServer ()										// That lets everybody connect
 
 	std::vector <Computer *> const servers = Servers ();
 	for ( size_t i = 0; i < servers.size (); ++i )
-		if ( servers [i]->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE && !Routes::Limit ( servers [i] ) && servers [i]->isexternallyopen && !servers [i]->security.IsRunning_Gateway () ) return servers [i];
+		if ( servers [i]->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE && !Routes::Limit ( servers [i] ) && !servers [i]->security.IsRunning_AccessControl () && servers [i]->isexternallyopen && !servers [i]->security.IsRunning_Gateway () ) return servers [i];
 	return NULL;
 
 }
@@ -2090,6 +2103,42 @@ static void Empty ( Computer *comp )
 	comp->databank.setGenerate ( false );
 	for ( size_t i = 0; i < comp->databank.GetDataSize (); ++i ) if ( comp->databank.GetDataFile (i) ) comp->databank.RemoveDataFile (i);
 	comp->databank.setSize ( 40 );
+
+}
+
+static int TraceJobs ()
+{
+
+	int count = 0;
+	for ( size_t i = 0; i < Uplink ()->missions.size (); ++i )
+		if ( Uplink ()->missions.get (i)->TYPE == MISSION_TRACEUSER && strcmp ( Uplink ()->missions.get (i)->completionC, "PLAYER" ) == 0 ) ++count;
+	return count;
+
+}
+
+static int const LOCKS [] = { OID_PASSWORDSCREEN, OID_USERIDSCREEN, OID_CYPHERSCREEN, OID_GENERICSCREEN, OID_RETINASCREEN, OID_TOKENSCREEN, OID_VDPINSCREEN, OID_VSECSCREEN };
+static char const *const LOCKNAMES [] = { "password", "userid", "cypher", "voice", "retina", "token", "vdpin", "vsec" };
+
+static Computer *WithLock ( int kind, int &page )					// Somewhere in the world, with a monitor if possible
+{
+
+	Computer *found = NULL;
+	DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+	for ( size_t i = 0; i < all->size (); ++i ) {
+		Computer *comp = all->valid (i) ? all->get (i) : NULL;
+		if ( !comp || !comp->isrunning || !comp->isexternallyopen || comp->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME || comp->security.IsRunning_AccessControl () || PlotGenerator::IsPlotCompany ( comp->companyname ) || ( found && !comp->security.IsRunning_Monitor () ) ) continue;
+		for ( size_t j = 0; j < comp->screens.size (); ++j ) {
+			ComputerScreen *screen = comp->screens.valid (j) ? comp->screens.get (j) : NULL;
+			if ( !screen || screen->GetOBJECTID () != LOCKS [kind] || !SkeletonKey::IsLock ( screen ) ) continue;
+			if ( kind == 1 && ( comp->TYPE != COMPUTER_TYPE_INTERNALSERVICESMACHINE || !comp->isexternallyopen || Routes::Limit ( comp ) || comp->security.IsRunning_Gateway () ) ) continue;
+			found = comp;
+			page = (int) j;
+			break;
+		}
+		if ( found && found->security.IsRunning_Monitor () ) break;
+	}
+	delete all;
+	return found;
 
 }
 
@@ -2306,11 +2355,363 @@ static void PrototypeCheck ( char const *step )
 		Route ( home, 12 );
 		printf ( "Driver: check prototype visit %s, %d files\n", home->name, (int) home->databank.NumDataFiles () );
 	}
+	else if ( strcmp ( step, "blame" ) == 0 ) {					// A visit with a trail home, and the tool with the first of its logs
+		Forget ();
+		Computer *comp = OpenServer ();
+		comp->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT | COMPUTER_TRACEACTION_LEGAL );
+		comp->security.RemoveAllSystems ();
+		comp->logbank.empty ();
+		Visit ( comp );
+		Go ( comp->ip );
+		Mimic *mimic = (Mimic *) Task ( "Mimic" );
+		std::string const other = Relations::Partners ( Named ( comp->companyname ) ) [0];
+		EclGetButton ( mimic->PartName ( "name" ).c_str () )->SetCaption ( other.substr ( 0, other.size () - 1 ).c_str () );
+		game->GetInterface ()->GetTaskManager ()->SetProgramTarget ( &(comp->logbank), "", 0 );
+		mimic->Tick ( 1 );
+		printf ( "Driver: check prototype chosen %s;%s;%s\n", comp->companyname, other.c_str (), Caption ( mimic, "mimic_company" ).c_str () );
+	}
+	else if ( strcmp ( step, "marked" ) == 0 ) {					// And what the people there make of it
+		Computer *comp = OpenServer ();
+		LogBank &bank = comp->logbank;
+		int marked = 0, logs = 0;
+		std::string name;
+		for ( size_t i = 0; i < bank.logs.size (); ++i ) if ( bank.logs.valid (i) ) { ++logs; if ( Mimic::Blamed ( bank.logs.get (i), name ) ) ++marked; }
+		Mimic *mimic = (Mimic *) Task ( "Mimic" );
+		mimic->SetTarget ( &bank, "", 0 );
+		printf ( "Driver: check prototype marked %d of %d;%s;%s\n", marked, logs, name.c_str (), Caption ( mimic, "mimic_status" ).c_str () );
+		Leave ();
+		for ( size_t i = 0; i < bank.logs.size (); ++i ) if ( bank.logs.valid (i) ) bank.logs.get (i)->SetData3 ( ( "MIMIC " + name ).c_str () );
+		Company *victim = Named ( comp->companyname );
+		size_t const news = Uplink ()->news.size ();
+		int const jobs = TraceJobs ();
+		Notice ( comp );
+		std::string headline;
+		for ( size_t i = 0; i < Uplink ()->news.size (); ++i ) if ( Speaks ( Uplink ()->news.get (i)->headline, name ) ) headline = Uplink ()->news.get (i)->headline;
+		printf ( "Driver: check prototype blamed %d opinion, %d %d news, %d jobs, %s;%s;%s\n", victim->opinion, Uplink ()->news.size () > news, (int) ( Uplink ()->news.size () - news ) > 1, TraceJobs () - jobs,
+				 Relations::Knows ( victim->name, name ) ? "known" : "unknown", name.c_str (), headline.c_str () );
+		for ( int i = 0; i < 2; ++i ) {
+			Hours ( i ? 48 : 59 * 24 );
+			printf ( "Driver: check prototype feud %s, %s\n", Has ( Relations::Rivals ( victim ), name.c_str () ) && Has ( Relations::Rivals ( Named ( name ) ), victim->name ) ? "rivals" : "no rivals",
+					 Has ( Relations::Partners ( victim ), name.c_str () ) ? "partners" : "no partners" );
+		}
+		Computer *bank2 = NULL;										// A bank has no rivals, and tells it once as well
+		DArray <Computer *> *all = world->computers.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size () && !bank2; ++i ) if ( all->valid (i) && all->get (i)->TYPE == COMPUTER_TYPE_PUBLICBANKSERVER ) bank2 = all->get (i);
+		delete all;
+		bank2->logbank.empty ();
+		for ( int i = 0; i < 3; ++i ) Visit ( bank2 );
+		for ( size_t i = 0; i < bank2->logbank.logs.size (); ++i ) if ( bank2->logbank.logs.valid (i) ) bank2->logbank.logs.get (i)->SetData3 ( ( "MIMIC " + name ).c_str () );
+		Notice ( bank2 );
+		int accused = 0, visits = 0;
+		for ( size_t i = 0; i < bank2->logbank.logs.size (); ++i )
+			if ( bank2->logbank.logs.valid (i) && bank2->logbank.logs.get (i)->SUSPICIOUS == LOG_UNDERINVESTIGATION ) ++visits;
+		for ( size_t i = 0; i < Uplink ()->news.size (); ++i )
+			if ( Speaks ( Uplink ()->news.get (i)->headline, name + " accused" ) && strcmp ( Uplink ()->news.get (i)->data1, bank2->ip ) == 0 ) ++accused;
+		printf ( "Driver: check prototype bank %s, %d news, %d rivals\n", visits > 1 ? "several logs" : "one log", accused, (int) Relations::Rivals ( Named ( bank2->companyname ) ).size () );
+		Forget ();													// The same visit without the tool
+		bank.empty ();
+		int const before = TraceJobs ();
+		Visit ( comp );
+		Notice ( comp );
+		printf ( "Driver: check prototype honest %d opinion, %d jobs\n", victim->opinion, TraceJobs () - before );
+	}
+	else if ( strcmp ( step, "freeze" ) == 0 ) {
+		Computer *mainframe = NULL;
+		std::vector <Computer *> const servers = Servers ();
+		for ( size_t i = 0; i < servers.size () && !mainframe; ++i )
+			if ( servers [i]->TYPE == COMPUTER_TYPE_CENTRALMAINFRAME && servers [i]->tracespeed > 0 && servers [i]->traceaction > 0 && !servers [i]->security.IsRunning_AccessControl () ) mainframe = servers [i];
+		Connection *connection = Me ()->GetConnection ();
+		DeepFreeze *task = (DeepFreeze *) Task ( "Deep_Freeze" );
+		for ( int i = 0; i < 4; ++i ) {											// Twice at each of them
+			Computer *comp = i < 2 ? OpenServer () : mainframe;
+			comp->SetIsExternallyOpen ( true );
+			comp->SetRouteLimit ( 0 );
+			int const speed = comp->tracespeed;
+			Go ( comp->ip );
+			connection->BeginTrace ();
+			connection->traceprogress = 1;
+			connection->nexttrace.SetDate ( &(world->date) );
+			connection->nexttrace.AdvanceSecond ( 10 );
+			task->Start ();
+			task->Start ();
+			int steps [3];
+			for ( int j = 0; j < 3; ++j ) {										// After 25, 29 and 32 seconds
+				world->date.AdvanceSecond ( j == 0 ? 25 : j == 1 ? 4 : 3 );
+				Me ()->Update ();
+				steps [j] = connection->traceprogress;
+			}
+			printf ( "Driver: check prototype freeze %s %d %d %d;%s\n", i < 2 ? "server" : "mainframe", steps [0], steps [1], steps [2], speed == comp->tracespeed ? "same speed" : "other speed" );
+			Leave ();
+		}
+	}
+	else if ( strcmp ( step, "frozen" ) == 0 ) {					// While somebody looks at the tracker
+		Computer *comp = OpenServer ();
+		comp->SetTraceSpeed ( 30 );
+		Route ( comp, 8 );
+		Me ()->GetConnection ()->BeginTrace ();
+		Me ()->GetConnection ()->traceprogress = 1;
+	}
+	else if ( strcmp ( step, "freezenow" ) == 0 ) ( (DeepFreeze *) Task ( "Deep_Freeze" ) )->Start ();
+	else if ( strncmp ( step, "locks", 5 ) == 0 ) {
+		SkeletonKey *key = (SkeletonKey *) Task ( "Skeleton_Key" );
+		RemoteInterface *remote = game->GetInterface ()->GetRemoteInterface ();
+		for ( int i = 0; i < 8; ++i ) {
+			int page = 0;
+			Computer *comp = WithLock ( i, page );
+			if ( !comp ) { printf ( "Driver: check prototype lock %s;nowhere\n", LOCKNAMES [i] ); continue; }
+			comp->SetRouteLimit ( 0 );
+			Go ( comp->ip );
+			remote->RunScreen ( page, comp );
+			ComputerScreen *next = comp->GetComputerScreen ( comp->GetComputerScreen ( page )->nextpage );
+			remote->SetSecurity ( " ", 10 );
+			Things ().keyuses = 0;
+			key->Start ();
+			printf ( "Driver: check prototype lock %s;%s;level %d;trace %d of %d;%d left;%s\n", LOCKNAMES [i], remote->GetComputerScreen () == next ? "open" : "closed", remote->security_level,
+					 Me ()->GetConnection ()->TraceInProgress (), comp->traceaction > 0 && ( i == 1 || comp->security.IsRunning_Monitor () ), Things ().KeyUsesLeft (), comp->name );
+			Leave ();
+		}
+		Go ( IP_INTERNIC );
+		int const before = Things ().KeyUsesLeft ();
+		key->Start ();
+		printf ( "Driver: check prototype no lock %d\n", before - Things ().KeyUsesLeft () );
+		Leave ();
+	}
+	else if ( strncmp ( step, "use:", 4 ) == 0 ) {					// Two copies in the memory, and so many uses
+		Me ()->rating.SetUplinkRating ( 8 );
+		memory->setSize ( memory->GetSize () + 12 );
+		for ( int i = 0; i < 2; ++i ) memory->insert ( Program ( "Skeleton_Key", 5 ) );
+		LookDays ( 1 );
+		Things ().keyuses = 0;
+		int page = 0;
+		Computer *comp = WithLock ( 1, page );
+		SkeletonKey *key = (SkeletonKey *) Task ( "Skeleton_Key" );
+		for ( int i = 0; i < number; ++i ) {
+			Go ( comp->ip );
+			game->GetInterface ()->GetRemoteInterface ()->RunScreen ( page, comp );
+			key->Start ();
+			int there = 0;
+			for ( size_t j = 0; j < memory->GetDataSize (); ++j ) if ( memory->GetDataFile (j) && strcmp ( memory->GetDataFile (j)->title, "Skeleton_Key" ) == 0 ) ++there;
+			printf ( "Driver: check prototype use %d;%d left;%d copies\n", i + 1, Things ().KeyUsesLeft (), there );
+			Leave ();
+		}
+		if ( number < 3 ) return;
+		int day = 0;
+		while ( Things ().KeyUsesLeft () == 0 && day < 400 ) { LookDays ( 1 ); ++day; for ( int i = 0; i < 5; ++i ) if ( day % 3 == 0 ) DeleteFile ( At ( Things ().Where ( Prototypes::Get (i).title ).c_str () ) ? At ( Things ().Where ( Prototypes::Get (i).title ).c_str () ) : comp, Prototypes::Get (i).title ); }
+		printf ( "Driver: check prototype new key %s, %d uses\n", day >= 60 && day < 400 ? "later" : "at once or never", Things ().KeyUsesLeft () );
+	}
 	else if ( strcmp ( step, "show" ) == 0 ) {
 		DataFormat data;
 		Things ().Save ( &data );
 		printf ( "Driver: check prototype show %s\n", OneLine ( data.getData ( "prototypes" ) ).c_str () );
 	}
+
+}
+
+// ============================================================================
+// How different kinds of agents live for three times 60 days, with a job on every second one
+
+static double paid, plain;											// Received, and the same without everything that 1.2 adds
+
+static void DoJob ( Mission *mission )								// Without leaving logs
+{
+
+	int part, parts, bonus;
+	char name [SIZE_COMPANY_NAME];
+	double const base = mission->payment * 100.0 / ( 100 + mission->bonus );
+	bool const contract = ContractGenerator::IsPart ( mission, part, parts, bonus, name, sizeof ( name ) );
+	double const last = contract && part == parts ? bonus : 0;
+	paid += mission->payment + last + ( mission->race == Mission::RACE_RUNNING ? Rival::Extra ( mission ) : 0 );
+	plain += base + last;
+
+	std::string const ip = mission->completionA ? mission->completionA : "", file = mission->TYPE == MISSION_STEALFILE && mission->completionB ? mission->completionB : "";
+	std::string first;
+	if ( At ( ip.c_str () ) ) {
+		Route ( At ( ip.c_str () ), 10 );
+		if ( Me ()->GetConnection ()->GetSize () > 2 ) first = Me ()->GetConnection ()->vlocations.get (1);
+		LogBank *bank = &(At ( ip.c_str () )->logbank);
+		for ( size_t i = 0; i < bank->logs.size (); ++i )
+			if ( bank->logs.valid (i) && strcmp ( bank->logs.get (i)->fromname, "PLAYER" ) == 0 ) bank->logs.get (i)->SetSuspicious ( LOG_SUSPICIOUS );
+	}
+
+	if ( CanDo ( mission ) ) Work ( mission );
+	bool open = false;
+	for ( size_t i = 0; i < Me ()->missions.size (); ++i ) if ( Me ()->missions.get (i) == mission ) open = true;
+	if ( open ) {														// Of a kind that nobody can do here
+		Message *report = new Message ();
+		report->SetTo ( mission->contact );
+		report->SetFrom ( "PLAYER" );
+		MissionGenerator::MissionCompleted ( mission, Me (), report );
+		report->Deleteme ( true );
+		for ( size_t i = 0; i < Me ()->missions.size (); ++i ) if ( Me ()->missions.get (i) == mission ) { Me ()->RemoveMission ( (int) i ); break; }
+	}
+
+	Leave ();
+	if ( At ( ip.c_str () ) ) CleanLogs ( At ( ip.c_str () ), 4 );
+	if ( At ( first.c_str () ) ) CleanLogs ( At ( first.c_str () ), 4 );
+	if ( !file.empty () ) DeleteFile ( Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE ), file.c_str () );
+
+}
+
+static void Unlist ( Mission const *mission )
+{
+
+	for ( size_t i = 0; i < Uplink ()->missions.size (); ++i )
+		if ( Uplink ()->missions.get (i) == mission ) { Uplink ()->RemoveMission ( (int) i ); return; }
+
+}
+
+static bool Possible ( Mission const *mission )
+{
+
+	return mission->takenby.empty () && mission->payment > 0 && mission->minuplinkrating <= Me ()->rating.uplinkrating &&
+		   !Relations::Refuses ( game->GetWorld ()->GetCompany ( mission->employer ) );
+
+}
+
+static void Days ( char const *profile )
+{
+
+	bool const friends = strcmp ( profile, "friends" ) == 0, disliked = strcmp ( profile, "disliked" ) == 0;
+	Offers &offers = game->GetWorld ()->plotgenerator.offers;
+	Rival &rival = TheRival ();
+	std::vector <Company *> const companies = Companies ();
+	Me ()->rating.SetUplinkRating ( 6 );
+	Forget ();
+
+	for ( int period = 0; period < 3; ++period ) {
+		paid = plain = 0;
+		int jobs = 0, answered = 0, contracts = 0, races = 0, least = 100, refused = 0, lowest = 0;
+		for ( int day = 0; day < 60; ++day ) {
+
+			if ( Me ()->GetBalance () < 50000 ) Me ()->ChangeBalance ( 50000, "Savings" );
+			if ( disliked ) for ( int i = 0; i < 5; ++i ) companies [i * companies.size () / 5]->SetOpinion ( -60 );
+
+			if ( friends && !offers.Waiting ().empty () ) {
+				for ( size_t i = Me ()->messages.size (); i-- > 0; ) {
+					Message *mail = Me ()->messages.get (i);
+					if ( strcmp ( mail->GetSubject (), "Private offer" ) != 0 ) continue;
+					size_t const before = Me ()->missions.size ();
+					std::string const from = mail->from;
+					Reply ( from.c_str (), "Private offer" );
+					if ( Me ()->missions.size () > before ) ++answered;
+					break;
+				}
+			}
+			for ( size_t i = Me ()->messages.size (); friends && i-- > 0; ) {							// Every contract as well
+				Message *mail = Me ()->messages.get (i);
+				std::string const subject = mail->GetSubject (), from = mail->from;
+				if ( subject.compare ( 0, 16, "Contract offer: " ) != 0 ) continue;
+				size_t const before = Me ()->missions.size ();
+				Message *answer = new Message ();
+				answer->SetTo ( from.c_str () );
+				answer->SetFrom ( "PLAYER" );
+				answer->SetSubject ( "Re" );
+				answer->SetBody ( subject.c_str () );
+				ContractGenerator::PlayerWrites ( answer );
+				answer->Deleteme ( true );
+				if ( Me ()->missions.size () > before ) ++contracts;
+				break;
+			}
+
+			if ( day % 2 == 0 ) {
+				Mission *mission = Me ()->missions.size () > 0 ? Me ()->missions.get (0) : NULL;		// Of a contract, or an offer
+				if ( !mission ) {
+					std::vector <Mission *> open;
+					bool others = true;									// Kinds that nobody can really do here, only for want of something better
+					for ( size_t i = 0; i < Uplink ()->missions.size (); ++i )
+						if ( Possible ( Uplink ()->missions.get (i) ) && CanDo ( Uplink ()->missions.get (i) ) ) others = false;
+					for ( size_t i = 0; i < Uplink ()->missions.size (); ++i ) {
+						Mission *other = Uplink ()->missions.get (i);
+						if ( !Possible ( other ) || ( !others && !CanDo ( other ) ) ) continue;
+						if ( friends && !open.empty () && other->bonus != open [0]->bonus ) {
+							if ( other->bonus < open [0]->bonus ) continue;
+							open.clear ();
+						}
+						open.push_back ( other );
+					}
+					if ( !open.empty () ) {
+						mission = open [NumberGenerator::RandomNumber ( (int) open.size () )];
+						Unlist ( mission );
+						Me ()->GiveMission ( mission );
+					}
+				}
+				if ( mission ) {
+					if ( friends && mission->race == Mission::RACE_OFFERED ) rival.Start ( mission );
+					if ( mission->race == Mission::RACE_RUNNING ) ++races;
+					DoJob ( mission );
+					++jobs;
+				}
+			}
+			Day ();
+
+			int all = 0, open = 0;
+			for ( size_t i = 0; i < Uplink ()->missions.size (); ++i ) {
+				Company const *client = game->GetWorld ()->GetCompany ( Uplink ()->missions.get (i)->employer );
+				++all;
+				if ( !Relations::Refuses ( client ) ) ++open;
+			}
+			if ( all > 0 ) least = std::min ( least, 100 * open / all );
+			refused += all - open;
+			for ( size_t i = 0; i < companies.size (); ++i ) lowest = std::min ( lowest, companies [i]->opinion );
+		}
+		printf ( "Driver: check days %s %d jobs, %d percent, %d lowest, %d least open, %d refused, %d offers, %d contracts, %d races, %d mails\n", profile, jobs,
+				 plain > 0 ? (int) ( 100 * paid / plain + 0.5 ) : 0, lowest, least, refused, answered, contracts, races, (int) Me ()->messages.size () );
+	}
+
+	// And one visit with all of its logs left
+
+	Computer *target = OpenServer ();
+	Company *owner = Named ( target->companyname );
+	int const before = owner->opinion;
+	Visit ( target );
+	Notice ( target );
+	printf ( "Driver: check careless %d\n", owner->opinion - before );
+
+}
+
+// The texts in the files of 20 jobs of the list
+
+static void Texts ()
+{
+
+	int twice = 0, files = 0;
+	for ( int agent = 0; agent < 5; ++agent ) {
+		std::map <std::string, int> read;								// Which text, and in which job
+		for ( int i = 0; i < 20; ++i ) {
+			Mission *mission = JobOf ( NULL, agent + 4 );
+			if ( !mission || ( mission->TYPE != MISSION_STEALFILE && mission->TYPE != MISSION_DESTROYFILE ) || !At ( mission->completionA ) ) continue;
+			Me ()->GiveMission ( mission );
+			Computer *target = At ( mission->completionA );
+			for ( size_t j = 0; j < target->databank.GetDataSize (); ++j ) {
+				Data *file = target->databank.GetDataFile (j);
+				if ( !file || ( strcmp ( mission->completionB, "ALL" ) != 0 && strcmp ( mission->completionB, file->title ) != 0 ) ) continue;
+				if ( file->contents && *file->contents ) continue;		// Another job has been here
+				FileTexts::Mark ( file, target );
+				FileTexts::Mark_ mark;
+				if ( !FileTexts::Parse ( file, mark ) ) continue;
+				if ( mark.hint != FileTexts::JOB ) continue;
+				++files;
+				std::string const text = mark.argument.substr ( 0, mark.argument.find ( ',' ) );
+				if ( read.count ( text ) && read [text] != i ) ++twice;
+				read [text] = i;
+			}
+			Me ()->RemoveMission ( Me ()->missions.size () - 1 );
+		}
+	}
+	printf ( "Driver: check days texts %d files, %d again\n", files, twice );
+
+}
+
+static void Planting ()
+{
+
+	Me ()->rating.SetUplinkRating ( 6 );
+	Computer *target = OpenServer ();
+	Mission *mission = MissionGenerator::Generate_PlantFile ( Companies () [1], target, 1 );
+	Unlist ( mission );
+	Me ()->GiveMission ( mission );
+	MissionGenerator::SendFileToPlant ( mission, Me () );
+	printf ( "Driver: check days planting %s\n", OneLine ( LastMail ()->GetBody () ).c_str () );
 
 }
 
@@ -2328,6 +2729,11 @@ void WorldCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "race" ) == 0 )		RaceCheck ( step );
 	else if ( strcmp ( what, "prototype" ) == 0 )	PrototypeCheck ( step );
 	else if ( strcmp ( what, "files" ) == 0 )		Files ( step );
+	else if ( strcmp ( what, "days" ) == 0 ) {
+		if ( strcmp ( step, "texts" ) == 0 )			Texts ();
+		else if ( strcmp ( step, "planting" ) == 0 )	Planting ();
+		else											Days ( step );
+	}
 	else if ( strcmp ( what, "biometrics" ) == 0 )	Biometrics ( step );
 	else if ( strcmp ( what, "pccontrol" ) == 0 )	PcControl ( step );
 	else if ( strcmp ( what, "save" ) == 0 )		for ( int i = 0; i < atoi ( step ); ++i ) { game->GetWorld ()->Dirty (); SaveNow (); }

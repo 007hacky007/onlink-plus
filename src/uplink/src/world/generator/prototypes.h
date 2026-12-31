@@ -23,6 +23,7 @@ class Computer;
 class DataFormat;
 
 #define PROTOTYPES_AT_ONCE 2
+#define SKELETONKEY_USES 3
 #define PROTOTYPE_AGAIN_DAYS 60						// Until a lost one is somewhere again
 #define PROTOTYPE_TELL_CHANCE 25						// Percent of the jobs for a company that trusts the player
 
@@ -51,6 +52,7 @@ protected:
 
 	std::map <std::string, Place> places;				// By title
 	std::string rivalhad;								// This one has had theirs
+	int keyuses;										// Of the Skeleton_Key that there is now
 	Date next;
 	mutable CrissCross::System::Mutex m;				// All this is saved by another thread
 
@@ -72,6 +74,9 @@ public:
 	std::string Where ( char const *title ) const;		// Address, or empty
 	bool Hint ( std::string &title, std::string &company ) const;	// Of one that lies with a company
 	void Tell ( Company const *company ) const;		// They trust the player, and write
+
+	int KeyUsesLeft () const { return SKELETONKEY_USES - keyuses; }		// All copies share them
+	void UseKey ();										// The last time breaks it
 
 	void Look ();										// Where everything is, once a day
 	void Update ();

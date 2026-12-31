@@ -1,10 +1,12 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/tracetracker.cpp
 base-sha256 cfc4565433b99be6a9d40d34e4d700021aa8e1337f27bda2c7b0e55b31c003c9
-result-sha256 586a0c409ff8653cf3565f477da58c03010ca1a460c99bbf9ce3c92a01c62423
+result-sha256 128b655773910f2a21cbcff656a850a1e3004cac7d90e08b43ec23615bf1fe63
 @@ 28 0 2 -
 +#include "interface/interface.h"
 +#include "interface/interfacescreen.h"
+@@ 29 0 1 -
++#include "interface/taskmanager/smalltools.h"
 @@ 37 0 3 -
 +int TraceTracker::x;
 +int TraceTracker::y;
@@ -42,7 +44,8 @@ result-sha256 586a0c409ff8653cf3565f477da58c03010ca1a460c99bbf9ce3c92a01c62423
 @@ 171 2 0 TraceTracker::TraceTracker
 @@ 177 0 1 TraceTracker::TraceTracker
 +
-@@ 179 1 6 TraceTracker::TraceTracker
+@@ 179 1 7 TraceTracker::TraceTracker
++	lasttick = 0;
 +
 +	// Stays where the player moved the last one
 +
@@ -68,6 +71,14 @@ result-sha256 586a0c409ff8653cf3565f477da58c03010ca1a460c99bbf9ce3c92a01c62423
 +		}
 @@ 223 1 1 TraceTracker::Tick
 +		EclButton *button = EclGetButton ( displayname );
+@@ 243 0 7 TraceTracker::Tick
++        // A frozen trace comes later
++
++        int const now = (int) EclGetAccurateTime ();
++        if ( lasttick != 0 && DeepFreeze::Active () ) traceestimate += now - lasttick;
++        lasttick = now;
++
++        //
 @@ 251 1 1 TraceTracker::Tick
 +                    SgPlaySound ( "sounds/tracebleep.wav", true );
 @@ 316 1 1 TraceTracker::Tick

@@ -133,7 +133,8 @@ static char const *const PROTOTYPES [] = {
 
 static int const EACH = 12;
 
-// Files that somebody wanted to have: research, corporate, customers, software.  Five of each
+// Files that somebody wanted to have: research, corporate, customers, software.  Ten of each,
+// so that none returns within 20 jobs
 
 static char const *const JOBS [] = {
 	"Series {n} works. Nobody outside this building knows it yet, and {e} would give a lot to be the first.",
@@ -141,24 +142,44 @@ static char const *const JOBS [] = {
 	"Half of the formula is in this file. The other half is with {b}. {e} has asked for both.",
 	"We are about {n} months ahead of {e}. That is the only thing that keeps our price up.",
 	"The samples go to the safe. {e} has tried to buy one from our driver.",
+	"Attempt {n}: it did not explode. Please write that to the investors, but in other words. {e} still has the old mixture.",
+	"The patent is not filed yet. Until {w} everything in this file belongs to whoever reads it first, and that must not be {e}.",
+	"{a} has found the error. It was in our favour for {n} months. If {e} repeats the test, they will find it as well.",
+	"Drawings of the second prototype. The first one was seen by a visitor who had a very good camera and a card of {e}.",
+	"We do not know why it works. {b} asks everybody to stop saying so on the phone, because {e} is listening.",
 	"Turnover: {m} credits. Debts: not in this report. If {e} reads this, they will know when to buy.",
 	"The board meets on {w}. {b} wants to sell a part of {c}, and {e} is on the list.",
 	"Wages, bonuses and the reasons for them. {e} would find {n} people here who are easy to hire.",
 	"Our contract runs out in {n} months. {e} must not learn what we pay today.",
 	"Minutes: {b} was against it, everybody else was asleep. The offer to {e} stays secret.",
+	"The new building costs {m} credits more than planned. If {e} asks, it was planned like that.",
+	"{b} leaves us on {w}. The new employer is {e}, and the farewell party is cancelled.",
+	"Prices for the next tender, lowest first. {e} would only have to stay one credit below.",
+	"We will close the office by the river. {n} people do not know it yet, and one of them has a friend at {e}.",
+	"What we have paid to whom, and what for. {b} calls it advertising. {e} would call the police.",
 	"{n}00 customers with address and number. {e} has lost most of them to us and would like them back.",
 	"Customers who have complained are marked. Those who would leave for {e} are marked twice.",
 	"Discounts: what each customer really pays. If this gets to {e}, we can close.",
 	"The largest customer pays {m} credits a year. Their name is not to be told to anybody from {e}.",
 	"New customers since {w}: {n}. All of them came from {e}, and we know who sent them.",
+	"Unpaid bills, sorted by excuse. {e} would like to know who is short of money.",
+	"These {n} customers have the private number of {b}. Nobody at {e} should have it too.",
+	"Birthdays, hobbies, names of the dogs. It took us years. {e} sends the same card to everybody.",
+	"Customers who believe that they are the only ones with a discount: {n}. {e} could tell them.",
+	"Returned goods and the true reasons. The answer to all letters is still: we have never heard of this. {e} has.",
 	"Source code, build {n}. It has the same mistake as the program of {e}. This is no coincidence.",
 	"The licence check can be passed by holding a key. Please fix it before {e} finds out.",
 	"Release is on {w}. {e} believes that we are still at the planning stage.",
 	"The new version is {n} times as fast. {a} has removed the part that made it slow for the customers of {e}.",
 	"List of open holes, not repaired yet. Worth {m} credits to somebody like {e}.",
+	"The demonstration for the customers is a film. The real program follows on {w}. {e} must not see the difference.",
+	"{a} has written this in {n} nights and has not commented a line. If we lose the file, we ask {e} for their copy.",
+	"Remove the greeting to {e} from the start screen before anybody sees it. It was funny when we had no customers.",
+	"The program counts how often it is started and tells us. {n} of the copies are running at {e}.",
+	"Build {n} deletes the disk if the date is wrong. We ship it anyway, but not to {e}, they would notice.",
 };
 
-static int const JOBKINDS = 4, JOBEACH = 5;
+static int const JOBKINDS = 4, JOBEACH = 10;
 
 static char const *const LOGINS [] = {
 	"The account for the new colleague is ready:\n{1}\nName {2}, code {3}\nThe code has to be changed on the first day. Nobody ever does.",
@@ -269,7 +290,7 @@ FileTexts::FileTexts ()
 
 	counter = NumberGenerator::RandomNumber ( 4 * EACH );
 	jobcounter = NumberGenerator::RandomNumber ( JOBKINDS * JOBEACH );
-	researchcounter = datacounter = jobcounter;
+	for ( int i = 0; i < JOBKINDS; ++i ) kinds [i] = jobcounter;
 
 }
 
@@ -354,24 +375,21 @@ void FileTexts::Mark ( Data *file, Computer *source )
 	mark.company = company->name;
 	mark.hint = NOTHING;
 
-	// A job that copies everything has about ten files, and three of them are what the client is after
+	// A job that copies everything has about ten files, and one of them is what the client is after
 
 	Mission *job = JobOf ( file, source );
-	int const kind = Kind ( file );
+	int kind = Kind ( file );
 	char const *const number = strrchr ( file->title, ' ' );
-	if ( kind >= 0 && number && atoi ( number ) < 3 ) {
-		mark.hint = JOB;
-		mark.argument = Number ( kind * JOBEACH + texts.jobcounter % JOBEACH );
-	}
+	if ( kind >= 0 && number && atoi ( number ) == 0 ) mark.hint = JOB;
 	else if ( kind == -1 && job ) {
 		bool const research = strstr ( job->description, "research" ) != NULL;			// Or software
-		int const step = ( research ? texts.researchcounter++ : texts.datacounter++ ) % ( 2 * JOBEACH );
+		int const one = research ? 0 : 1, other = research ? 3 : 2;
 		mark.hint = JOB;
-		mark.argument = Number ( !research ? JOBEACH + step : step < JOBEACH ? step : 2 * JOBEACH + step );
+		kind = texts.kinds [one] <= texts.kinds [other] ? one : other;					// The one that was read less
 	}
 
 	if ( mark.hint == JOB ) {
-		mark.argument += std::string ( "," ) + ( job ? job->employer : "" );
+		mark.argument = Number ( kind * JOBEACH + texts.kinds [kind]++ % JOBEACH ) + "," + ( job ? job->employer : "" );
 		mark.seed = texts.jobcounter++;
 	}
 	else {
@@ -562,8 +580,8 @@ void FileTexts::Load ( DataFormat *data )
 
 	counter = data->getInt ( "filetexts" );
 	jobcounter = data->getInt ( "filetextsjobs" );
-	researchcounter = data->getInt ( "filetextsresearch" );
-	datacounter = data->getInt ( "filetextsdata" );
+	char const *used = data->getData ( "filetextskinds" );
+	if ( used ) sscanf ( used, "%d;%d;%d;%d", kinds, kinds + 1, kinds + 2, kinds + 3 );
 
 }
 
@@ -572,7 +590,8 @@ void FileTexts::Save ( DataFormat *data ) const
 
 	data->insert ( "filetexts", counter );
 	data->insert ( "filetextsjobs", jobcounter );
-	data->insert ( "filetextsresearch", researchcounter );
-	data->insert ( "filetextsdata", datacounter );
+	char used [64];
+	UplinkSnprintf ( used, sizeof ( used ), "%d;%d;%d;%d", kinds [0], kinds [1], kinds [2], kinds [3] );
+	data->insert ( "filetextskinds", used );
 
 }

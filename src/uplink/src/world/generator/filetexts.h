@@ -38,7 +38,7 @@ protected:
 
 	int counter;									// Texts come in turn, so that none is back soon
 	int jobcounter;
-	int researchcounter, datacounter;				// Of the jobs that copy one file
+	int kinds [4];									// How many texts of each kind have been used
 
 protected:
 

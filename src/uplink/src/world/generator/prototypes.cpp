@@ -42,16 +42,21 @@ static Prototype const PROTOTYPES [] = {
 	{ "Night_Shift",	2,	SOFTWARETYPE_SECURITY,	4 },
 	{ "Magpie",			3,	SOFTWARETYPE_FILEUTIL,	5 },
 	{ "Long_Ear",		2,	SOFTWARETYPE_OTHER,		5 },
+	{ "Mimic",			3,	SOFTWARETYPE_SECURITY,	6 },
+	{ "Deep_Freeze",	4,	SOFTWARETYPE_SECURITY,	7 },
+	{ "Skeleton_Key",	5,	SOFTWARETYPE_CRACKERS,	8 },
 
 };
 
 // Whoever has such a name builds things. When none fits, any company will do
 
-static char const *const TECHNOLOGY [] = { "Tech", "Soft", "System", "Electronic", "Robotic", "Lab", "Dynamics", "Network", "Comput", "Engineering", "Instruments", "Data" };
+static char const *const BUILDERS [] = { "Tech", "Soft", "System", "Electronic", "Robotic", "Lab", "Dynamics", "Network", "Comput", "Engineering", "Instruments", "Data" };
 
 
 Prototypes::Prototypes ()
 {
+
+	keyuses = 0;
 }
 
 int Prototypes::Count ()
@@ -135,7 +140,7 @@ Computer *Prototypes::Home ( Prototype const &prototype ) const
 		bool taken = false, builder = false;
 		for ( std::map <std::string, Place>::const_iterator j = places.begin (); j != places.end (); ++j ) taken = taken || ( At ( j->second.ip ) && strcmp ( At ( j->second.ip )->companyname, company->name ) == 0 );
 		if ( taken ) continue;
-		for ( size_t j = 0; j < sizeof ( TECHNOLOGY ) / sizeof ( TECHNOLOGY [0] ); ++j ) builder = builder || strstr ( company->name, TECHNOLOGY [j] );
+		for ( size_t j = 0; j < sizeof ( BUILDERS ) / sizeof ( BUILDERS [0] ); ++j ) builder = builder || strstr ( company->name, BUILDERS [j] );
 
 		for ( int j = 0; j < ( prototype.minrating < 8 ? 1 : 2 ); ++j ) {
 			Computer *comp = game->GetWorld ()->GetComputer ( j ? NameGenerator::GenerateCentralMainframeName ( company->name ) : NameGenerator::GenerateInternalServicesServerName ( company->name ) );
@@ -167,7 +172,24 @@ bool Prototypes::Put ( Prototype const &prototype, Computer *comp )
 
 	CrissCross::System::MutexHolder lock ( &m );
 	places [prototype.title].ip = comp->ip;
+	if ( strcmp ( prototype.title, "Skeleton_Key" ) == 0 ) keyuses = 0;
 	return true;
+
+}
+
+void Prototypes::UseKey ()
+{
+
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		++keyuses;
+	}
+	game->GetWorld ()->plotgenerator.Dirty ();
+	if ( KeyUsesLeft () > 0 ) return;
+
+	Player *player = game->GetWorld ()->GetPlayer ();
+	TakeAway ( player->GetGateway ( GATEWAYSTATUS_FILES ), "Skeleton_Key" );
+	TakeAway ( player->GetGateway ( GATEWAYSTATUS_SOFTWARE ), "Skeleton_Key" );
 
 }
 
@@ -344,6 +366,7 @@ void Prototypes::Load ( DataFormat *data )
 
 		if ( parts.size () == 2 && parts [0] == "next" ) next.SetDate ( parts [1].c_str () );
 		else if ( parts.size () == 2 && parts [0] == "rivalhad" ) rivalhad = parts [1];
+		else if ( parts.size () == 2 && parts [0] == "keyuses" ) keyuses = atoi ( parts [1].c_str () );
 		else if ( parts.size () == 4 && Get ( parts [0].c_str () ) ) {
 			Place &place = places [parts [0]];
 			place.ip = parts [1];
@@ -361,7 +384,7 @@ void Prototypes::Save ( DataFormat *data ) const
 	CrissCross::System::MutexHolder lock ( &m );
 
 	std::string text;
-	if ( !places.empty () ) text = std::string ( "next;" ) + next.GetSaveString () + "\nrivalhad;" + rivalhad + "\n";
+	if ( !places.empty () ) text = std::string ( "next;" ) + next.GetSaveString () + "\nrivalhad;" + rivalhad + "\nkeyuses;" + (char) ( '0' + keyuses ) + "\n";
 	for ( std::map <std::string, Place>::const_iterator i = places.begin (); i != places.end (); ++i )
 		text += i->first + ";" + i->second.ip + ( i->second.owned ? ";1;" : ";0;" ) + i->second.again.GetSaveString () + "\n";
 	data->insert ( "prototypes", text.c_str (), DataFormat::TYPE_STRING );

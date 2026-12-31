@@ -1,13 +1,15 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/tracetracker.h
 base-sha256 5f45f8e0cb7a84b78e4f08579394d4a3a0e6e4ce9184f224d949258f3b8644c5
-result-sha256 74e51b24a0a9d9e2e91d122c01f1a60791b1f0e3119f987f58d26289e2bfc9e5
+result-sha256 87538b73d2e9bb01731b57d94db4af85fb4fd64aa997fe798f8774dedf7d4757
 @@ 14 0 4 -
 +public:
 +
 +	static int x, y;								// Where it was last
 +
 @@ 16 1 0 -
+@@ 22 0 1 -
++	int lasttick;                                   // For the time that a Deep Freeze takes away
 @@ 28 2 1 -
 +    static void TraceDraw ( EclButton *button, bool highlighted, bool clicked );
 @@ 31 2 4 -

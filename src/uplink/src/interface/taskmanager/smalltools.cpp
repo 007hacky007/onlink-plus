@@ -3,6 +3,7 @@
 #include "vanbakel.h"
 #include "eclipse.h"
 #include "gucci.h"
+#include "soundgarden.h"
 
 #include "app/app.h"
 #include "app/globals.h"
@@ -11,6 +12,7 @@
 #include "game/game.h"
 
 #include "world/world.h"
+#include "world/connection.h"
 #include "world/player.h"
 #include "world/vlocation.h"
 #include "world/company/company.h"
@@ -86,6 +88,66 @@ void LongEar::CreateParts ()
 	EclRegisterButtonCallbacks ( PartName ( "status" ).c_str (), PanelDraw, NULL, NULL, NULL );
 
 }
+
+DeepFreeze::DeepFreeze () : PanelTask ( "deepfreeze", "Deep Freeze", "Stop the trace on your connection for 20 seconds", 4 )
+{
+}
+
+bool DeepFreeze::Active ()
+{
+
+	Connection *connection = game->GetWorld ()->GetPlayer ()->GetConnection ();
+	return connection->frozen && connection->TraceInProgress () && game->GetWorld ()->date.Before ( &(connection->thaw) );
+
+}
+
+void DeepFreeze::Start ()
+{
+
+	Connection *connection = game->GetWorld ()->GetPlayer ()->GetConnection ();
+
+	if ( !connection->Connected () || !connection->TraceInProgress () ) {
+		SetText ( "No trace found." );
+		return;
+	}
+	if ( connection->frozen ) {
+		SetText ( Active () ? "Frozen" : "It worked once" );
+		return;
+	}
+
+	// Its next step comes later by that much
+
+	connection->frozen = true;
+	connection->nexttrace.AdvanceSecond ( DEEPFREEZE_SECONDS );
+	connection->thaw.SetDate ( &(game->GetWorld ()->date) );
+	connection->thaw.AdvanceSecond ( DEEPFREEZE_SECONDS );
+	SetText ( "Frozen" );
+	SgPlaySound ( "sounds/runsoftware.wav", true );
+
+}
+
+void DeepFreeze::Tick ( int n )
+{
+
+	if ( !IsInterfaceVisible () ) return;
+
+	// The bar gets shorter
+
+	int left = 0;
+	if ( Active () ) {
+		Date date;
+		date.SetDate ( &(game->GetWorld ()->date) );
+		while ( left < DEEPFREEZE_SECONDS && date.Before ( &(game->GetWorld ()->GetPlayer ()->GetConnection ()->thaw) ) ) {
+			date.AdvanceSecond ( 1 );
+			++left;
+		}
+	}
+	SetProgress ( (float) left / DEEPFREEZE_SECONDS );
+
+}
+
+// ============================================================================
+
 
 static std::string Standing ( Company const *company )
 {

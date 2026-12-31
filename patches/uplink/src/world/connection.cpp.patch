@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/connection.cpp
 base-sha256 d0f83b85565181b38294dad57e55d6f33017f4f5e8f885d8b7ddc977b5f342da
-result-sha256 7e52afb26128f5be34c217826da5f5889c88bb3fd2fe7e924ff4e97d9099db12
+result-sha256 7e5e5b4f991fd94f7db13c5269bbac29bb2326ec52139e556dcffdafaf6936fe
 @@ 8 0 4 -
 +#include "game/data/data.h"
 +
@@ -19,9 +19,10 @@ result-sha256 7e52afb26128f5be34c217826da5f5889c88bb3fd2fe7e924ff4e97d9099db12
 +
 @@ 32 1 1 Connection::Connection
 +	owner = NULL;
-@@ 35 0 2 Connection::Connection
+@@ 35 0 3 Connection::Connection
 +	bounceid = 0;
 +	jammed = false;
++	frozen = false;
 @@ 40 2 3 Connection::~Connection
 +
 +	DeleteLListData ( &vlocations );
@@ -157,11 +158,12 @@ result-sha256 7e52afb26128f5be34c217826da5f5889c88bb3fd2fe7e924ff4e97d9099db12
 +
 +			Dirty ();
 @@ 182 7 0 Connection::EndTrace
-@@ 192 0 5 Connection::Connect
+@@ 192 0 6 Connection::Connect
 +	char bouncetext [16];
 +	UplinkSnprintf ( bouncetext, sizeof ( bouncetext ), "%d", bounceid );
 +
 +	jammed = false;
++	frozen = false;
 +
 @@ 193 2 10 Connection::Connect
 +

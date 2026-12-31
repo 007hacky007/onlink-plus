@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/connection.h
 base-sha256 7fc817bff6c73a83f2a365a1784cd194f4a3de6559ff08a3ca1ab6bd630be4ff
-result-sha256 6c2eccc90ce7c4a8fcfff8302ec315ca8bbc2f9af27a877711d544bb0a69ade8
+result-sha256 0f147be95bbb1d33c3595a176e221ed5fd66a3f5bd8dd58e856fa100c17d2a0f
 @@ 24 0 2 -
 +extern char const *SAVE_NAME_CONNECTION;		// Name of the list of addresses in a saved game
 +
@@ -9,9 +9,11 @@ result-sha256 6c2eccc90ce7c4a8fcfff8302ec315ca8bbc2f9af27a877711d544bb0a69ade8
 +	Person *owner;
 @@ 34 0 1 -
 +	BTree <char *> vlocationindex;			// The same addresses, to look one up
-@@ 38 0 2 -
+@@ 38 0 4 -
 +	unsigned long bounceid;					// Number of this route, for the logs on the way
 +	bool jammed;							// A Trace Jammer has worked on it.  Not saved
++	bool frozen;							// The same for a Deep Freeze
++	Date thaw;
 @@ 44 1 1 -
 +	void SetOwner ( Person *_owner );
 @@ 46 1 1 -

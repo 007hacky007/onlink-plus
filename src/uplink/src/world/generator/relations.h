@@ -26,6 +26,9 @@ class DataFormat;
 class Mission;
 
 
+#define FEUD_DAYS 60									// That a company believes the name in a log
+
+
 class Relations
 {
 
@@ -53,6 +56,7 @@ protected:
 	std::map <std::string, std::string> reasons;	// Why a company is angry: "in", "failed", or "partner" and a name
 	std::map <std::string, Date> struck;			// When a company did something last
 	std::map <std::string, Blacklist> blacklists;	// By the company that made it
+	std::map <std::string, Date> feuds;				// Pairs who are rivals only for a time, and until when
 	Plan plan;
 	mutable CrissCross::System::Mutex m;			// All this is saved by another thread
 
@@ -79,6 +83,9 @@ public:
 
 	static bool Knows ( std::string const &company, std::string const &rival );	// The player knows that they are rivals
 	static void Learn ( std::string const &company, std::string const &rival );
+
+	static void Feud ( std::string const &a, std::string const &b, int days );	// Rivals for so long, and no partners meanwhile
+	static void Blame ( Computer *comp, std::string const &company );	// Somebody else was there, as they believe
 
 	static int Level ( Company const *company );
 	static int Character ( Company const *company );						// -1 ruthless, 1 honourable

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/logbank.cpp
 base-sha256 07a7b738d0d722b456170e6527e1123e28bb475252e397ea36ecb471fee64c8a
-result-sha256 58b407aaef8e5b245f3e4e35d12d1bed029e830ef396088e69c6990699b948ee
+result-sha256 0cb5d246142c990b198c43e53eb4ba8b227427883e9c0cb1ebe8c13a57170456
 @@ 2 1 4 -
 +#include <algorithm>
 +#include <sstream>
@@ -10,6 +10,8 @@ result-sha256 58b407aaef8e5b245f3e4e35d12d1bed029e830ef396088e69c6990699b948ee
 @@ 14 0 2 -
 +#include "world/company/company.h"
 +#include "world/vlocation.h"
+@@ 16 0 1 -
++#include "interface/taskmanager/mimic.h"
 @@ 18 0 2 -
 +
 +static CrissCross::System::Mutex m;
@@ -418,18 +420,19 @@ result-sha256 58b407aaef8e5b245f3e4e35d12d1bed029e830ef396088e69c6990699b948ee
 @@ 325 1 2 LogBank::Save
 +	UplinkAssert ( first_ip );
 +	UplinkAssert ( date );
-@@ 327 1 5 LogBank::Save
+@@ 327 1 6 LogBank::Save
 +	Date lowerdate, upperdate;
 +	lowerdate.SetDate ( date );
 +	upperdate.SetDate ( date );
 +	lowerdate.AdvanceSecond ( -10 );
 +	upperdate.AdvanceSecond ( 10 );
++	std::string blamed;
 @@ 329 1 1 LogBank::Save
 +	for ( size_t i = 0; i < logs.size (); ++i ) {
 @@ 331 2 3 LogBank::Save
 +		AccessLog const *log = logs.valid (i) ? logs.get (i) : NULL;
 +		if ( !log || log->TYPE == LOG_TYPE_DELETED || log->SUSPICIOUS < LOG_SUSPICIOUS || !log->data2 ||
-+			 log->date.Before ( &lowerdate ) || log->date.After ( &upperdate ) ) continue;
++			 log->date.Before ( &lowerdate ) || log->date.After ( &upperdate ) || Mimic::Blamed ( log, blamed ) ) continue;
 @@ 334 2 1 LogBank::Save
 +		// A connection has at most as many steps as the world has computers
 @@ 337 2 4 LogBank::Save
