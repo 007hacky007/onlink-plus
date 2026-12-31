@@ -48,6 +48,7 @@
 #include "interface/taskmanager/recordmonitor.h"
 #include "interface/taskmanager/decoymaker.h"
 #include "interface/localinterface/pccontrol_interface.h"
+#include "interface/localinterface/terminal_interface.h"
 #include "interface/localinterface/localinterface.h"
 #include "interface/localinterface/hud_interface.h"
 #include "world/company/sale.h"
@@ -2070,6 +2071,26 @@ static void TerminalCheck ( char const *step )
 		}
 		Terminal ( true );
 		Number ( count - 1 );
+	}
+	else if ( strcmp ( step, "lines" ) == 0 ) {						// About 32 letters fit into the panel at 1024x768, a longer line pushes the last one out
+		Gateway *gateway = Number (0);
+		int const status = gateway->status;
+		std::string const ip = gateway->ip;
+		size_t longest = 0;
+		strcpy ( gateway->ip, "255.255.255.255" );
+		gateway->GiveHUDUpgrade ( HUDUPGRADE_CPPCLIENT );
+		gateway->databank.setSize ( 128 );
+		Big ( "Thing", 100 );
+		for ( int i = 0; i < 64; ++i ) {
+			gateway->status = i;
+			( (TerminalInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen () )->ShowGateways ();
+			std::istringstream text ( EclGetButton ( "terminal_details 0" )->caption );
+			std::string line;
+			while ( std::getline ( text, line ) ) longest = std::max ( longest, line.size () );
+		}
+		gateway->status = status;
+		strcpy ( gateway->ip, ip.c_str () );
+		printf ( "Driver: check terminal lines %d letters\n", (int) longest );
 	}
 	else if ( strcmp ( step, "panel" ) == 0 ) {
 		bool const open = game->GetInterface ()->GetLocalInterface ()->InScreen () == SCREEN_TERMINAL;

@@ -142,10 +142,17 @@ std::string TerminalInterface::Tasks ( Gateway const *gateway )
 {
 
 	static char const *const names [] = { "Screens", "CPU", "Update", "Data", "Staging", "Development" };	// As the Administration Panel calls them
-	std::string text;
-	for ( int i = 0; i < 6; ++i )
-		if ( gateway->status & ( 1 << i ) && ( i < 5 || gateway->HasHUDUpgrade ( HUDUPGRADE_CPPCLIENT ) ) ) text += ( text.empty () ? "" : ", " ) + std::string ( names [i] );
-	return text.empty () ? "No tasks" : text;
+	std::string has, lacks;
+	int count = 0, missing = 0;
+	for ( int i = 0; i < ( gateway->HasHUDUpgrade ( HUDUPGRADE_CPPCLIENT ) ? 6 : 5 ); ++i ) {
+		bool const on = ( gateway->status & ( 1 << i ) ) != 0;
+		std::string &text = on ? has : lacks;
+		text += ( text.empty () ? "" : ", " ) + std::string ( names [i] );
+		++( on ? count : missing );
+	}
+	if ( count == 0 ) return "No tasks";
+	if ( missing == 0 ) return "All tasks";
+	return count > 3 ? "All but " + lacks : has;						// The panel is narrow
 
 }
 
@@ -174,8 +181,8 @@ void TerminalInterface::ShowGateways ()
 		for ( size_t j = 0; j < gateway->databank.GetDataSize (); ++j ) if ( gateway->databank.GetDataFile (j) ) used += (int) gateway->databank.GetDataFile (j)->size;
 		int const size = (int) gateway->databank.GetSize (), visits = breakin.VisitsOf ( gateway );
 		char text [160];
-		if ( breakin.Visited ( gateway ) ) { UplinkSnprintf ( text, sizeof ( text ), "%s: %d of %d GQ used\n%s\nSomebody is %s", gateway->ip, used, size, Tasks ( gateway ).c_str (), steps [breakin.Step ()] ); }
-		else							   { UplinkSnprintf ( text, sizeof ( text ), "%s: %d of %d GQ used\n%s\nNobody is connected, %d %s", gateway->ip, used, size, Tasks ( gateway ).c_str (), visits, visits == 1 ? "visit" : "visits" ); }
+		if ( breakin.Visited ( gateway ) ) { UplinkSnprintf ( text, sizeof ( text ), "%s: %d of %d GQ\n%s\nSomebody is %s", gateway->ip, used, size, Tasks ( gateway ).c_str (), steps [breakin.Step ()] ); }
+		else							   { UplinkSnprintf ( text, sizeof ( text ), "%s: %d of %d GQ\n%s\nNobody is connected, %d %s", gateway->ip, used, size, Tasks ( gateway ).c_str (), visits, visits == 1 ? "visit" : "visits" ); }
 		SetText ( Name ( "details", i ), text );
 
 	}
