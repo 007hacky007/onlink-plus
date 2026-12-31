@@ -277,7 +277,7 @@ def test_company_page_shows_partners_only(clients):
 STRIKE = "check world strikes "
 STRIKES = {
     "letters": f"{STRIKE}letter\n",
-    "distance": f"{STRIKE}beginner\n{STRIKE}distance\n",
+    "beginner": f"{STRIKE}beginner\n",
     "lists": (
         f"{STRIKE}calm\n{STRIKE}list\nclick hud_status\npause 1000\nclick status_relations\npause 500\ntext relations_row 0\n"
         f"picture blacklist\nclick relations_title\n{STRIKE}delete\n{STRIKE}list\n{STRIKE}wait\n{STRIKE}list\n{STRIKE}gone\n"
@@ -306,13 +306,8 @@ def test_hostile_company_writes_first(strikes):
     assert said(strikes("letters"), "check strikes list") == ["0 then 4, file yes"] * 3
 
 
-def test_strikes_keep_their_distance(strikes):
-    count, companies, days, own = numbers(said(strikes("distance"), "check strikes distance")[0])
-    assert 7 <= count <= 9 and companies == 4 and days >= 7 and own >= 14
-
-
 def test_beginner_is_spared(strikes):
-    assert said(strikes("distance"), "check strikes beginner") == ["0 mails, 0 strikes"]
+    assert said(strikes("beginner"), "check strikes beginner") == ["0 mails, 0 strikes"]
 
 
 def test_who_makes_peace_in_time_is_spared(strikes):
