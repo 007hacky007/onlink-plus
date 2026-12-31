@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/rankingscreen_interface.cpp
 base-sha256 f7df0154f2673c9082928bdb3d208ca97385bd9b22695a8bae75e1336be51373
-result-sha256 d0e27a87b39325c59c7ed934139611d3af55de521d1c6d558da91682856cd2f0
+result-sha256 f45c3b72b2ffcec70e3ffd5d5364e5675826ea53a2779276f35cd967940391e4
 @@ 35 1 1 RankingScreenInterface::ExitClick
 +void RankingScreenInterface::ExitClick ( EclButton *button )
 @@ 45 1 1 RankingScreenInterface::ActiveAgentDraw
@@ -61,6 +61,27 @@ result-sha256 d0e27a87b39325c59c7ed934139611d3af55de521d1c6d558da91682856cd2f0
 +			}
 @@ 256 1 1 RankingScreenInterface::Create
 +			UplinkSnprintf ( cname, sizeof ( cname ), "%2lu  :  Agent %s", playerrank + 1, game->GetWorld ()->GetPlayer ()->handle );
+@@ 264 0 17 RankingScreenInterface::Create
++		}
++
++		// The rival agent as well
++
++		Rival const &rival = game->GetWorld ()->plotgenerator.rival;
++		for ( size_t i = 10; i < sorted.size (); ++i ) {
++
++			if ( sorted.get (i) != (Person *) rival.Get () ) continue;
++
++			char cname [128];
++			UplinkSnprintf ( cname, sizeof ( cname ), "%2lu  :  Agent %s", i + 1, rival.Handle ().c_str () );
++
++			EclRegisterButton ( 60, 360, 170, 15, cname, "", "ranking_rivalrank" );
++			EclRegisterButton ( 230, 360, 100, 15, sorted.get (i)->GetStatus () == PERSON_STATUS_NONE ? "Active" : "In Jail", "", "ranking_rivalstatus" );
++			EclRegisterButtonCallbacks ( "ranking_rivalrank", ActiveAgentDraw, NULL, NULL, NULL );
++			EclRegisterButtonCallbacks ( "ranking_rivalstatus", ActiveAgentDraw, NULL, NULL, NULL );
++
+@@ 300 0 2 RankingScreenInterface::Remove
++		EclRemoveButton ( "ranking_rivalrank" );
++		EclRemoveButton ( "ranking_rivalstatus" );
 @@ 307 1 1 RankingScreenInterface::IsVisible
 +bool RankingScreenInterface::IsVisible () const
 @@ 314 1 1 RankingScreenInterface::ScreenID

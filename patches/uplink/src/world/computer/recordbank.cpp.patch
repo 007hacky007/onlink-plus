@@ -1,7 +1,12 @@
 uplink-patch 1
 file uplink/src/world/computer/recordbank.cpp
 base-sha256 e79f9a23c223389b8fce5e0a4d21b463a81f597acbda3121ec4dcea2b7ccbe5a
-result-sha256 95628a7f97d53d9bb8df97171aabaeb9b27383a744704e2a4f869821379246cb
+result-sha256 e2c0a643ca15741a23bccd57e0719de5610c0d7a919277d5fb59a3c03d01bfee
+@@ 11 0 4 -
++#include "game/game.h"
++
++#include "world/world.h"
++#include "world/person.h"
 @@ 12 0 1 -
 +#include "world/scheduler/uplinkevent.h"
 @@ 13 0 1 -
@@ -169,6 +174,19 @@ result-sha256 95628a7f97d53d9bb8df97171aabaeb9b27383a744704e2a4f869821379246cb
 +	if ( results->size () > 0 ) 
 @@ 279 1 1 RecordBank::GetRandomRecord
 +Record *RecordBank::GetRandomRecord ( char const *query ) const
+@@ 284 0 12 RecordBank::GetRandomRecord
++	// Some people are not for ordinary jobs
++
++	for ( size_t i = records ? records->size () : 0; i-- > 0; ) {
++		char const *name = records->get (i)->getName ();
++		Person const *person = name ? game->GetWorld ()->GetPerson ( name ) : NULL;
++		if ( person && !person->istargetable && person->GetOBJECTID () == OID_AGENT ) records->remove (i);
++	}
++	if ( records && records->size () == 0 ) {
++		delete records;
++		records = NULL;
++	}
++
 @@ 286 3 3 RecordBank::GetRandomRecord
 +		int index = NumberGenerator::RandomNumber ( records->size () );
 +		UplinkAssert ( records->valid(index) );

@@ -1,0 +1,632 @@
+#ifdef WIN32
+#include <windows.h>
+#endif
+
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <algorithm>
+
+#include "app/app.h"
+#include "app/globals.h"
+#include "app/miscutils.h"
+#include "app/serialise.h"
+
+#include "game/game.h"
+#include "game/data/data.h"
+
+#include "world/world.h"
+#include "world/agent.h"
+#include "world/message.h"
+#include "world/player.h"
+#include "world/vlocation.h"
+#include "world/company/company.h"
+#include "world/company/companyuplink.h"
+#include "world/company/mission.h"
+#include "world/computer/computer.h"
+#include "world/computer/databank.h"
+#include "world/computer/logbank.h"
+#include "world/computer/recordbank.h"
+#include "world/generator/consequencegenerator.h"
+#include "world/generator/filetexts.h"
+#include "world/generator/missiongenerator.h"
+#include "world/generator/namegenerator.h"
+#include "world/generator/numbergenerator.h"
+#include "world/generator/recordgenerator.h"
+#include "world/generator/relations.h"
+#include "world/generator/rival.h"
+#include "world/generator/worldgenerator.h"
+
+#include "mmgr.h"
+
+
+Rival::Rival ()
+{
+
+	state = NONE;
+	attitude = arrests = replies = 0;
+	jobtaken = instead = askedjail = askedlog = false;
+
+}
+
+void Rival::Dirty () const
+{
+
+	game->GetWorld ()->plotgenerator.Dirty ();
+
+}
+
+Agent *Rival::Get () const
+{
+
+	Person *person = name.empty () ? NULL : game->GetWorld ()->GetPerson ( name.c_str () );
+	return person && person->GetOBJECTID () == OID_AGENT ? (Agent *) person : NULL;
+
+}
+
+int Rival::Attitude () const
+{
+
+	return attitude <= RIVAL_ENEMY ? ENEMY : attitude >= RIVAL_ALLY ? ALLY : COMPETITOR;
+
+}
+
+std::string Rival::Handle () const
+{
+
+	Agent const *agent = Get ();
+	return agent ? agent->handle : "";
+
+}
+
+std::string Rival::Address () const
+{
+
+	std::string address;
+	std::string const handle = Handle ();
+	for ( size_t i = 0; i < handle.size (); ++i ) if ( isalnum ( (unsigned char) handle [i] ) ) address += (char) tolower ( handle [i] );
+	return ( address.empty () ? "agent" : address ) + "@agents.uplinkcorp.net";
+
+}
+
+void Rival::Write ( char const *subject, std::string const &body ) const
+{
+
+	Message *message = new Message ();
+	message->SetTo ( "PLAYER" );
+	message->SetFrom ( Address ().c_str () );
+	message->SetSubject ( subject );
+	message->SetBody ( ( body + "\n\n" + Handle () + "\n" ).c_str () );
+	message->Send ();
+
+}
+
+void Rival::Change ( int amount )
+{
+
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		attitude = std::max ( -100, std::min ( attitude + amount, 100 ) );
+	}
+	Dirty ();
+
+}
+
+// ============================================================================
+// Coming and going
+
+
+void Rival::Appear ()
+{
+
+	int const rating = game->GetWorld ()->GetPlayer ()->rating.uplinkrating;
+	Date const *now = &(game->GetWorld ()->date);
+
+	Agent *agent = WorldGenerator::GenerateAgent ( NumberGenerator::RandomNumber ( 2 ) == 0, std::min ( rating + NumberGenerator::RandomNumber ( 2 ), NUM_UPLINKRATINGS - 1 ) );
+	UplinkAssert ( agent );
+	agent->SetIsTargetable ( false );						// For all that happens at random
+
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		name = agent->name;
+		state = ACTIVE;
+		attitude = arrests = replies = 0;
+		jobtaken = instead = askedjail = askedlog = false;
+		logip = "";
+		notes.clear ();
+		since.SetDate ( now );
+		nextjob.SetDate ( now );
+		nextjob.AdvanceDay ( RIVAL_JOB_DAYS );
+		nextrating.SetDate ( now );
+		nextrating.AdvanceDay ( RIVAL_RATING_DAYS );
+	}
+	Dirty ();
+
+	game->GetWorld ()->LoadMailAddress ( Address ().c_str (), NULL );
+	Write ( "Your name comes up a lot",
+			"I read the ranking every morning, before the news. Lately your name is always near mine.\n\n"
+			"I have nothing against you. There is work enough for two of us, and I take what you leave lying around too long. Just do not get in my way, then I will not get in yours.\n\n"
+			"You can write to me, I answer now and then." );
+
+}
+
+void Rival::Arrested ( bool byplayer )
+{
+
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		state = INJAIL;
+		until.SetDate ( &(game->GetWorld ()->date) );
+		until.AdvanceDay ( RIVAL_JAIL_DAYS );
+		logip = "";
+		if ( byplayer && ++arrests >= 2 ) {						// They do not come back this time
+			state = GONE;
+			until.AdvanceDay ( RIVAL_NEW_DAYS - RIVAL_JAIL_DAYS );
+		}
+	}
+	Dirty ();
+	if ( byplayer ) Change ( RIVAL_HARMED );
+
+}
+
+void Rival::CheckJail ()
+{
+
+	Agent *agent = Get ();
+	Date *now = &(game->GetWorld ()->date);
+
+	if ( state == GONE ) {
+		if ( now->Before ( &until ) ) return;
+		CrissCross::System::MutexHolder lock ( &m );
+		state = NONE;											// Somebody new as soon as the rating allows it
+		name = "";
+		return;
+	}
+	if ( state != INJAIL ) return;
+
+	if ( agent && agent->GetStatus () == PERSON_STATUS_NONE ) {
+
+		// Only the player opens doors in the criminal database
+
+		{
+			CrissCross::System::MutexHolder lock ( &m );
+			state = ACTIVE;
+		}
+		Change ( RIVAL_HELPED );
+		Write ( "I owe you something", "They have opened the door and nobody could tell me why. But I can read a database as well as you can.\n\n"
+				"Thank you. I do not write that often." );
+
+	}
+	else if ( !now->Before ( &until ) ) {
+
+		{
+			CrissCross::System::MutexHolder lock ( &m );
+			state = ACTIVE;
+		}
+		Dirty ();
+		if ( agent ) agent->SetStatus ( PERSON_STATUS_NONE );
+		Write ( "I am back", Attitude () == ENEMY ? "Thirty days are a long time, and I have used them to find out who wrote those lines into my record. It was you.\n\n"
+													"Look over your shoulder now and then."
+												  : "Thirty days without a keyboard. The food was bad and the locks were worse.\n\nWhat have I missed?" );
+
+	}
+
+}
+
+// They never fall far behind, and never run away
+
+void Rival::CheckRating ()
+{
+
+	Date *now = &(game->GetWorld ()->date);
+	Agent *agent = Get ();
+
+	while ( !now->Before ( &nextrating ) ) {
+		if ( agent ) {
+			int const ours = game->GetWorld ()->GetPlayer ()->rating.uplinkrating, theirs = agent->rating.uplinkrating;
+			if ( ours > theirs + 1 || ( ours == theirs + 1 && NumberGenerator::RandomNumber ( 3 ) == 0 ) ) agent->rating.SetUplinkRating ( theirs + 1 );
+			else if ( ours < theirs - 1 ) agent->rating.SetUplinkRating ( theirs - 1 );
+		}
+		CrissCross::System::MutexHolder lock ( &m );
+		nextrating.AdvanceDay ( RIVAL_RATING_DAYS );
+	}
+
+}
+
+// ============================================================================
+// Jobs
+
+
+std::string Rival::TakenBy ( Mission const *mission )
+{
+
+	UplinkAssert ( mission );
+	return mission->takenby.empty () ? "" : "Taken by Agent " + mission->takenby;
+
+}
+
+Mission *Rival::TakeJob ()
+{
+
+	Agent const *agent = Get ();
+	CompanyUplink *uplink = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
+	UplinkAssert ( uplink );
+	if ( !agent ) return NULL;
+
+	Mission *best = NULL;
+	for ( size_t i = 0; i < uplink->missions.size (); ++i ) {
+		Mission *mission = uplink->missions.get (i);
+		if ( mission->TYPE == MISSION_SPECIAL || mission->TYPE == MISSION_FREEAGENT || mission->npcpriority || !mission->takenby.empty () ||
+			 agent->rating.uplinkrating < mission->minuplinkrating || game->GetWorld ()->date.DaysSince ( mission->createdate ) < RIVAL_JOB_AGE ) continue;
+		if ( !best || mission->difficulty > best->difficulty ) best = mission;			// They are proud
+	}
+	if ( !best ) return NULL;
+
+	best->SetTakenBy ( agent->handle );
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		jobtaken = instead = true;
+		taken.SetDate ( &(game->GetWorld ()->date) );
+	}
+	Dirty ();
+	return best;
+
+}
+
+bool Rival::Instead ()
+{
+
+	if ( !instead ) return false;
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		instead = false;
+	}
+	Dirty ();
+	return true;
+
+}
+
+void Rival::CheckJobs ()
+{
+
+	Date *now = &(game->GetWorld ()->date);
+
+	if ( jobtaken && now->DaysSince ( taken ) >= 1 ) {			// It stood there for a day
+
+		CompanyUplink *uplink = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
+		UplinkAssert ( uplink );
+		for ( int i = (int) uplink->missions.size () - 1; i >= 0; --i )
+			if ( !uplink->missions.get (i)->takenby.empty () ) {
+				Mission *mission = uplink->RemoveMission (i);
+				if ( mission ) mission->Deleteme ( true );
+			}
+		{
+			CrissCross::System::MutexHolder lock ( &m );
+			jobtaken = false;
+		}
+		Dirty ();
+
+	}
+
+	if ( state != ACTIVE || jobtaken || now->Before ( &nextjob ) ) return;
+
+	bool const found = TakeJob () != NULL;
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		nextjob.SetDate ( now );
+		nextjob.AdvanceDay ( found ? RIVAL_JOB_DAYS - 1 + NumberGenerator::RandomNumber ( 3 ) : 1 );
+	}
+	Dirty ();
+
+}
+
+// ============================================================================
+// Notes
+
+
+void Rival::PlaceNote ( Computer *comp )
+{
+
+	UplinkAssert ( comp );
+	std::string const title = "note_" + Handle ();
+
+	// The oldest one goes, so that they do not lie around for ever
+
+	if ( notes.size () >= RIVAL_NOTES ) {
+		VLocation *vl = game->GetWorld ()->GetVLocation ( notes [0].c_str () );
+		Computer *old = vl ? vl->GetComputer () : NULL;
+		for ( size_t i = 0; old && i < old->databank.GetDataSize (); ++i ) {
+			Data *file = old->databank.GetDataFile (i);
+			if ( file && title == file->title ) old->databank.RemoveDataFile (i);
+		}
+	}
+
+	Data *file = new Data ();
+	file->SetTitle ( title.substr ( 0, SIZE_DATA_TITLE - 1 ).c_str () );
+	file->SetDetails ( DATATYPE_DATA, 1 );
+	FileTexts::MarkNote ( file, comp, Handle () );
+	if ( comp->databank.FindValidPlacement ( 1 ) == (size_t) -1 ) comp->databank.setSize ( comp->databank.GetSize () + 2 );
+	comp->databank.insert ( file );
+
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		if ( notes.size () >= RIVAL_NOTES ) notes.erase ( notes.begin () );
+		notes.push_back ( comp->ip );
+	}
+	Dirty ();
+
+}
+
+void Rival::Accepted ( Mission const *mission )
+{
+
+	UplinkAssert ( mission );
+	if ( state != ACTIVE || mission->TYPE == MISSION_SPECIAL || NumberGenerator::RandomNumber ( 100 ) >= RIVAL_NOTE_CHANCE ) return;
+
+	VLocation *vl = game->GetWorld ()->GetVLocation ( mission->completionA );
+	Computer *comp = vl ? vl->GetComputer () : NULL;
+	if ( !comp || !( comp->TYPE & ( COMPUTER_TYPE_INTERNALSERVICESMACHINE | COMPUTER_TYPE_CENTRALMAINFRAME ) ) ||
+		 PlotGenerator::IsPlotCompany ( comp->companyname ) || std::find ( notes.begin (), notes.end (), comp->ip ) != notes.end () ) return;
+	PlaceNote ( comp );
+
+}
+
+// ============================================================================
+// What they ask for
+
+
+void Rival::AskForJail ()
+{
+
+	Agent *agent = Get ();
+	if ( !agent ) return;
+
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		askedjail = true;
+	}
+	Arrested ( false );
+	agent->SetStatus ( PERSON_STATUS_INJAIL );
+	CriminalRecord *record = (CriminalRecord *) RecordGenerator::GetCriminal ( agent->name );
+	if ( record ) record->setConviction ( "Unauthorised systems access\n" );
+	ConsequenceGenerator::Arrested ( agent, NULL, "unauthorised systems access" );
+
+	Write ( "Read this quickly", "I have three minutes and a borrowed terminal. They have got me, one log too many.\n\n"
+			"The door opens from the criminal database: empty my record and authorise the release. My real name is " + std::string ( agent->name ) + ". "
+			"Uplink will put it on the list as a job, so you do not even have to do it for me.\n\n"
+			"If you would rather have less competition, I will understand. I will also remember." );
+
+}
+
+bool Rival::AskForLog ()
+{
+
+	Agent *agent = Get ();
+	if ( !agent ) return false;
+
+	Computer *comp = NULL;
+	for ( int i = 0; i < 50 && !comp; ++i ) {
+		Computer *next = WorldGenerator::GetRandomComputer ( COMPUTER_TYPE_INTERNALSERVICESMACHINE, NULL, 59, -1 );
+		if ( next && Relations::Ordinary ( game->GetWorld ()->GetCompany ( next->companyname ) ) ) comp = next;
+	}
+	if ( !comp ) return false;
+
+	AccessLog *log = new AccessLog ();
+	log->SetProperties ( &(game->GetWorld ()->date), agent->localhost, agent->name, LOG_NOTSUSPICIOUS, LOG_TYPE_TEXT );
+	log->SetData1 ( "Accessed File" );
+	comp->logbank.AddLog ( log );
+
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		askedlog = true;
+		logip = comp->ip;
+		loguntil.SetDate ( &(game->GetWorld ()->date) );
+		loguntil.AdvanceDay ( RIVAL_LOG_DAYS );
+	}
+	Dirty ();
+
+	Write ( "A small thing", "I was in a hurry and left a log behind, with my real name on it. When I came back, they had changed the locks. You are not on their list, so you still get in.\n\n" +
+			std::string ( comp->name ) + "\n" + comp->ip + "\n\n"
+			"The log says " + agent->name + ". Delete it before somebody reads it, I give it ten days. I will not forget it." );
+	return true;
+
+}
+
+bool Rival::LogStands () const
+{
+
+	Agent const *agent = Get ();
+	VLocation *vl = game->GetWorld ()->GetVLocation ( logip.c_str () );
+	Computer *comp = vl ? vl->GetComputer () : NULL;
+	if ( !agent || !comp ) return false;
+	for ( size_t i = 0; i < comp->logbank.logs.size (); ++i ) {
+		AccessLog const *log = comp->logbank.logs.valid (i) ? comp->logbank.logs.get (i) : NULL;
+		if ( log && log->TYPE != LOG_TYPE_DELETED && strcmp ( log->fromname, agent->name ) == 0 ) return true;
+	}
+	return false;
+
+}
+
+void Rival::CheckLog ()
+{
+
+	if ( logip.empty () ) return;
+
+	bool const stands = LogStands ();
+	if ( stands && game->GetWorld ()->date.Before ( &loguntil ) ) return;
+
+	std::string const ip = logip;
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		logip = "";
+	}
+	Dirty ();
+
+	if ( !stands ) {
+		Change ( RIVAL_HELPED );
+		Write ( "Clean", "It is gone. I have looked at it twice, there is nothing left of me on that machine.\n\nThat was good work. I owe you something." );
+		return;
+	}
+
+	// They do it themselves in the end
+
+	Agent const *agent = Get ();
+	VLocation *vl = game->GetWorld ()->GetVLocation ( ip.c_str () );
+	Computer *comp = vl ? vl->GetComputer () : NULL;
+	for ( size_t i = 0; comp && agent && i < comp->logbank.logs.size (); ++i )
+		if ( comp->logbank.logs.valid (i) && strcmp ( comp->logbank.logs.get (i)->fromname, agent->name ) == 0 ) {
+			AccessLog *blank = new AccessLog ();
+			blank->SetProperties ( &(comp->logbank.logs.get (i)->date), "Unknown", " ", LOG_NOTSUSPICIOUS, LOG_TYPE_DELETED );
+			comp->logbank.AddLog ( blank, i );
+		}
+	Write ( "Never mind", "The log is gone. It took me a night and a friend at the telephone company.\n\nYou were busy, I suppose." );
+
+}
+
+void Rival::CheckRequests ()
+{
+
+	CheckLog ();
+	if ( state != ACTIVE || Attitude () == ENEMY || !logip.empty () ) return;
+
+	int const days = game->GetWorld ()->date.DaysSince ( since );
+	if ( !askedjail && days >= RIVAL_ASK_JAIL_DAYS ) AskForJail ();
+	else if ( !askedlog && days >= RIVAL_ASK_LOG_DAYS ) AskForLog ();
+
+}
+
+// ============================================================================
+
+
+bool Rival::PlayerWrites ( Message *message )
+{
+
+	UplinkAssert ( message );
+	if ( name.empty () || Address () != message->to ) return false;
+	if ( state != ACTIVE ) return true;									// Nobody reads it
+
+	static char const *const answers [3] [3] = {
+		{ "Save your breath. You will need it.",
+		  "I have nothing to say to you that I would put in writing.",
+		  "Are you still here?" },
+		{ "I read it. I am working, and so should you be.",
+		  "If you have time to write mails, then the jobs are too easy for you.",
+		  "Fair enough. We will see who is faster." },
+		{ "Good to hear from you. Keep your logs clean.",
+		  "I am in the middle of something. If I hear anything that you can use, I will write.",
+		  "You worry too much. That is why you are still here." }
+	};
+	int const number = replies % 3;
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		++replies;
+	}
+	Dirty ();
+	Write ( "Re", answers [Attitude ()] [number] );
+	return true;
+
+}
+
+void Rival::Update ()
+{
+
+	if ( state == NONE && game->GetWorld ()->GetPlayer ()->rating.uplinkrating >= RIVAL_MINRATING ) Appear ();
+	if ( state == NONE ) return;
+
+	if ( !game->GetWorld ()->GetMailTarget ( Address ().c_str () ) ) game->GetWorld ()->LoadMailAddress ( Address ().c_str (), NULL );
+
+	CheckRating ();
+	CheckJail ();
+	CheckJobs ();
+	CheckRequests ();
+
+}
+
+// ============================================================================
+// Lines with a name and a value
+
+
+void Rival::Load ( DataFormat *data )
+{
+
+	char const *text = data->getData ( "rival" );
+	std::string rest = text ? text : "";
+
+	while ( !rest.empty () ) {
+
+		size_t const end = rest.find ( '\n' );
+		std::string const line = rest.substr ( 0, end );
+		rest = end == std::string::npos ? "" : rest.substr ( end + 1 );
+		size_t const split = line.find ( ' ' );
+		if ( split == std::string::npos ) continue;
+		std::string const key = line.substr ( 0, split ), value = line.substr ( split + 1 );
+		int const number = atoi ( value.c_str () );
+
+		if		( key == "name" )		name = value;
+		else if ( key == "state" )		state = number;
+		else if ( key == "attitude" )	attitude = number;
+		else if ( key == "arrests" )	arrests = number;
+		else if ( key == "since" )		since.SetDate ( value.c_str () );
+		else if ( key == "until" )		until.SetDate ( value.c_str () );
+		else if ( key == "nextjob" )	nextjob.SetDate ( value.c_str () );
+		else if ( key == "taken" )		taken.SetDate ( value.c_str () );
+		else if ( key == "nextrating" )	nextrating.SetDate ( value.c_str () );
+		else if ( key == "jobtaken" )	jobtaken = number != 0;
+		else if ( key == "instead" )	instead = number != 0;
+		else if ( key == "askedjail" )	askedjail = number != 0;
+		else if ( key == "askedlog" )	askedlog = number != 0;
+		else if ( key == "logip" )		logip = value;
+		else if ( key == "loguntil" )	loguntil.SetDate ( value.c_str () );
+		else if ( key == "replies" )	replies = number;
+		else if ( key == "note" )		notes.push_back ( value );
+
+	}
+
+}
+
+static void Add ( std::string &text, char const *key, std::string const &value )
+{
+
+	text += std::string ( key ) + " " + value + "\n";
+
+}
+
+static void Add ( std::string &text, char const *key, int value )
+{
+
+	char number [16];
+	UplinkSnprintf ( number, sizeof ( number ), "%d", value );
+	Add ( text, key, std::string ( number ) );
+
+}
+
+void Rival::Save ( DataFormat *data ) const
+{
+
+	CrissCross::System::MutexHolder lock ( &m );
+
+	std::string text;
+	if ( state != NONE ) {
+		Add ( text, "name", name );
+		Add ( text, "state", state );
+		Add ( text, "attitude", attitude );
+		Add ( text, "arrests", arrests );
+		Add ( text, "since", std::string ( since.GetSaveString () ) );
+		Add ( text, "until", std::string ( until.GetSaveString () ) );
+		Add ( text, "nextjob", std::string ( nextjob.GetSaveString () ) );
+		Add ( text, "taken", std::string ( taken.GetSaveString () ) );
+		Add ( text, "nextrating", std::string ( nextrating.GetSaveString () ) );
+		Add ( text, "jobtaken", jobtaken );
+		Add ( text, "instead", instead );
+		Add ( text, "askedjail", askedjail );
+		Add ( text, "askedlog", askedlog );
+		if ( !logip.empty () ) Add ( text, "logip", logip );
+		Add ( text, "loguntil", std::string ( loguntil.GetSaveString () ) );
+		Add ( text, "replies", replies );
+		for ( size_t i = 0; i < notes.size (); ++i ) Add ( text, "note", notes [i] );
+	}
+	data->insert ( "rival", text.c_str (), DataFormat::TYPE_STRING );
+
+}

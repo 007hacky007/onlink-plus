@@ -101,6 +101,25 @@ static char const *const ACCOUNTS [] = {
 	"Sponsoring of the football team: {m} credits\nResult: lost by {n} goals",
 };
 
+// The rival agent has been there
+
+static char const *const NOTES [] = {
+	"I was here before you. The coffee machine of {c} is better protected than this server.",
+	"Nice place. The administrator uses one password for everything, and I will not tell you which one.",
+	"If you can read this, you are slower than I thought.",
+	"Eleven minutes, and four of them were for this note.",
+	"I have left everything as I found it. Well, almost everything.",
+	"{b} should really not keep those pictures on a computer of the company.",
+	"Somebody at {c} writes poems and saves them as backup files. Do not read them.",
+	"You take the small jobs, I take the good ones. That is fair, is it not?",
+};
+static int const NUM_NOTES = 8;
+
+static char const *const NOTEHINTS [] = {
+	"I am done with {c}. You can have this, I do not need it any more:\n{2}\nName {3}, code {4}",
+	"They have a second computer that nobody looks after:\n{2}\nName {3}, code {4}\nDo not say that I never gave you anything.",
+};
+
 static int const EACH = 12;
 
 // Files that somebody wanted to have: research, corporate, customers, software.  Five of each
@@ -347,6 +366,21 @@ void FileTexts::Mark ( Data *file, Computer *source )
 
 }
 
+void FileTexts::MarkNote ( Data *file, Computer *source, std::string const &handle )
+{
+
+	UplinkAssert ( file );
+	UplinkAssert ( source );
+
+	std::string argument = handle, ip, name, code;
+	for ( size_t i = 0; i < argument.size (); ++i ) if ( argument [i] == ',' || argument [i] == ';' ) argument [i] = ' ';
+	if ( NumberGenerator::RandomNumber ( 3 ) == 0 && Sniffers::FindLogin ( source, ip, name, code ) ) argument += "," + ip + "," + name + "," + code;
+	int &counter = game->GetWorld ()->plotgenerator.filetexts.counter;
+	file->SetContents ( ( HEAD + std::string ( source->companyname ) + ";" + Number ( counter++ ) + ";" + Number ( NOTE ) + ";" + argument ).c_str () );
+	game->GetWorld ()->plotgenerator.Dirty ();
+
+}
+
 bool FileTexts::Parse ( Data const *data, Mark_ &mark )
 {
 
@@ -371,15 +405,19 @@ std::string FileTexts::Compose ( Mark_ const &mark )
 
 	int const kind = mark.seed % 4;
 	int const which = ( mark.seed / 4 * 5 + kind * 3 ) % EACH;
+	std::vector <std::string> const arguments = Split ( mark.argument, ',', mark.hint == NOTE ? 4 : 3 );
 	bool const useful = mark.hint == LOGIN || mark.hint == RIVAL;
 	std::string body = kind == 0 ? MEMOS [which] : kind == 1 ? MAILS [which] : kind == 2 ? LISTS [which] : ACCOUNTS [which];
-	std::vector <std::string> const arguments = Split ( mark.argument, ',', 3 );
 	if ( mark.hint == JOB )			body = JOBS [abs ( atoi ( arguments [0].c_str () ) ) % ( JOBKINDS * JOBEACH )];
 	else if ( mark.hint == LOGIN )	body = LOGINS [mark.seed / 4 % 4];
 	else if ( mark.hint == RIVAL )	body = RIVALS [mark.seed / 4 % 4];
 
 	std::string text;
-	if ( useful || kind == 1 )						text = "From: {a}\nTo: {b}\n\n" + body;
+	if ( mark.hint == NOTE ) {
+		text = ( arguments.size () == 4 ? NOTEHINTS [mark.seed % 2] : NOTES [mark.seed % NUM_NOTES] ) + std::string ( "\n\n- {1}" );
+		for ( size_t i = 0; i < arguments.size (); ++i ) Replace ( text, "{" + Number ( (int) i + 1 ) + "}", arguments [i] );
+	}
+	else if ( useful || kind == 1 )						text = "From: {a}\nTo: {b}\n\n" + body;
 	else if ( mark.hint == JOB || kind == 0 )		text = "{c}, INTERNAL\nFrom: {b}\n\n" + body;
 	else if ( kind == 2 )							text = body;
 	else											text = "{c}, ACCOUNT {n}{n}\n\n" + body;
@@ -472,6 +510,12 @@ int FileTexts::Hint ( Data const *data, std::string &note )
 		Computer *comp = vl ? vl->GetComputer () : NULL;
 		note = "Login of " + mark.company + "\n" + ( comp ? comp->name : "" ) + "\n" + parts [0] + "\nName: " + parts [1] + "\nCode: " + parts [2];
 		return LOGIN;
+	}
+	if ( mark.hint == NOTE ) {
+		std::vector <std::string> const parts = Split ( mark.argument, ',', 4 );
+		if ( parts.size () < 4 ) return NOTHING;
+		note = "From " + parts [0] + "\nLogin of " + mark.company + "\n" + parts [1] + "\nName: " + parts [2] + "\nCode: " + parts [3];
+		return NOTE;
 	}
 	if ( mark.hint == RIVAL ) {
 		note = "Rivals\n" + mark.company + "\nand " + mark.argument;

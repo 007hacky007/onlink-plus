@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/scheduler/notificationevent.cpp
 base-sha256 3e3ec4d715fdacdc1e3732f5bb1e00b5fd147e3f6dab2a3ce922d62a669d8656
-result-sha256 33f9277dc6d1d68ed5416f5135a17c61621c46b33624e10a8a3205d1ed641076
+result-sha256 3268f78098ccbacab44370dd70301bc9bb5d4d1bdcad1c68a58da02e04b2aba0
 @@ 2 1 1 -
 +#include <sstream>
 @@ 23 0 4 -
@@ -89,12 +89,18 @@ result-sha256 33f9277dc6d1d68ed5416f5135a17c61621c46b33624e10a8a3205d1ed641076
 +	}
 +
 +	delete d_companies;
+@@ 464 0 2 NotificationEvent::GiveMissionToNPC
++	bool const rivalwasfaster = game->GetWorld ()->plotgenerator.rival.Instead ();		// One job is enough
++
 @@ 467 1 1 NotificationEvent::GiveMissionToNPC
 +	for ( size_t i = 0; i < fullist->size (); ++i ) {
 @@ 469 1 1 NotificationEvent::GiveMissionToNPC
 +		Mission *mission = fullist->get (i);
-@@ 473 1 1 NotificationEvent::GiveMissionToNPC
+@@ 472 2 2 NotificationEvent::GiveMissionToNPC
++		if ( agent->rating.uplinkrating >= mission->minuplinkrating && mission->TYPE != MISSION_SPECIAL && mission->takenby.empty () &&
 +			 !( mission->TYPE == MISSION_TRACEUSER && mission->completionC && strcmp ( mission->completionC, agent->name ) == 0 ) ) {
+@@ 486 1 1 NotificationEvent::GiveMissionToNPC
++			if ( testdate.Before ( &(game->GetWorld ()->date) ) && !rivalwasfaster ) {
 @@ 493 4 4 NotificationEvent::GiveMissionToNPC
 +				for ( size_t j = 0; j < missions.size (); ++j ) {
 +					if ( mission->difficulty < missions.get (j)->difficulty ) {

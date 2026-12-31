@@ -56,6 +56,7 @@ public:
 
 	static bool Ordinary ( Data const *data );					// Not of a story, a sniffer or the like
 	static void Mark ( Data *file, Computer *source );			// Only where nothing is noted yet
+	static void MarkNote ( Data *file, Computer *source, std::string const &handle );	// Of the rival agent
 	static bool Readable ( Data const *data );					// Neither encrypted nor compressed nor damaged
 	static std::string Read ( Data const *data );
 	static void Opened ( Data const *data );					// The player has read it

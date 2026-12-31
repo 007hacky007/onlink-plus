@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/scheduler/arrestevent.cpp
 base-sha256 fe243254364a0f95d84d85cc5f2b7dbe06fd53bcaadf9d36509769fcd56eaba5
-result-sha256 26fd7be5a1199f3e4f5228e4e7b1dfdf0d015f3f092c4e892b47db6c1005c388
+result-sha256 95456d5f749ffbcd631697fc46014852a4bd9c634c8891432a9ecd37f2f10257
 @@ 35 2 2 ArrestEvent::~ArrestEvent
 +	delete [] reason;
 +	delete [] ip;
@@ -25,7 +25,7 @@ result-sha256 26fd7be5a1199f3e4f5228e4e7b1dfdf0d015f3f092c4e892b47db6c1005c388
 +		person->SetStatus ( PERSON_STATUS_NONE );
 @@ 78 1 1 ArrestEvent::Run
 +	if ( strcmp ( reason, "falsely accused" ) != 0 ) {
-@@ 80 5 17 ArrestEvent::Run
+@@ 80 5 22 ArrestEvent::Run
 +		person->SetStatus ( PERSON_STATUS_INJAIL );
 +
 +		// Look up the computer they messed with
@@ -42,6 +42,11 @@ result-sha256 26fd7be5a1199f3e4f5228e4e7b1dfdf0d015f3f092c4e892b47db6c1005c388
 +		}
 +		else
 +			ConsequenceGenerator::Arrested ( person, NULL, reason );
++
++		// Only the player writes into the criminal database
++
++		Rival &rival = game->GetWorld ()->plotgenerator.rival;
++		if ( person == (Person *) rival.Get () ) rival.Arrested ( strstr ( reason, "parole" ) != NULL );
 +
 @@ 86 0 1 ArrestEvent::Run
 +	else if ( person->GetStatus () != PERSON_STATUS_NONE ) {

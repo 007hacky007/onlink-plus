@@ -1,12 +1,13 @@
 uplink-patch 2
 file uplink/src/interface/remoteinterface/bbsscreen_interface.cpp
 base-sha256 6a92f914fc65f0e06e5be5540311c3099c576886a33c2f95466e724cf9ba46a0
-result-sha256 9bcba4cff0c99631d50d22e632416fb2e7540c8f83c9962bd356d8c37c49269f
+result-sha256 119489c771f6b47e8d125804109bcabf30a059c0e49296e19d007bb4dc5e0a3a
 @@ 11 0 2 -
 +
 +#include <string>
-@@ 34 0 1 -
+@@ 34 0 2 -
 +#include "world/generator/relations.h"
++#include "world/generator/rival.h"
 @@ 51 1 3 BBSScreenInterface::ClickBBSButton
 +static std::string Page ( Mission const *mission );
 +
@@ -15,14 +16,15 @@ result-sha256 9bcba4cff0c99631d50d22e632416fb2e7540c8f83c9962bd356d8c37c49269f
 +	sscanf ( button->name, "%*s %d", &index );
 @@ 72 1 1 BBSScreenInterface::ClickBBSButton
 +			EclRegisterCaptionChange ( "bbs_details", Page ( cu->GetMission (index) ).c_str (), 2000 );
-@@ 81 1 14 BBSScreenInterface::DrawBBSButton
+@@ 81 1 15 BBSScreenInterface::DrawBBSButton
 +// The page of a job, and how its client stands to the player
 +
 +static std::string Page ( Mission const *mission )
 +{
 +
 +	std::string text = mission->GetDetails () ? mission->GetDetails () : "";
-+	char const *const line = Relations::ClientLine ( mission );
++	std::string const taken = Rival::TakenBy ( mission );
++	char const *const line = taken.empty () ? Relations::ClientLine ( mission ) : taken.c_str ();
 +	if ( !line ) return text;
 +	while ( !text.empty () && ( text [text.size () - 1] == '\n' || text [text.size () - 1] == ' ' ) ) text.erase ( text.size () - 1 );
 +	return text + "\n" + line;
@@ -36,6 +38,9 @@ result-sha256 9bcba4cff0c99631d50d22e632416fb2e7540c8f83c9962bd356d8c37c49269f
 +
 @@ 121 1 1 BBSScreenInterface::DrawBBSButton
 +		char date [64], subject [256], payment [32];
+@@ 129 1 2 BBSScreenInterface::DrawBBSButton
++			std::string const taken = Rival::TakenBy ( mission );
++			UplinkStrncpy ( subject, taken.empty () ? mission->description : taken.c_str (), sizeof ( subject ) );
 @@ 131 0 1 BBSScreenInterface::DrawBBSButton
 +			UplinkSnprintf ( payment, sizeof ( payment ), "%dc", mission->payment );
 @@ 132 3 0 BBSScreenInterface::DrawBBSButton
@@ -64,10 +69,15 @@ result-sha256 9bcba4cff0c99631d50d22e632416fb2e7540c8f83c9962bd356d8c37c49269f
 @@ 238 2 2 BBSScreenInterface::AcceptClick
 +		if ( mission->TYPE == MISSION_TRACEUSER && mission->completionC &&
 +			 strcmp ( mission->completionC, "PLAYER" ) == 0 ) {
-@@ 248 0 6 BBSScreenInterface::AcceptClick
+@@ 248 0 11 BBSScreenInterface::AcceptClick
 +		char const *const refusal = Relations::Refuses ( game->GetWorld ()->GetCompany ( mission->employer ) );
 +		if ( refusal ) {
 +			EclRegisterCaptionChange ( "bbs_details", refusal );
++			return;
++		}
++
++		if ( !mission->takenby.empty () ) {
++			EclRegisterCaptionChange ( "bbs_details", ( "You are too late. " + Rival::TakenBy ( mission ) + "." ).c_str () );
 +			return;
 +		}
 +
@@ -98,6 +108,12 @@ result-sha256 9bcba4cff0c99631d50d22e632416fb2e7540c8f83c9962bd356d8c37c49269f
 @@ 290 2 2 BBSScreenInterface::ContactClick
 +		if ( mission->TYPE == MISSION_TRACEUSER && mission->completionC &&
 +			 strcmp ( mission->completionC, "PLAYER" ) == 0 ) {
+@@ 298 0 5 BBSScreenInterface::ContactClick
++		}
++
++		if ( !mission->takenby.empty () ) {
++			EclRegisterCaptionChange ( "bbs_details", ( "You are too late. " + Rival::TakenBy ( mission ) + "." ).c_str () );
++			return;
 @@ 307 1 1 BBSScreenInterface::ContactClick
 +			UplinkAssert ( cs->ScreenID() == 14 );
 @@ 323 1 1 BBSScreenInterface::ScrollChange

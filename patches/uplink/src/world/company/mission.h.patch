@@ -1,13 +1,18 @@
 uplink-patch 1
 file uplink/src/world/company/mission.h
 base-sha256 6923ba48221b3a6ecc3a942715257a4622b6d13111af54e592fdecfef2b5df5e
-result-sha256 1e44323fcf4d67c1a00a50341b15f37624cf9b600573a8ab88e4b72a82c6ca34
+result-sha256 fa4e44a58248024d259cdc0cf1ec7df3bb45cfb9b61fa7782f44666e88d7a601
+@@ 16 0 2 -
++
++#include <string>
 @@ 49 0 1 -
 +	int tier;												// How hard its computer is, 0 = not counted
-@@ 69 0 4 -
+@@ 69 0 6 -
 +	int surprise;						// What goes wrong, see surprises.h
 +
 +	int race;							// Against the rival agent, see rival.h
++
++	std::string takenby;				// Handle of the rival agent, one day before it goes
 +
 @@ 76 0 2 -
 +	enum { RACE_NONE, RACE_OFFERED, RACE_RUNNING, RACE_NEVER };
@@ -19,8 +24,9 @@ result-sha256 1e44323fcf4d67c1a00a50341b15f37624cf9b600573a8ab88e4b72a82c6ca34
 +	void SetCreateDate		( Date const *date );
 +	void SetEmployer		( char const *newemployer );
 +	void SetContact			( char const *newcontact );
-@@ 90 3 5 -
+@@ 90 3 6 -
 +	void SetRace			( int newrace );
++	void SetTakenBy			( char const *handle );
 +	void SetDescription		( char const *newdescription );
 +	void SetDetails			( char const *newdetails );
 +	void SetFullDetails		( char const *newdetails );

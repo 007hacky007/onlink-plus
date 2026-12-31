@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/contactscreen_interface.cpp
 base-sha256 277049a4dccd91aab785aa20b9295ddd16ae83a084d60cb6c059c2e4be75a0a0
-result-sha256 d451d007e93620d8279947a669f8fc38517fbacbe8423797c3c53b8a14734075
+result-sha256 4cdfb736f069e09c73acb6f6d7e558dd1912b054699f24bebf5b5f7a1be0ae03
 @@ 6 1 1 -
 +#include <sstream>
 @@ 11 0 2 -
@@ -91,11 +91,13 @@ result-sha256 d451d007e93620d8279947a669f8fc38517fbacbe8423797c3c53b8a14734075
 +	button_assignbitmaps ( name1, "menuscreenoption.png", "menuscreenoption_h.png", "menuscreenoption_c.png" );
 @@ 305 1 1 ContactScreenInterface::AskQuestion
 +			int indexmission = cu->missions.find ( thisint->mission );
+@@ 309 1 1 ContactScreenInterface::AskQuestion
++			if ( ( indexmission == -1 || !thisint->mission->takenby.empty () ) && index != 7 ) {
 @@ 313 0 5 ContactScreenInterface::AskQuestion
 +
 +			// Somebody who distrusts the player pays only for work that is done
 +
-+			Company const *client = game->GetWorld ()->GetCompany ( thisint->mission->employer );
++			Company const *client = indexmission == -1 ? NULL : game->GetWorld ()->GetCompany ( thisint->mission->employer );	// Else it can be gone
 +			bool const distrusts = indexmission != -1 && Relations::Ordinary ( client ) && Relations::Level ( client ) <= Relations::DISTRUSTS;
 @@ 385 0 9 ContactScreenInterface::AskQuestion
 +					if ( Computer *limited = Routes::Limited ( thisint->mission ) ) {

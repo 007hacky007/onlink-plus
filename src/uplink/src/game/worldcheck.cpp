@@ -34,6 +34,7 @@
 
 #include "game/game.h"
 #include "game/data/data.h"
+#include "game/scriptlibrary.h"
 
 #include "world/world.h"
 #include "world/connection.h"
@@ -59,10 +60,13 @@
 #include "world/generator/numbergenerator.h"
 #include "world/generator/offers.h"
 #include "world/generator/relations.h"
+#include "world/generator/recordgenerator.h"
 #include "world/generator/retina.h"
+#include "world/generator/rival.h"
 #include "world/generator/routes.h"
 #include "world/generator/sniffers.h"
 #include "world/generator/worldgenerator.h"
+#include "world/scheduler/arrestevent.h"
 
 #include "interface/interface.h"
 #include "interface/remoteinterface/remoteinterface.h"
@@ -1425,6 +1429,311 @@ static void ReputationCheck ( char const *step )
 
 }
 
+// ============================================================================
+// The rival agent
+
+static Rival &TheRival ()
+{
+
+	return game->GetWorld ()->plotgenerator.rival;
+
+}
+
+static void RivalDays ( int days )									// Only what the rival does
+{
+
+	for ( int i = 0; i < days; ++i ) {
+		game->GetWorld ()->date.AdvanceDay ( 1 );
+		TheRival ().Update ();
+	}
+
+}
+
+static std::string RivalState ()
+{
+
+	static char const *const states [] = { "none", "active", "injail", "gone" };
+	static char const *const attitudes [] = { "enemy", "competitor", "ally" };
+	char text [64];
+	UplinkSnprintf ( text, sizeof ( text ), "%s %s %d", states [TheRival ().State ()], attitudes [TheRival ().Attitude ()], TheRival ().Points () );
+	return text;
+
+}
+
+static void Arrest ( bool in )										// As the page of the criminal database does it
+{
+
+	ArrestEvent *event = new ArrestEvent ();
+	event->SetName ( TheRival ().Get ()->name );
+	event->SetReason ( in ? "breaking parole after 2 previous convictions" : "falsely accused" );
+	event->Run ();
+	event->Deleteme ( true );
+
+}
+
+static bool Speaks ( char const *text, std::string const &name )
+{
+
+	return text && strstr ( text, name.c_str () ) != NULL;
+
+}
+
+static void RivalCheck ( char const *step )
+{
+
+	World *world = game->GetWorld ();
+	Rival &rival = TheRival ();
+	int const number = strchr ( step, ':' ) ? atoi ( strchr ( step, ':' ) + 1 ) : 0;
+	CompanyUplink *uplink = Uplink ();
+
+	if ( rival.State () == Rival::NONE && strcmp ( step, "appear" ) != 0 && strcmp ( step, "show" ) != 0 ) {
+		Me ()->rating.SetUplinkRating ( 4 );
+		rival.Update ();
+	}
+
+	if ( strcmp ( step, "appear" ) == 0 ) {
+		Me ()->rating.SetUplinkRating ( 3 );
+		size_t const mails = Me ()->messages.size ();
+		RivalDays ( 5 );
+		int const before = (int) ( Me ()->messages.size () - mails );
+		Me ()->rating.SetUplinkRating ( 4 );
+		RivalDays ( 2 );
+		Agent const *agent = rival.Get ();
+		printf ( "Driver: check rival appear %d mails, then %d;%s;%d;%s;%d;%s;%s\n", before, (int) ( Me ()->messages.size () - mails ), agent->handle, agent->rating.uplinkrating,
+				 agent->istargetable ? "target" : "none", agent->photoindex, LastMail ()->from, LastMail ()->GetSubject () );
+	}
+	else if ( strcmp ( step, "rating" ) == 0 ) {
+		Me ()->rating.SetUplinkRating ( 8 );
+		int const before = rival.Get ()->rating.uplinkrating;
+		RivalDays ( 6 );
+		int const soon = rival.Get ()->rating.uplinkrating;
+		RivalDays ( 24 );
+		int const later = rival.Get ()->rating.uplinkrating;
+		RivalDays ( 200 );
+		printf ( "Driver: check rival rating %d %d %d %d\n", before, soon, later, rival.Get ()->rating.uplinkrating );
+	}
+	else if ( strcmp ( step, "ranking" ) == 0 ) {
+		Computer *comp = world->GetComputer ( "Uplink Internal Services System" );
+		Go ( comp->ip );
+		for ( size_t i = 0; i < comp->screens.size (); ++i )
+			if ( comp->screens.valid (i) && comp->screens.get (i)->GetOBJECTID () == OID_GENERICSCREEN && ( (GenericScreen *) comp->screens.get (i) )->SCREEN_TYPE == SCREEN_RANKINGSCREEN )
+				game->GetInterface ()->GetRemoteInterface ()->RunScreen ( (int) i, comp );
+		bool found = false;
+		for ( int i = 0; i < 11 && !found; ++i ) {
+			char name [64] = "ranking_rivalrank";
+			if ( i < 10 ) { UplinkSnprintf ( name, sizeof ( name ), "ranking_name %d", i ); }
+			EclButton *button = EclGetButton ( name );
+			if ( button && Speaks ( button->caption, rival.Handle () ) ) found = true;
+		}
+		printf ( "Driver: check rival ranking %s\n", found ? "yes" : "no" );
+	}
+	else if ( strncmp ( step, "sixty:", 6 ) == 0 ) {				// 60 days of the whole world, with them (1) or while they are in jail (0)
+		Me ()->rating.SetUplinkRating ( 8 );
+		rival.Change ( -50 );										// An enemy never asks for help, and so stays out of jail
+		RivalDays ( 30 );
+		if ( !number ) rival.Get ()->SetStatus ( PERSON_STATUS_INJAIL );
+		int took = 0, young = 0, together = 0;
+		double sum = 0;
+		std::string last;
+		for ( int day = 0; day < 60; ++day ) {
+			if ( !number ) rival.Arrested ( false );
+			Day ();
+			int now = 0;
+			for ( size_t i = 0; i < uplink->missions.size (); ++i ) {
+				Mission *mission = uplink->missions.get (i);
+				if ( mission->takenby.empty () ) continue;
+				++now;
+				if ( last == mission->GetDetails () + std::string ( mission->description ) ) continue;
+				last = mission->GetDetails () + std::string ( mission->description );
+				++took;
+				if ( world->date.DaysSince ( mission->createdate ) < RIVAL_JOB_AGE ) ++young;
+			}
+			if ( now > 1 ) ++together;
+			sum += uplink->missions.size ();
+		}
+		printf ( "Driver: check rival sixty %d: %d taken, %d too young, %d together, %d jobs\n", number, took, young, together, (int) ( sum / 60 ) );
+	}
+	else if ( strcmp ( step, "take" ) == 0 ) {						// The only job of the list
+		Forget ();
+		Mission *mission = NULL;
+		do {
+			while ( uplink->missions.size () > 0 ) uplink->RemoveMission ( 0 );
+			mission = MissionGenerator::GenerateTierMission ( 1 );
+		} while ( !mission );
+		Me ()->rating.SetUplinkRating ( 12 );
+		mission->SetMinRating ( 1 );
+		mission->SetAcceptRating ( 1 );
+		ShowList ();
+	}
+	else if ( strcmp ( step, "taken" ) == 0 ) {						// Now it is a week old
+		Date old;
+		old.SetDate ( &(world->date) );
+		old.AdvanceDay ( -8 );
+		uplink->missions.get ( 0 )->SetCreateDate ( &old );
+		printf ( "Driver: check rival took %s;%s\n", rival.TakeJob () ? "yes" : "no", rival.Handle ().c_str () );
+	}
+	else if ( strcmp ( step, "later" ) == 0 ) {						// Is it still there, and after a day?
+		int const before = (int) uplink->missions.size ();
+		world->date.AdvanceDay ( 1 );
+		world->date.AdvanceHour ( 1 );
+		rival.Update ();
+		printf ( "Driver: check rival later %d then %d, %d mine\n", before, (int) uplink->missions.size (), (int) Me ()->missions.size () );
+	}
+	else if ( strcmp ( step, "notes" ) == 0 ) {						// On 20 servers
+		std::vector <Computer *> const servers = Servers ();
+		std::vector <std::string> clients;
+		for ( size_t i = 0; i < uplink->missions.size (); ++i ) clients.push_back ( uplink->missions.get (i)->employer );
+		std::string const title = "note_" + rival.Handle ();
+		for ( int i = 0; i < 20; ++i ) {
+			rival.PlaceNote ( servers [i] );
+			Data *file = servers [i]->databank.get ( title.c_str () );
+			std::string note;
+			std::string const text = FileTexts::Read ( file );
+			FileTexts::Hint ( file, note );
+			int named = 0;
+			for ( size_t j = 0; j < clients.size (); ++j )
+				if ( clients [j] != servers [i]->companyname && text.find ( clients [j] ) != std::string::npos ) ++named;
+			printf ( "Driver: check rival note %s;%s;%d;%s\n", rival.Handle ().c_str (), OneLine ( text ).c_str (), named, OneLine ( note ).c_str () );
+		}
+		int lie = 0;
+		for ( int i = 0; i < 20; ++i ) if ( servers [i]->databank.ContainsData ( title.c_str () ) ) ++lie;
+		printf ( "Driver: check rival lying %d\n", lie );
+	}
+	else if ( strcmp ( step, "chance" ) == 0 ) {					// 1000 accepted jobs, each on another computer
+		std::vector <Computer *> const servers = Servers ();
+		std::string const title = "note_" + rival.Handle ();
+		int found = 0;
+		for ( int i = 0; i < 1000; ++i ) {
+			Computer *comp = servers [i % servers.size ()];
+			DeleteFile ( comp, title.c_str () );
+			Mission *mission = TestMission ( Companies () [0], MISSION_DESTROYFILE );
+			mission->SetCompletion ( comp->ip, "nothing", NULL, NULL, NULL );
+			rival.Accepted ( mission );
+			if ( comp->databank.ContainsData ( title.c_str () ) ) ++found;
+			mission->Deleteme ( true );
+		}
+		printf ( "Driver: check rival chance %d of 1000\n", found );
+	}
+	else if ( strcmp ( step, "safe" ) == 0 ) {						// 500 draws of each kind, and the story that kills agents
+		std::string const name = rival.Get ()->name;
+		int person = 0, agent = 0, record = 0, mission = 0;
+		for ( int i = 0; i < 500; ++i ) {
+			if ( name == WorldGenerator::GetRandomPerson ()->name ) ++person;
+			if ( name == WorldGenerator::GetRandomAgent ()->name ) ++agent;
+		}
+		char const *const banks [] = { IP_GLOBALCRIMINALDATABASE, IP_SOCIALSECURITYDATABASE, IP_ACADEMICDATABASE };
+		for ( int i = 0; i < 3; ++i ) {
+			Computer *comp = At ( banks [i] );
+			int there = 0;
+			for ( size_t j = 0; j < comp->recordbank.records.size (); ++j )
+				if ( comp->recordbank.records.valid (j) && comp->recordbank.records.get (j)->getName () && name == comp->recordbank.records.get (j)->getName () ) ++there;
+			if ( there != 1 ) printf ( "Driver: check rival has %d records on %s\n", there, comp->name );
+			char const *const query [] = { "Convictions = None", "Personal Status ! Deceased", "University = None" };
+			for ( int j = 0; j < 3000; ++j ) {
+				Record *found = comp->recordbank.GetRandomRecord ( query [i] );
+				if ( found && name == found->getName () ) ++record;
+			}
+		}
+		for ( int i = 0; i < 300; ++i ) {
+			Mission *job = JobOf ( NULL, i % 10 + 1 );
+			if ( Speaks ( job->GetFullDetails (), name ) || name == job->completionB || name == job->completionC || name == job->completionA ) ++mission;
+			job->Deleteme ( true );
+		}
+		for ( int i = 0; i < 8; ++i ) ScriptLibrary::RunScript ( 72 );
+		printf ( "Driver: check rival safe %d %d %d %d, %s\n", person, agent, record, mission, rival.Get ()->GetStatus () == PERSON_STATUS_NONE ? "alive" : "dead" );
+	}
+	else if ( strcmp ( step, "arrest" ) == 0 ) {					// Twice by the player
+		std::string const first = rival.Get ()->name;
+		Arrest ( true );
+		printf ( "Driver: check rival arrested %s, %s\n", RivalState ().c_str (), rival.Get ()->GetStatus () == PERSON_STATUS_INJAIL ? "behind bars" : "free" );
+		RivalDays ( 29 );
+		printf ( "Driver: check rival after 29 days %s\n", RivalState ().c_str () );
+		RivalDays ( 2 );
+		printf ( "Driver: check rival after 31 days %s, %s, %s\n", RivalState ().c_str (), rival.Get ()->GetStatus () == PERSON_STATUS_NONE ? "free" : "behind bars", LastMail ()->GetSubject () );
+		size_t const mails = Me ()->messages.size ();
+		Arrest ( true );
+		RivalDays ( 59 );
+		printf ( "Driver: check rival second time %s, %d mails\n", RivalState ().c_str (), (int) ( Me ()->messages.size () - mails ) );
+		RivalDays ( 3 );
+		printf ( "Driver: check rival somebody new %s, %s\n", RivalState ().c_str (), first == rival.Get ()->name ? "the same" : "another name" );
+	}
+	else if ( strcmp ( step, "jail" ) == 0 ) {						// They ask, and somebody opens the door
+		RivalDays ( 38 );
+		int const before = rival.State ();
+		RivalDays ( 4 );
+		Mission *job = NULL;
+		for ( size_t i = 0; i < uplink->missions.size (); ++i )
+			if ( uplink->missions.get (i)->TYPE == MISSION_FREEAGENT && strcmp ( uplink->missions.get (i)->completionA, rival.Get ()->name ) == 0 ) job = uplink->missions.get (i);
+		printf ( "Driver: check rival asks %s, %s, %s;%s\n", before == Rival::ACTIVE ? "active before" : "too early", RivalState ().c_str (), job ? "a job" : "no job", OneLine ( LastMail ()->GetBody () ).c_str () );
+		( (CriminalRecord *) RecordGenerator::GetCriminal ( rival.Get ()->name ) )->setConviction ( "None" );
+		Arrest ( false );
+		rival.Update ();
+		Message *report = new Message ();
+		report->SetTo ( job->contact );
+		report->SetFrom ( "PLAYER" );
+		report->SetSubject ( "Done" );
+		report->SetBody ( "Done" );
+		bool const done = MissionGenerator::IsMissionComplete ( job, Me (), report );
+		report->Deleteme ( true );
+		printf ( "Driver: check rival freed %s, job %s\n", RivalState ().c_str (), done ? "done" : "open" );
+	}
+	else if ( strncmp ( step, "log:", 4 ) == 0 ) {					// Deleted by this version, or left alone (0)
+		rival.AskForLog ();
+		std::string const text = LastMail ()->GetBody ();
+		size_t const at = text.find ( "\n\n", 0 );
+		std::string rest = text.substr ( at + 2 );
+		rest = rest.substr ( rest.find ( '\n' ) + 1 );
+		std::string const ip = rest.substr ( 0, rest.find ( '\n' ) );
+		Computer *comp = At ( ip.c_str () );
+		int logs = 0;
+		for ( size_t i = 0; comp && i < comp->logbank.logs.size (); ++i )
+			if ( comp->logbank.logs.valid (i) && strcmp ( comp->logbank.logs.get (i)->fromname, rival.Get ()->name ) == 0 ) ++logs;
+		int const before = rival.Points ();
+		RivalDays ( 1 );
+		if ( number ) {
+			for ( size_t i = 0; i < comp->logbank.logs.size (); ++i ) {
+				if ( !comp->logbank.logs.valid (i) || strcmp ( comp->logbank.logs.get (i)->fromname, rival.Get ()->name ) != 0 ) continue;
+				AccessLog *blank = new AccessLog ();
+				blank->SetProperties ( &(comp->logbank.logs.get (i)->date), number < 3 ? "Unknown" : IP_INTERNIC, number < 3 ? rival.Get ()->name : " ", LOG_NOTSUSPICIOUS, number < 3 ? LOG_TYPE_DELETED : LOG_TYPE_TEXT );
+				comp->logbank.AddLog ( blank, i );
+			}
+			rival.Update ();
+		}
+		else RivalDays ( 11 );
+		printf ( "Driver: check rival log %d: %d logs, %d more, %s\n", number, logs, rival.Points () - before, LastMail ()->GetSubject () );
+	}
+	else if ( strcmp ( step, "never" ) == 0 ) {						// An enemy asks for nothing
+		rival.Change ( -100 );
+		rival.Change ( -100 );
+		RivalDays ( 120 );
+		printf ( "Driver: check rival never %s\n", RivalState ().c_str () );
+	}
+	else if ( strcmp ( step, "write" ) == 0 ) {
+		for ( int i = 0; i < 4; ++i ) {
+			Message *mail = new Message ();
+			mail->SetTo ( rival.Address ().c_str () );
+			mail->SetFrom ( "PLAYER" );
+			mail->SetSubject ( "Hello" );
+			mail->SetBody ( "How are you?" );
+			mail->Send ();
+			world->GetPerson ( "Clair Patterson" )->Update ();
+			printf ( "Driver: check rival answers %s\n", OneLine ( LastMail ()->GetBody () ).c_str () );
+		}
+	}
+	else if ( strcmp ( step, "prepare" ) == 0 ) {					// For the saved game: in jail, with notes, a changed attitude and a job of theirs
+		RivalDays ( 6 );
+		rival.PlaceNote ( Servers () [0] );
+		rival.Change ( 17 );
+		rival.AskForLog ();
+	}
+	else if ( strcmp ( step, "show" ) == 0 ) {
+		DataFormat data;
+		rival.Save ( &data );
+		printf ( "Driver: check rival show %s, %s\n", RivalState ().c_str (), OneLine ( data.getData ( "rival" ) ).c_str () );
+	}
+
+}
+
 void WorldCheck ( char const *what, char const *step )
 {
 
@@ -1435,6 +1744,7 @@ void WorldCheck ( char const *what, char const *step )
 	else if ( strcmp ( what, "clients" ) == 0 )		Clients ( step );
 	else if ( strcmp ( what, "strikes" ) == 0 )		Strikes ( step );
 	else if ( strcmp ( what, "reputation" ) == 0 )	ReputationCheck ( step );
+	else if ( strcmp ( what, "rival" ) == 0 )		RivalCheck ( step );
 	else if ( strcmp ( what, "files" ) == 0 )		Files ( step );
 	else if ( strcmp ( what, "biometrics" ) == 0 )	Biometrics ( step );
 	else if ( strcmp ( what, "pccontrol" ) == 0 )	PcControl ( step );

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/generator/worldgenerator.h
 base-sha256 f973352ecc4aff25b04738d25b34dc547b3ceb88f638bafe2291041b27023a7c
-result-sha256 e351bfa4f5ae892a40053bef603a1642515509d045fa847562cfd9c03dd27092
+result-sha256 24fbb779adb3d3cbfca61672572d4838b00f079e0c843b7afa9a146f68ba5d7b
 @@ 16 0 1 -
 +class Gateway;
 @@ 21 1 1 -
@@ -21,7 +21,7 @@ result-sha256 e351bfa4f5ae892a40053bef603a1642515509d045fa847562cfd9c03dd27092
 +	static Company   *GenerateSalesCompany ();						// Sells software
 +	static Company   *GenerateISP ();								// Internet provider
 +	static Person    *GeneratePerson ( bool female );
-+	static Agent	 *GenerateAgent ( bool female );
++	static Agent	 *GenerateAgent ( bool female, int rating = -1 );		// -1 = any rating
 @@ 87 9 0 -
 @@ 100 1 1 -
 +	static Company   *GenerateCompany ( char const *companyname, size_t size, int TYPE, size_t growth, int alignment );

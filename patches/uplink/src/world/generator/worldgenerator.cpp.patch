@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/worldgenerator.cpp
 base-sha256 fcfc653cdcfd169b248a8c5d3fd561eb2582f36857e491bea5b768bc063d844e
-result-sha256 fe454ec76a7e725f9c527157f9e050609d6a71f9e0a6548cfa468fae2d51db24
+result-sha256 dd1e2a4bed8a13019d14a6ca1e8ce99c6255fcdafe9d25cdddd0f9e3aae33f42
 @@ 8 0 1 -
 +#include <sstream>
 @@ 16 0 2 -
@@ -493,12 +493,12 @@ result-sha256 fe454ec76a7e725f9c527157f9e050609d6a71f9e0a6548cfa468fae2d51db24
 @@ 3722 2 1 WorldGenerator::GeneratePerson
 +	RecordGenerator::GenerateNameServerRecord ( comp, name, true );
 @@ 3729 1 1 WorldGenerator::GenerateAgent
-+Agent *WorldGenerator::GenerateAgent ( bool female )
++Agent *WorldGenerator::GenerateAgent ( bool female, int rating )
 @@ 3735 2 2 WorldGenerator::GenerateAgent
 +	UplinkStrncpy ( name, NameGenerator::GeneratePersonName ( female ), sizeof ( name ) );
 +	UplinkStrncpy ( handle, NameGenerator::GenerateAgentAlias (), sizeof ( handle ) );
 @@ 3738 2 1 WorldGenerator::GenerateAgent
-+	int uplinkrating = (int) NumberGenerator::RandomNormalNumber ( 10.0, 10.0, 2.0 );
++	int uplinkrating = rating != -1 ? rating : (int) NumberGenerator::RandomNormalNumber ( 10.0, 10.0, 2.0 );
 @@ 3741 2 1 WorldGenerator::GenerateAgent
 +	// Every agent can log in to Uplink
 @@ 3744 7 5 WorldGenerator::GenerateAgent
