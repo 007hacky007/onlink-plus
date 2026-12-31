@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/recordbank.cpp
 base-sha256 e79f9a23c223389b8fce5e0a4d21b463a81f597acbda3121ec4dcea2b7ccbe5a
-result-sha256 e2c0a643ca15741a23bccd57e0719de5610c0d7a919277d5fb59a3c03d01bfee
+result-sha256 9f5ba5a557daddf31588146ff1b5e243824f6482b29a8ecf0be374aa099c4ef3
 @@ 11 0 4 -
 +#include "game/game.h"
 +
@@ -1025,7 +1025,7 @@ result-sha256 e2c0a643ca15741a23bccd57e0719de5610c0d7a919277d5fb59a3c03d01bfee
 +	data->insert ( "contents", contents, DataFormat::TYPE_STRING );
 +	data->insert ( "status", status, DataFormat::TYPE_STRING );
 +	data->insert ( "units", units );
-+	data->insert ( "departure", departure.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "departure", departure.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 +	return data;
 @@ 446 1 1 Record::DeleteField
 +int FreightRecord::GetOBJECTID () const

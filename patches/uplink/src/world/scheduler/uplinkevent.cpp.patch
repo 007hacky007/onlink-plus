@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/scheduler/uplinkevent.cpp
 base-sha256 341111d518593739c7edb2c07e99b0fbf2b807eb4d403d77b32a9e003506fa1e
-result-sha256 9aa49c407c31c7c365aaebe2edc6f11eef0f521619931af66745f61075740397
+result-sha256 7f8aed49a82a3c4319ec004e1f56cc9e0155b859e97f58d8ed5c10c96efe83b5
 @@ 14 0 14 -
 +
 +	truedate = NULL;
@@ -63,8 +63,8 @@ result-sha256 9aa49c407c31c7c365aaebe2edc6f11eef0f521619931af66745f61075740397
 +	CrissCross::System::MutexHolder lock ( &eventmutex );
 +	DataFormat *data = UplinkObject::Save ( children, removed );
 +
-+	data->insert ( "date", rundate.GetSaveString (), DataFormat::TYPE_STRING );
-+	data->insert ( "truedate", truedate ? truedate->GetSaveString () : NULL, DataFormat::TYPE_STRING );
++	data->insert ( "date", rundate.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
++	data->insert ( "truedate", truedate ? truedate->GetSaveString ().c_str () : NULL, DataFormat::TYPE_STRING );
 +
 +	return data;
 +

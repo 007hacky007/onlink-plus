@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 7d0e1a91b38c22220313bbd468657022633bee5ac5680a66bead1f880ce4a6fa
+result-sha256 1997210d4653ec5921fe540f277018953b61754948207223901012efe84e0318
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -490,7 +490,12 @@ result-sha256 7d0e1a91b38c22220313bbd468657022633bee5ac5680a66bead1f880ce4a6fa
 @@ 493 2 2 -
 +							"Proxy_Disable",			6,		10000,	3,		5,	"PROXY DISABLE V5.0\n"
 +                                                                                        "TYPE: software.Disabler\n\n"
-@@ 497 1 111 -
+@@ 497 1 116 -
++
++							"Record_Monitor",			15,		12000,	2,		1,	"RECORD MONITOR V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Watches your record in the Global Criminal Database and tells you when it changes\n"
++                                                                                        "Requires the right to write there to install, and runs for 90 days",
 +
 +							"Retina_Printer",			15,		12000,	4,		1,	"RETINA PRINTER V1.0\n"
 +                                                                                        "TYPE: software.Other\n\n"

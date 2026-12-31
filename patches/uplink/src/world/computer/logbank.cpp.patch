@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/logbank.cpp
 base-sha256 07a7b738d0d722b456170e6527e1123e28bb475252e397ea36ecb471fee64c8a
-result-sha256 0cb5d246142c990b198c43e53eb4ba8b227427883e9c0cb1ebe8c13a57170456
+result-sha256 80f03254f1940b82c1de2f39a6453eefc283e4f9fe95c51e28d60891f567f4de
 @@ 2 1 4 -
 +#include <algorithm>
 +#include <sstream>
@@ -658,7 +658,7 @@ result-sha256 0cb5d246142c990b198c43e53eb4ba8b227427883e9c0cb1ebe8c13a57170456
 +	data->insert ( "data1", data1, DataFormat::TYPE_STRING );
 +	data->insert ( "data2", data2, DataFormat::TYPE_STRING );
 +	data->insert ( "data3", data3, DataFormat::TYPE_STRING );
-+	data->insert ( "date", date.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "date", date.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 +	data->insert ( "original", originallog ? originallog->saveid : 0 );
 @@ 631 11 1 AccessLog::Save
 +	return data;

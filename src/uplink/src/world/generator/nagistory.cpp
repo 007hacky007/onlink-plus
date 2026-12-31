@@ -483,6 +483,6 @@ void NagiStory::Save ( DataFormat *data ) const
 	data->insert ( "nagi_scene", scene );
 	data->insert ( "nagi_offered", offered );
 	data->insert ( "nagi_helps", helps );
-	data->insert ( "nagi_next", next.GetSaveString (), DataFormat::TYPE_STRING );
+	data->insert ( "nagi_next", next.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 
 }

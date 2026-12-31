@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/taskmanager.cpp
 base-sha256 3de4d4664de77019e52f34ea9080b2db7b132cc8778e4e553619420117c9ef26
-result-sha256 03aef5b3b4a275b236f74dcf1db3c9ce64ae582bfd0476d4c77de80e33753c0b
+result-sha256 b30cf8985f54ddbd9b993337ace871788e797925fa1a6332d7959c76a1b4ba7e
 @@ 5 0 1 -
 +#include "app/opengl_interface.h"
 @@ 9 0 1 -
@@ -30,10 +30,11 @@ result-sha256 03aef5b3b4a275b236f74dcf1db3c9ce64ae582bfd0476d4c77de80e33753c0b
 +#include "interface/taskmanager/tracejammer.h"
 +#include "interface/taskmanager/darwinmonitor.h"
 +#include "interface/taskmanager/compiler.h"
-@@ 42 0 13 -
+@@ 42 0 14 -
 +#include "interface/taskmanager/lanagent.h"
 +#include "interface/taskmanager/lanspike.h"
 +#include "interface/taskmanager/backdoor.h"
++#include "interface/taskmanager/recordmonitor.h"
 +#include "interface/taskmanager/arppoisoner.h"
 +#include "interface/taskmanager/packetsniffer.h"
 +#include "interface/taskmanager/tokencloner.h"
@@ -128,7 +129,7 @@ result-sha256 03aef5b3b4a275b236f74dcf1db3c9ce64ae582bfd0476d4c77de80e33753c0b
 @@ 122 0 2 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Agent" ) == 0 ) {	task = new LanAgent ();
 +																task->SetFollowMouse ( true ); }
-@@ 124 0 53 TaskManager::RunSoftware
+@@ 124 0 54 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Spike" ) == 0 ) {	task = new LanSpike ();
 +																task->SetFollowMouse ( true ); }
 +	else if ( strcmp ( name, "Decompressor" ) == 0 ) {	task = new Decompressor ();
@@ -162,6 +163,7 @@ result-sha256 03aef5b3b4a275b236f74dcf1db3c9ce64ae582bfd0476d4c77de80e33753c0b
 +	else if ( strcmp ( name, "Token_Cloner" ) == 0 ) {	task = new TokenCloner (); }
 +	else if ( strcmp ( name, "Retina_Printer" ) == 0 ) {	task = new RetinaPrinter (); }
 +	else if ( strcmp ( name, "Latency_Masker" ) == 0 ) {	task = new LatencyMasker (); }
++	else if ( strcmp ( name, "Record_Monitor" ) == 0 ) {	task = new RecordMonitor (); }
 +	else if ( strcmp ( name, "Ping" ) == 0 ) {				task = new Ping (); }
 +	else if ( strcmp ( name, "Night_Shift" ) == 0 ) {	task = new NightShift (); }
 +	else if ( strcmp ( name, "Long_Ear" ) == 0 ) {		task = new LongEar (); }

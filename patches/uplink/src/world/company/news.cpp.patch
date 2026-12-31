@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/company/news.cpp
 base-sha256 4812704743e28178a306d096baacf519b97f717de2ce0839eb12833d7288c67b
-result-sha256 ff3fdd732a15d4a5edd26460b2b3d979bd78404feb4fc165d6ba7267d09ec6ff
+result-sha256 a4c09d70a587599be8bcb0b055418727fbbe6545ff60c29eba85809d54820e5a
 @@ 6 0 1 -
 +#include "app/miscutils.h"
 @@ 28 2 2 News::~News
@@ -74,7 +74,7 @@ result-sha256 ff3fdd732a15d4a5edd26460b2b3d979bd78404feb4fc165d6ba7267d09ec6ff
 +	data->insert ( "data1", data1, DataFormat::TYPE_STRING );
 +	data->insert ( "data2", data2, DataFormat::TYPE_STRING );
 +	data->insert ( "details", details, DataFormat::TYPE_STRING );
-+	data->insert ( "date", date.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "date", date.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 @@ 117 3 1 News::Save
 +	return data;
 @@ 123 2 1 News::Print

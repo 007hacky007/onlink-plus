@@ -1,7 +1,10 @@
 uplink-patch 1
 file uplink/src/world/date.h
 base-sha256 904b11383863b7d59382b254e2584abfb6f1f692caee57c3aafa2667b671618d
-result-sha256 40311cbd8d01153fa922c51cc04d79f9d78de90e7989c98568203a9d779b3be5
+result-sha256 fec23de68c83e992bb440ad8f1389d2a940039b4e4085955d89432a7008a573c
+@@ 15 0 2 -
++
++#include <string>
 @@ 41 0 2 -
 +	static Date nulldate;
 +
@@ -30,7 +33,7 @@ result-sha256 40311cbd8d01153fa922c51cc04d79f9d78de90e7989c98568203a9d779b3be5
 +	char *GetLongString () const;		   //  hh:mm:ss, dd:month:yyyy
 +
 +	char *GetStoString () const;	   //  hh:mm:ss, dd mm yyyy
-+	char *GetSaveString () const;
++	std::string GetSaveString () const;	   // A text of its own, because several stand in one line
 @@ 79 3 0 -
 @@ 84 1 2 -
 +	// The old way to save, until every class is converted

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/computer.cpp
 base-sha256 68beb1a819b3f69f1723735b8c292d1bca8b9dc3f76c6c14207811de6664a759
-result-sha256 75be63cc81fcf67a89d219a841245d12302788a0199c35a8306425817acc2d95
+result-sha256 5eefa0c28d9133aa0978c212a7ea59f445bb6aa1f9c683094e4454787a1de712
 @@ 12 0 3 -
 +#include "world/generator/puzzle.h"
 +#include "world/generator/recordgenerator.h"
@@ -13,9 +13,10 @@ result-sha256 75be63cc81fcf67a89d219a841245d12302788a0199c35a8306425817acc2d95
 +#include "world/computer/computerscreen/vdpinscreen.h"
 @@ 25 0 1 -
 +#include "world/generator/computergenerator.h"
-@@ 28 0 2 -
+@@ 28 0 3 -
 +#include "world/generator/newsdatabase.h"
 +#include "world/generator/routes.h"
++#include "world/generator/framing.h"
 @@ 37 0 1 -
 +static CrissCross::System::Mutex m;
 @@ 38 1 2 Computer::Computer
@@ -350,11 +351,12 @@ result-sha256 75be63cc81fcf67a89d219a841245d12302788a0199c35a8306425817acc2d95
 +						Mission *m = game->GetWorld ()->GetPlayer ()->missions.get (l);
 @@ 257 1 1 Computer::CheckForSecurityBreaches
 +						if ( m->TYPE == MISSION_TRACEUSER && strcmp ( m->completionA, ip ) == 0 ) 
-@@ 267 1 6 Computer::CheckForSecurityBreaches
+@@ 267 1 7 Computer::CheckForSecurityBreaches
 +					if ( strcmp ( al->fromname, "PLAYER" ) == 0 ) {
 +						Diary::Write ( "noticed", name );
 +						game->GetWorld ()->plotgenerator.backdoors.Noticed ( ip );
 +						game->GetWorld ()->plotgenerator.sniffers.Noticed ( ip );
++						if ( Framing::IsDatabase ( this ) ) game->GetWorld ()->plotgenerator.framing.Noticed ();
 +						if ( strcmp ( name, COMPUTERNAME_NEWSDATABASE ) == 0 ) game->GetWorld ()->plotgenerator.retina.Noticed ();
 +					}
 @@ 286 1 0 Computer::CheckForSecurityBreaches
@@ -708,12 +710,12 @@ result-sha256 75be63cc81fcf67a89d219a841245d12302788a0199c35a8306425817acc2d95
 +	data->insert ( "routeknown", routeknown );
 @@ 587 7 7 Computer::Save
 +	data->insert ( "databank", databank.saveid );
-+	data->insert ( "lastaudit", lastaudit.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "lastaudit", lastaudit.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 +	data->insert ( "logbank", logbank.saveid );
 +	data->insert ( "recordbank", recordbank.saveid );
 +	data->insert ( "security", security.saveid );
-+	data->insert ( "infectiondate", infectiondate.GetSaveString (), DataFormat::TYPE_STRING );
-+	data->insert ( "reopendate", reopendate.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "infectiondate", infectiondate.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
++	data->insert ( "reopendate", reopendate.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 @@ 595 1 1 Computer::Save
 +	return data;
 @@ 599 18 0 Computer::Print

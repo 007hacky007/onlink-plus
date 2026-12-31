@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/company/company.cpp
 base-sha256 5e5115b214ce89c517ba5292664f2b5609b9e16bedeb455a4b051a9f5cd66054
-result-sha256 94995511011aa8197f99da50aea8cf1218774766fd4a9b7be3eaa52c3728fc55
+result-sha256 7299ee9523629522561827d26a6de63a4d7890cb37fbc7d06e2d7b7ade047d62
 @@ 12 0 1 -
 +#include "game/data/data.h"
 @@ 15 0 7 -
@@ -149,11 +149,11 @@ result-sha256 94995511011aa8197f99da50aea8cf1218774766fd4a9b7be3eaa52c3728fc55
 @@ 210 2 7 Company::Save
 +	data->insert ( "lastmonthset", lastmonthset );
 +	data->insert ( "recentAttack", recentAttack );
-+	data->insert ( "recentAttackDate", recentAttackDate.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "recentAttackDate", recentAttackDate.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 +	data->insert ( "opinion", opinion );
 +	data->insert ( "partners", partners.c_str (), DataFormat::TYPE_STRING );
 +	data->insert ( "rivals", rivals.c_str (), DataFormat::TYPE_STRING );
-+	data->insert ( "hintdate", hinted ? hintdate.GetSaveString () : "", DataFormat::TYPE_STRING );
++	data->insert ( "hintdate", hinted ? hintdate.GetSaveString ().c_str () : "", DataFormat::TYPE_STRING );
 @@ 213 3 1 Company::Save
 +	return data;
 @@ 219 1 1 Company::Print

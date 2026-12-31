@@ -28,6 +28,8 @@
 #include "world/company/company.h"
 #include "world/company/mission.h"
 #include "world/generator/affairs.h"
+#include "world/generator/framing.h"
+#include "world/generator/trail.h"
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/relations.h"
@@ -75,6 +77,7 @@ Affairs::Affairs ()
 #ifndef MOD_PORT
 	rehearsal = false;
 #endif
+	explained = false;
 	phase = NOTHING;
 	kind = BLACKLIST;
 	last = -1;
@@ -89,6 +92,8 @@ void Affairs::Clear ()
 	kind = BLACKLIST;
 	last = -1;
 	by = agent = "";
+	explained = false;
+	opens.SetDate ( 0, 0, 0, 1, 1, 1970 );
 	alone.clear ();
 	due.SetDate ( 0, 0, 0, 1, 1, 1970 );
 	quiet.SetDate ( &due );
@@ -138,7 +143,11 @@ bool Affairs::DueSoon ()
 bool Affairs::MustWait ( int kind )
 {
 
-	return StoryRuns () || Plot ().rival.Racing () || DueSoon () || ( kind == BREAKIN && game->GetWorld ()->GetPlayer ()->IsConnected () );
+	if ( StoryRuns () || Plot ().rival.Racing () || DueSoon () ) return true;
+#ifndef MOD_PORT
+	if ( Plot ().affairs.rehearsal ) return false;
+#endif
+	return ( kind == BREAKIN && game->GetWorld ()->GetPlayer ()->IsConnected () ) || ( kind == FRAMING && !Framing::Possible () );
 
 }
 
@@ -147,8 +156,45 @@ bool Affairs::Unlocked ( int kind )
 
 	int const rating = game->GetWorld ()->GetPlayer ()->rating.uplinkrating;
 	if ( kind <= TALK ) return rating >= STRIKE_MINRATING;
-	if ( Switch () == 2 ) return false;
-	return rating >= ( kind == BREAKIN ? AFFAIR_RATING_BREAKIN : AFFAIR_RATING_FRAMING );
+	if ( Switch () == 2 || rating < ( kind == BREAKIN ? AFFAIR_RATING_BREAKIN : AFFAIR_RATING_FRAMING ) ) return false;
+	Affairs const &affairs = Plot ().affairs;
+#ifndef MOD_PORT
+	if ( affairs.rehearsal ) return true;
+#endif
+	return affairs.explained && !game->GetWorld ()->date.Before ( &(affairs.opens) );
+
+}
+
+int Affairs::Price ( char const *title )
+{
+
+	for ( int i = 0; i < NUM_STARTINGSOFTWAREUPGRADES; ++i ) if ( strcmp ( SOFTWARE_UPGRADES [i].name, title ) == 0 ) return SOFTWARE_UPGRADES [i].cost;
+	return 0;
+
+}
+
+void Affairs::Explain ()
+{
+
+	if ( explained || Switch () == 2 || game->GetWorld ()->GetPlayer ()->rating.uplinkrating < AFFAIR_RATING_FRAMING ) return;
+#ifndef MOD_PORT
+	if ( rehearsal ) return;
+#endif
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		explained = true;
+		InDays ( opens, AFFAIR_UNLOCK_DAYS );
+	}
+	Dirty ();
+
+	char price [32];
+	UplinkSnprintf ( price, sizeof ( price ), "%d", Price ( "Record_Monitor" ) );
+	Write ( "internal@uplinkcorp.net", "People know your name now",
+			"You are good enough to be noticed, and not only by clients. From now on somebody may pay another agent to harm you. It happens to everybody at your level, and we cannot prevent it.\n\n"
+			"They like to make you look guilty: with a line in your criminal record, or with your address in the logs of a company that trusts you. Both can be removed like any other entry or log. If you are quick, it costs you nothing.\n\n"
+			"Our shop has something that helps:\n\n"
+			"Record_Monitor, " + std::string ( price ) + " credits. Install it in the Global Criminal Database, and it tells you at once when your record changes, and where the change came from.\n\n"
+			"There is always a sign before something happens. Read your mail.\n\nUplink Corporation" );
 
 }
 
@@ -170,6 +216,7 @@ bool Affairs::Possible ( int kind, std::string const &by )
 	switch ( kind ) {
 		case BLACKLIST	:	return Plot ().relations.CanStrike ( company );
 		case BOUNTY		:	return Plot ().relations.CanStrike ( company ) && rival.TakesBounty ();
+		case FRAMING	:	return Framing::Possible () && !Plot ().framing.Active ();
 		default			:	return false;
 	}
 
@@ -343,12 +390,40 @@ bool Affairs::Begin ( int newkind, std::string const &newby )
 
 void Affairs::WriteWarning () const
 {
+
+	if ( kind != FRAMING && kind != TRAP ) return;
+
+	std::string signature;
+	std::string const from = Friend ( signature );
+	static char const *const texts [] = {
+		"Somebody is asking about you. Which computers you use, who pays you, what your real name is. The questions were very polite, and that is what worries me.",
+		"I was offered money today for everything I know about you. I said that I know nothing. The next one they ask may need the money.",
+		"Your name was mentioned in a conversation that I should not have heard. It was not about your birthday."
+	};
+	Write ( from, "Somebody asks about you", std::string ( texts [NumberGenerator::RandomNumber ( 3 )] ) +
+			"\n\nI do not know what they want to do. If I were you, I would keep an eye on my record and my mail for the next days, and have my tools ready.\n\n" + signature );
+
+}
+
+bool Affairs::Frame ()
+{
+
+	::Agent *who = Trail::DrawAgent ();
+	if ( !who || !Plot ().framing.Begin ( by, who ) ) return false;
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		agent = who->name;
+		due.SetDate ( &(Plot ().framing.Until ()) );
+	}
+	Dirty ();
+	return true;
+
 }
 
 void Affairs::Attack ()
 {
 
-	static int const LONGEST [] = { BLACKLIST_DAYS + 1, AFFAIR_BOUNTY_DAYS, AFFAIR_BOUNTY_DAYS, 1, 1, 1, 1 };
+	static int const LONGEST [] = { BLACKLIST_DAYS + 1, AFFAIR_BOUNTY_DAYS, AFFAIR_BOUNTY_DAYS, 1, FRAMING_DAYS, 1, 1 };
 	{
 		CrissCross::System::MutexHolder lock ( &m );
 		phase = RUNNING;
@@ -384,6 +459,7 @@ void Affairs::Attack ()
 		case RACE		:	Plot ().rival.Act ( RACE );			break;
 		case TALK		:	Plot ().rival.Act ( TALK );
 							End ( "done" );						break;
+		case FRAMING	:	if ( !Frame () ) End ( "nobody could do it" );	break;
 		default			:	UplinkAbort ( "Unrecognised affair" );
 
 	}
@@ -413,6 +489,7 @@ bool Affairs::Over () const
 		case BLACKLIST	:	return Plot ().relations.Blacklists ().count ( by ) == 0;
 		case BOUNTY		:
 		case RACE		:	return !Plot ().rival.Racing () && ( late || !Plot ().rival.Forcing () );
+		case FRAMING	:	return !Plot ().framing.Active ();		// It ends by itself, solved or not
 		default			:	return late;
 	}
 
@@ -443,6 +520,7 @@ void Affairs::Withdraw ()
 		case BLACKLIST	:	Plot ().relations.RemoveBlacklist ( by );	break;
 		case BOUNTY		:
 		case RACE		:	Plot ().rival.StopRace ();					break;
+		case FRAMING	:	Plot ().framing.TakeBack ();				break;
 		default			:	break;
 	}
 
@@ -482,6 +560,7 @@ void Affairs::Update ()
 {
 
 	Date *now = &(game->GetWorld ()->date);
+	Explain ();
 
 	if ( Active () ) {
 		if ( StoryRuns () )							CallOff ();
@@ -543,6 +622,10 @@ void Affairs::Load ( DataFormat *data )
 		else if ( key == "due" )	due.SetDate ( value.c_str () );
 		else if ( key == "quiet" )	quiet.SetDate ( value.c_str () );
 		else if ( key == "next" )	nextlook.SetDate ( value.c_str () );
+		else if ( key == "opens" ) {
+			explained = true;
+			opens.SetDate ( value.c_str () );
+		}
 		else if ( key == "alone" )	alone [value.substr ( 0, value.find ( ';' ) )].SetDate ( value.substr ( value.find ( ';' ) + 1 ).c_str () );
 
 	}
@@ -558,6 +641,7 @@ void Affairs::Save ( DataFormat *data ) const
 	UplinkSnprintf ( numbers, sizeof ( numbers ), "phase;%d\nkind;%d\nlast;%d\n", phase, kind, last );
 	std::string text = std::string ( numbers ) + "by;" + by + "\nagent;" + agent + "\ndue;" + due.GetSaveString () + "\nquiet;" + quiet.GetSaveString () +
 					   "\nnext;" + nextlook.GetSaveString () + "\n";
+	if ( explained ) text += std::string ( "opens;" ) + opens.GetSaveString () + "\n";
 	for ( std::map <std::string, Date>::const_iterator i = alone.begin (); i != alone.end (); ++i ) text += "alone;" + i->first + ";" + i->second.GetSaveString () + "\n";
 	data->insert ( "affairs", text.c_str (), DataFormat::TYPE_STRING );
 

@@ -133,7 +133,7 @@ DataFormat *Hardware::Save ( bool &children, bool &removed )
 	data->insert ( "durability", durability );
 	data->insert ( "defective", defective );
 	data->insert ( "fucked", fucked );
-	data->insert ( "nextdecrement", nextdecrement.GetSaveString (), DataFormat::TYPE_STRING );
+	data->insert ( "nextdecrement", nextdecrement.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 
 	return data;
 

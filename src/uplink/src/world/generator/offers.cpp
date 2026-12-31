@@ -275,9 +275,9 @@ void Offers::Save ( DataFormat *data ) const
 {
 
 	CrissCross::System::MutexHolder lock ( &m );
-	data->insert ( "offernext", next.GetSaveString (), DataFormat::TYPE_STRING );
+	data->insert ( "offernext", next.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 	data->insert ( "offercompany", company.c_str (), DataFormat::TYPE_STRING );
 	data->insert ( "offerkind", kind );
-	data->insert ( "offeruntil", until.GetSaveString (), DataFormat::TYPE_STRING );
+	data->insert ( "offeruntil", until.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 
 }

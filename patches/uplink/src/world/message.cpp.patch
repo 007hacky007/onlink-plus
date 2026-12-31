@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/message.cpp
 base-sha256 f4919d455400c153fb165a9b1dc79ea2eb7592e4b94cd45824e27aacba8ad89a
-result-sha256 cf883ed25f1730af592837129395c83d362853c46589ca5a2229211b309dfe6b
+result-sha256 02a3b6f03213dbb5cfabeb8cddd9c7186e3b64bc259b2f0928b5ac64d6ecc115
 @@ 19 0 2 -
 +static CrissCross::System::Mutex m;
 +
@@ -142,7 +142,7 @@ result-sha256 cf883ed25f1730af592837129395c83d362853c46589ca5a2229211b309dfe6b
 +	object->insert ( "from", from, DataFormat::TYPE_STRING );
 +	object->insert ( "subject", subject, DataFormat::TYPE_STRING );
 +	object->insert ( "body", body, DataFormat::TYPE_STRING );
-+	object->insert ( "date", date.GetSaveString (), DataFormat::TYPE_STRING );
++	object->insert ( "date", date.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 +	object->insert ( "data", data ? data->saveid : 0 );
 @@ 208 9 1 Message::Save
 +	return object;

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/bankaccount.cpp
 base-sha256 2c1fff702eb492da53b745d8a423a276918fdd69df19eef20782e1f390ead317
-result-sha256 6a9510812e59b6fdabf33ded2fe622010f062ad2312f751065fe75f4b8f4ad0b
+result-sha256 6ef4d5dad1978d3750f5a2560b3bbfaf2d7d02ca2f32138e0ac6eeb82b1c470d
 @@ 14 0 1 -
 +#include "world/scheduler/arrestevent.h"
 @@ 25 0 2 -
@@ -166,7 +166,7 @@ result-sha256 6a9510812e59b6fdabf33ded2fe622010f062ad2312f751065fe75f4b8f4ad0b
 +	data->insert ( "balance", balance );
 +	data->insert ( "loan", loan );
 +	data->insert ( "lastAuditBalance", lastAuditBalance );
-+	data->insert ( "last-audit", lastaudit.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "last-audit", lastaudit.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 +	data->insert ( "logbank", log.saveid );
 +
 +	return data;

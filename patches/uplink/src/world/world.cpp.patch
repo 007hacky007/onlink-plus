@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/world.cpp
 base-sha256 e1962905c792663a03a5610f59a0c9e0c2021c3da1387c8980a13783a0d5e482
-result-sha256 b57dcd2597cd3c37d556aef0151af155f021b951bff7b88d5b1f00dd16f11288
+result-sha256 74a6dbd528edfccac3f44491a2000c704bc38886381034ce51ddc521749e26e8
 @@ 8 1 5 -
 +#include <sstream>
 +
@@ -68,7 +68,7 @@ result-sha256 b57dcd2597cd3c37d556aef0151af155f021b951bff7b88d5b1f00dd16f11288
 +	data->insert ( "techlevel", techlevel );
 +	data->insert ( "disabler", disabler );
 +	data->insert ( "bypasser", bypasser );
-+	data->insert ( "date", date.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "date", date.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 +
 +	return data;
 +
@@ -590,7 +590,7 @@ result-sha256 b57dcd2597cd3c37d556aef0151af155f021b951bff7b88d5b1f00dd16f11288
 @@ 426 6 1 World::Save
 +	CrissCross::System::MutexHolder lock ( &m );
 @@ 433 1 2 -
-+	data->insert ( "date", date.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "date", date.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 +	data->insert ( "numMachines", numMachines );
 @@ 435 23 1 World::Print
 +	return data;

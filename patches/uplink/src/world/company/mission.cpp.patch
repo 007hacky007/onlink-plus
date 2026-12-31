@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/company/mission.cpp
 base-sha256 09cd76fa5e6f3aef5a85d1fdeac4852cc43b0f82bc5e43132f1111fbebaa1f01
-result-sha256 76c5c7a02d484fb921ceb9911e2f7ae189c988431370f18d82c4d5ca208ae090
+result-sha256 bc8f33add15f614b3239bb56b5e652de57e9014a7011c7d58adfc2a56933aaee
 @@ 10 0 1 -
 +#include "app/miscutils.h"
 @@ 14 0 2 -
@@ -360,8 +360,8 @@ result-sha256 76c5c7a02d484fb921ceb9911e2f7ae189c988431370f18d82c4d5ca208ae090
 +	data->insert ( "whysomuchmoney", whysomuchmoney, DataFormat::TYPE_STRING );
 +	data->insert ( "howsecure", howsecure, DataFormat::TYPE_STRING );
 +	data->insert ( "whoisthetarget", whoisthetarget, DataFormat::TYPE_STRING );
-+	data->insert ( "createdate", createdate.GetSaveString (), DataFormat::TYPE_STRING );
-+	data->insert ( "duedate", duedate ? duedate->GetSaveString () : NULL, DataFormat::TYPE_STRING );
++	data->insert ( "createdate", createdate.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
++	data->insert ( "duedate", duedate ? duedate->GetSaveString ().c_str () : NULL, DataFormat::TYPE_STRING );
 @@ 399 29 1 Mission::Save
 +	return data;
 @@ 431 2 1 Mission::Print

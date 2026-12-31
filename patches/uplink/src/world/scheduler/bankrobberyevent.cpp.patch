@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/scheduler/bankrobberyevent.cpp
 base-sha256 eefb6841dcb78cbd93cd16d72e51023d4c411c21a390766a0bb1bd6f30912367
-result-sha256 7d6b80f203d1476c2a65cc3a59f9afa432f99832c76b815e9ea1c7692568c706
+result-sha256 1f9a3d776f8ef85e317543406fd06138fdbc6bcb51f3ed3bb84b4dd055c39eef
 @@ 6 1 1 -
 +#include <sstream>
 @@ 57 1 1 BankRobberyEvent::Run
@@ -62,7 +62,7 @@ result-sha256 7d6b80f203d1476c2a65cc3a59f9afa432f99832c76b815e9ea1c7692568c706
 +	data->insert ( "target_ip", target_ip, DataFormat::TYPE_STRING );
 +	data->insert ( "target_accno", target_accno, DataFormat::TYPE_STRING );
 +	data->insert ( "amount", amount );
-+	data->insert ( "hackdate", hackdate.GetSaveString (), DataFormat::TYPE_STRING );
++	data->insert ( "hackdate", hackdate.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 @@ 246 9 1 BankRobberyEvent::Save
 +	return data;
 @@ 258 21 1 BankRobberyEvent::Print

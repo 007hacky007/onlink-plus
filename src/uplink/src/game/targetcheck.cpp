@@ -28,6 +28,11 @@
 #define protected public
 #include "world/generator/affairs.h"
 #include "world/generator/trail.h"
+#include "world/generator/framing.h"
+#include "world/generator/recordgenerator.h"
+#include "interface/taskmanager/mimic.h"
+#include "interface/taskmanager/recordmonitor.h"
+#include "interface/localinterface/pccontrol_interface.h"
 #include "world/generator/plotgenerator.h"
 #undef protected
 
@@ -73,8 +78,9 @@ static void Ready ( int rating )									// Nobody thinks anything, the rival is
 {
 
 	Dismiss ();
-	game->GetWorld ()->date.AdvanceDay ( 20 );
 	Me ()->rating.SetUplinkRating ( rating );
+	TheAffairs ().Explain ();
+	game->GetWorld ()->date.AdvanceDay ( 20 );
 	Forget ();
 	if ( TheRival ().State () == Rival::NONE ) TheRival ().Update ();
 	TheRival ().Change ( -TheRival ().Points () );
@@ -181,6 +187,25 @@ static std::string Kinds ( Lives const &lives )
 
 }
 
+static void Give ( char const *title, int TYPE )
+{
+
+	Data *file = Program ( title, 1 );
+	file->SetDetails ( DATATYPE_PROGRAM, 1, 0, 0, 0, 1.0f, TYPE );
+	Me ()->GetGateway ( GATEWAYSTATUS_FILES )->databank.insert ( file );
+
+}
+
+static char const *const TOOLS [] = { "Password_Breaker", "Proxy_Bypass", "VDPIN_Cracker", "Log_Deleter" };
+
+static void Equip ()
+{
+
+	for ( int i = 0; i < 4; ++i ) if ( !Prototypes::Owned ( TOOLS [i] ) ) Give ( TOOLS [i], SOFTWARETYPE_CRACKERS );
+	Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveSYSUpgrade ( SYSUPGRADE_VDPINVIEW );
+
+}
+
 static void AffairsWait ( std::string const &why )
 {
 
@@ -188,7 +213,9 @@ static void AffairsWait ( std::string const &why )
 	Company *company = Companies () [0];
 	Ready ( 8 );
 	company->SetOpinion ( -80 );
-	TheAffairs ().Begin ( Affairs::BLACKLIST, company->name );
+	if ( why == "tools" ) Equip ();
+	TheAffairs ().Begin ( why == "tools" ? Affairs::FRAMING : Affairs::BLACKLIST, company->name );
+	if ( why == "tools" ) DeleteFile ( Me ()->GetGateway ( GATEWAYSTATUS_FILES ), "VDPIN_Cracker" );
 
 	bool warned = true;
 	Mission *mission = Accept ();
@@ -205,6 +232,7 @@ static void AffairsWait ( std::string const &why )
 		warned = warned && TheAffairs ().Phase () == Affairs::WARNED;
 	}
 	Drop ();
+	if ( why == "tools" ) Equip ();
 	world->date.AdvanceDay ( 1 );
 	TheAffairs ().Update ();
 	printf ( "Driver: check affairs wait-%s %s, then %s\n", why.c_str (), warned ? "warned" : "not warned", PhaseName () );
@@ -694,13 +722,424 @@ static void TrailShow ()
 }
 
 // ============================================================================
+// Framing
+
+static Framing &TheFraming ()
+{
+
+	return game->GetWorld ()->plotgenerator.framing;
+
+}
+
+static CriminalRecord *MyRecord ()
+{
+
+	return (CriminalRecord *) RecordGenerator::GetCriminal ( "PLAYER" );
+
+}
+
+static void Pass ( int hours )										// As the game does it: affairs, then framing
+{
+
+	World *world = game->GetWorld ();
+	for ( int i = 0; i < hours; ++i ) {
+		world->date.AdvanceHour ( 1 );
+		world->plotgenerator.affairs.Update ();
+		world->plotgenerator.framing.Update ();
+	}
+
+}
+
+static Company *Frame ( int form )									// Until it runs.  Whoever is behind it
+{
+
+	std::vector <Company *> const companies = Companies ();
+	for ( int i = 0; i < 100; ++i ) {
+		Ready ( 7 );
+		Equip ();
+		if ( TheFraming ().Active () ) TheFraming ().TakeBack ();
+		MyRecord ()->setConviction ( "None" );
+		Company *company = companies [0];
+		company->SetOpinion ( -80 );
+		if ( form == Framing::LOG ) for ( size_t j = 1; j < companies.size (); ++j ) companies [j]->SetOpinion ( 1 );
+		if ( !TheAffairs ().Begin ( Affairs::FRAMING, company->name ) ) continue;
+		for ( int hour = 0; hour < 200 && TheAffairs ().Phase () == Affairs::WARNED; ++hour ) Pass ( 1 );
+		if ( TheFraming ().Form () == form ) return company;
+		TheAffairs ().CallOff ();
+	}
+	printf ( "Driver: check framing did not begin\n" );
+	return companies [0];
+
+}
+
+static size_t FalseLog ( Computer *comp )
+{
+
+	for ( size_t i = comp->logbank.logs.size (); i-- > 0; ) {
+		AccessLog const *log = comp->logbank.logs.valid (i) ? comp->logbank.logs.get (i) : NULL;
+		if ( log && log->TYPE == LOG_TYPE_CONNECTIONOPENED && strcmp ( log->fromip, Me ()->localhost ) == 0 ) return i;
+	}
+	return 0;
+
+}
+
+static int Investigated ( Computer *comp )							// Logs that somebody looks into
+{
+
+	int count = 0;
+	for ( size_t i = 0; i < comp->logbank.logs.size (); ++i ) if ( comp->logbank.logs.valid (i) && comp->logbank.logs.get (i)->SUSPICIOUS != LOG_NOTSUSPICIOUS ) ++count;
+	return count;
+
+}
+
+static int Fines ()													// Jobs that have to be paid
+{
+
+	int count = 0;
+	for ( size_t i = 0; i < Me ()->missions.size (); ++i ) if ( Me ()->missions.get (i)->TYPE == MISSION_PAYFINE ) ++count;
+	return count;
+
+}
+
+static int Seizures ()
+{
+
+	int count = 0;
+	LList <UplinkEvent *> const &events = game->GetWorld ()->scheduler.events;
+	for ( size_t i = 0; i < events.size (); ++i ) if ( events.get (i)->GetOBJECTID () == OID_SEIZEGATEWAYEVENT ) ++count;
+	return count;
+
+}
+
+static void SetMoney ( int balance )								// Not with ChangeBalance, which makes a fine of an overdraft
+{
+
+	char ip [SIZE_VLOCATION_IP], number [16];
+	sscanf ( Me ()->accounts.get ( Me ()->currentaccount ), "%23s %15s", ip, number );
+	BankAccount *account = BankAccount::GetAccount ( ip, number );
+	account->SetBalance ( balance, account->loan );
+
+}
+
+static void FramingEntry ( char const *step )
+{
+
+	Framing &framing = TheFraming ();
+	if ( strcmp ( step, "tools" ) == 0 ) {
+		Ready ( 7 );
+		Equip ();
+		Company *company = Companies () [0];
+		company->SetOpinion ( -80 );
+		for ( int i = 0; i < 5; ++i ) {
+			if ( i < 4 ) DeleteFile ( Me ()->GetGateway ( GATEWAYSTATUS_FILES ), TOOLS [i] );
+			bool const possible = Affairs::Possible ( Affairs::FRAMING, company->name );
+			printf ( "Driver: check framing tools %s %s %s\n", i < 4 ? "without" : "with", i < 4 ? TOOLS [i] : "all", possible ? "possible" : "impossible" );
+			Equip ();
+		}
+	}
+	else if ( strcmp ( step, "words" ) == 0 ) {
+		std::vector <std::string> kinds;
+		int parole = 0, own = 0, twice = 0;
+		Date start;													// Else the game has to catch up with twenty years
+		start.SetDate ( &(game->GetWorld ()->date) );
+		for ( int i = 0; i < 200; ++i ) {
+			game->GetWorld ()->date.SetDate ( &start );
+			TheAffairs ().Clear ();
+			Frame ( Framing::ENTRY );
+			std::string const entry = framing.Entry ();
+			std::vector <std::string> const lines = Framing::Lines ( MyRecord ()->getConviction () );
+			if ( std::count ( lines.begin (), lines.end (), entry ) != 1 ) ++twice;
+			if ( strstr ( entry.c_str (), "arole" ) ) ++parole;
+			if ( entry == "Unauthorised systems access" ) ++own;
+			if ( !Has ( kinds, entry.c_str () ) ) kinds.push_back ( entry );
+			TheAffairs ().CallOff ();
+		}
+		game->GetWorld ()->date.SetDate ( &start );
+		TheAffairs ().Clear ();
+		printf ( "Driver: check framing words 200 entries, %d kinds, %d with parole, %d of the game, %d twice\n", (int) kinds.size (), parole, own, twice );
+	}
+	else if ( strncmp ( step, "told-", 5 ) == 0 ) {
+		if ( step [5] == '1' ) framing.Watch ();
+		char const *subject = step [5] == '1' ? "Your record has changed" : "Read your own record";
+		int const before = CountSubject ( subject );
+		Frame ( Framing::ENTRY );
+		Date start;
+		start.SetDate ( &(game->GetWorld ()->date) );
+		for ( int hour = 0; hour < 200 && CountSubject ( subject ) == before; ++hour ) Pass ( 1 );
+		int const days = game->GetWorld ()->date.DaysSince ( start );
+		Date until;
+		until.SetDate ( &(framing.Until ()) );
+		std::string const text = LastSubject ( subject ) == -1 ? "" : Me ()->messages.get ( LastSubject ( subject ) )->GetBody ();
+		printf ( "Driver: check framing %s told after %d days, %d days left, entry %s, %s\n", step, days, until.DaysSince ( game->GetWorld ()->date ), Speaks ( text.c_str (), framing.Entry () ) ? "named" : "missing",
+				 Speaks ( text.c_str (), TheTrail ().First () ) ? "first address" : "no address" );
+		TheAffairs ().CallOff ();
+		if ( step [5] == '1' ) framing.Noticed ();
+	}
+	else if ( strcmp ( step, "solved" ) == 0 ) {					// With the button of the database, which writes None
+		Frame ( Framing::ENTRY );
+		Pass ( 60 );
+		int const balance = Me ()->GetBalance ();
+		MyRecord ()->setConviction ( "None" );
+		Pass ( 24 * 7 );
+		printf ( "Driver: check framing solved %d credits, %s, trail %s\n", balance - Me ()->GetBalance (), PhaseName (), TheTrail ().Open () ? "open" : "closed" );
+	}
+	else if ( strcmp ( step, "early" ) == 0 ) {
+		Frame ( Framing::ENTRY );
+		int const mails = (int) Me ()->messages.size ();
+		MyRecord ()->setConviction ( "None" );
+		Pass ( 24 * 7 );
+		printf ( "Driver: check framing early %d mails, %s\n", (int) Me ()->messages.size () - mails, PhaseName () );
+	}
+	else if ( strncmp ( step, "late:", 5 ) == 0 || strcmp ( step, "split" ) == 0 ) {
+		bool const split = strcmp ( step, "split" ) == 0;			// Much money, but not in the account that pays
+		int const wanted = split ? 100 : atoi ( step + 5 );
+		Frame ( Framing::ENTRY );
+		SetMoney ( wanted );
+		if ( split ) {
+			DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+			BankComputer *bank = NULL;
+			for ( size_t i = 0; i < all->size () && !bank; ++i ) if ( all->valid (i) && all->get (i)->GetOBJECTID () == OID_BANKCOMPUTER ) bank = (BankComputer *) all->get (i);
+			delete all;
+			Me ()->CreateNewAccount ( bank, "Test", "test", 30000, 0 );
+		}
+		int const balance = Me ()->GetBalance (), fines = Fines (), seizures = Seizures ();
+		std::string const entry = framing.Entry ();
+		Pass ( 24 * 7 );
+		printf ( "Driver: check framing %s %d credits, %d jobs, %d seizures, entry %s, %s\n", step, balance - Me ()->GetBalance (), Fines () - fines, Seizures () - seizures,
+				 Has ( Framing::Lines ( MyRecord ()->getConviction () ), entry.c_str () ) ? "stays" : "gone", PhaseName () );
+		SetMoney ( 9000 );
+	}
+	else printf ( "Driver: check target framing %s is unknown\n", step );
+
+}
+
+static void FramingLog ( char const *step )
+{
+
+	Framing &framing = TheFraming ();
+	Frame ( Framing::LOG );
+	Company *victim = Named ( framing.Victim () );
+	victim->SetOpinion ( 0 );
+	Computer *comp = At ( framing.ServerIP ().c_str () );
+	bool const told = strcmp ( LastMail ()->GetSubject (), "Your name in our logs" ) == 0;
+	int const mails = (int) Me ()->messages.size ();
+
+	if ( strcmp ( step, "log-late" ) == 0 ) {
+		std::vector <std::string> const partners = Relations::Partners ( victim );
+		for ( size_t i = 0; i < partners.size (); ++i ) Named ( partners [i] )->SetOpinion ( 0 );
+		Pass ( 24 * 5 );
+		std::ostringstream text;
+		text << victim->opinion;
+		for ( size_t i = 0; i < partners.size (); ++i ) text << " " << Named ( partners [i] )->opinion;
+		printf ( "Driver: check framing log-late %s\n", text.str ().c_str () );
+	}
+	else if ( strcmp ( step, "log-police" ) == 0 ) {				// The search of the computers runs four times a day
+		int const hacks = Investigated ( comp ), stories = (int) Uplink ()->news.size ();
+		int jobs = 0;
+		for ( int i = 0; i < 15; ++i ) {
+			comp->CheckForSecurityBreaches ();
+			Pass ( 6 );
+		}
+		for ( size_t i = 0; i < Uplink ()->missions.size (); ++i )
+			if ( Uplink ()->missions.get (i)->TYPE == MISSION_TRACEUSER && strcmp ( Uplink ()->missions.get (i)->employer, victim->name ) == 0 ) ++jobs;
+		printf ( "Driver: check framing log-police %d jobs, %d news, %d hacks, opinion %d\n", jobs, (int) Uplink ()->news.size () - stories, Investigated ( comp ) - hacks, victim->opinion );
+		TheAffairs ().CallOff ();
+	}
+	else {
+		size_t const index = FalseLog ( comp );
+		AccessLog *log = comp->logbank.logs.get ( index );
+		if ( strcmp ( step, "log-modify" ) == 0 ) log->SetFromIP ( IP_INTERNIC );
+		else if ( strcmp ( step, "log-mimic" ) == 0 ) log->SetData3 ( ( std::string ( "MIMIC " ) + Companies () [2]->name ).c_str () );
+		else {
+			AccessLog *blank = new AccessLog ();
+			blank->SetProperties ( &(log->date), "Unknown", " ", LOG_NOTSUSPICIOUS, LOG_TYPE_DELETED );
+			comp->logbank.AddLog ( blank, index );
+		}
+		Pass ( 24 * 5 );
+		printf ( "Driver: check framing %s told %s, then %s, opinion %d, %d mails\n", step, told ? "at once" : "later", PhaseName (), victim->opinion, (int) Me ()->messages.size () - mails );
+	}
+}
+
+static void FramingStory ()											// A story begins in the middle of it
+{
+
+	for ( int form = Framing::ENTRY; form <= Framing::LOG; ++form ) {
+		Frame ( form );
+		std::string const entry = TheFraming ().Entry ();
+		Company *victim = form == Framing::LOG ? Named ( TheFraming ().Victim () ) : NULL;
+		Computer *comp = victim ? At ( TheFraming ().ServerIP ().c_str () ) : NULL;
+		if ( victim ) victim->SetOpinion ( 0 );
+		int const balance = Me ()->GetBalance ();
+		StoryMission ();
+		Pass ( 24 * 7 );
+		Drop ();
+		if ( victim ) {
+			AccessLog const *log = comp->logbank.logs.valid ( FalseLog ( comp ) ) ? comp->logbank.logs.get ( FalseLog ( comp ) ) : NULL;
+			printf ( "Driver: check framing story log %s, opinion %d\n", log && strcmp ( log->fromip, Me ()->localhost ) == 0 ? "stays" : "gone", victim->opinion );
+		}
+		else printf ( "Driver: check framing story entry %s, %d credits\n", Has ( Framing::Lines ( MyRecord ()->getConviction () ), entry.c_str () ) ? "stays" : "gone", balance - Me ()->GetBalance () );
+	}
+
+}
+
+class Panel : public PcControlInterface { public: int Count () { Read (); return (int) rows.size (); } };
+
+static std::string RunMonitor ()									// What its window says in the end
+{
+
+	game->GetInterface ()->GetTaskManager ()->RunSoftware ( "Record_Monitor", 1.0f );
+	UplinkTask *task = Task ( "Record_Monitor" );
+	if ( !task ) return "no program";
+	int const pid = SvbLookupPID ( task );
+	char name [64];
+	UplinkSnprintf ( name, sizeof ( name ), "recordmonitor_title %d", pid );
+	if ( EclGetButton ( name ) ) EclGetButton ( name )->MouseUp ();
+	for ( int i = 0; i < 100; ++i ) task->Tick ( 20 );
+	SvbRemoveTask ( pid );
+	return TheFraming ().Watching () ? "watching" : "refused";
+
+}
+
+static void MonitorCheck ( char const *step )
+{
+
+	Framing &framing = TheFraming ();
+	World *world = game->GetWorld ();
+	Computer *database = world->GetComputer ( "Global Criminal Database" );
+
+	if ( strcmp ( step, "rights" ) == 0 ) {
+		Ready ( 7 );
+		Give ( "Record_Monitor", SOFTWARETYPE_OTHER );
+		for ( int i = 0; i < 3; ++i ) {
+			Go ( i ? database->ip : OpenServer ()->ip );
+			game->GetInterface ()->GetRemoteInterface ()->SetSecurity ( "test", i == 1 ? 3 : i == 2 ? 2 : 1 );
+			std::string const result = RunMonitor ();
+			Leave ();
+			printf ( "Driver: check framing rights %s %s", i == 0 ? "elsewhere" : i == 1 ? "readonly" : "readwrite", result.c_str () );
+			if ( i == 2 ) {
+				Panel panel;
+				printf ( ", program %s, %d row in PC Control", Prototypes::Owned ( "Record_Monitor" ) ? "stays" : "gone", panel.Count () );
+			}
+			printf ( "\n" );
+		}
+		database->logbank.empty ();									// The line was not covered
+		OpenServer ()->logbank.empty ();
+	}
+	else if ( strcmp ( step, "own" ) == 0 ) {
+		framing.Watch ();
+		int const mails = CountSubject ( "Your record has changed" ) + CountSubject ( "No answer" );
+		MyRecord ()->setConviction ( "Unauthorised systems access" );
+		Pass ( 48 );
+		MyRecord ()->setConviction ( "None" );
+		Pass ( 48 );
+		printf ( "Driver: check framing own %d mails, %s\n", CountSubject ( "Your record has changed" ) + CountSubject ( "No answer" ) - mails, framing.Watching () ? "watching" : "stopped" );
+	}
+	else if ( strcmp ( step, "days" ) == 0 || strcmp ( step, "hack" ) == 0 ) {
+		framing.Watch ();
+		int const mails = CountSubject ( "No answer" );
+		bool before = false;
+		if ( strcmp ( step, "days" ) == 0 ) {
+			world->date.AdvanceDay ( MONITOR_DAYS - 3 );			// Jumps count by months
+			framing.Update ();
+			before = framing.Watching ();
+			world->date.AdvanceDay ( 6 );
+		}
+		else {
+			before = framing.Watching ();
+			AccessLog *log = new AccessLog ();
+			log->SetProperties ( &(world->date), Me ()->localhost, "PLAYER", LOG_SUSPICIOUS, LOG_TYPE_CONNECTIONOPENED );
+			database->logbank.AddLog ( log );
+			database->CheckForSecurityBreaches ();
+			log->SetSuspicious ( LOG_NOTSUSPICIOUS );
+		}
+		for ( int i = 0; i < 3; ++i ) framing.Update ();
+		printf ( "Driver: check framing %s before %s, then %s, %d mail\n", step, before ? "watching" : "stopped", framing.Watching () ? "watching" : "stopped", CountSubject ( "No answer" ) - mails );
+	}
+	else if ( strcmp ( step, "unlock" ) == 0 ) {
+		Affairs &affairs = TheAffairs ();
+		affairs.Clear ();
+		Me ()->rating.SetUplinkRating ( 6 );
+		int const mails = CountSubject ( "People know your name now" );
+		for ( int i = 0; i < 3; ++i ) affairs.Explain ();
+		char price [32];
+		UplinkSnprintf ( price, sizeof ( price ), "%d", Affairs::Price ( "Record_Monitor" ) );
+		std::string const text = Me ()->messages.get ( LastSubject ( "People know your name now" ) )->GetBody ();
+		printf ( "Driver: check framing unlock %d mail, %s %s", CountSubject ( "People know your name now" ) - mails, Speaks ( text.c_str (), "Record_Monitor" ) ? "Record_Monitor" : "no name", Speaks ( text.c_str (), price ) ? price : "no price" );
+		for ( int day = 1; day <= 10; ++day ) {
+			world->date.AdvanceDay ( 1 );
+			if ( day >= 9 ) printf ( ", day %d %s", day, Affairs::Unlocked ( Affairs::FRAMING ) ? "open" : "locked" );
+		}
+		printf ( "\n" );
+	}
+
+}
+
+static void FramingCheck ( char const *step )
+{
+
+	if ( strncmp ( step, "log-", 4 ) == 0 )			FramingLog ( step );
+	else if ( strcmp ( step, "story" ) == 0 )		FramingStory ();
+	else if ( strcmp ( step, "prepare" ) == 0 ) {
+		TheFraming ().Watch ();
+		Frame ( Framing::ENTRY );
+	}
+	else if ( strcmp ( step, "show" ) == 0 ) {
+		DataFormat data, affairs;
+		TheFraming ().Save ( &data );
+		TheAffairs ().Save ( &affairs );
+		std::string const text = OneLine ( affairs.getData ( "affairs" ) );
+		printf ( "Driver: check framing show %s;%s;%s;%s\n", PhaseName (), TheAffairs ().Agent ().c_str (), OneLine ( data.getData ( "framing" ) ).c_str (), text.substr ( text.find ( "opens;" ) ).c_str () );
+	}
+	else if ( strcmp ( step, "rights" ) == 0 || strcmp ( step, "own" ) == 0 || strcmp ( step, "days" ) == 0 || strcmp ( step, "hack" ) == 0 || strcmp ( step, "unlock" ) == 0 ) MonitorCheck ( step );
+	else FramingEntry ( step );
+
+}
+
+// ============================================================================
+
+static int Different ( std::string const &text )					// Dates in a saved line
+{
+
+	std::vector <std::string> dates;
+	for ( size_t at = text.find ( 'T' ); at != std::string::npos; at = text.find ( 'T', at + 1 ) ) {
+		if ( at < 8 || at + 8 >= text.size () || !isdigit ( (unsigned char) text [at + 1] ) || !isdigit ( (unsigned char) text [at - 1] ) ) continue;
+		size_t const start = text.find_last_of ( ";|\n", at );
+		std::string const date = text.substr ( start + 1, at + 9 - start - 1 );
+		if ( !Has ( dates, date.c_str () ) ) dates.push_back ( date );
+	}
+	return (int) dates.size ();
+
+}
+
+static void DatesCheck ()											// Two dates in one line of the saved game stay two dates
+{
+
+	PlotGenerator &plot = game->GetWorld ()->plotgenerator;
+	Computer *comp = OpenServer ();
+	Go ( comp->ip );
+	plot.backdoors.Install ( comp, 1.0f );
+	char const *problem = plot.sniffers.Install ( comp, -1, 1.0f );
+	Leave ();
+	Ready ( 8 );
+	Companies () [0]->SetOpinion ( -80 );
+	TheAffairs ().Begin ( Affairs::BLACKLIST, Companies () [0]->name );
+	DataFormat data;
+	plot.backdoors.Save ( &data );
+	plot.sniffers.Save ( &data );
+	plot.affairs.Save ( &data );
+	printf ( "Driver: check dates backdoor %d, sniffer %d%s, affair %d\n", Different ( data.getData ( "backdoors" ) ), Different ( data.getData ( "sniffers" ) ), problem ? problem : "",
+			 std::min ( Different ( data.getData ( "affairs" ) ), 3 ) );
+
+}
 
 void TargetCheck ( char const *what, char const *step )
 {
 
 	if ( strcmp ( what, "affairs" ) == 0 )	AffairsCheck ( step );
 	else if ( strcmp ( what, "trail" ) == 0 && strcmp ( step, "show" ) == 0 )	TrailShow ();
+	else if ( strcmp ( what, "dates" ) == 0 )	DatesCheck ();
 	else if ( strcmp ( what, "trail" ) == 0 )	TrailCheck ( step );
+	else if ( strcmp ( what, "framing" ) == 0 )	FramingCheck ( step );
 	else									printf ( "Driver: check target %s %s is unknown\n", what, step );
 
 }

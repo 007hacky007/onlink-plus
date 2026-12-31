@@ -1,17 +1,16 @@
 uplink-patch 1
 file uplink/src/world/date.cpp
 base-sha256 b5fcedbc9857ddb7473f4bdf3d744d43b2a7b2810ceb35a8fac2f58ea9025345
-result-sha256 5b4243d085a3565cdbd811b8a34816cb83f7ad5177d3124bf7105fde774a6401
+result-sha256 6339798f0ffee4dbbeac683c3d0a75faa083cef021ae224d9881d0f7d7dc6fdc
 @@ 10 1 0 -
 @@ 21 0 1 -
 +#include "mmgr.h"
 @@ 22 1 0 -
-@@ 29 0 5 -
+@@ 28 0 4 -
++
 +static CrissCross::System::Mutex m;
 +
 +Date Date::nulldate ( 0, 0, 0, 0, 0, 0 );
-+
-+static char savedate [SIZE_DATE_LONG + 2];
 @@ 44 1 1 Date::Date
 +	year = 1970;
 @@ 49 0 7 Date::Date
@@ -161,8 +160,9 @@ result-sha256 5b4243d085a3565cdbd811b8a34816cb83f7ad5177d3124bf7105fde774a6401
 +	UplinkSnprintf ( tempdate, sizeof ( tempdate ), "%.2d:%.2d:%.2d, %d %d %d", hour, minute, second, day, month, year );
 +	return tempdate;
 @@ 319 1 1 Date::Save
-+char *Date::GetSaveString () const
-@@ 322 12 3 Date::Save
++std::string Date::GetSaveString () const
+@@ 322 12 4 Date::Save
++	char savedate [SIZE_DATE_LONG + 2];
 +	CrissCross::System::MutexHolder lock ( &m );
 +	UplinkSnprintf ( savedate, sizeof ( savedate ), "%d-%d-%dT%.2d-%.2d-%.2d %d", year, month, day, hour, minute, second, updateme );
 +	return savedate;

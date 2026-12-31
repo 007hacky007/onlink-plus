@@ -118,7 +118,7 @@ DataFormat *Note::Save ( bool &children, bool &removed )
 
 	data->insert ( "title", title, DataFormat::TYPE_STRING );
 	data->insert ( "body", body, DataFormat::TYPE_STRING );
-	data->insert ( "date", date.GetSaveString (), DataFormat::TYPE_STRING );
+	data->insert ( "date", date.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 
 	return data;
 

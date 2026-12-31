@@ -17,6 +17,7 @@
 #include "world/vlocation.h"
 #include "world/computer/computer.h"
 #include "world/generator/backdoors.h"
+#include "world/generator/framing.h"
 #include "world/generator/routes.h"
 #include "world/generator/sniffers.h"
 
@@ -71,6 +72,15 @@ void PcControlInterface::Read ()
 		char details [64];
 		UplinkSnprintf ( details, sizeof ( details ), "Backdoor, %d %s", days, days == 1 ? "day" : "days" );
 		Add ( Running ( ip ), details );
+	}
+
+	Framing const &framing = game->GetWorld ()->plotgenerator.framing;
+	Computer const *database = framing.Watching () ? game->GetWorld ()->GetComputer ( "Global Criminal Database" ) : NULL;
+	if ( database ) {
+		int const days = now.DaysSince ( framing.Since () );
+		char details [64];
+		UplinkSnprintf ( details, sizeof ( details ), "Record Monitor, %d %s", days, days == 1 ? "day" : "days" );
+		Add ( database, details );
 	}
 
 	for ( size_t i = 0; i < sniffers.Count (); ++i ) {

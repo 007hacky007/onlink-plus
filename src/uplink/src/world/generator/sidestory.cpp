@@ -701,7 +701,7 @@ void SideStory::Save ( DataFormat *data ) const
 
 	data->insert ( "story_scene", scene );
 	data->insert ( "story_side", side );
-	data->insert ( "story_next", next.GetSaveString (), DataFormat::TYPE_STRING );
+	data->insert ( "story_next", next.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 	data->insert ( "story_doctor", doctor, DataFormat::TYPE_STRING );
 	data->insert ( "story_patient", patient, DataFormat::TYPE_STRING );
 
