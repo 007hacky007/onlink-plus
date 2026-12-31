@@ -13,6 +13,7 @@ pytestmark = [
     pytest.mark.xdist_group("rival"),
 ]
 CHECK = "check world rival "
+RACE = "check world race "
 GAMES = {
     "appear": f"{CHECK}appear\n{CHECK}ranking\n{CHECK}rating\n{CHECK}write\n{CHECK}notes\n{CHECK}chance\n",
     "with": f"{CHECK}sixty:1\n",
@@ -25,6 +26,10 @@ GAMES = {
         "click BBmessage 0\npause 3000\ntext bbs_details\npicture taken\nclick bbs_accept\npause 4000\ntext bbs_details\n"
         f"click bbs_contact\npause 4000\ntext bbs_details\n{CHECK}later\n"
     ),
+    "races": "".join(f"{RACE}{step}\n" for step in ("chance", "kinds", "ignore", "win:0", "win:15", "haggle", "lose", "late", "jail")),
+    "bounties": f"{RACE}bounty\n{RACE}letters\n{RACE}enemy\n",
+    "ally": f"{RACE}ally\n",
+    "racing": f"{RACE}running\npause 1000\nclick hud_todo\nclick todo_message 0\npause 1500\ntext mission_description\n{RACE}show\n",
     "saved": f"{CHECK}prepare\n{CHECK}show\n",
 }
 
@@ -141,3 +146,87 @@ def test_state_survives_saving(run, tmp_path):
     again = play_steps(tmp_path, f"{CHECK}show\n", run("saved", home=True), "rival-again")[0]
     assert before and "logip" in before[0] and "note" in before[0]
     assert said(again, "check rival show") == before
+
+
+def test_one_job_in_ten_brings_a_bet(run):
+    assert 140 <= numbers(said(run("races"), "check race chance")[0])[0] <= 260
+
+
+def test_which_jobs_can_be_a_race(run):
+    """Copy, destroy. Not: other kinds, half or all in advance, contracts, private offers, 71 hours, stories, 25% already."""
+    assert said(run("races"), "check race kinds") == ["yes yes no no no no no no no no"]
+
+
+def test_ignoring_changes_nothing(run):
+    subject, text = said(run("races"), "check race offer")[0].split(";", 1)
+    assert subject == "I bet I am faster" and "800 credits" in text
+    assert said(run("races"), "check race ignored") == ["0 hours less, 4000 credits, 0 points"]
+
+
+@pytest.mark.parametrize("before, paid", [(0, 4800), (15, 5000)])
+def test_winning(run, before, paid):
+    line = next(line for line in said(run("races"), "check race win") if line.startswith(f"{before};"))
+    _, hours, start, second, credits, points, end, after = line.split(";")
+    assert 48 <= numbers(hours)[0] <= 73 and start == "The clock is running" and second == "same"
+    assert (credits, points, end) == (f"{paid} credits", "5 points", "You were faster")
+    assert after == "Too late, 0 more"
+
+
+def test_negotiating_does_not_raise_the_bet(run):
+    assert said(run("races"), "check race haggle") == ["800 800"]
+
+
+def test_losing_costs_no_rating(run):
+    assert said(run("races"), "check race lose") == [
+        "1 then 0 missions, 0 credits, 0 0 rating, 30 opinion, 0 points, I was faster"
+    ]
+
+
+def test_late_answer_does_nothing(run):
+    assert said(run("races"), "check race late") == ["never, 0 hours less, Too late"]
+
+
+def test_nobody_races_from_a_cell(run):
+    assert said(run("races"), "check race jail") == ["shorter, never, 0 hours less"]
+
+
+def test_bounty_forces_one_race(run):
+    counts, company, mail = said(run("bounties"), "check race bounty")[0].split(";", 2)
+    assert counts == "0 lists, none, then running, shorter" and mail.startswith(f"{company} pays me")
+    assert said(run("bounties"), "check race again") == ["0 then running"]
+
+
+def test_friend_takes_no_bounty(run):
+    assert said(run("bounties"), "check race friend") == ["1 lists, A change of plan"]
+
+
+def test_company_announces_the_bounty(run):
+    counts, text = said(run("bounties"), "check race letters")[0].split(";", 1)
+    bounties, lists = numbers(counts)
+    assert bounties >= 5 and lists >= 5 and bounties + lists == 40
+    assert "list" not in text and "10 days" not in text and "to be faster than you" in text
+
+
+def test_enemy_forces_or_talks(run):
+    counts, company, text = said(run("bounties"), "check race enemy")[0].split(";", 2)
+    races, talks, days = numbers(counts)
+    assert races + talks in (9, 10) and races and talks and days >= 14 and company in text
+
+
+def test_ally_never_races_and_gives_tips(run):
+    races, company, percent = said(run("ally"), "check race ally")[0].split(";")
+    tips = [line.split(";", 2) for line in said(run("ally"), "check race tip")]
+    assert races == "0 races" and percent == "15 percent"
+    assert [subject for _, subject, _ in tips] == ["Be careful", "Something for you", "Be careful"]
+    assert tips[0][2].startswith(company) and re.search(r"They pay\|? ?\d+ credits now", tips[1][2])
+
+
+def test_panel_shows_the_time(run):
+    assert said(run("racing"), "text mission_description =")[0].startswith("Test / RACE UNTIL: ")
+
+
+def test_running_race_survives_saving(run, tmp_path):
+    before = said(run("racing"), "check race show")
+    again = play_steps(tmp_path, f"{RACE}show\n", run("racing", home=True), "racing-again")[0]
+    assert before and before[0].startswith("running;") and "forcedby" in before[0]
+    assert said(again, "check race show") == before
