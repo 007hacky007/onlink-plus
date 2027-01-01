@@ -10,7 +10,7 @@ from tests.satellites import table
 pytestmark = [pytest.mark.container, pytest.mark.inputs, pytest.mark.xdist_group("satellites")]
 CHECK = "check satellite world "
 GAMES = {
-    "world": f"{CHECK}list\n{CHECK}passes\n{CHECK}noticed\n",
+    "world": f"{CHECK}list\n{CHECK}passes\n{CHECK}noticed\n{CHECK}quiet\n",
     "draws": f"{CHECK}draws\n",
     "pages": f"{CHECK}pages\n{CHECK}list\n",
 }
@@ -82,6 +82,11 @@ def test_every_place_has_passes(run):
 
 def test_noticed_hack_changes_the_password(run):
     assert said(run("world"), "check satellite noticed") == ["satellite 1 place 1"]
+
+
+def test_nobody_fills_them(run):
+    """5000 updates of each: no ordinary files, no ordinary visitors."""
+    assert said(run("world"), "check satellite quiet") == ["0 files, 0 logs"]
 
 
 def test_nothing_old_finds_them(run):
