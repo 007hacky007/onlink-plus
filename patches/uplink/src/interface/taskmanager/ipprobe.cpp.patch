@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/ipprobe.cpp
 base-sha256 c8ecd60996d7d0cecf0c122f15c0ddd020e6d6fbbd15b02a07d4f24a7aef7940
-result-sha256 3810a5b3b27c16f25d07d2d75493b0e345620fca869effa35ef72ef3b1cdeb1a
+result-sha256 b2653f34741012eecc4df462940b5e584296dc8451e6b7feda4996547a3be8a4
 @@ 6 1 1 -
 +#include <sstream>
 @@ 31 0 4 -
@@ -44,7 +44,7 @@ result-sha256 3810a5b3b27c16f25d07d2d75493b0e345620fca869effa35ef72ef3b1cdeb1a
 @@ 134 5 5 IPProbe::Tick
 +					std::ostringstream body;
 +					body << "Results of IP Probe" << std::endl << std::endl
-+						 << "IP: " << comp->ip << std::endl
++						 << "IP: " << ip << std::endl
 +						 << "(" << comp->name << ")" << std::endl
 +						 << std::endl;
 @@ 143 1 0 IPProbe::Tick

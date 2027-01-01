@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/remoteinterfacescreen.cpp
 base-sha256 9492dfa7caac89077f4c849f821e33e5fe028b3f2ba82129ea34b95dc27ee7f5
-result-sha256 f26585146ac4214822698ca37335363692522da4626897329f006650a7075e76
+result-sha256 6cb8f37118bbbd7aa650fda2e8fc5168e4182616f12e47b34086bf7a142d8dbe
 @@ 28 0 3 -
 +int RemoteInterfaceScreen::width;
 +int RemoteInterfaceScreen::height;
@@ -30,7 +30,7 @@ result-sha256 f26585146ac4214822698ca37335363692522da4626897329f006650a7075e76
 +int RemoteInterfaceScreen::ScreenID () const
 @@ 134 1 1 RemoteInterfaceScreen::GetInterfaceScreen
 +	UplinkAssert ( screenID == result->ScreenID() );
-@@ 139 0 8 -
+@@ 139 0 14 -
 +void RemoteInterfaceScreen::InitRemoteVariables ()
 +{
 +
@@ -39,3 +39,9 @@ result-sha256 f26585146ac4214822698ca37335363692522da4626897329f006650a7075e76
 +
 +}
 +
++int *RemoteInterfaceScreen::ShownRecord ()
++{
++
++	return NULL;
++
++}

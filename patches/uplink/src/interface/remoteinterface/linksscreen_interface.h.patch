@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/linksscreen_interface.h
 base-sha256 12b643ac2d4246c80ffac82b165048606ab4ad182d346f193e2bcbc6ccd2e96f
-result-sha256 4880b3b99b9e06a32d3dc1becda11a6c9504b71a8234443c60f1a0db94fd0e31
+result-sha256 bfa16608e7c07c5ee80f3d752090c3a0408f563ed6ab99d90ebc3e43446f1be1
 @@ 23 0 1 -
 +	int filterlength;							// Of the text the list was filtered with last
 @@ 27 8 0 -
@@ -29,12 +29,14 @@ result-sha256 4880b3b99b9e06a32d3dc1becda11a6c9504b71a8234443c60f1a0db94fd0e31
 +	static void ShowHighlightMouseMove ( EclButton *button );
 @@ 58 1 1 -
 +	// Buttons for the whole list
-@@ 60 1 5 -
+@@ 60 1 7 -
 +	static void AddListClick ( EclButton *button );
 +	static void OptionsClick ( EclButton *button );
 +	static void ShowClick ( EclButton *button );
 +	static void HighlightClick ( EclButton *button );
 +	static void RemoveClick ( EclButton *button );
++	static void RouteClick ( EclButton *button );
++	static void ShowRoute ();										// What a click on a link does
 @@ 62 1 7 -
 +	static void CloseClick ( EclButton *button );
 +

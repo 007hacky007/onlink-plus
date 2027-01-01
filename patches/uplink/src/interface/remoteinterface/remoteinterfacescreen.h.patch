@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/remoteinterfacescreen.h
 base-sha256 2a0baa6e7f1d9de921fd42bc08b07ab00be878f10eff26d8f0520d00af24c0cb
-result-sha256 38145acfb61b1cf39002527f1fbedeedde679a30b00b26353f282d9a14ea6996
+result-sha256 d6324f22d1b1277ee2ed9670afdb60347cafc8d2fd1ce6e18eae4b76cae7573f
 @@ 28 0 7 -
 +public:
 +
@@ -17,5 +17,7 @@ result-sha256 38145acfb61b1cf39002527f1fbedeedde679a30b00b26353f282d9a14ea6996
 +	virtual bool IsVisible () const;
 @@ 49 1 1 -
 +	virtual int  ScreenID () const;			
-@@ 51 1 1 -
+@@ 51 1 3 -
++	virtual int *ShownRecord ();					// Number of the record on the screen, NULL = it shows none
++
 +	ComputerScreen *GetComputerScreen () const;			// Should override this with correct data type

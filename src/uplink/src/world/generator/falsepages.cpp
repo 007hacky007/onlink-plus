@@ -25,15 +25,18 @@
 #include "world/player.h"
 #include "world/vlocation.h"
 #include "world/company/company.h"
+#include "world/company/mission.h"
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
 #include "world/computer/gateway.h"
 #include "world/computer/logbank.h"
 
+#include "world/generator/affairs.h"
 #include "world/generator/consequencegenerator.h"
 #include "world/generator/falsepages.h"
 #include "world/generator/filetexts.h"
 #include "world/generator/jobs.h"
+#include "world/generator/missiongenerator.h"
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/relations.h"
@@ -139,6 +142,7 @@ char const *FalsePages::Plant ( Computer *nameserver, int version )
 	NextVisitor ( page.next );
 
 	Connection const *connection = game->GetWorld ()->GetPlayer ()->GetConnection ();
+	page.visit = connection->bounceid;
 	AccessLog *log = new AccessLog ();
 	log->SetProperties ( &(game->GetWorld ()->date), connection->GetGhost (), "PLAYER" );
 	log->SetData1 ( ( LOGTEXT + page.company ).c_str () );
@@ -298,11 +302,11 @@ char const *FalsePages::Fetch ( std::string const &company, std::string &login )
 // The administrator
 
 
-void FalsePages::Noticed ( char const *ip )
+void FalsePages::Noticed ( char const *ip, unsigned long visit )
 {
 
 	for ( size_t i = 0; i < pages.size (); ++i ) {
-		if ( pages [i].server != ip ) continue;
+		if ( pages [i].server != ip || visit <= pages [i].visit ) continue;
 		{
 			CrissCross::System::MutexHolder lock ( &m );
 			pages [i].suspicion += FALSEPAGE_NOTICED;
@@ -338,6 +342,18 @@ void FalsePages::Blame ( Computer *nameserver )
 
 }
 
+// The jobs say it themselves
+
+void FalsePages::Gone ( std::string const &company )
+{
+
+	LList <Mission *> const &missions = game->GetWorld ()->GetPlayer ()->missions;
+	for ( size_t i = 0; i < missions.size (); ++i )
+		if ( missions.get (i)->TYPE == MISSION_PHISHING && missions.get (i)->completionC && company == missions.get (i)->completionC ) return;
+	Affairs::Write ( "DNS Poisoner", "Your false page is gone", "The name server of " + company + " does not answer any more, so nobody is sent to your page there. The page is closed, and the logins that it had collected are lost." );
+
+}
+
 void FalsePages::Update ()
 {
 
@@ -347,7 +363,9 @@ void FalsePages::Update ()
 
 		Computer *comp = GetComputer ( pages [i].server );
 		if ( !comp || Level ( comp ) == 0 ) {
+			std::string const company = pages [i].company;
 			Erase ( (int) i-- );
+			Gone ( company );
 			continue;
 		}
 
@@ -402,7 +420,7 @@ void FalsePages::Load ( DataFormat *data )
 			part = part.substr ( split + 1 );
 		}
 		fields.push_back ( part );
-		if ( fields.size () != 8 ) continue;
+		if ( fields.size () != 9 ) continue;
 
 		Page page;
 		page.company = fields [0];
@@ -413,6 +431,7 @@ void FalsePages::Load ( DataFormat *data )
 		page.suspicion = atoi ( fields [5].c_str () ) / 100.0f;		// No point or comma, whatever the language is
 		page.next.SetDate ( fields [6].c_str () );
 		page.since.SetDate ( fields [7].c_str () );
+		page.visit = strtoul ( fields [8].c_str (), NULL, 10 );
 		pages.push_back ( page );
 
 	}
@@ -429,7 +448,9 @@ void FalsePages::Save ( DataFormat *data ) const
 		UplinkSnprintf ( numbers, sizeof ( numbers ), ";%d;%d;%d;", pages [i].version, pages [i].logins, (int) ( pages [i].suspicion * 100 + 0.5f ) );
 		text += pages [i].company + ";" + pages [i].server + ";" + pages [i].address + numbers;
 		text += std::string ( pages [i].next.GetSaveString () ) + ";";
-		text += std::string ( pages [i].since.GetSaveString () ) + "|";
+		text += pages [i].since.GetSaveString ();
+		UplinkSnprintf ( numbers, sizeof ( numbers ), ";%lu|", pages [i].visit );
+		text += numbers;
 	}
 	data->insert ( "falsepages", text.c_str (), DataFormat::TYPE_STRING );
 

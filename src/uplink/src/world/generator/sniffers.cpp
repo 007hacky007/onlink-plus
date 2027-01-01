@@ -24,6 +24,8 @@
 #include "world/player.h"
 #include "world/vlocation.h"
 #include "world/company/company.h"
+#include "world/company/companyuplink.h"
+#include "world/company/mission.h"
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
 #include "world/computer/gateway.h"
@@ -33,6 +35,7 @@
 
 #include "world/generator/backdoors.h"
 #include "world/generator/jobs.h"
+#include "world/generator/missiongenerator.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/recordgenerator.h"
 #include "world/generator/sniffers.h"
@@ -178,6 +181,7 @@ char const *Sniffers::Install ( Computer *comp, int system, float version )
 	post.nextday.AdvanceDay ( 1 );
 
 	Connection *connection = game->GetWorld ()->GetPlayer ()->GetConnection ();
+	post.visit = connection->bounceid;
 	AccessLog *log = new AccessLog ();
 	log->SetProperties ( &(game->GetWorld ()->date), connection->GetGhost (), "PLAYER" );
 	log->SetData1 ( LOGTEXT );
@@ -243,7 +247,54 @@ std::string Sniffers::GiveLogin ( Computer *comp )
 
 }
 
-char const *Sniffers::Collect ( char const *ip, int system, std::string &login )
+// Can more traffic of this source be added to a file?  Not if somebody has ordered such traffic later
+
+static bool Ordered ( LList <Mission *> const &missions, std::string const &source, Data const *file, bool &fits )
+{
+
+	for ( size_t i = 0; i < missions.size (); ++i ) {
+		Mission const *mission = missions.valid (i) ? missions.get (i) : NULL;
+		if ( !mission || mission->TYPE != MISSION_HARVEST || source != std::string ( mission->completionA ) + ";" + mission->completionC ) continue;
+		fits = Jobs::Fits ( mission, file );
+		return true;
+	}
+	return false;
+
+}
+
+static bool Joins ( Data const *file, std::string const &source )
+{
+
+	if ( !file || file->TYPE != DATATYPE_DATA || !file->contents || strncmp ( file->title, "capture_", 8 ) != 0 || file->encrypted || file->compressed || file->corrupt ||
+		 Sniffers::Source ( file->contents ) != source ) return false;
+	bool fits = true;
+	if ( !Ordered ( game->GetWorld ()->GetPlayer ()->missions, source, file, fits ) )
+		Ordered ( ( (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" ) )->missions, source, file, fits );
+	return fits;
+
+}
+
+// Takes them out of the memory, if one file of this size has a place then
+
+static bool TakeOut ( DataBank &memory, std::vector <Data *> const &parts, int size )
+{
+
+	int room = 0;
+	for ( size_t i = 0; i < memory.GetSize () && room < size; ++i ) {
+		Data const *there = memory.get (i);
+		room = !there || std::find ( parts.begin (), parts.end (), there ) != parts.end () ? room + 1 : 0;
+	}
+	if ( room < size ) return false;
+
+	bool const wiped = memory.formatted;
+	for ( size_t i = memory.GetDataSize (); i-- > 0; )
+		if ( std::find ( parts.begin (), parts.end (), memory.GetDataFile (i) ) != parts.end () ) memory.RemoveDataFile (i);
+	memory.setFormatted ( wiped );
+	return true;
+
+}
+
+char const *Sniffers::Collect ( char const *ip, int system, std::string &login, int *total )
 {
 
 	login = "";
@@ -252,18 +303,43 @@ char const *Sniffers::Collect ( char const *ip, int system, std::string &login )
 	int const days = posts [index].days;
 	if ( days < 1 ) return "Nothing captured yet";
 
+	DataBank &memory = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
 	char title [SIZE_DATA_TITLE];
 	UplinkSnprintf ( title, sizeof ( title ), "capture_%06d", NumberGenerator::RandomNumber ( 1000000 ) );
 
 	// The text tells the client whose traffic it is, and when it was fetched
 
 	char contents [96];
-	UplinkSnprintf ( contents, sizeof ( contents ), "%s;%d;%s", ip, system, Stamp ( &(game->GetWorld ()->date) ).c_str () );
+	UplinkSnprintf ( contents, sizeof ( contents ), "%s;%d;", ip, system );
+	std::string stamp = Stamp ( &(game->GetWorld ()->date) );
+
+	// One file with what is there already.  It is as old as its oldest part
+
+	int size = days;
+	std::vector <Data *> parts;
+	std::string const source = Source ( contents );
+	for ( size_t i = 0; i < memory.GetDataSize (); ++i ) {
+		Data *file = memory.GetDataFile (i);
+		if ( !Joins ( file, source ) ) continue;
+		parts.push_back ( file );
+		size += file->size;
+	}
+	if ( !parts.empty () ) {
+		std::string const first = parts [0]->title;
+		std::string oldest = stamp;
+		for ( size_t i = 0; i < parts.size (); ++i ) oldest = std::min ( oldest, Captured ( parts [i]->contents ) );
+		if ( TakeOut ( memory, parts, size ) ) {
+			UplinkStrncpy ( title, first.c_str (), sizeof ( title ) );
+			stamp = oldest;
+		}
+		else size = days;
+	}
+	if ( total ) *total = size;
 
 	Data *data = new Data ();
 	data->SetTitle ( title );
-	data->SetDetails ( DATATYPE_DATA, days, 0, 0, 0, 1.0f, SOFTWARETYPE_NONE, contents );
-	if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank.insert ( data ) ) {
+	data->SetDetails ( DATATYPE_DATA, size, 0, 0, 0, 1.0f, SOFTWARETYPE_NONE, ( contents + stamp ).c_str () );
+	if ( !memory.insert ( data ) ) {
 		data->Deleteme ( true );
 		return "Not enough free memory";
 	}
@@ -295,11 +371,11 @@ void Sniffers::Forget ( char const *ip )
 
 }
 
-void Sniffers::Noticed ( char const *ip )
+void Sniffers::Noticed ( char const *ip, unsigned long visit )
 {
 
 	for ( size_t i = 0; i < posts.size (); ++i ) {
-		if ( posts [i].ip != ip ) continue;
+		if ( posts [i].ip != ip || visit <= posts [i].visit ) continue;
 		{
 			CrissCross::System::MutexHolder lock ( &m );
 			posts [i].suspicion += SNIFFER_NOTICED;
@@ -400,6 +476,8 @@ void Sniffers::Load ( DataFormat *data )
 		post.nextday.SetDate ( part.substr ( 0, since ).c_str () );
 		if ( since == std::string::npos )	post.since.SetDate ( &(game->GetWorld ()->date) );
 		else								post.since.SetDate ( part.substr ( since + 1 ).c_str () );
+		size_t const visit = since == std::string::npos ? since : part.find ( ';', since + 1 );
+		post.visit = visit == std::string::npos ? 0 : strtoul ( part.c_str () + visit + 1, NULL, 10 );
 		posts.push_back ( post );
 
 	}
@@ -415,7 +493,9 @@ void Sniffers::Save ( DataFormat *data ) const
 		char numbers [96];
 		UplinkSnprintf ( numbers, sizeof ( numbers ), ";%d;%d;%d;%d;", posts [i].system, (int) posts [i].version, posts [i].days,
 						 (int) ( posts [i].suspicion * 100 + 0.5f ) );
-		text += posts [i].ip + numbers + posts [i].nextday.GetSaveString () + ";" + posts [i].since.GetSaveString () + "|";
+		text += posts [i].ip + numbers + posts [i].nextday.GetSaveString () + ";" + posts [i].since.GetSaveString ();
+		UplinkSnprintf ( numbers, sizeof ( numbers ), ";%lu|", posts [i].visit );
+		text += numbers;
 	}
 	data->insert ( "sniffers", text.c_str (), DataFormat::TYPE_STRING );
 

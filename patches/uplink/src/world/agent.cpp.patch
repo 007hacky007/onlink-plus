@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/agent.cpp
 base-sha256 d924feed419042b760088b25fee5ea1f6af99f76c79f5e69f4f34a6b25be8e60
-result-sha256 a58f2f96da6a5a0a58750239a3e2263cd9ef2941a938ca3688989e0cb09b420a
+result-sha256 7777ed6129ab212a12c230c59a2fa831347a987d7e447905243d2eaa88476165
 @@ 19 0 1 -
 +#include "eclipse.h"
 @@ 20 0 1 -
@@ -229,10 +229,10 @@ result-sha256 a58f2f96da6a5a0a58750239a3e2263cd9ef2941a938ca3688989e0cb09b420a
 @@ 192 1 1 Agent::GiveLink
 +void Agent::GiveLink ( char const *newip )
 @@ 195 1 1 Agent::GiveLink
-+	// The own gateway is no link, whatever it is called
++	// The own gateways are no links under an address that they can lose: that of a router, or that of the home gateway
 @@ 197 5 8 Agent::GiveLink
 +	VLocation const *place = game->GetWorld ()->GetVLocation ( newip );
-+	if ( place && strcmp ( place->ip, IP_LOCALHOST ) == 0 && strcmp ( newip, IP_LOCALHOST ) != 0 ) return;
++	if ( place && strcmp ( place->ip, newip ) != 0 && Outside::Mine ( newip ) ) return;
 +
 +	if ( !HasLink ( newip ) && strcmp ( newip, IP_LOCALHOST ) != 0 ) {
 +

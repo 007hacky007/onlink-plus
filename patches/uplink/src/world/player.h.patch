@@ -1,15 +1,16 @@
 uplink-patch 1
 file uplink/src/world/player.h
 base-sha256 cb2e3657cc4fbb67a5f7ae30566e8e46f8be9760f313e24748913d898b483c3f
-result-sha256 797ea72dfc54ea1db728f5ca5ca323a631bd28e54a1ff043451d5c3133b614ba
+result-sha256 fd6955b229f462a44f8412212941764c22a03d2b99a021443bd4cd18941f1298
 @@ 22 0 2 -
 +class Note;
 +
 @@ 25 1 1 -
 +public:
-@@ 28 0 5 -
+@@ 28 0 6 -
 +	LList <Note *> notes;
 +	LList <char *> bounce;															// Addresses of the connection to restore
++	bool useroute;																	// A click on a link connects over them
 +
 +	char *realname;
 +
@@ -21,7 +22,7 @@ result-sha256 797ea72dfc54ea1db728f5ca5ca323a631bd28e54a1ff043451d5c3133b614ba
 +
 @@ 39 1 1 -
 +	Player ( bool dirtychildren = true );
-@@ 42 3 14 -
+@@ 42 3 16 -
 +	void SetRealName ( char const *newname );
 +	char const *GetRealName () const { return realname; }
 +
@@ -32,6 +33,8 @@ result-sha256 797ea72dfc54ea1db728f5ca5ca323a631bd28e54a1ff043451d5c3133b614ba
 +
 +	void RemoveMission ( size_t index );
 +
++	int SavedHops () const;															// Of the saved connection, those that run
++	void SetUseRoute ( bool newuseroute );
 +	void SaveConnection ();
 +	void ForgetPlace ( char const *ip );				// Takes it out of the saved connection
 +	char LoadConnection ();															// 0 = nothing saved, 1 = complete, 2 = some computers are down

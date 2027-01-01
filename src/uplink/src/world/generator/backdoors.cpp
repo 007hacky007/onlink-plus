@@ -130,6 +130,7 @@ void Backdoors::Install ( Computer *comp, float version )
 	// 3 to 7 days, 6 to 14, or 12 to 28
 
 	int const shortest = version >= 3.0f ? 12 : version >= 2.0f ? 6 : 3;
+	entry.visit = player->GetConnection ()->bounceid;
 	entry.since.SetDate ( &(game->GetWorld ()->date) );
 	entry.found.SetDate ( &(game->GetWorld ()->date) );
 	entry.found.AdvanceHour ( 24 * shortest + NumberGenerator::RandomNumber ( 24 * ( shortest + shortest / 3 ) ) );
@@ -142,12 +143,12 @@ void Backdoors::Install ( Computer *comp, float version )
 
 }
 
-void Backdoors::Noticed ( char const *ip )
+void Backdoors::Noticed ( char const *ip, unsigned long visit )
 {
 
 	for ( size_t i = 0; i < entries.size (); ++i ) {
 
-		if ( entries [i].ip != ip ) continue;
+		if ( entries [i].ip != ip || visit <= entries [i].visit ) continue;
 
 		// Half of the days that are left
 
@@ -261,6 +262,8 @@ void Backdoors::Load ( DataFormat *data )
 		entry.found.SetDate ( part.substr ( date + 1, since == std::string::npos ? since : since - date - 1 ).c_str () );
 		if ( since == std::string::npos )	entry.since.SetDate ( &(game->GetWorld ()->date) );
 		else								entry.since.SetDate ( part.substr ( since + 1 ).c_str () );
+		size_t const visit = since == std::string::npos ? since : part.find ( ';', since + 1 );
+		entry.visit = visit == std::string::npos ? 0 : strtoul ( part.c_str () + visit + 1, NULL, 10 );
 		entries.push_back ( entry );
 
 	}
@@ -272,8 +275,11 @@ void Backdoors::Save ( DataFormat *data ) const
 
 	CrissCross::System::MutexHolder lock ( &m );
 	std::string text;
-	for ( size_t i = 0; i < entries.size (); ++i )
-		text += entries [i].ip + ";" + entries [i].name + ";" + entries [i].found.GetSaveString () + ";" + entries [i].since.GetSaveString () + "|";
+	for ( size_t i = 0; i < entries.size (); ++i ) {
+		char number [32];
+		UplinkSnprintf ( number, sizeof ( number ), ";%lu|", entries [i].visit );
+		text += entries [i].ip + ";" + entries [i].name + ";" + entries [i].found.GetSaveString () + ";" + entries [i].since.GetSaveString () + number;
+	}
 
 	data->insert ( "backdoors", text.c_str (), DataFormat::TYPE_STRING );
 

@@ -53,6 +53,7 @@ public:
 	bool EscapeKeyPressed ();
 
 	int ScreenID () const;
+	int *ShownRecord () { return &recordindex; }
 
 	GenericScreen *GetComputerScreen () const;
 

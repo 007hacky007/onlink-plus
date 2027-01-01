@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/connection.cpp
 base-sha256 d0f83b85565181b38294dad57e55d6f33017f4f5e8f885d8b7ddc977b5f342da
-result-sha256 6218de06a2db70e9d3282673a1869b4d83e54b3fc8f4c69ef91b4aa3f2d9cb42
+result-sha256 6cd5839fa440e0dd6a5ce46d564984eef33a2102346dc570d090de490e27bc03
 @@ 5 0 3 -
 +#include <algorithm>
 +#include <vector>
@@ -330,7 +330,7 @@ result-sha256 6218de06a2db70e9d3282673a1869b4d83e54b3fc8f4c69ef91b4aa3f2d9cb42
 +			AccessLog *log = new AccessLog ();
 +			log->SetProperties ( &(game->GetWorld ()->date), SeenFrom ( i ), owner->name,
 +								 LOG_NOTSUSPICIOUS, LOG_TYPE_BOUNCE );
-+			log->SetData1 ( vlocations.get ( i + 1 ) );
++			log->SetData1 ( Outside::Seen ( vlocations.get ( i + 1 ) ).c_str () );
 +			log->SetData2 ( bouncetext );
 +			bouncecomp->logbank.AddLog ( log );
 @@ 262 0 17 Connection::Connect

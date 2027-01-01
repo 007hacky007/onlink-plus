@@ -89,7 +89,7 @@ static char const *const PLACETEXTS [KINDS] [WORDSEACH] [2] = {
 	  { "Measured at the north leg: {n} cm more rust than in spring. Measured twice, because nobody wanted to believe it.",
 		"We measure the waves every hour. The highest of the night had {n} metres and took a chair with it." },
 	  { "Crew on board: {n}{n}. Two are ill, one is in love, and the cook wants to go home.",
-		"The crew of the next shift comes on the {n}th. Send somebody who can play chess." } },
+		"The crew of the next shift comes on day {n}. Send somebody who can play chess." } },
 	{ { "Ice core {m}, {n}00 metres deep. The air in it is older than any company that would like to buy it.",
 		"Core {m} broke on the way up. The lower part shows {n} warm summers that are in no other core." },
 	  { "Wind {n}0 km/h, temperature minus {n}{n}. The instrument on the roof has gone to look for the other instrument.",

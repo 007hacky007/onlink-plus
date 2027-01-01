@@ -1,9 +1,12 @@
 uplink-patch 1
 file uplink/src/world/computer/recordbank.cpp
 base-sha256 e79f9a23c223389b8fce5e0a4d21b463a81f597acbda3121ec4dcea2b7ccbe5a
-result-sha256 9f5ba5a557daddf31588146ff1b5e243824f6482b29a8ecf0be374aa099c4ef3
-@@ 11 0 4 -
+result-sha256 df84af9ef01f0f45399838920957ab2aef0b366788c53267832b24aa1d8c8622
+@@ 11 0 7 -
 +#include "game/game.h"
++
++#include "interface/interface.h"
++#include "interface/remoteinterface/remoteinterface.h"
 +
 +#include "world/world.h"
 +#include "world/person.h"
@@ -15,7 +18,7 @@ result-sha256 9f5ba5a557daddf31588146ff1b5e243824f6482b29a8ecf0be374aa099c4ef3
 +
 +static CrissCross::System::Mutex m;
 +static char temp [32];					// Text of the last number asked for
-@@ 26 1 12 RecordBank::~RecordBank
+@@ 26 1 21 RecordBank::~RecordBank
 +	DeleteLListData ( (LList <UplinkObject *> *) &records, false );
 +
 +}
@@ -28,10 +31,19 @@ result-sha256 9f5ba5a557daddf31588146ff1b5e243824f6482b29a8ecf0be374aa099c4ef3
 +	DeleteLListData ( (LList <UplinkObject *> *) &records, true );
 +
 +	UplinkObject::Deleteme ( children );
++
++}
++
++// The screens know only the number of the record that they show, and it changes when another one comes or goes before it
++
++static void Moved ( RecordBank const *bank, int index, int by )
++{
++
++	if ( game->HasInterface () ) game->GetInterface ()->GetRemoteInterface ()->RecordMoved ( bank, index, by );
 @@ 34 1 2 RecordBank::AddRecord
 +
 +	InsertItem ( (LList <UplinkObject *> *) &records, records.size (), newrecord, this );
-@@ 38 1 23 RecordBank::AddRecordSorted
+@@ 38 1 24 RecordBank::AddRecordSorted
 +void RecordBank::RemoveRecord ( char const *name )
 +{
 +
@@ -46,6 +58,7 @@ result-sha256 9f5ba5a557daddf31588146ff1b5e243824f6482b29a8ecf0be374aa099c4ef3
 +			rec->Deleteme ( true );
 +			records.remove (i);
 +			UpdateLListIndexes ( (LList <UplinkObject *> *) &records, this, i );
++			Moved ( this, (int) i, -1 );
 +			return;
 +
 +		}
@@ -64,9 +77,10 @@ result-sha256 9f5ba5a557daddf31588146ff1b5e243824f6482b29a8ecf0be374aa099c4ef3
 +		if ( records.valid (i) ) {
 @@ 52 2 1 RecordBank::AddRecordSorted
 +			Record *rec = records.get (i);
-@@ 55 4 3 RecordBank::AddRecordSorted
+@@ 55 4 4 RecordBank::AddRecordSorted
 +			if ( rec && rec->greater_than ( newrecord ) ) {
 +				InsertItem ( (LList <UplinkObject *> *) &records, i, newrecord, this );
++				Moved ( this, (int) i, 1 );
 +				return;
 @@ 62 0 1 RecordBank::AddRecordSorted
 +

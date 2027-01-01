@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/remoteinterface.h
 base-sha256 70be6c3058d78dbc3fd57a4078453fef7cb20735de977d4f2f17dfcc05b08f26
-result-sha256 d537d1ce10408f6cba0ef5ea7d35b804409d78c337b20ed24d30559814b2932b
+result-sha256 b60ede609229be03eae98f9f996991d7f46d20526dd39fb5fff098d4edeca4cb
 @@ 58 5 18 -
 +#define  SCREEN_DISCONNECTEDSCREEN      33
 +#define  SCREEN_PROTOVISION             34
@@ -21,14 +21,19 @@ result-sha256 d537d1ce10408f6cba0ef5ea7d35b804409d78c337b20ed24d30559814b2932b
 +#define  SCREEN_RETINASCREEN            51
 +#define  SCREEN_STATIONSCREEN           52
 +#define  SCREEN_SATELLITESCREEN         53
+@@ 69 0 2 -
++
++class RecordBank;
 @@ 92 1 0 -
 @@ 94 1 1 -
 +	void SetSecurity ( char const *newname, int newvalue );
 @@ 98 1 1 -
 +	bool IsVisible () const;
-@@ 100 2 2 -
+@@ 100 2 4 -
 +	RemoteInterfaceScreen *GetInterfaceScreen () const;			// Asserts screen
 +	ComputerScreen *GetComputerScreen () const;					
++
++	void RecordMoved ( RecordBank const *bank, int index, int by );	// One has come (1) or gone (-1) at that number
 @@ 105 3 2 -
 +	void Load ( DataFormat *data );
 +	DataFormat *Save ( bool &children, bool &removed );

@@ -32,6 +32,7 @@ protected:
 		std::string name;						// Of the account
 		Date found;								// When the administrator sees it
 		Date since;
+		unsigned long visit;					// Number of the connection that has made it
 	};
 
 	std::vector <Entry> entries;
@@ -50,7 +51,7 @@ public:
 
 	void Install ( Computer *comp, float version );
 	void Forget ( char const *ip );							// The computer does not exist any more
-	void Noticed ( char const *ip );						// Somebody has seen a hack there and looks closer
+	void Noticed ( char const *ip, unsigned long visit = (unsigned long) -1 );	// Somebody has seen a hack there and looks closer.  Only later ones than that count
 	void Update ();
 
 	void Load ( DataFormat *data );

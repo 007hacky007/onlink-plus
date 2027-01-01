@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/computer.cpp
 base-sha256 68beb1a819b3f69f1723735b8c292d1bca8b9dc3f76c6c14207811de6664a759
-result-sha256 382bc05e185fa6d685f400e6b70d62e1ae77a961ae501a06f188720ccc8abb0f
+result-sha256 3190145f72086cdbe4cbec1d6b50881212ec0cadf876fcd9e371117338d454d2
 @@ 12 0 4 -
 +#include "world/generator/satellites.h"
 +#include "world/generator/puzzle.h"
@@ -357,16 +357,23 @@ result-sha256 382bc05e185fa6d685f400e6b70d62e1ae77a961ae501a06f188720ccc8abb0f
 +						Mission *m = game->GetWorld ()->GetPlayer ()->missions.get (l);
 @@ 257 1 1 Computer::CheckForSecurityBreaches
 +						if ( m->TYPE == MISSION_TRACEUSER && strcmp ( m->completionA, ip ) == 0 ) 
-@@ 267 1 10 Computer::CheckForSecurityBreaches
+@@ 267 1 17 Computer::CheckForSecurityBreaches
 +					if ( strcmp ( al->fromname, "PLAYER" ) == 0 ) {
 +						Diary::Write ( "noticed", name );
-+						game->GetWorld ()->plotgenerator.backdoors.Noticed ( ip );
-+						game->GetWorld ()->plotgenerator.sniffers.Noticed ( ip );
-+						game->GetWorld ()->plotgenerator.falsepages.Noticed ( ip );
-+						game->GetWorld ()->plotgenerator.satellites.Noticed ( ip );
-+						game->GetWorld ()->plotgenerator.alerts.Noticed ( this, al );
-+						if ( Framing::IsDatabase ( this ) ) game->GetWorld ()->plotgenerator.framing.Noticed ();
-+						if ( strcmp ( name, COMPUTERNAME_NEWSDATABASE ) == 0 ) game->GetWorld ()->plotgenerator.retina.Noticed ();
++
++						// The entry about the end of a connection is suspicious only if the one about its
++						// beginning was deleted.  Then the visitor has cleaned up, and nobody looks closer
++
++						if ( al->TYPE != LOG_TYPE_CONNECTIONCLOSED ) {
++							unsigned long const visit = al->data2 && *al->data2 ? strtoul ( al->data2, NULL, 10 ) : (unsigned long) -1;
++							game->GetWorld ()->plotgenerator.backdoors.Noticed ( ip, visit );
++							game->GetWorld ()->plotgenerator.sniffers.Noticed ( ip, visit );
++							game->GetWorld ()->plotgenerator.falsepages.Noticed ( ip, visit );
++							game->GetWorld ()->plotgenerator.satellites.Noticed ( ip );
++							game->GetWorld ()->plotgenerator.alerts.Noticed ( this, al );
++							if ( Framing::IsDatabase ( this ) ) game->GetWorld ()->plotgenerator.framing.Noticed ( visit );
++							if ( strcmp ( name, COMPUTERNAME_NEWSDATABASE ) == 0 ) game->GetWorld ()->plotgenerator.retina.Noticed ();
++						}
 +					}
 @@ 286 1 0 Computer::CheckForSecurityBreaches
 @@ 299 1 1 Computer::CheckForSecurityBreaches

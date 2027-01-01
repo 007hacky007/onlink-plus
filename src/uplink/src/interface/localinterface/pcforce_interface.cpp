@@ -24,6 +24,7 @@
 #include "world/vlocation.h"
 #include "world/computer/computer.h"
 #include "world/computer/recordbank.h"
+#include "world/generator/outside.h"
 
 #include "interface/taskmanager/taskmanager.h"
 #include "interface/remoteinterface/remoteinterface.h"
@@ -585,7 +586,7 @@ void PcForceInterface::Update ()
 		UplinkStrncpy ( remotehost, player->remotehost, sizeof ( remotehost ) );
 
 		EclRegisterCaptionChange ( "pcforce_ownertitle2", !player->IsConnected () ? player->handle : comp->companyname );
-		EclRegisterCaptionChange ( "pcforce_iptitle2", comp->ip );
+		EclRegisterCaptionChange ( "pcforce_iptitle2", Outside::Shown ( comp->ip ).c_str () );
 		EclRegisterCaptionChange ( "pcforce_mactitle2", comp->mac );
 
 		if ( page == 1 )	UpdatePageOne ( true );
@@ -600,7 +601,7 @@ void PcForceInterface::Update ()
 			if ( comp->gatewayip [0] )	EclRegisterCaptionChange ( "pcforce_info_gate", comp->gatewayip );
 			else						EclRegisterCaptionChange ( "pcforce_info_gate", "None Found" );
 
-			if ( comp->serverip [0] )	EclRegisterCaptionChange ( "pcforce_info_serv", comp->serverip );
+			if ( comp->serverip [0] )	EclRegisterCaptionChange ( "pcforce_info_serv", Outside::Shown ( comp->serverip ).c_str () );
 			else						EclRegisterCaptionChange ( "pcforce_info_serv", "None Found" );
 
 		}
@@ -684,7 +685,7 @@ void PcForceInterface::DisplayConstants ()
 	EclRegisterButton ( screenw - panelwidth, paneltop + 65, panelwidth - 7, 15, "IP Address:", "", "pcforce_iptitle" );
 	EclRegisterButtonCallbacks ( "pcforce_iptitle", text_draw, NULL, NULL, NULL );
 
-	EclRegisterButton ( screenw - panelwidth + 100, paneltop + 65, panelwidth - 7, 15, comp->ip, "", "pcforce_iptitle2" );
+	EclRegisterButton ( screenw - panelwidth + 100, paneltop + 65, panelwidth - 7, 15, Outside::Shown ( comp->ip ).c_str (), "", "pcforce_iptitle2" );
 	EclRegisterButtonCallbacks ( "pcforce_iptitle2", text_draw, NULL, NULL, NULL );
 
 	EclRegisterButton ( screenw - panelwidth, paneltop + 75, panelwidth - 7, 15, "MAC Address:", "", "pcforce_mactitle" );

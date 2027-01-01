@@ -88,6 +88,7 @@ Framing::Framing ()
 
 	form = NONE;
 	told = watching = false;
+	visit = 0;
 
 }
 
@@ -403,6 +404,7 @@ void Framing::Watch ()
 	{
 		CrissCross::System::MutexHolder lock ( &m );
 		watching = true;
+		visit = game->GetWorld ()->GetPlayer ()->GetConnection ()->bounceid;
 		InDays ( since, 0 );
 	}
 	Dirty ();
@@ -422,10 +424,10 @@ void Framing::Blind ( char const *why )
 
 }
 
-void Framing::Noticed ()
+void Framing::Noticed ( unsigned long later )
 {
 
-	Blind ( "Somebody has noticed a visitor there and has cleaned up." );
+	if ( later > visit ) Blind ( "Somebody has noticed a visitor there and has cleaned up." );
 
 }
 
@@ -482,6 +484,7 @@ void Framing::Load ( DataFormat *data )
 			watching = true;
 			since.SetDate ( value.c_str () );
 		}
+		else if ( key == "visit" )		visit = strtoul ( value.c_str (), NULL, 10 );
 
 	}
 
@@ -495,7 +498,11 @@ void Framing::Save ( DataFormat *data ) const
 	if ( form != NONE )
 		text += "form;" + Number ( form ) + "\nentry;" + entry + "\nvictim;" + victim + "\nserver;" + server + "\nmade;" + made.GetSaveString () + "\ntell;" + tell.GetSaveString () +
 				"\nuntil;" + until.GetSaveString () + "\ntold;" + ( told ? "1" : "0" ) + "\n";
-	if ( watching ) text += std::string ( "watching;" ) + since.GetSaveString () + "\n";
+	if ( watching ) {
+		char number [32];
+		UplinkSnprintf ( number, sizeof ( number ), "visit;%lu\n", visit );
+		text += std::string ( "watching;" ) + since.GetSaveString () + "\n" + number;
+	}
 	data->insert ( "framing", text.c_str (), DataFormat::TYPE_STRING );
 
 }

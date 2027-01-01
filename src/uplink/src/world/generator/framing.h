@@ -43,6 +43,7 @@ protected:
 	bool told;
 
 	bool watching;											// A Record_Monitor runs in the criminal database
+	unsigned long visit;									// Number of the connection that has started it
 	Date since;
 	mutable CrissCross::System::Mutex m;					// All this is saved by another thread
 
@@ -84,7 +85,7 @@ public:
 	bool Watching () const { return watching; }
 	Date const &Since () const { return since; }
 	void Watch ();
-	void Noticed ();										// A hack of the player on the database
+	void Noticed ( unsigned long visit = (unsigned long) -1 );	// A hack of the player on the database, later than the one that has started the monitor
 
 	void Update ();
 

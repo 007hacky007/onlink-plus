@@ -40,6 +40,7 @@ public:
 		float suspicion;						// Found at 100
 		Date next;								// The next visitor comes
 		Date since;
+		unsigned long visit;					// Number of the connection that has made it
 	};
 
 protected:
@@ -52,6 +53,7 @@ protected:
 	int Index ( std::string const &company ) const;		// -1 = none
 	void Erase ( int index );
 	static void NextVisitor ( Date &date );
+	static void Gone ( std::string const &company );	// Tells the player why the page is closed
 	static void Blame ( Computer *nameserver );			// Who was it?
 
 public:
@@ -72,7 +74,7 @@ public:
 	char const *Plant ( Computer *nameserver, int version );
 	char const *Fetch ( std::string const &company, std::string &login );	// Into the memory of the gateway, and the page is closed
 
-	void Noticed ( char const *ip );					// Somebody has seen a hack there and looks closer
+	void Noticed ( char const *ip, unsigned long visit = (unsigned long) -1 );	// Somebody has seen a hack there and looks closer.  Only later ones than that count
 	void Forget ( char const *ip );						// The computer does not exist any more
 	void Update ();
 

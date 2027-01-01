@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/recordscreen_interface.cpp
 base-sha256 da1840ab63af37787f5e07ba743b50198f6c67412445b2407979711274c8a47a
-result-sha256 178e633dc786f6133d3e0a6cb820f4bc2612afb326e6a5cd2e148da79ad78629
+result-sha256 4b3019eb87baf9f9e9dcd58b403bfb2239e9d3b462d8401f59825b819c51af90
 @@ 18 0 2 -
 +#include "interface/asecrypt.h"
 +#include "hasher.h"
@@ -11,6 +11,11 @@ result-sha256 178e633dc786f6133d3e0a6cb820f4bc2612afb326e6a5cd2e148da79ad78629
 +	sscanf ( button->name, "%*s %d %23s", &nextpage, ip );
 @@ 46 1 1 RecordScreenInterface::CommitClick
 +void RecordScreenInterface::CommitClick ( EclButton *button )
+@@ 64 1 4 RecordScreenInterface::CommitClick
++	if ( !rec ) {
++		create_msgbox ( "Error", "This record does not exist any more" );
++		return;
++	}
 @@ 76 2 2 RecordScreenInterface::CommitClick
 +		EclButton *title = EclGetButton ( bname_title );
 +		EclButton *value = EclGetButton ( bname_value );

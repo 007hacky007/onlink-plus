@@ -404,8 +404,13 @@ void PacketSniffer::Finish ()
 	}
 	else if ( done == COLLECT ) {
 		std::string login;
-		char const *problem = Posts ().Collect ( comp->ip, system, login );
-		Say ( problem ? problem : "Copied to memory" );
+		int total = 0;
+		Sniffers::Post const *post = Posts ().Find ( comp->ip, system );
+		int const waiting = post ? post->days : 0;
+		char const *problem = Posts ().Collect ( comp->ip, system, login, &total );
+		char text [64];
+		UplinkSnprintf ( text, sizeof ( text ), total > waiting ? "Now %d GB in one file" : "Copied to memory", total );
+		Say ( problem ? problem : text );
 		if ( !problem && !login.empty () ) {
 			AddLine ( login, 2 );
 			nextline = (int) EclGetAccurateTime () + 6000;		// Time to read it

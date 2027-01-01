@@ -97,7 +97,7 @@ void PcControlInterface::Read ()
 		FalsePages::Page const *page = pages.Get (i);
 		if ( !Running ( page->server ) ) continue;
 		char details [96];
-		UplinkSnprintf ( details, sizeof ( details ), "False page, %d %s, suspicion %d%%", page->logins, page->logins == 1 ? "login" : "logins", (int) page->suspicion );
+		UplinkSnprintf ( details, sizeof ( details ), "Page, %d %s, suspicion %d%%", page->logins, page->logins == 1 ? "login" : "logins", (int) page->suspicion );
 		Add ( Running ( page->server ), details );
 	}
 

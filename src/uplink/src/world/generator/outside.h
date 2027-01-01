@@ -34,8 +34,10 @@ public:
 	static bool Mine ( char const *ip );					// Of a gateway or router that the player has, in use or not
 	static Gateway *Owner ( char const *ip );				// The gateway that it belongs to, or NULL
 	static VLocation *Place ( char const *ip );				// Where that one stands, or NULL
+	static std::string Shown ( char const *ip );			// What a screen calls it: a gateway by its own address
+	static std::string Seen ( char const *ip );				// What the logs of others call it: a gateway by its router, if it has one
 
-	static void Ensure ();									// After loading.  Older games have no addresses
+	static void Ensure ();									// After loading.  Older games have no addresses, and links may lead nowhere
 	static void Changes ();									// Before the way out changes: cuts an open line
 
 };

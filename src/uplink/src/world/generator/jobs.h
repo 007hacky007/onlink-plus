@@ -63,7 +63,6 @@ protected:
 	static std::string OtherName ( ::News const *story, std::string const &name );	// Who could stand there instead, or empty
 	static void SendStory ( Mission const *mission );								// The file for the player
 
-	static bool Fits ( Mission const *mission, Data const *file );		// Traffic that this client has ordered
 	static bool HasEnough ( Mission const *mission );					// In the memory of the gateway
 
 	bool IsComplete_Phishing ( Mission *mission, Person *person, Message *message );
@@ -71,6 +70,8 @@ protected:
 	static bool HasList ( Mission const *mission );						// In the memory of the gateway
 
 public:
+
+	static bool Fits ( Mission const *mission, Data const *file );		// Traffic that this client has ordered
 
 	static Mission *Shipping ( Company *employer, int mindifficulty );
 	static Computer *HarvestTarget ( Company *employer );				// For tier 4, or NULL

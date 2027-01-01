@@ -93,6 +93,22 @@ VLocation *Outside::Place ( char const *ip )
 
 }
 
+std::string Outside::Shown ( char const *ip )
+{
+
+	Gateway const *gateway = Owner ( ip );
+	return gateway ? gateway->OutsideIP () : ip;
+
+}
+
+std::string Outside::Seen ( char const *ip )
+{
+
+	Gateway const *gateway = Owner ( ip );
+	return gateway && gateway->routerip [0] ? gateway->routerip : Shown ( ip );
+
+}
+
 void Outside::Changes ()
 {
 
@@ -110,6 +126,14 @@ void Outside::Ensure ()
 	Player *player = Me ();
 	if ( !player || player->gateways.size () == 0 ) return;
 	for ( int i = 0; i < (int) player->gateways.size (); ++i ) player->gateways.get (i)->CheckRouter ();
+
+	// A link without a place would end the game as soon as the list is drawn
+
+	for ( size_t i = player->links.size (); i-- > 0; ) {
+		std::string const link = player->links.get (i);
+		if ( !game->GetWorld ()->GetVLocation ( link.c_str () ) ) player->RemoveLink ( link.c_str () );
+	}
+
 	Gateway *home = player->gateways.get (0);
 	if ( home->outsideip [0] ) return;
 	home->NewAddress ();
@@ -122,7 +146,10 @@ void Outside::Ensure ()
 		DArray <AccessLog *> &logs = computers->get (i)->logbank.logs;
 		for ( size_t j = 0; j < logs.size (); ++j )
 			for ( AccessLog *log = logs.valid (j) ? logs.get (j) : NULL; log; log = log->originallog )
-				if ( strcmp ( log->fromip, IP_LOCALHOST ) == 0 ) log->SetFromIP ( home->outsideip );
+				{
+					if ( strcmp ( log->fromip, IP_LOCALHOST ) == 0 ) log->SetFromIP ( home->outsideip );
+					if ( log->data1 && strcmp ( log->data1, IP_LOCALHOST ) == 0 ) log->SetData1 ( home->outsideip );
+				}
 	}
 	delete computers;
 

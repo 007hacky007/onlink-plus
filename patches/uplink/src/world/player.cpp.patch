@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/player.cpp
 base-sha256 21ed324c0831fb7124a2d132eda1afd593bfe85d23b99f972f882b3d320a527d
-result-sha256 d78f4306d2fe4e0be4e95bee7c3240b34fb39618d6bb91e95481b837f7b0c4de
+result-sha256 37a374a35c669a6fcfd28587e73ef8d1872a0f58e000848eb42b02b04ee67d1b
 @@ 4 0 1 -
 +#include "eclipse.h"
 @@ 5 0 1 -
@@ -28,8 +28,9 @@ result-sha256 d78f4306d2fe4e0be4e95bee7c3240b34fb39618d6bb91e95481b837f7b0c4de
 +static CrissCross::System::Mutex m;
 +
 +Player::Player ( bool dirtychildren ) : Agent ( dirtychildren )
-@@ 31 0 2 Player::Player
+@@ 31 0 3 Player::Player
 +	notedata = NULL;
++	useroute = false;
 +	realname = NULL;
 @@ 40 1 9 Player::~Player
 +	delete [] notedata;
@@ -49,7 +50,7 @@ result-sha256 d78f4306d2fe4e0be4e95bee7c3240b34fb39618d6bb91e95481b837f7b0c4de
 +	delete [] realname;
 +	realname = cc_newstr ( newname );
 +	Dirty ();
-@@ 53 1 116 Player::GiveAllLinks
+@@ 53 1 137 Player::GiveAllLinks
 +}
 +
 +void Player::GiveNote ( Note *note )
@@ -136,6 +137,27 @@ result-sha256 d78f4306d2fe4e0be4e95bee7c3240b34fb39618d6bb91e95481b837f7b0c4de
 +
 +	DeleteLListData ( &bounce, SAVE_NAME_BOUNCE );
 +	for ( size_t i = 0; i < places.size (); ++i ) InsertItem ( &bounce, (int) i, cc_newstr ( places [i].c_str () ), NULL, SAVE_NAME_BOUNCE );
++
++}
++
++int Player::SavedHops () const
++{
++
++	int hops = 0;
++	for ( size_t i = 1; i < bounce.size (); ++i ) {										// The first one is the gateway
++		VLocation *vl = game->GetWorld ()->GetVLocation ( bounce.get (i) );
++		if ( vl && vl->GetComputer () && vl->GetComputer ()->isrunning ) ++hops;
++	}
++	return hops;
++
++}
++
++void Player::SetUseRoute ( bool newuseroute )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	useroute = newuseroute;
++	Dirty ();
 +
 +}
 +
@@ -242,11 +264,12 @@ result-sha256 d78f4306d2fe4e0be4e95bee7c3240b34fb39618d6bb91e95481b837f7b0c4de
 +void Player::Load ( DataFormat *data )
 @@ 203 1 1 Player::Load
 +	Agent::Load ( data );
-@@ 205 1 7 Player::Load
+@@ 205 1 8 Player::Load
 +	char const *text = data->getData ( "realname" );
 +	realname = text ? cc_newstr ( text ) : NULL;
 +	text = data->getData ( "notedata" );
 +	notedata = text ? cc_newstr ( text ) : NULL;
++	useroute = data->getInt ( "useroute" ) == 1;
 +	score_peoplefucked = data->getInt ( "peoplefucked" );
 +	score_systemsfucked = data->getInt ( "systemsfucked" );
 +	score_highsecurityhacks = data->getInt ( "highsec-hacks" );
@@ -263,9 +286,10 @@ result-sha256 d78f4306d2fe4e0be4e95bee7c3240b34fb39618d6bb91e95481b837f7b0c4de
 +	CrissCross::System::MutexHolder lock ( &m );
 @@ 226 1 1 Player::Save
 +	DataFormat *data = Agent::Save ( children, removed );
-@@ 228 1 5 Player::Save
+@@ 228 1 6 Player::Save
 +	data->insert ( "realname", realname, DataFormat::TYPE_STRING );
 +	data->insert ( "notedata", notedata, DataFormat::TYPE_STRING );
++	data->insert ( "useroute", (int) useroute );
 +	data->insert ( "peoplefucked", score_peoplefucked );
 +	data->insert ( "systemsfucked", score_systemsfucked );
 +	data->insert ( "highsec-hacks", score_highsecurityhacks );

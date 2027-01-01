@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/game.h
 base-sha256 53fd7de27fed619d0b1f4dfbda244344b36b25ac7d13fb530a5bf8419a4cfc32
-result-sha256 6a34f6d259f71ab9f7bc37d42c791466520f529e6be3a56ec139deb8b867b7be
+result-sha256 4db07accae775554459cb1dc925b20e28767a8cab4bc3e138af1651828a265e2
 @@ 28 0 4 -
 +#define SAVEGAME_ROOT				"onlink-game"			// Name of the first table in every saved game, so it has to stay
 +#define SAVEGAME_VERSION			4						// Of the tables in a saved game and in the options
@@ -14,8 +14,9 @@ result-sha256 6a34f6d259f71ab9f7bc37d42c791466520f529e6be3a56ec139deb8b867b7be
 +	void Reset ();							// Closes the saved game and removes everything
 @@ 85 3 1 -
 +	void GameOver ( char const *reason, bool arrested = false );			//  Ends the current game
-@@ 90 3 3 -
+@@ 90 3 4 -
 +	Interface *GetInterface () const;				//  stop the program if their
++	bool HasInterface () const { return ui != NULL; }			// Not while the world is made
 +	View      *GetView () const;					//  values are NULL, so check
 +	World     *GetWorld () const;					//  Game::IsRunning before using
 @@ 94 1 1 -

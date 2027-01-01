@@ -37,6 +37,7 @@ public:
 		float suspicion;						// Found at 100
 		Date nextday;
 		Date since;
+		unsigned long visit;					// Number of the connection that has installed it
 	};
 
 protected:
@@ -74,11 +75,12 @@ public:
 	// NULL when it worked, otherwise the text for the player
 
 	char const *Install ( Computer *comp, int system, float version );
-	char const *Collect ( char const *ip, int system, std::string &login );	// Into the memory of the gateway, the sniffer stays
+	// Into the memory of the gateway, the sniffer stays.  Joined with earlier captures of the same traffic there if total is greater than what was waiting
+	char const *Collect ( char const *ip, int system, std::string &login, int *total = NULL );
 
 	void Remove ( char const *ip, int system );
 	void Forget ( char const *ip );							// The computer does not exist any more
-	void Noticed ( char const *ip );						// Somebody has seen a hack there and looks closer
+	void Noticed ( char const *ip, unsigned long visit = (unsigned long) -1 );	// Somebody has seen a hack there and looks closer.  Only later ones than that count
 
 	void Update ();											// One step for every day that has passed
 

@@ -331,7 +331,7 @@ void Denial::Tick ( int n )
 
 				if ( strcmp ( comp->name, "Gateway" ) == 0 ) {
 
-					// The player's own gateway, it gets a new address
+					// The player's own gateway, it gets a new number
 
 					comp->SetIsRunning ( true );
 					game->GetWorld ()->GetPlayer ()->gateways.get (0)->GenerateNewID ();

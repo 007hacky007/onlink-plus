@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/generator/consequencegenerator.cpp
 base-sha256 773b8e983b1db270bf87962b76fbeef66824fe5651f05151c37e29b505b8f6b2
-result-sha256 45c16974581c64afb896409257982f757199c14b04c6ad36736fff4e25b5e745
+result-sha256 0a520047319619845d59af5b0b94244dad587c5c03577d87797ff77bce64e3e8
 @@ 2 1 1 -
 +#include <sstream>
 @@ 16 0 1 -
@@ -32,7 +32,7 @@ result-sha256 45c16974581c64afb896409257982f757199c14b04c6ad36736fff4e25b5e745
 +					 std::string ( comp->companyname ) + " has traced your connection to " + comp->name + " back to your gateway, and has called the police.\n\n"
 +					 "They will be there in " + ( tactical ? "5 minutes" : "3 hours" ) + ".\n\n"
 +					 "If they find your gateway, we have to disavow you. Only two things help: a Gateway Self Destruct, used before they arrive, "
-+					 "or a Wireless Router, which they usually take instead. Both have to be in the gateway that runs your software.\n\n"
++					 "or a Wireless Router, which they usually take instead. Both have to be in the gateway that ran your software when they traced you.\n\n"
 +					 "After a Self Destruct you have a new gateway with a new address, and the old one leads nowhere.\n\nUplink Corporation" );
 +	HUDInterface::NormalSpeed ();
 +

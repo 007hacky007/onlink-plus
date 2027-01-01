@@ -1,14 +1,16 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/linksscreen_interface.cpp
 base-sha256 0fe348ab1101af25cabfdbb7d6a894eb45e22b5647f973a21f2da0ea946d639c
-result-sha256 494d27d54c62ee828eab9719c0d440b7211afd250944e901aea6ae97733e0028
+result-sha256 9ce5c20c1e266d5b3aaeaa2af212d04ed708cf8c0f7a088552e6a333ae7839c0
 @@ 17 0 1 -
 +#include "interface/asecrypt.h"
 @@ 29 1 2 -
 +#include "interface/localinterface/connection_interface.h"
 +#include "interface/localinterface/keymapper_interface.h"
-@@ 38 0 3 -
+@@ 38 0 5 -
 +#include "world/generator/doubles.h"
++#include "world/generator/outside.h"
++#include "world/generator/routes.h"
 +#include "world/generator/satellites.h"
 +
 @@ 43 7 1 -
@@ -33,19 +35,54 @@ result-sha256 494d27d54c62ee828eab9719c0d440b7211afd250944e901aea6ae97733e0028
 +	sscanf ( button->name, "%*s %d", &fileindex );
 @@ 115 1 1 LinksScreenInterface::LinkClick
 +	if ( !filteredlist->valid (fileindex) ) return;
-@@ 117 1 8 LinksScreenInterface::LinkClick
+@@ 117 1 1 LinksScreenInterface::LinkClick
 +	char *ip = filteredlist->get (fileindex);
-+
+@@ 119 2 1 LinksScreenInterface::LinkClick
 +	// The key mapper waits for something to put on a key
-+
+@@ 122 3 15 LinksScreenInterface::LinkClick
 +	if ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->IsFrozen () )
 +		((KeyMapperInterface *) game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ())->SetMapping ( ip );
 +
 +	else {
-@@ 120 1 1 LinksScreenInterface::LinkClick
-+		ConnectionInterface::DialNumber ( 100, 100, ip, 97 );
-@@ 122 3 0 LinksScreenInterface::LinkClick
-@@ 129 16 1 LinksScreenInterface::AfterPhoneDialler
++
++		Player *player = game->GetWorld ()->GetPlayer ();
++		std::string const target = ip;											// The list goes when another screen comes
++
++		if ( EclGetButton ( "links_route" ) && player->useroute && player->bounce.size () > 1 && !Outside::Mine ( ip ) )
++			Routes::OpenTo ( target.c_str () );
++		else {
++			player->GetConnection ()->Disconnect ();
++			ConnectionInterface::DialNumber ( 100, 100, ip, 97 );
++		}
++
+@@ 129 7 2 LinksScreenInterface::AfterPhoneDialler
++void LinksScreenInterface::RouteClick ( EclButton *button )
++{
+@@ 137 2 3 LinksScreenInterface::AfterPhoneDialler
++	// Ignore clicks if large world map is shown
++	if ( game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi.IsVisibleWorldMapInterface () == WORLDMAP_LARGE )
++		return;
+@@ 140 1 4 LinksScreenInterface::AfterPhoneDialler
++	Player *player = game->GetWorld ()->GetPlayer ();
++	if ( player->bounce.size () > 1 )	player->SetUseRoute ( !player->useroute );
++	else								create_msgbox ( "No saved route", "Make a route on the world map\nand press Save there first" );
++	ShowRoute ();
+@@ 144 1 16 LinksScreenInterface::LinkDraw
++void LinksScreenInterface::ShowRoute ()
++{
++
++	EclButton *button = EclGetButton ( "links_route" );
++	if ( !button ) return;
++
++	Player const *player = game->GetWorld ()->GetPlayer ();
++	char caption [32];
++	if ( player->bounce.size () < 2 )	UplinkSafeStrcpy ( caption, "No saved route" )
++	else if ( !player->useroute )		UplinkSafeStrcpy ( caption, "Saved route: off" )
++	else								UplinkSnprintf ( caption, sizeof ( caption ), "Saved route: on (%d)", player->SavedHops () );
++	if ( strcmp ( button->caption, caption ) != 0 ) button->SetCaption ( caption );
++
++}
++
 +void LinksScreenInterface::LinkDraw ( EclButton *button, bool highlighted, bool clicked )
 @@ 149 2 0 LinksScreenInterface::LinkDraw
 @@ 152 1 1 LinksScreenInterface::LinkDraw
@@ -176,7 +213,7 @@ result-sha256 494d27d54c62ee828eab9719c0d440b7211afd250944e901aea6ae97733e0028
 +	LList <char *> *filteredlist = &((LinksScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;
 +    char *link = filteredlist->valid (linkindex) ? filteredlist->get (linkindex) : NULL;
 +
-+	if ( link && game->GetWorld ()->GetVLocation (link)->displayed )
++	if ( link && game->GetWorld ()->GetVLocation (link) && game->GetWorld ()->GetVLocation (link)->displayed )
 +		imagebutton_draw ( button, highlighted, clicked );
 +
 +	else
@@ -196,7 +233,7 @@ result-sha256 494d27d54c62ee828eab9719c0d440b7211afd250944e901aea6ae97733e0028
 +	LList <char *> *filteredlist = &((LinksScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ())->filteredlist;
 +    char *link = filteredlist->valid (linkindex) ? filteredlist->get (linkindex) : NULL;
 +
-+	if ( link && game->GetWorld ()->GetVLocation (link)->colored )
++	if ( link && game->GetWorld ()->GetVLocation (link) && game->GetWorld ()->GetVLocation (link)->colored )
 +		imagebutton_draw ( button, highlighted, clicked );
 +
 +	else
@@ -417,7 +454,7 @@ result-sha256 494d27d54c62ee828eab9719c0d440b7211afd250944e901aea6ae97733e0028
 +	removewarn = true;
 @@ 678 1 1 LinksScreenInterface::NumLinksOnScreen
 +size_t LinksScreenInterface::NumLinksOnScreen ()
-@@ 687 0 64 LinksScreenInterface::Create
+@@ 687 0 67 LinksScreenInterface::Create
 +void LinksScreenInterface::CreateScrollBarAndFilter ()
 +{
 +
@@ -458,6 +495,9 @@ result-sha256 494d27d54c62ee828eab9719c0d440b7211afd250944e901aea6ae97733e0028
 +		EclRegisterButtonCallback ( "links_highlight", HighlightClick );
 +		EclRegisterButton ( xpos, 105, 75, 15, "Remove All", "", "links_remove" );
 +		EclRegisterButtonCallback ( "links_remove", RemoveClick );
++		EclRegisterButton ( xpos + 80, 105, SY(375) - 250 - xpos - 80 < 150 ? SY(375) - 250 - xpos - 80 : 150, 15, "", "Connect over the saved route when a link is clicked", "links_route" );
++		EclRegisterButtonCallback ( "links_route", RouteClick );
++		ShowRoute ();
 +
 +	}
 +
@@ -565,11 +605,12 @@ result-sha256 494d27d54c62ee828eab9719c0d440b7211afd250944e901aea6ae97733e0028
 @@ 851 4 2 LinksScreenInterface::Create
 +		else if ( GetComputerScreen ()->SCREENTYPE == LINKSSCREENTYPE_PLAYERLINKS )
 +			NumLinksOnScreen ();
-@@ 871 1 6 LinksScreenInterface::Remove
+@@ 871 1 7 LinksScreenInterface::Remove
 +		EclRemoveButton ( "links_highlight" );
 +		EclRemoveButton ( "links_option" );
 +		EclRemoveButton ( "links_show" );
 +		EclRemoveButton ( "links_remove" );
++		EclRemoveButton ( "links_route" );
 +
 +		for ( size_t i = 0; i < NumLinksOnScreen(); ++i ) {
 @@ 874 1 1 LinksScreenInterface::Remove
@@ -594,7 +635,9 @@ result-sha256 494d27d54c62ee828eab9719c0d440b7211afd250944e901aea6ae97733e0028
 @@ 926 2 2 LinksScreenInterface::ReturnKeyPressed
 +		ApplyFilter ( filter [0] == '\x0' ? NULL : filter );
 +		filterlength = (int) strlen ( filter );
-@@ 936 0 16 LinksScreenInterface::Update
+@@ 936 0 18 LinksScreenInterface::Update
++
++	ShowRoute ();										// The route can be saved or lose a place meanwhile
 +
 +	// Filter while the player types
 +

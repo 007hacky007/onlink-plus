@@ -1,8 +1,9 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/remoteinterface.cpp
 base-sha256 629896857bb58a01b3a4cc55f2bf3eae0be44a36d1a7aef43c479217f952e1cf
-result-sha256 3729c2039c47804634a1767d0f7e99ac024845a5f819dd890a6b9909a5544458
-@@ 25 0 1 -
+result-sha256 1132fbec2c54b606fddc61b1e53b493deccaa37064a698d5a195fdfde4516dc3
+@@ 25 0 2 -
++#include "world/computer/recordbank.h"
 +#include "world/computer/securitysystem.h"
 @@ 70 2 0 -
 @@ 76 0 13 -
@@ -199,22 +200,29 @@ result-sha256 3729c2039c47804634a1767d0f7e99ac024845a5f819dd890a6b9909a5544458
 @@ 464 1 1 RemoteInterface::GetComputerScreen
 +ComputerScreen *RemoteInterface::GetComputerScreen () const
 @@ 472 1 1 RemoteInterface::Load
-+void RemoteInterface::Load ( DataFormat *data )
-@@ 475 24 1 RemoteInterface::Load
-+	saveid = 1;
++void RemoteInterface::RecordMoved ( RecordBank const *bank, int index, int by )
+@@ 475 24 4 RemoteInterface::Load
++	if ( !screen || !screen->ShownRecord () || &(screen->GetComputerScreen ()->GetComputer ()->recordbank) != bank ) return;
++	int &shown = *screen->ShownRecord ();
++	if ( shown < index ) return;
++	shown = by < 0 && shown == index ? -1 : shown + by;
 @@ 502 1 1 RemoteInterface::Save
++void RemoteInterface::Load ( DataFormat *data )
+@@ 505 8 1 RemoteInterface::Save
++	saveid = 1;
+@@ 516 1 1 RemoteInterface::Print
 +DataFormat *RemoteInterface::Save ( bool &children, bool &removed )
-@@ 505 1 1 RemoteInterface::Save
+@@ 519 3 12 RemoteInterface::Print
 +	Clean ();								// First, what changes from now on is saved again
-@@ 507 4 1 RemoteInterface::Save
++
 +	DataFormat *data = new DataFormat ( "remote", saveid );
-@@ 512 1 1 RemoteInterface::Save
++
 +	CrissCross::System::MutexHolder lock ( &interfacemut );
-@@ 514 1 4 -
++
 +	data->insert ( "previousscreenindex", previousscreenindex );
 +	data->insert ( "currentscreenindex", currentscreenindex );
 +	data->insert ( "security_name", security_name, DataFormat::TYPE_STRING );
 +	data->insert ( "security_level", security_level );
-@@ 516 6 1 RemoteInterface::Print
++
 +	return data;
 @@ 532 8 0 RemoteInterface::GetID

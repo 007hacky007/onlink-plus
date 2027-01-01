@@ -47,6 +47,9 @@
 #include "interface/taskmanager/lanscan.h"
 #include "interface/taskmanager/retinaprinter.h"
 #include "interface/remoteinterface/medicalscreen_interface.h"
+#include "interface/remoteinterface/criminalscreen_interface.h"
+#include "interface/remoteinterface/academicscreen_interface.h"
+#include "interface/remoteinterface/recordscreen_interface.h"
 #include "interface/remoteinterface/socialsecurityscreen_interface.h"
 #include "interface/localinterface/lan_interface.h"
 #undef protected
@@ -883,6 +886,53 @@ static void Sniff ( char const *step )
 		for ( int i = (int) bank.GetDataSize () - 1; i >= 0; --i )
 			if ( bank.GetDataFile (i) && strcmp ( bank.GetDataFile (i)->title, "fill" ) == 0 ) bank.RemoveDataFile ( i );
 	}
+	else if ( strcmp ( step, "merged" ) == 0 ) {							// In parts, with a new sniffer each time
+		DataBank &bank = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
+		Computer *comp = OfLevel ( 1 );
+		for ( int round = 0; round < 4; ++round ) {							// Alone, a job from before, a job from between, no room for one file
+			for ( int i = (int) bank.GetDataSize () - 1; i >= 0; --i )
+				if ( bank.GetDataFile (i) && strncmp ( bank.GetDataFile (i)->title, "capture_", 8 ) == 0 ) bank.RemoveDataFile ( i );
+			Mission *mission = NULL;
+			char place [64];
+			for ( int part = 0; part < 3; ++part ) {
+				if ( round == 1 + part && round < 3 ) {
+					mission = new Mission ();
+					mission->SetTYPE ( MISSION_HARVEST );
+					mission->SetCompletion ( comp->ip, "4", "-1", NULL, NULL );
+					mission->SetCreateDate ( &(game->GetWorld ()->date) );
+					Me ()->GiveMission ( mission );
+				}
+				if ( round == 3 && part == 1 ) {							// Two blocks are left, at the end
+					for ( bool fits = true; fits; ) {
+						Data *data = new Data ();
+						data->SetTitle ( "fill" );
+						data->SetDetails ( DATATYPE_DATA, 1 );
+						fits = bank.insert ( data );
+						if ( !fits ) data->Deleteme ( true );
+					}
+					bank.remove ( bank.GetSize () - 1 );
+					bank.remove ( bank.GetSize () - 2 );
+				}
+				posts->posts.clear ();
+				posts->Install ( comp, -1, 1.0f );
+				posts->posts [0].days = part + 1;
+				posts->Collect ( comp->ip, -1, login );
+				game->GetWorld ()->date.AdvanceDay ( 1 );
+			}
+			std::string sizes;
+			for ( size_t i = 0; i < bank.GetDataSize (); ++i ) {
+				Data const *file = bank.GetDataFile (i);
+				if ( !file || strncmp ( file->title, "capture_", 8 ) != 0 ) continue;
+				UplinkSnprintf ( place, sizeof ( place ), "%s%d GB%s", sizes.empty () ? "" : " and ", (int) file->size, mission && Jobs::Fits ( mission, file ) ? " for the job" : "" );
+				sizes += place;
+			}
+			printf ( "Driver: check merged %d: %s\n", round, sizes.c_str () );
+			for ( int i = (int) bank.GetDataSize () - 1; i >= 0; --i )
+				if ( bank.GetDataFile (i) && strcmp ( bank.GetDataFile (i)->title, "fill" ) == 0 ) bank.RemoveDataFile ( i );
+			if ( mission ) Me ()->RemoveMission ( (int) Me ()->missions.size () - 1 );
+		}
+		posts->posts.clear ();
+	}
 	else if ( strcmp ( step, "sentry" ) == 0 ) {
 		posts->posts.clear ();
 		Computer *comp = OfLevel ( 1 );
@@ -1476,6 +1526,48 @@ static void RetinaCheck ( char const *step )
 				 record ? "yes" : "no", person ? "yes" : "no", (int) retina.editors.size () );
 
 	}
+	else if ( strcmp ( step, "moved" ) == 0 ) {								// Somebody comes into a database and goes again while a record is on the screen
+
+		static char const *const DATABASES [] = { COMPUTERNAME_MEDICALDATABASE, "International Social Security Database", "Global Criminal Database", "International Academic Database" };
+		static int const SCREENS [] = { SCREEN_MEDICALSCREEN, SCREEN_SOCSECSCREEN, SCREEN_CRIMINALSCREEN, SCREEN_ACADEMICSCREEN, SCREEN_RECORDSCREEN };
+		for ( int i = 0; i < 5; ++i ) {
+			Computer *comp = i < 4 ? world->GetComputer ( DATABASES [i] ) : NULL;
+			DArray <Computer *> *all = world->computers.ConvertToDArray ();
+			for ( size_t j = 0; j < all->size () && !comp; ++j ) {			// One with a list of records
+				Computer *server = all->valid (j) ? all->get (j) : NULL;
+				if ( !server || server->recordbank.records.size () < 6 ) continue;
+				for ( size_t k = 0; k < server->screens.size (); ++k )
+					if ( server->screens.valid (k) && server->screens.get (k)->GetOBJECTID () == OID_GENERICSCREEN &&
+						 ((GenericScreen *) server->screens.get (k))->SCREEN_TYPE == SCREEN_RECORDSCREEN ) comp = server;
+			}
+			delete all;
+			if ( !comp ) { printf ( "Driver: check moved %d has no such computer\n", i ); continue; }
+			comp->traceaction = 0;
+			Go ( comp->ip );
+			remote->SetSecurity ( RECORDBANK_ADMIN, 1 );
+			bool open = false;
+			for ( size_t j = 0; j < comp->screens.size () && !open; ++j ) {
+				if ( !comp->screens.valid (j) ) continue;
+				ComputerScreen *page = comp->screens.get (j);
+				open = page->GetOBJECTID () == OID_GENERICSCREEN && ((GenericScreen *) page)->SCREEN_TYPE == SCREENS [i];
+				if ( open ) remote->RunScreen ( (int) j, comp );
+			}
+			int *index = open ? remote->GetInterfaceScreen ()->ShownRecord () : NULL;
+			if ( !index ) { printf ( "Driver: check moved %d has no such page\n", i ); continue; }
+			if ( i == 4 ) RecordScreenInterface::CreateRecord ( 3 );
+			else *index = 3;
+			std::string const name = comp->recordbank.GetRecord ( *index )->getName ();
+			MedicalRecord *record = new MedicalRecord ();
+			record->setName ( " First" );
+			comp->recordbank.AddRecordSorted ( record );
+			bool const after = comp->recordbank.GetRecord ( *index ) && name == comp->recordbank.GetRecord ( *index )->getName ();
+			comp->recordbank.RemoveRecord ( " First" );
+			bool const again = comp->recordbank.GetRecord ( *index ) && name == comp->recordbank.GetRecord ( *index )->getName ();
+			comp->recordbank.RemoveRecord ( name.c_str () );
+			printf ( "Driver: check moved %d %s, %s, %s\n", i, after ? "same" : "another", again ? "same" : "another", *index == -1 ? "gone" : "another" );
+		}
+
+	}
 	else if ( strcmp ( step, "medical" ) == 0 || strcmp ( step, "social" ) == 0 ) {
 
 		bool const medical = *step == 'm';
@@ -1542,7 +1634,8 @@ static void RetinaCheck ( char const *step )
 		for ( size_t i = 0; i < memory.GetDataSize (); ++i )
 			if ( Retina::IsSample ( memory.GetDataFile (i) ) ) { ++samples; sample = memory.GetDataFile (i); }
 		int const lost = (int) files + samples - (int) memory.NumDataFiles ();
-		if ( sample && shown != sample->contents ) printf ( "Driver: check sample is %s with %s, not %s\n", sample->title, sample->contents, shown.c_str () );
+		if ( sample && shown != sample->contents )
+			printf ( "Driver: check sample is %s with %s, not %s, who is called %s\n", sample->title, sample->contents, shown.c_str (), world->GetPerson ( shown.c_str () ) ? world->GetPerson ( shown.c_str () )->name : "nobody" );
 		if ( sample ) printf ( "Driver: check files samples %d, size %d, named %s, lost %d\n", samples, (int) sample->size,
 							   shown == sample->contents && Retina::SampleName ( world->GetPerson ( shown.c_str () ) ) == sample->title ? "yes" : "no", lost );
 		else printf ( "Driver: check files samples %d, lost %d\n", samples, lost );

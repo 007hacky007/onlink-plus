@@ -749,7 +749,9 @@ Mission *Jobs::Harvest ( Company *employer, Computer *target, int system, int mi
 				<< std::endl
 				<< "It captures 1 GB every day. For every GB more than we have ordered you get another " << extra << " percent, up to "
 				<< SNIFFER_MAXEXTRA << " GB. But every day makes their Intrusion Detector more suspicious, and when it finds the "
-				   "sniffer, the traffic is lost." << std::endl
+				   "sniffer, the traffic is lost. Every hack that they notice there adds to it, so delete your logs before you leave." << std::endl
+				<< std::endl
+				<< "You can collect it in parts, and take the sniffer away in between. The parts become one file." << std::endl
 				<< std::endl
 				<< ( name.empty () ? "" : "An ARP Poisoner gets you between this system and the rest of the network, for the first visit and for the second.\n\n" )
 				<< "Send the captured traffic in one file to" << std::endl

@@ -1,16 +1,17 @@
 uplink-patch 2
 file uplink/src/interface/localinterface/worldmap/worldmap_interface.cpp
 base-sha256 820cc063deda547665c99d85c50f4c32a47b743d3e0719562743a619cd589140
-result-sha256 bb9b0a84f011027a8871b5d831977084038d0984b2eb310729860178dbda93c3
+result-sha256 50fa8691d502ea8cc13db1b2f55ec3dbc7c22d11d6dc72f7c8198156d24f806c
 @@ 31 0 1 -
 +#include "interface/localinterface/worldmap/satellitemap.h"
 @@ 34 1 2 -
 +#include "interface/localinterface/connection_interface.h"
 +#include "interface/localinterface/keymapper_interface.h"
-@@ 38 0 3 -
+@@ 38 0 4 -
 +#include "world/generator/satellites.h"
 +#include "world/generator/numbergenerator.h"
 +#include "world/generator/routes.h"
++#include "world/generator/outside.h"
 @@ 41 0 3 -
 +
 +#include "world/generator/doubles.h"
@@ -328,7 +329,11 @@ result-sha256 bb9b0a84f011027a8871b5d831977084038d0984b2eb310729860178dbda93c3
 +			UplinkSnprintf(msg, sizeof ( msg ), "Owner: Agent %s", agent->handle);
 +		else
 +			UplinkSnprintf(msg, sizeof ( msg ), "Owner: %s", comp->companyname);
-@@ 753 1 4 WorldMapInterface::DrawLocation
+@@ 717 1 2 WorldMapInterface::DrawLocation
++		std::string const shown = Outside::Shown ( ip );
++		UplinkSnprintf(msg, sizeof ( msg ), "IP: %s", shown.c_str ());
+@@ 752 2 5 WorldMapInterface::DrawLocation
++        UplinkSnprintf ( line1, sizeof ( line1 ), "IP: %s", shown.c_str () );
 +		if ( comp->TYPE == COMPUTER_TYPE_LOCALMACHINE && agent )
 +			UplinkSnprintf ( line2, sizeof ( line2 ), "Owner: Agent %s", agent->handle );
 +		else

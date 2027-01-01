@@ -32,6 +32,10 @@
 #include "world/generator/orbits.h"
 #include "world/generator/outside.h"
 #include "world/generator/worldgenerator.h"
+#include "world/generator/alerts.h"
+#include "world/generator/backdoors.h"
+#include "world/generator/retina.h"
+#include "world/generator/sniffers.h"
 #include "interface/taskmanager/tracetracker.h"
 #include "world/generator/recordgenerator.h"
 #include "world/computer/bankaccount.h"
@@ -41,6 +45,7 @@
 #include "world/computer/bankcomputer.h"
 #include "world/computer/recordbank.h"
 #include "interface/localinterface/connection_interface.h"
+#include "interface/remoteinterface/linksscreen_interface.h"
 #include "interface/localinterface/hud_interface.h"
 #include "interface/localinterface/worldmap/worldmap_interface.h"
 #include "interface/taskmanager/filecatalogue.h"
@@ -1776,6 +1781,320 @@ static void Everything ( std::string const &step )
 
 }
 
+// ============================================================================
+// Somebody has noticed a hack.  What does it cost what the player has left there?
+
+
+enum { N_SNIFFER, N_PAGE, N_BACKDOOR, N_MONITOR, N_NEWS, N_ALERT, N_SATELLITE, N_KINDS };
+static char const *const NOTICEDBY [] = { "sniffer", "page", "backdoor", "monitor", "news", "alert", "satellite" };
+
+static PlotGenerator &Plots ()
+{
+
+	return game->GetWorld ()->plotgenerator;
+
+}
+
+static int TheSatellite ()
+{
+
+	for ( int i = 0; i < (int) Plots ().satellites.satellites.size (); ++i ) if ( Plots ().satellites.Comp ( i ) ) return i;
+	return -1;
+
+}
+
+static Computer *NoticedAt ( int kind )
+{
+
+	std::vector <Computer *> const places = Places ( 30, NULL );
+	std::vector <Computer *> ordinary;
+	for ( size_t i = 0; i < places.size (); ++i ) if ( Relations::Ordinary ( Named ( places [i]->companyname ) ) ) ordinary.push_back ( places [i] );
+	return kind == N_PAGE ? NameServers ( 1 ) [0] : kind == N_MONITOR ? At ( IP_GLOBALCRIMINALDATABASE ) : kind == N_NEWS ? game->GetWorld ()->GetComputer ( COMPUTERNAME_NEWSDATABASE ) :
+		   kind == N_SATELLITE ? Plots ().satellites.Comp ( TheSatellite () ) : ordinary [kind == N_BACKDOOR];
+
+}
+
+static void LeaveThing ( int kind, Computer *comp )							// What stays there
+{
+
+	if ( kind == N_SNIFFER )	Plots ().sniffers.Install ( comp, -1, 1.0f );
+	if ( kind == N_PAGE )		{ Proxy ( comp, false ); Pages ().Plant ( comp, 1 ); }
+	if ( kind == N_BACKDOOR )	Plots ().backdoors.Install ( comp, 3.0f );
+	if ( kind == N_MONITOR )	Plots ().framing.Watch ();
+
+}
+
+static std::string StateOf ( int kind )
+{
+
+	std::ostringstream text;
+	if ( kind == N_SNIFFER )	text << ( Plots ().sniffers.posts.empty () ? -1 : (int) Plots ().sniffers.posts [0].suspicion );
+	if ( kind == N_PAGE )		text << ( Pages ().pages.empty () ? -1 : (int) Pages ().pages [0].suspicion );
+	if ( kind == N_BACKDOOR )	text << ( Plots ().backdoors.entries.empty () ? std::string ( "gone" ) : Plots ().backdoors.entries [0].found.GetSaveString () );
+	if ( kind == N_MONITOR )	text << Plots ().framing.Watching ();
+	if ( kind == N_NEWS )		text << Plots ().retina.OnDuty ()->name;
+	if ( kind == N_ALERT )		text << Plots ().alerts.hacks.size ();
+	if ( kind == N_SATELLITE )	text << Plots ().satellites.satellites [TheSatellite ()].poweruntil;
+	return text.str ();
+
+}
+
+static void NothingLeft ( Computer *comp )
+{
+
+	Plots ().sniffers.posts.clear ();
+	Pages ().pages.clear ();
+	while ( !Plots ().backdoors.entries.empty () ) Plots ().backdoors.entries.pop_back ();
+	Plots ().framing.watching = false;
+	Plots ().alerts.hacks.clear ();
+	comp->logbank.setGenerate ( false );
+	comp->logbank.empty ();
+
+}
+
+static void Visit ( Computer *comp, bool trace, int leaves = -1, bool clean = false )
+{
+
+	Over ( std::vector <Computer *> (), comp );
+	if ( trace ) Me ()->GetConnection ()->traceinprogress = true;
+	if ( leaves != -1 ) LeaveThing ( leaves, comp );
+	if ( clean ) CleanLogs ( comp, 4 );
+	Leave ();
+
+}
+
+static std::string AfterAnHour ( int kind, Computer *comp )					// The administrator looks at the logs
+{
+
+	int before = 0, after = 0;
+	std::string const was = StateOf ( kind );
+	for ( size_t i = 0; i < comp->logbank.logs.size (); ++i ) if ( comp->logbank.logs.valid (i) ) before += comp->logbank.logs.get (i)->SUSPICIOUS == LOG_SUSPICIOUS;
+	comp->CheckForSecurityBreaches ();
+	for ( size_t i = 0; i < comp->logbank.logs.size (); ++i ) if ( comp->logbank.logs.valid (i) ) after += comp->logbank.logs.get (i)->SUSPICIOUS == LOG_SUSPICIOUSANDNOTICED;
+	return std::string ( StateOf ( kind ) == was ? "nothing" : "harm" ) + ( before == 1 && after == 1 ? "" : " without a log" );
+
+}
+
+static void Noticed ( std::string const &step )
+{
+
+	Me ()->rating.SetUplinkRating ( 12 );
+	if ( step == "save" || step == "saved" ) {								// The number of the visit is kept
+		for ( int kind = N_SNIFFER; kind <= N_MONITOR; ++kind ) {
+			Computer *comp = NoticedAt ( kind );
+			if ( step == "save" ) { if ( kind == 0 ) NothingLeft ( comp ); comp->logbank.setGenerate ( false ); comp->logbank.empty (); Visit ( comp, true, kind ); }
+			else printf ( "Driver: check address noticed %s: %s\n", NOTICEDBY [kind], AfterAnHour ( kind, comp ).c_str () );
+		}
+		if ( step == "save" ) SaveNow ();
+		return;
+	}
+	for ( int kind = 0; kind < N_KINDS; ++kind ) {
+		std::string text;
+		Computer *comp = NoticedAt ( kind );
+		for ( int i = 0; i < 4; ++i ) {
+			if ( i < 2 && kind > N_MONITOR ) continue;						// Nothing is installed there
+			NothingLeft ( comp );
+			if ( kind == N_SATELLITE ) {
+				Satellites::Satellite &satellite = Plots ().satellites.satellites [TheSatellite ()];
+				satellite.power = Satellites::POWER_LINK;
+				satellite.poweruntil = Orbits::Seconds ( &(game->GetWorld ()->date) ) + 9999;
+				AccessLog *log = new AccessLog ();
+				log->SetProperties ( &(game->GetWorld ()->date), "1.2.3.4", "PLAYER", LOG_SUSPICIOUS, i == 2 ? LOG_TYPE_CONNECTIONOPENED : LOG_TYPE_CONNECTIONCLOSED );
+				log->SetData2 ( "7" );
+				comp->logbank.AddLog ( log );
+			}
+			else if ( i == 0 )	Visit ( comp, true, kind );
+			else {
+				if ( i == 1 ) {												// The visit before, and its log stays there
+					Visit ( comp, true );
+					Me ()->GetConnection ()->Reset ();
+					Me ()->GetConnection ()->AddVLocation ( comp->ip );
+					Me ()->GetConnection ()->Connect ();
+					LeaveThing ( kind, comp );
+					Leave ();
+				}
+				else {
+					Visit ( comp, false, kind );
+					Visit ( comp, true, -1, i == 3 );
+				}
+			}
+			text += ( text.empty () ? "" : ", " ) + AfterAnHour ( kind, comp );
+		}
+		NothingLeft ( comp );
+		printf ( "Driver: check address noticed %s: %s\n", NOTICEDBY [kind], text.c_str () );
+	}
+
+}
+
+// ============================================================================
+// What the second review has found
+
+
+static size_t DeadLinks ()
+{
+
+	size_t dead = 0;
+	for ( size_t i = 0; i < Me ()->links.size (); ++i ) if ( !game->GetWorld ()->GetVLocation ( Me ()->links.get (i) ) ) ++dead;
+	return dead;
+
+}
+
+static void Typed ( UplinkTask *task, char const *display, char const *text )	// Into a program, as by hand
+{
+
+	char name [64];
+	UplinkSnprintf ( name, sizeof ( name ), "%s %d", display, SvbLookupPID ( task ) );
+	EclGetButton ( name )->SetCaption ( text );
+	EclGetButton ( name )->clearcaption = false;
+
+}
+
+static void ReviewSteps ( std::string const &step )
+{
+
+	if ( step == "lookup" ) {												// The address of a router, and then the police take the router
+		Stand ( true, true );
+		std::string const router = Behind ()->routerip;
+		char const *const ips [] = { router.c_str (), Behind ()->OutsideIP (), Home ()->outsideip };
+		for ( int i = 0; i < 3; ++i ) {
+			game->GetInterface ()->GetTaskManager ()->RunSoftware ( "IP_Lookup", 1.0f, true );
+			UplinkTask *task = Task ( "IP_Lookup" );
+			Typed ( task, "iplookup_display", ips [i] );
+			task->status = 1;
+			task->Tick ( 1 );
+			SvbRemoveTask ( task );
+		}
+		Stand ( true, false );
+		printf ( "Driver: check address lookup %d dead links\n", (int) DeadLinks () );
+	}
+	else if ( step == "dead" ) {											// As a save has it that was made before the repair
+		InsertItem ( &(Me ()->links), 0, cc_newstr ( "9.9.9.9" ), Me (), "links" );
+		SaveNow ();
+		Me ()->RemoveLink ( "9.9.9.9" );									// Before the map is drawn
+	}
+	else if ( step == "healed" ) printf ( "Driver: check address healed %d dead links of %s\n", (int) DeadLinks (), Me ()->links.size () > 3 ? "many" : "few" );
+	else if ( step == "probe" ) {
+		for ( int i = 0; i < 2; ++i ) {
+			if ( i ) Stand ( false, true );
+			std::string const own = Outside::Address ();
+			game->GetInterface ()->GetTaskManager ()->RunSoftware ( "IP_Probe", 3.0f, true );
+			UplinkTask *task = Task ( "IP_Probe" );
+			Typed ( task, "probe_display", own.c_str () );
+			task->status = 1;
+			task->Tick ( 1 );
+			SvbRemoveTask ( task );
+			std::string const body = LastMail ()->GetBody ();
+			printf ( "Driver: check address probe %s: %s\n", i ? "router" : "gateway", body.find ( IP_LOCALHOST ) != std::string::npos ? "inner" : body.find ( "IP: " + own + "\n" ) != std::string::npos ? "as typed" : OneLine ( body + " instead of " + own ).c_str () );
+		}
+	}
+	else if ( step == "thief" ) {											// Comes over other computers, and the last one says where they went
+		for ( int i = 0; i < 2; ++i ) {
+			Stand ( i == 1, i == 1 );
+			if ( i ) Me ()->ChangeGatewayStatusMask ( GATEWAYSTATUS_FILES, 1 );
+			Gateway *into = Me ()->GetGateway ( GATEWAYSTATUS_FILES );
+			Plots ().trail.Lay ( Trail::DrawAgent (), into, Relations::Client ()->name );
+			std::string const last = Plots ().trail.First (), wanted = into->routerip [0] ? into->routerip : into->OutsideIP ();
+			std::string to = "nothing";
+			LogBank &bank = At ( last.c_str () )->logbank;
+			for ( size_t j = 0; j < bank.logs.size (); ++j ) {
+				AccessLog const *log = bank.logs.valid (j) ? bank.logs.get (j) : NULL;
+				if ( log && log->originallog ) log = log->originallog;
+				if ( log && log->TYPE == LOG_TYPE_BOUNCE && log->data1 && At ( log->data1 ) == into ) { to = log->data1; break; }
+			}
+			printf ( "Driver: check address thief %s: %s\n", i ? "router" : "gateway", to == wanted ? "as the world sees it" : to.c_str () );
+		}
+	}
+	else if ( step == "hover" ) EclHighlightButton ( ( std::string ( "worldmap " ) + IP_LOCALHOST ).c_str () );
+	else if ( step == "force" ) {
+		Home ()->iTSR |= 0x200;												// Every page of it can be read
+		game->GetInterface ()->GetLocalInterface ()->RunScreen ( SCREEN_PCFORCE );
+	}
+	else if ( step == "closed" ) {											// The name server is gone, without a job
+		Computer *comp = NameServers ( 1 ) [0];
+		Plant ( comp, 1 );
+		Leave ();
+		comp->SetIsRunning ( false );
+		Pages ().Update ();
+		printf ( "Driver: check address closed: %d pages, %s\n", (int) Pages ().Count (), std::string ( LastMail ()->GetBody () ).find ( comp->companyname ) != std::string::npos ? "a mail" : "no mail" );
+	}
+
+}
+
+// The saved route, used by a click on the list of links
+
+static void RouteSteps ( std::string const &step )
+{
+
+	Connection *connection = Me ()->GetConnection ();
+	if ( step == "save" ) {															// Over three servers
+		if ( Me ()->IsConnected () ) connection->Disconnect ();
+		connection->Reset ();
+		static char const *const HOPS [] = { IP_INTERNIC, IP_UPLINKPUBLICACCESSSERVER, IP_UPLINKINTERNALSERVICES };
+		for ( int i = 0; i < 3; ++i ) connection->AddVLocation ( HOPS [i] );
+		Me ()->SaveConnection ();
+		connection->Reset ();
+	}
+	else if ( step == "state" ) {
+		std::string route;
+		for ( int i = 1; i < connection->GetSize (); ++i ) route += std::string ( i > 1 ? " " : "" ) + connection->vlocations.get (i);
+		printf ( "Driver: check address route %s: %s\n", Me ()->IsConnected () ? "connected" : "home", route.c_str () );
+	}
+	else if ( step == "own" ) Me ()->GiveLink ( Behind ()->ip );
+	else if ( step == "press" ) {											// The own other gateway in the list
+		LList <char *> &list = ( (LinksScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen () )->filteredlist;
+		for ( size_t i = 0; i < list.size (); ++i ) {
+			if ( strcmp ( list.get (i), Behind ()->ip ) != 0 ) continue;
+			char name [64];
+			UplinkSnprintf ( name, sizeof ( name ), "linksscreen_link %d", (int) i );
+			EclGetButton ( name )->MouseUp ();
+			return;
+		}
+	}
+	else if ( step == "leave" ) Leave ();
+
+}
+
+// An agent for somebody who wants to try the address and the false pages
+
+static void TesterAgent ()
+{
+
+	Gateway *home = Home ();
+	home->ExchangeGateway ( game->GetWorld ()->gatewaydefs.get (6) );
+	home->ExchangeGatewayComplete ();
+	home->databank.setSize ( 64 );
+	home->SetMemorySize ( 64 );
+	home->GiveHardware ( "Gateway Self Destruct" );
+	home->GiveHardware ( "Gateway Motion Sensor" );
+	Behind ();
+	Me ()->rating.SetUplinkRating ( 9 );
+	static char const *const PROGRAMS [] = { "DNS_Poisoner", "File_Viewer", "Traceroute" };
+	static int const VERSIONS [] = { 2, 1, 1 };
+	for ( int i = 0; i < 3; ++i ) {
+		ComputerUpgrade const *sold = NULL;
+		for ( int j = 0; j < NUM_STARTINGSOFTWAREUPGRADES && !sold; ++j )
+			if ( strcmp ( SOFTWARE_UPGRADES [j].name, PROGRAMS [i] ) == 0 && SOFTWARE_UPGRADES [j].data == VERSIONS [i] ) sold = &SOFTWARE_UPGRADES [j];
+		UplinkAssert ( sold );
+		Data *data = new Data ();
+		data->SetTitle ( sold->name );
+		data->SetDetails ( DATATYPE_PROGRAM, sold->size, 0, 0, 0, (float) sold->data, sold->TYPE );
+		home->databank.insert ( data );
+	}
+	Me ()->ChangeBalance ( 100000, "Savings" );
+	int offered = 0;
+	for ( int i = 0; i < 2; ++i ) {
+		Company *employer = Relations::Client ();
+		Computer *target = Jobs::PhishingTarget ( employer, i == 1 );
+		if ( !target || !Jobs::Phishing ( employer, target, MINDIFFICULTY_MISSION_PHISHING + 2 * i ) ) continue;
+		++offered;
+		Me ()->GiveLink ( target->ip );
+		LogInRecord *login = (LogInRecord *) target->recordbank.GetRecordFromName ( RECORDBANK_ADMIN );
+		Me ()->GiveOrRemoveCode ( target->ip, login->getName (), login->getPassword () );
+	}
+	printf ( "Driver: check tester address: %d jobs, %d gateways, address %s\n", offered, (int) Me ()->gateways.size (), Outside::Address () );
+
+}
+
 static void PartsSteps ( std::string const &step )
 {
 
@@ -1816,6 +2135,10 @@ void AddressCheck ( char const *what, char const *step )
 	else if ( name == "bank" )		BankSteps ( step );
 	else if ( name == "parts" )		PartsSteps ( step );
 	else if ( name == "all" )		Everything ( step );
+	else if ( name == "tester" )	TesterAgent ();
+	else if ( name == "route" )		RouteSteps ( step );
+	else if ( name == "noticed" )	Noticed ( step );
+	else if ( name == "review" )	ReviewSteps ( step );
 	else							printf ( "Driver: check address %s is unknown\n", what );
 	fflush ( stdout );
 

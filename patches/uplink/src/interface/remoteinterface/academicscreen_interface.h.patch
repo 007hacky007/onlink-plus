@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/academicscreen_interface.h
 base-sha256 fad5b4b3774d41c2151488699c2bfe56b792a7669a50b26635b728ea5c84e036
-result-sha256 01824e28706cd06bce368df42d93cadee4c36569730be766a77a5568ac278421
+result-sha256 8eac53e3ab497e875bd68f240720f63db7a8db0d703b758dedf61655f8242c2b
 @@ 35 1 1 -
 +	static void DetailsDraw ( EclButton *button, bool highlighted, bool clicked );
 @@ 37 2 2 -
@@ -9,5 +9,6 @@ result-sha256 01824e28706cd06bce368df42d93cadee4c36569730be766a77a5568ac278421
 +	static void CloseClick			( EclButton *button );
 @@ 53 1 1 -
 +	bool IsVisible () const;
-@@ 55 1 1 -
+@@ 55 1 2 -
 +	int ScreenID () const;
++	int *ShownRecord () { return &recordindex; }
