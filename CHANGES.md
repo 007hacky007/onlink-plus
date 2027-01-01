@@ -115,9 +115,9 @@ Uplink sells 44 pieces instead of 19, and Uplink Laboratories 17 more.
 
 - Processors: Nano 240, 320 and 400 Ghz for 50000, 100000 and 150000. They need PATCH SystemProcessor v1.
 - Processor: Hyper 500 Ghz for 250000. It needs the patch v2.
-- Modems: Satellite 12 and 16 Gq/s (12000, 16000), Dual Channel Satellite 20 Gq/s (20000).
+- Modems: Microwave 12 and 16 Gq/s (12000, 16000), Dual Channel Microwave 20 Gq/s (20000). They were called satellite modems until 1.3, and have nothing to do with the satellites of 1.4.
 - The 10 Gq/s modem is now called Dual Channel Fibre Modem. Same price.
-- Satellite Receiver, 45000: doubles the bandwidth that the gateway allows for satellite modems.
+- Microwave Receiver, 45000, until 1.3 Satellite Receiver: doubles the bandwidth that the gateway allows for microwave modems.
 - RAM, a new kind of hardware: 1, 2, 4, 6, 8, 16, 24, 32, 64, 96, 128 Gq for 300, 600, 1200, 1600, 2400, 4800, 7200, 9600, 19000, 25000, 35000. A new agent has 16 Gq.
 - Bigger memory: 48, 64, 96 and 128 Gq for 15000, 20000, 27500 and 35000.
 - Tracking Dish, 55000: your own dish for satellites. It needs a SATA II slot and stands in a city of your choice.

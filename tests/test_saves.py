@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from tests.jobs import old_save, said  # noqa: F401
+from tests.jobs import old_save, play_steps, said  # noqa: F401
 from tests.test_harvest import RUN as HARVEST
 from tests.test_improved import NEW_GAME
 from tests.test_news import MEDICAL, NEWS_WITHDRAWN, SOCIAL
@@ -185,3 +185,15 @@ def test_agent_of_1_0_does_all_new_jobs(old_agent, kind, world):
     assert said(report, "check sold") == ["16 versions of new tools"]
     assert said(report, "check report")[-1].startswith("yes")
     assert said(again, "check database") and said(again, "check freight")
+
+
+def test_satellite_modem_of_older_agents_is_a_microwave_modem(tmp_path):
+    """They were renamed in 1.4. The receiver still doubles the line."""
+    _, home = play_steps(tmp_path, "check bug receiver\n")
+    with sqlite3.connect(home / USERS / "neo.db") as database:
+        database.execute("UPDATE gateway SET modemtype = replace(modemtype, 'Microwave', 'Satellite')")
+        assert database.execute("UPDATE hardware SET name = 'Satellite Receiver' WHERE name = 'Microwave Receiver'").rowcount == 1
+    report, _ = play_steps(tmp_path, "check bug modem\n", home, "again")
+    name, line = said(report, "check modem")[0].split(", ")
+    have, without = map(int, line.split(" of "))
+    assert name == "Microwave Modem ( 99 Gq / s )" and have == min(99, 2 * without) > without

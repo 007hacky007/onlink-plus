@@ -173,6 +173,16 @@ def test_shop_has_all_rows():
     assert len(names) == 149 + sum(len(costs) for _, _, costs, _ in SHOP) + sum(TARGET.values())
 
 
+def test_only_the_dishes_are_about_satellites():
+    """A faster modem must not sound like what the jobs with satellites need."""
+    text = (DATA / "data.cpp").read_text(encoding="latin-1")
+    hardware = text[text.index("HARDWARE_UPGRADES [] = {"):].split("};")[0]
+    names = re.findall(r'^\s*"([^"]+)",\s*\d+,\s*\d+,', hardware, re.MULTILINE)
+    assert [name for name in names if "Microwave" in name] == [
+        "Microwave Modem ( 12 Gq / s )", "Microwave Modem ( 16 Gq / s )", "Dual Channel Microwave Modem ( 20 Gq / s )", "Microwave Receiver"]
+    assert not [name for name in names if "Satellite" in name]
+
+
 def price(tool, version, owned=0):
     """What a version costs whoever gives back an older one."""
     costs = next(costs for name, _, costs, _ in SHOP if name == tool)
