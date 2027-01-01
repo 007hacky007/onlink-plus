@@ -374,8 +374,8 @@ static void Agent ( int tier )
 				 ( !best || defs.get (i)->cost < best->cost ) ) best = defs.get (i);
 		if ( best ) gateway->SetGateway ( best );
 	}
-	if ( career->cpu ) gateway->GiveCPU ( career->cpu == 100 ? "CPU ( 100 Ghz )" : career->cpu == 200 ? "CPU ( Turbo 200 Ghz )" : "CPU ( Nano 400 Ghz )" );
-	if ( career->ram ) gateway->GiveRAM ( career->ram == 16 ? "RAM ( 16 Gq )" : career->ram == 32 ? "RAM ( 32 Gq )" : "RAM ( 64 Gq )" );
+	if ( career->cpu ) gateway->GiveCPU ( career->cpu == 100 ? "CPU ( 100 GHz )" : career->cpu == 200 ? "CPU ( Turbo 200 GHz )" : "CPU ( Nano 400 GHz )" );
+	if ( career->ram ) gateway->GiveRAM ( career->ram == 16 ? "RAM ( 16 GB )" : career->ram == 32 ? "RAM ( 32 GB )" : "RAM ( 64 GB )" );
 	if ( career->memory ) gateway->ChangeMemorySize ( career->memory );
 	if ( tier >= 5 ) gateway->GiveHUDUpgrade ( HUDUPGRADE_CONNECTIONANALYSIS );
 	if ( tier >= 6 ) gateway->GiveHUDUpgrade ( HUDUPGRADE_LANVIEW );
@@ -403,7 +403,7 @@ static void Agent ( int tier )
 		if ( !gateway->databank.insert ( data ) ) ++missing;
 	}
 
-	printf ( "Driver: check agent tier %d, %d GHz, %d Gq memory, %d credits, missing %d\n", tier, (int) gateway->GetCPUSpeed (),
+	printf ( "Driver: check agent tier %d, %d GHz, %d GB memory, %d credits, missing %d\n", tier, (int) gateway->GetCPUSpeed (),
 			 (int) gateway->memorysize, Me ()->GetBalance (), missing );
 
 }
@@ -1144,7 +1144,7 @@ static void Harvest ( char const *step )
 		bool const done = Report ( mission, Capture ( mission->completionA, 3, now ) );
 		Message *last = Me ()->messages.get ( Me ()->messages.size () - 1 );
 		printf ( "Driver: check little %s, missing 1 %s, missions %d\n", done ? "yes" : "no",
-				 strstr ( last->GetBody (), "There are 1 missing" ) ? "yes" : "no", (int) Me ()->missions.size () );
+				 strstr ( last->GetBody (), "1 GB is missing" ) ? "yes" : "no", (int) Me ()->missions.size () );
 	}
 	else if ( strcmp ( step, "old" ) == 0 || strcmp ( step, "foreign" ) == 0 ) {
 		Mission *mission = AcceptHarvest ();

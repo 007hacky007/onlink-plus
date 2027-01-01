@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/plotgenerator.cpp
 base-sha256 2acb21d56e819e5b970f153d5948c8b8d6549dc8c416f62fe66992519628ff1f
-result-sha256 d95edceff05d62169325af0422475f627b0fe2350d10325654eb08eb6d144ea2
+result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 @@ 2 0 1 -
 +#include <sstream>
 @@ 12 0 10 -
@@ -1297,7 +1297,7 @@ result-sha256 d95edceff05d62169325af0422475f627b0fe2350d10325654eb08eb6d144ea2
 +						  "idea was formed that there was a limit to how much information that can be put into a burst "
 +						  "per second before the signal becomes very difficult to decode on the receiving end. "
 +						  "Advances in fiber optic technology proved very useful for a time, and became the new "
-+						  "standard, reaching speeds up to 10 Gq/s.\n\n"
++						  "standard, reaching speeds up to 10 Gbit/s.\n\n"
 +						  "However, even fiber optics technology has a limit, and so the resurgence of the microwave "
 +						  "modem came about amongst companies that needed more bandwidth per line. The microwave "
 +						  "modems of recent days project multiple streams at differing frequencies to boost transfer "
@@ -2487,7 +2487,7 @@ result-sha256 d95edceff05d62169325af0422475f627b0fe2350d10325654eb08eb6d144ea2
 @@ 2233 1 1 PlotGenerator::Run_Act4Scene5
 +                       "System, the CEO of ARC has been arrested by Federal Agents and charged with the crime. Federal "
 @@ 2250 1 1 PlotGenerator::Run_Act4Scene6
-+                       "yesteday hacked wide open, and over 50 Gigaquads of data was stolen. The system has come under "
++                       "yesteday hacked wide open, and over 50 GB of data was stolen. The system has come under "
 @@ 2254 1 1 PlotGenerator::Run_Act4Scene6
 +                       "physically disconnected from the rest of the Internet. This ingenious system has stopped all "
 @@ 2259 1 1 PlotGenerator::Run_Act4Scene6
@@ -2511,7 +2511,7 @@ result-sha256 d95edceff05d62169325af0422475f627b0fe2350d10325654eb08eb6d144ea2
 +			Dirty ();
 +		}
 @@ 2418 1 1 PlotGenerator::Run_Act4Scene10
-+                       "and stole Gigaquads of data on their latest project - Darwin Digital Life. It is not "
++                       "and stole gigabytes of data on their latest project - Darwin Digital Life. It is not "
 @@ 2421 1 1 PlotGenerator::Run_Act4Scene10
 +                       "said the CEO of Darwin Research Associates recently. 'Obviously we are gutted that somebody has stolen what "
 @@ 2423 1 1 PlotGenerator::Run_Act4Scene10
@@ -3282,7 +3282,7 @@ result-sha256 d95edceff05d62169325af0422475f627b0fe2350d10325654eb08eb6d144ea2
 +              "refused to sell any of their technology to us, we have decided instead to steal it." << std::endl << std::endl
 +           << "Break into their Local Area Network system shown below, and steal any files relating to the Darwin "
 +              "project. Try to copy as much data as possible. You will need to decrypt the data before we can make any "
-+              "use of it. We have determined that over 80Gqs of their research is stored on this system." << std::endl << std::endl
++              "use of it. We have determined that over 80 GB of their research is stored on this system." << std::endl << std::endl
 +           << "Once you have stolen the research, copy it onto the File Server that we have set up for you, detailed "
 +              "below." << std::endl << std::endl
 +           << "We are confident we will be able to use their artificial life code to make Revelation spread like "
@@ -3493,7 +3493,7 @@ result-sha256 d95edceff05d62169325af0422475f627b0fe2350d10325654eb08eb6d144ea2
 +        std::ostringstream body;
 +        body << std::endl << std::endl
 +             << "We can see " << foundsize
-+             << " Gigaquads of useful data which will help us "
++             << " GB of useful data which will help us "
 +             "perfect Faith." << std::endl
 @@ 3999 6 5 PlotGenerator::IsMissionComplete_ARCInfiltration
 +                "but this data will certainly improve our chances." << std::endl << std::endl
@@ -3582,7 +3582,7 @@ result-sha256 d95edceff05d62169325af0422475f627b0fe2350d10325654eb08eb6d144ea2
 @@ 4161 4 4 PlotGenerator::IsMissionComplete_Darwin
 +             << game->GetWorld ()->GetPlayer ()->handle << std::endl << std::endl
 +             << "We can see " << foundsize
-+             << " Gigaquads of useful data which will help us "
++             << " GB of useful data which will help us "
 +             "perfect Revelation. At the moment the virus does not spread particularly well - "
 @@ 4166 1 1 PlotGenerator::IsMissionComplete_Darwin
 +             "trouble getting out of the system at all. We are planning on using the research "

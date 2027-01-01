@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/gateway_interface.cpp
 base-sha256 cb434952c6ee074fa5c9ddce367893a0a430840695dba36386ede24a2526cc32
-result-sha256 de0bfcfb2fd759e079815704c33fa84fa524917f40f102b9c2d2718117d9af46
+result-sha256 b93d2d915bda72656ede9a65ac6386eb87cd7146e19e04a3e14e58b614ed5142
 @@ 20 0 1 -
 +#include "game/data/satellitedata.h"
 @@ 34 0 3 -
@@ -120,9 +120,9 @@ result-sha256 de0bfcfb2fd759e079815704c33fa84fa524917f40f102b9c2d2718117d9af46
 @@ 186 1 2 GatewayInterface::Create
 +				UplinkSnprintf ( bname, sizeof ( bname ), "gateway_memory %lu", im );
 +				EclRegisterButton ( gatewayX + gdl->x, gatewayY + gdl->y, SIZE_GATEWAY_MEM_W, SIZE_GATEWAY_MEM_H, " ", bname );
-@@ 188 4 1 GatewayInterface::Create
+@@ 188 6 3 GatewayInterface::Create
 +				if ( im < (size_t) numchips ) {
-@@ 193 1 1 GatewayInterface::Create
++					EclGetButton ( bname )->SetTooltip ( "Memory (8 GB)" );
 +					button_assignbitmap ( bname, "gateway/memory.png" );
 @@ 197 1 1 GatewayInterface::Create
 +					EclGetButton ( bname )->SetTooltip ( "empty memory slot" );

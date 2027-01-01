@@ -231,7 +231,7 @@ void PacketSniffer::ShowState ()
 		for ( size_t i = 0; i < Posts ().Count (); ++i ) {
 			Sniffers::Post const *post = Posts ().Get (i);
 			VLocation *vl = game->GetWorld ()->GetVLocation ( post->ip.c_str () );
-			UplinkSnprintf ( text, sizeof ( text ), "%d GQ  %s", post->days, vl && vl->GetComputer () ? vl->GetComputer ()->name : post->ip.c_str () );
+			UplinkSnprintf ( text, sizeof ( text ), "%d GB  %s", post->days, vl && vl->GetComputer () ? vl->GetComputer ()->name : post->ip.c_str () );
 			if ( strlen ( text ) > 34 ) strcpy ( text + 31, "..." );
 			SetText ( "post", (int) i, text );
 			SetWidth ( "bar", (int) i, std::min ( BAR, (int) ( BAR * post->suspicion / 100 ) ) );
@@ -250,7 +250,7 @@ void PacketSniffer::ShowState ()
 		else if ( action == COLLECT )	UplinkSafeStrcpy ( text, "Copying..." )
 		else if ( action == REMOVE )	UplinkSafeStrcpy ( text, "Removing..." )
 		else if ( !post )	UplinkSnprintf ( text, sizeof ( text ), "Detector level %d", Sniffers::Detector ( comp ) );
-		else				UplinkSnprintf ( text, sizeof ( text ), "Collecting, %d GQ", post->days );
+		else				UplinkSnprintf ( text, sizeof ( text ), "Collecting, %d GB", post->days );
 
 		if ( post ) {
 			SetWidth ( "progress", 0, std::min ( WIDTH, (int) ( WIDTH * post->suspicion / 100 ) ) );

@@ -327,7 +327,7 @@ Mission *SatelliteJobs::Generate ( Company *employer, int kind )
 			file = NewFile ( comp, satellites.GetPlace ( target ).kind, size, encrypted );
 			task << "Copy this file and send it to us:" << std::endl
 				 << "   FILENAME: " << file << std::endl
-				 << "   FILESIZE: " << size << " GigaQuads" << ( encrypted ? ", encrypted" : "" ) << std::endl;
+				 << "   FILESIZE: " << size << " GB" << ( encrypted ? ", encrypted" : "" ) << std::endl;
 			break;
 		}
 
@@ -340,7 +340,7 @@ Mission *SatelliteJobs::Generate ( Company *employer, int kind )
 			state = Number ( size + 1 );
 			task << "Delete this file, and put ours in its place. It has the same name, and you receive it with a mail of its own:" << std::endl
 				 << "   FILENAME: " << file << std::endl
-				 << "   FILESIZE: " << size << " GigaQuads, ours has " << size + 1 << std::endl;
+				 << "   FILESIZE: " << size << " GB, ours has " << size + 1 << std::endl;
 			break;
 		}
 

@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/langenerator.cpp
 base-sha256 ed1c6fc841b46ca11bcf53b03c67615a12ce12d762bd54369f7a7beb55f05872
-result-sha256 b16eb133aacedeada6d2dac62a5baec5fd07e5378f8a3ef0c820297eaa3d5a0d
+result-sha256 030ec14ad658eebbaa40fc097f52ed24dfaf04fc94f96bba3c851f0d1f712392
 @@ 7 0 3 -
 +#include "io/tio.h"
 +#include "io/tstream.h"
@@ -379,12 +379,16 @@ result-sha256 b16eb133aacedeada6d2dac62a5baec5fd07e5378f8a3ef0c820297eaa3d5a0d
 @@ 809 2 2 LanGenerator::GenerateLAN_Level1Cluster
 +        UplinkAssert ( cluster->systems.valid(termIndex) );
 +        LanComputerSystem *term = cluster->systems.get ( termIndex );
+@@ 812 1 1 LanGenerator::GenerateLAN_Level1Cluster
++        UplinkSnprintf ( freqData, sizeof ( freqData ), "Radio Receiver Frequency : %d.%d GHz", recei->data1, recei->data2 );
 @@ 836 2 2 LanGenerator::GenerateLAN_Level1Cluster
 +        UplinkAssert ( cluster->systems.valid(authIndex) );
 +        LanComputerSystem *auth = cluster->systems.get ( authIndex );
 @@ 840 2 2 LanGenerator::GenerateLAN_Level1Cluster
 +        UplinkAssert ( cluster->systems.valid(receiIndex) );
 +        LanComputerSystem *recei = cluster->systems.get ( receiIndex );
+@@ 846 1 1 LanGenerator::GenerateLAN_Level1Cluster
++        UplinkSnprintf ( freqData, sizeof ( freqData ), "Radio Receiver Frequency : %d.%d GHz", recei->data1, recei->data2 );
 @@ 850 4 3 LanGenerator::GenerateLAN_Level1Cluster
 +            case 0 : UplinkAssert ( cluster->systems.valid(t1Index) ); term = cluster->systems.get ( t1Index ); break;
 +            case 1 : UplinkAssert ( cluster->systems.valid(t2Index) ); term = cluster->systems.get ( t2Index ); break;
@@ -436,6 +440,10 @@ result-sha256 b16eb133aacedeada6d2dac62a5baec5fd07e5378f8a3ef0c820297eaa3d5a0d
 @@ 1227 2 2 LanGenerator::GenerateLAN_Level4Cluster
 +        UplinkAssert ( cluster->systems.valid(t1Index) );
 +        LanComputerSystem *t1 = cluster->systems.get ( t1Index );
+@@ 1231 3 3 LanGenerator::GenerateLAN_Level4Cluster
++												"Receiver A : %d.%d GHz\n"
++												"Receiver B : %d.%d GHz\n"
++												"Receiver C : %d.%d GHz",
 @@ 1318 0 112 LanGenerator::GenerateRouter
 +	int screenIndex = GenerateRouterScreens ( comp, NULL );
 +	int systemIndex = cluster->AddLanSystem( LANSYSTEM_ROUTER, x, y, security, screenIndex, screenIndex );
@@ -580,6 +588,8 @@ result-sha256 b16eb133aacedeada6d2dac62a5baec5fd07e5378f8a3ef0c820297eaa3d5a0d
 @@ 1435 1 1 LanGenerator::GenerateLock
 +int LanGenerator::GenerateLockScreens ( LanComputer *comp, LanComputerSystem *system )
 @@ 1437 3 0 LanGenerator::GenerateLock
+@@ 1450 1 1 LanGenerator::GenerateLock
++                         "Maximum available bandwidth: 200 Gbit/s"
 @@ 1454 13 1 LanGenerator::GenerateLock
 +	return comp->AddComputerScreen ( ms );
 @@ 1470 1 1 LanGenerator::GenerateAuthentication
@@ -628,6 +638,8 @@ result-sha256 b16eb133aacedeada6d2dac62a5baec5fd07e5378f8a3ef0c820297eaa3d5a0d
 @@ 1838 1 1 LanGenerator::GenerateRadioReceiver
 +int LanGenerator::GenerateRadioReceiverScreens ( LanComputer *comp, LanComputerSystem *system )
 @@ 1840 3 0 LanGenerator::GenerateRadioReceiver
+@@ 1851 1 1 LanGenerator::GenerateRadioReceiver
++                         "Maximum system bandwidth : 50 Gbit/s\n"
 @@ 1853 4 1 LanGenerator::GenerateRadioReceiver
 +    return comp->AddComputerScreen ( ms );
 @@ 1860 1 1 LanGenerator::GenerateFaxPrinter

@@ -49,7 +49,7 @@ public:
 		long keyuntil;
 		Orbits::Spot aim;															// Of the camera
 		long aimuntil;																// 0 = nobody has turned it
-		Orbits::Spot shotat;														// A picture that has begun, and so many Mq of it
+		Orbits::Spot shotat;														// A picture that has begun, and so many MB of it
 		float shot;
 		long shotuntil;
 		long launch;																// 0 = it is up there.  Otherwise it has burned up, and then comes the next one
@@ -77,7 +77,7 @@ public:
 	struct Part																		// Of a file that has come over a satellite, or gone up
 	{
 		std::string ip, title;														// Of the other side
-		int size;																	// GQ
+		int size;																	// GB
 		bool up;
 		float mq;
 		long until;
@@ -102,7 +102,7 @@ protected:
 
 	// What comes over the line
 
-	float budget;																	// Mq that arrived in the last second and that nobody has used
+	float budget;																	// MB that arrived in the last second and that nobody has used
 	long lastsecond;
 	bool shooting;																	// The camera sends a picture
 	std::string camerasays;
@@ -199,7 +199,7 @@ public:
 	int Locked () const { return lockslot; }										// -1 = nothing
 	int LockedReceiver () const { return lockreceiver; }
 	float Hold () const;															// Radius, of the tuner that runs
-	float Speed () const;															// Mq a second that the line carries now
+	float Speed () const;															// MB a second that the line carries now
 	static float SpeedFor ( Orbits::Spot const &a, Orbits::Spot const &b, Orbits::Spot const &satellite, float hold, int level );	// Level 0 is a station, without power and booster
 	bool InReach ( int slot, Orbits::Spot const &spot, float radius ) const;
 
@@ -234,7 +234,7 @@ public:
 	std::string SetPower ( int slot, int power );
 	int Power ( int slot ) const;
 	void Noticed ( char const *ip );												// The operator turns everything back
-	float Take ( bool camera );														// Mq that have come since the last time.  One budget for everybody who copies
+	float Take ( bool camera );														// MB that have come since the last time.  One budget for everybody who copies
 	void SetKnown ( int place );
 	bool Explain ( int kind );														// True only once for each
 	bool Sees ( int slot, int place, long when ) const;								// If nobody does anything until then

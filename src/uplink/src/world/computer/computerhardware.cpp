@@ -108,7 +108,7 @@ void Hardware::Load ( DataFormat *data )
 
 	char const *text = data->getData ( "name" );
 	if ( !text ) name [0] = '\0';
-	else UplinkStrncpy ( name, text, sizeof ( name ) );
+	else UplinkStrncpy ( name, NewUnits ( text ).c_str (), sizeof ( name ) );
 
 	TYPE = data->getInt ( "type" );
 	value = data->getInt ( "value" );

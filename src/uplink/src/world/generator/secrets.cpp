@@ -336,7 +336,7 @@ void Secrets::Fill ()
 	static char const *const TITLES [] = { "first_light.txt", "rules.txt", "goodbye.txt" };
 	std::string const texts [] = {
 		"It answers! Eleven years up there and nobody has sent it a word, and it still answers.\n\nWe call it LANTERN now. It is ours as long as we do not tell Uplink.\n\n" + handles [0],
-		"1. Never leave anything here that has your name in it.\n2. There is room for 10 GigaQuads. Take what you need, leave what you can.\n3. No police and no thief has ever come up here. Keep it like that.\n\n" + handles [1],
+		"1. Never leave anything here that has your name in it.\n2. There is room for 10 GB. Take what you need, leave what you can.\n3. No police and no thief has ever come up here. Keep it like that.\n\n" + handles [1],
 		"They have taken my gateway this morning. The files that I had left up here were all that I still had in the evening.\n\nTo whoever reads this: get yourself a dish.\n\n" + handles [2]
 	};
 

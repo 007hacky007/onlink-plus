@@ -50,7 +50,7 @@ extern StationDef const SATELLITE_STATIONS_DEFCON [NUM_STATIONS];		// On the two
 #define PLACE_FARTHEST			42						// From 45 on there are not enough passes
 #define PLACE_APART				20						// Between two places
 #define SHIP_WAY				6						// That a ship moves around its home
-#define PLACE_MEMORY			40						// GQ
+#define PLACE_MEMORY			40						// GB
 #define PLACE_FILES				12						// Then the oldest go
 #define SATELLITE_MEMORY		24
 #define TRACESPEED_SATELLITE	12
@@ -74,7 +74,7 @@ extern StationDef const SATELLITE_STATIONS_DEFCON [NUM_STATIONS];		// On the two
 #define COMMANDKEY_DAYS			14						// Then there is another one
 #define ORBIT_STEP				5						// Minutes
 #define CAMERA_HOURS			12						// Until the operator turns it back
-#define PICTURE_SIZE			2						// GQ
+#define PICTURE_SIZE			2						// GB
 #define PICTURE_WIDTH			16						// Units of the map
 #define PICTURE_HEIGHT			8
 #define PICTURE_KEPT_DAYS		7						// That a part of one waits
@@ -112,7 +112,7 @@ extern SatelliteJobDef const SATELLITE_JOBS [6];		// In the order of SatelliteJo
 // Secrets
 
 #define SECRET_PICTURE_CHANCE	33						// Percent of the pictures of others, half a ship and half a sheet of paper
-#define LANTERN_ROOM			10						// GQ for the files of the player
+#define LANTERN_ROOM			10						// GB for the files of the player
 #define PLACE_PROTOTYPE_ONE_IN	3						// So many prototypes lie in a place without a cable
 
 // ============================================================================
@@ -131,7 +131,7 @@ extern int const TUNER_LOCK [3];						// Seconds until each version has locked a
 extern float const LINK_BOOST [3];						// Of the Link_Booster
 #define PART_DAYS				7						// That a part of a file is kept
 #define PART_MOST				40
-extern int const LINK_SPEED [3];						// Mq a second at best: station, Tracking Dish, Phased Array
+extern int const LINK_SPEED [3];						// MB a second at best: station, Tracking Dish, Phased Array
 
 
 #endif

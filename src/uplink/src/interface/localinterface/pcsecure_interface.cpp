@@ -95,7 +95,7 @@ void PcSecureInterface::Read ()
 		row.title = file->title;
 		char details [64];
 		if ( file->TYPE == DATATYPE_PROGRAM ) { UplinkSnprintf ( details, sizeof ( details ), "%s, v%.1f", BreakIn::InVault ( file ) ? "In the vault" : "Program", file->version ); }
-		else								  { UplinkSnprintf ( details, sizeof ( details ), "%s, %d GQ", BreakIn::InVault ( file ) ? "In the vault" : "File", file->size ); }
+		else								  { UplinkSnprintf ( details, sizeof ( details ), "%s, %d GB", BreakIn::InVault ( file ) ? "In the vault" : "File", file->size ); }
 		row.details = details;
 		rows.push_back ( row );
 		files.push_back ( i );

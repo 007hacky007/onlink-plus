@@ -121,7 +121,7 @@ void TerminalInterface::Read ()
 		Row row;
 		row.title = file->title;
 		char details [64];
-		UplinkSnprintf ( details, sizeof ( details ), "%s%d GQ", chosen == (int) i ? "Click a gateway for it, " : file->TYPE == DATATYPE_PROGRAM ? "Program, " : "File, ", (int) file->size );
+		UplinkSnprintf ( details, sizeof ( details ), "%s%d GB", chosen == (int) i ? "Click a gateway for it, " : file->TYPE == DATATYPE_PROGRAM ? "Program, " : "File, ", (int) file->size );
 		row.details = details;
 		rows.push_back ( row );
 		files.push_back ( (int) i );
@@ -181,8 +181,8 @@ void TerminalInterface::ShowGateways ()
 		for ( size_t j = 0; j < gateway->databank.GetDataSize (); ++j ) if ( gateway->databank.GetDataFile (j) ) used += (int) gateway->databank.GetDataFile (j)->size;
 		int const size = (int) gateway->databank.GetSize (), visits = breakin.VisitsOf ( gateway );
 		char text [160];
-		if ( breakin.Visited ( gateway ) ) { UplinkSnprintf ( text, sizeof ( text ), "%s: %d of %d GQ\n%s\nSomebody is %s", gateway->ip, used, size, Tasks ( gateway ).c_str (), steps [breakin.Step ()] ); }
-		else							   { UplinkSnprintf ( text, sizeof ( text ), "%s: %d of %d GQ\n%s\nNobody is connected, %d %s", gateway->ip, used, size, Tasks ( gateway ).c_str (), visits, visits == 1 ? "visit" : "visits" ); }
+		if ( breakin.Visited ( gateway ) ) { UplinkSnprintf ( text, sizeof ( text ), "%s: %d of %d GB\n%s\nSomebody is %s", gateway->OutsideIP (), used, size, Tasks ( gateway ).c_str (), steps [breakin.Step ()] ); }
+		else							   { UplinkSnprintf ( text, sizeof ( text ), "%s: %d of %d GB\n%s\nNobody is connected, %d %s", gateway->OutsideIP (), used, size, Tasks ( gateway ).c_str (), visits, visits == 1 ? "visit" : "visits" ); }
 		SetText ( Name ( "details", i ), text );
 
 	}

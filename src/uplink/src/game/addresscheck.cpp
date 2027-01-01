@@ -35,6 +35,9 @@
 #include "interface/taskmanager/tracetracker.h"
 #include "world/generator/recordgenerator.h"
 #include "world/computer/bankaccount.h"
+#include "world/computer/computerhardware.h"
+#include "world/company/sale.h"
+#include "world/scheduler/installhardwareevent.h"
 #include "world/computer/bankcomputer.h"
 #include "world/computer/recordbank.h"
 #include "interface/localinterface/connection_interface.h"
@@ -1736,6 +1739,31 @@ static void BankSteps ( std::string const &step )
 
 }
 
+static void PartsSteps ( std::string const &step )
+{
+
+	Gateway *gateway = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
+	if ( step == "give" ) {
+		gateway->GiveRAM ( "RAM ( 96 GB )" );
+		gateway->SetModemType ( "Modem ( 6 Gbit/s )", 6 );
+		gateway->SetMemorySize ( 128 );
+		Sale sale;
+		sale.SetTitle ( "CPU ( Turbo 200 GHz )" );
+		Date run;
+		run.SetDate ( &(game->GetWorld ()->date) );
+		run.AdvanceDay ( 2 );
+		InstallHardwareEvent *event = new InstallHardwareEvent ();
+		event->SetRunDate ( &run );
+		event->SetHWSale ( &sale );
+		game->GetWorld ()->scheduler.ScheduleEvent ( event );
+		return;
+	}
+	printf ( "Driver: check address parts " );
+	for ( size_t i = 0; i < gateway->hardware.size (); ++i ) if ( gateway->hardware.get (i) ) printf ( "%s, ", gateway->hardware.get (i)->getName () );
+	printf ( "%s: %d GHz, %d GB, %d Gbit/s, %d GB\n", gateway->modemtype, (int) gateway->GetCPUSpeed (), (int) gateway->GetRAMSize (), gateway->modemspeed, gateway->memorysize );
+
+}
+
 // ============================================================================
 
 
@@ -1749,6 +1777,7 @@ void AddressCheck ( char const *what, char const *step )
 	else if ( name == "own" )		OwnSteps ( step );
 	else if ( name == "page" )		PageSteps ( step );
 	else if ( name == "bank" )		BankSteps ( step );
+	else if ( name == "parts" )		PartsSteps ( step );
 	else							printf ( "Driver: check address %s is unknown\n", what );
 	fflush ( stdout );
 

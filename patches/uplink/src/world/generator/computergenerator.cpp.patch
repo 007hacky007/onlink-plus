@@ -1,7 +1,7 @@
 uplink-patch 3
 file uplink/src/world/generator/computergenerator.cpp
 base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-result-sha256 4d6223174a2d342e3accb877203febbf669b39457107ace4af4aed67e443d34d
+result-sha256 9c05a8be5aae93d5c46b6b5d5bd492501aae46f923279e2d3bd9b9cd14fd1df0
 @@ 1 0 3046 -
 +// ComputerGenerator.cpp: builds the computers of the world and their screens
 +
@@ -2392,7 +2392,7 @@ result-sha256 4d6223174a2d342e3accb877203febbf669b39457107ace4af4aed67e443d34d
 +	ms->AddOption ( "Information", "View hardware information", 4, 1 );
 =3191 2 uplink/src/world/generator/worldgenerator.cpp
 +	char *details = new char [256];
-+	sprintf ( details, "Gateway: %s\n\nCPU: %lu x 100GHz\nMemory: %lu GigaQuads\nModem: %lu GQ/s\n\nType: Auxiliary\nAgent: %s\n",
++	sprintf ( details, "Gateway: %s\n\nCPU: %lu x 100GHz\nMemory: %lu GB\nModem: %lu Gbit/s\n\nType: Auxiliary\nAgent: %s\n",
 +			  gateway->name, gateway->maxcpus, gateway->maxmemory * 8, gateway->bandwidth, comp->companyname );
 +
 +	MessageScreen *msg = new MessageScreen ();
@@ -2447,10 +2447,10 @@ result-sha256 4d6223174a2d342e3accb877203febbf669b39457107ace4af4aed67e443d34d
 +	if ( agent->GetOBJECTID () != OID_PLAYER ) {
 +
 +		for ( size_t i = 0; i < gateway->maxcpus; i++ )
-+			gateway2->GiveCPU ( "CPU ( Nano 400 Ghz )" );
++			gateway2->GiveCPU ( "CPU ( Nano 400 GHz )" );
 +
 +		for ( size_t i = 0; i < gateway->maxrams; i++ )
-+			gateway2->GiveRAM ( "RAM ( 96 Gq )" );
++			gateway2->GiveRAM ( "RAM ( 96 GB )" );
 +
 +		gateway2->SetMemorySize ( gateway->maxmemory * 8 );
 +		gateway2->SetModemType ( "Microwave Modem", gateway->bandwidth * 2 );

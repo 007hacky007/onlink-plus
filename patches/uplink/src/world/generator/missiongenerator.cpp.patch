@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/missiongenerator.cpp
 base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
-result-sha256 7fc8973c630697acaf8adaea96cfb46968d2f6457ef07821bb3575c63b80166e
+result-sha256 2ca7182ba70a0aaf7a4bd3f9d8b0cde3a176f430b7c249d590a4838a687f0fbd
 @@ 11 0 4 -
 +#include <sstream>
 +#include <set>
@@ -843,7 +843,7 @@ result-sha256 7fc8973c630697acaf8adaea96cfb46968d2f6457ef07821bb3575c63b80166e
 +	std::ostringstream fulldetails;
 @@ 308 5 4 MissionGenerator::Generate_StealSingleFile
 +	details << "Payment for this job is " << payment << " credits." << std::endl
-+			<< "You will require " << datasize << " GigaQuads of storage space." << std::endl
++			<< "You will require " << datasize << " GB of storage space." << std::endl
 +			<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
 +			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl << std::endl;
 @@ 315 8 8 MissionGenerator::Generate_StealSingleFile
@@ -853,7 +853,7 @@ result-sha256 7fc8973c630697acaf8adaea96cfb46968d2f6457ef07821bb3575c63b80166e
 +				<< "   LOCATION: " << target->name << std::endl
 +				<< "   IP      : " << target->ip << std::endl
 +				<< "   FILENAME: " << datatitle << std::endl
-+				<< "   FILESIZE: " << datasize << " GigaQuads" << std::endl
++				<< "   FILESIZE: " << datasize << " GB" << std::endl
 +				<< std::endl;
 @@ 324 2 2 MissionGenerator::Generate_StealSingleFile
 +	if ( encrypted > 0 && encrypted < 5 )	fulldetails << std::endl << "The file will be encrypted." << std::endl;
@@ -969,7 +969,7 @@ result-sha256 7fc8973c630697acaf8adaea96cfb46968d2f6457ef07821bb3575c63b80166e
 +	details << "Payment for this job is " << payment << " credits." << std::endl
 +		<< "This job has been assigned an Uplink difficulty of " << difficulty << "." << std::endl
 +		<< "An UplinkRating of " << Rating::GetUplinkRatingString ( acceptrating ) << " or above will be sufficient for automatic acceptance." << std::endl
-+		<< "You will need around " << 10 * int ( totalsize / 10 ) << " gigaquads of space.";
++		<< "You will need around " << 10 * int ( totalsize / 10 ) << " GB of space.";
 @@ 495 5 2 MissionGenerator::Generate_StealAllFiles
 +	if ( target->TYPE == COMPUTER_TYPE_LAN )
 +		details << "\nThe data is stored on a LAN." << std::endl;
@@ -1135,7 +1135,7 @@ result-sha256 7fc8973c630697acaf8adaea96cfb46968d2f6457ef07821bb3575c63b80166e
 +		<< "TARGET COMPUTER DATA :\n" << "   LOCATION: " << target->name << std::endl
 +		<< "   IP      : " << target->ip << std::endl
 +		<< "   FILENAME: " << datatitle << std::endl
-+		<< "   FILESIZE: " << datasize << " GigaQuads" << std::endl
++		<< "   FILESIZE: " << datasize << " GB" << std::endl
 +		<< std::endl
 +		<< "Destroy this data and all backups." << std::endl
 +		<< "Send a notice of completion to" << std::endl

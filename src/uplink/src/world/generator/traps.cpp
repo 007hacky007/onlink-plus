@@ -189,7 +189,7 @@ Mission *Traps::Make ( std::string const &newenemy )
 
 	std::ostringstream details;
 	details << "Payment for this job is " << payment << " credits." << std::endl
-			<< "You will require " << ( file ? file->size : 1 ) << " GigaQuads of storage space." << std::endl
+			<< "You will require " << ( file ? file->size : 1 ) << " GB of storage space." << std::endl
 			<< "This job has been assigned an Uplink difficulty of " << rating << "." << std::endl
 			<< "An UplinkRating of " << Rating::GetUplinkRatingString ( rating ) << " or above will be sufficient for automatic acceptance." << std::endl << std::endl;
 

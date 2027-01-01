@@ -1661,7 +1661,7 @@ static void SecureParts ( char const *step )
 		for ( int i = 0; i < NUM_STARTINGSOFTWAREUPGRADES; ++i ) {
 			ComputerUpgrade const &sold = SOFTWARE_UPGRADES [i];
 			if ( strcmp ( sold.name, "HUD_PcSecure" ) == 0 || strcmp ( sold.name, "Decoy_Maker" ) == 0 || Has ( std::vector <std::string> ( SECURE, SECURE + 3 ), sold.name ) )
-				printf ( "Driver: check secure row %s %d;%d credits, %d GQ\n", sold.name, sold.data, sold.cost, sold.size );
+				printf ( "Driver: check secure row %s %d;%d credits, %d GB\n", sold.name, sold.data, sold.cost, sold.size );
 		}
 		SetMoney ( 200000 );
 		Files ().setSize ( 200 );
@@ -2076,9 +2076,9 @@ static void TerminalCheck ( char const *step )
 	else if ( strcmp ( step, "lines" ) == 0 ) {						// About 32 letters fit into the panel at 1024x768, a longer line pushes the last one out
 		Gateway *gateway = Number (0);
 		int const status = gateway->status;
-		std::string const ip = gateway->ip;
+		std::string const ip = gateway->outsideip;
 		size_t longest = 0;
-		strcpy ( gateway->ip, "255.255.255.255" );
+		strcpy ( gateway->outsideip, "255.255.255.255" );
 		gateway->GiveHUDUpgrade ( HUDUPGRADE_CPPCLIENT );
 		gateway->databank.setSize ( 128 );
 		Big ( "Thing", 100 );
@@ -2090,7 +2090,7 @@ static void TerminalCheck ( char const *step )
 			while ( std::getline ( text, line ) ) longest = std::max ( longest, line.size () );
 		}
 		gateway->status = status;
-		strcpy ( gateway->ip, ip.c_str () );
+		strcpy ( gateway->outsideip, ip.c_str () );
 		printf ( "Driver: check terminal lines %d letters\n", (int) longest );
 	}
 	else if ( strcmp ( step, "panel" ) == 0 ) {
@@ -2137,7 +2137,7 @@ static void TerminalCheck ( char const *step )
 		}
 		else if ( strcmp ( step, "shop" ) == 0 ) {
 			for ( int i = 0; i < NUM_STARTINGSOFTWAREUPGRADES; ++i ) if ( strcmp ( SOFTWARE_UPGRADES [i].name, "HUD_TerminalServer" ) == 0 )
-				printf ( "Driver: check terminal shop type %d, %d credits, %d GQ", SOFTWARE_UPGRADES [i].TYPE, SOFTWARE_UPGRADES [i].cost, SOFTWARE_UPGRADES [i].size );
+				printf ( "Driver: check terminal shop type %d, %d credits, %d GB", SOFTWARE_UPGRADES [i].TYPE, SOFTWARE_UPGRADES [i].cost, SOFTWARE_UPGRADES [i].size );
 			bool const bought = Buy ( "HUD_TerminalServer" ) && Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->HasHUDUpgrade ( HUDUPGRADE_TERMINAL );
 			CompanyUplink *shop = (CompanyUplink *) game->GetWorld ()->GetCompany ( game->GetWorld ()->GetComputer ( NAME_UPLINKINTERNALSERVICES )->companyname );
 			shop->GenerateUpgrades ();
@@ -2155,7 +2155,7 @@ static void TerminalCheck ( char const *step )
 			char const *const late = Where ( "Thing" );
 			Data const *file = Number (1)->databank.get ( "Thing" );
 			bool const same = file && file->version == 3.0f && file->size == 3 && file->contents && strcmp ( file->contents, "What is written in it" ) == 0 && !file->vault;
-			printf ( "Driver: check terminal move 3 GQ: after 2 seconds %s, after 3 %s, %s\n", early, late, same ? "the same" : "changed" );
+			printf ( "Driver: check terminal move 3 GB: after 2 seconds %s, after 3 %s, %s\n", early, late, same ? "the same" : "changed" );
 		}
 		else if ( strcmp ( step, "refuse" ) == 0 )	TerminalRefuses ();
 		else if ( strcmp ( step, "waits" ) == 0 )	TerminalWaits ();

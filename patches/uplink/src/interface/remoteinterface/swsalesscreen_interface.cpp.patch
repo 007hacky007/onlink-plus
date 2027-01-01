@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/swsalesscreen_interface.cpp
 base-sha256 4392e2449b2b767aabc9ab78c881dfafb1fdb4f2a301e2170d259c98a970b294
-result-sha256 75e5a67428a10c1589adfe17cbaaf1cf0c2e6739ba2a6e6afb8b4663b61cca9e
+result-sha256 890c5dff9328576ee678723b379ffdda7c1b1d50a9a46f0acebf2337ebba9f22
 @@ 36 0 1 -
 +#include "world/generator/breakin.h"
 @@ 50 1 1 SWSalesScreenInterface::ClickSWButton
@@ -39,20 +39,20 @@ result-sha256 75e5a67428a10c1589adfe17cbaaf1cf0c2e6739ba2a6e6afb8b4663b61cca9e
 +
 +		if ( sale->swhwTYPE != SOFTWARETYPE_HUDUPGRADE && sale->swhwTYPE != SOFTWARETYPE_SYSUPGRADE ) {
 +
-+			UplinkSnprintf ( size, sizeof ( size ), "%luGq", sv->size );
-+			UplinkSnprintf ( ram, sizeof ( ram ), "%luGq", sv->size / 2 + sv->size % 2 );
++			UplinkSnprintf ( size, sizeof ( size ), "%lu GB", sv->size );
++			UplinkSnprintf ( ram, sizeof ( ram ), "%lu GB", sv->size / 2 + sv->size % 2 );
 +
-@@ 136 1 2 SWSalesScreenInterface::DrawSWButton
+@@ 136 2 5 SWSalesScreenInterface::DrawSWButton
 +		else if ( sale->swhwTYPE == SOFTWARETYPE_HUDUPGRADE ) {
 +
-@@ 138 0 2 SWSalesScreenInterface::DrawSWButton
-+			UplinkSnprintf ( ram, sizeof ( ram ), "%luGq", sv->size + 1 );
++			UplinkStrncpy ( size, "0 GB", sizeof ( size ) );
++			UplinkSnprintf ( ram, sizeof ( ram ), "%lu GB", sv->size + 1 );
 +
 @@ 139 4 17 SWSalesScreenInterface::DrawSWButton
 +		else if ( sale->swhwTYPE == SOFTWARETYPE_SYSUPGRADE ) {
 +
-+			UplinkStrncpy ( size, "0Gq", sizeof ( size ) );
-+			UplinkSnprintf ( ram, sizeof ( ram ), "%luGq", sv->size );
++			UplinkStrncpy ( size, "0 GB", sizeof ( size ) );
++			UplinkSnprintf ( ram, sizeof ( ram ), "%lu GB", sv->size );
 +
 +		}
 +

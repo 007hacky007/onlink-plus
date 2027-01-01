@@ -3,7 +3,7 @@
 
   Packet Sniffer
 
-	Stays behind on another computer and captures its traffic, one GigaQuad
+	Stays behind on another computer and captures its traffic, one GB
 	every day.  At home the window lists what the player has left where
 
   */

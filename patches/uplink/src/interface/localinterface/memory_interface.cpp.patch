@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/memory_interface.cpp
 base-sha256 196c62747db4d668fe259db7124b372dead9b55ab85d44876c1df975e34da463
-result-sha256 e53af5fde901386fc2c938191a68ae851a5d9302053c52e2b2f09d30aba55f24
+result-sha256 92c5189fd410e9441dc55a26dfd0718c3a69b6c9855eadfa9a9d6bb727a93f88
 @@ 43 1 1 -
 +size_t MemoryInterface::previousnumfiles = 0;
 @@ 45 2 3 -
@@ -119,7 +119,7 @@ result-sha256 e53af5fde901386fc2c938191a68ae851a5d9302053c52e2b2f09d30aba55f24
 +    previousnumfiles = displayeddatabank->NumDataFiles() + 1;
 @@ 355 2 3 MemoryInterface::Update
 +		char caption [64];
-+		UplinkSnprintf ( caption, sizeof ( caption ), "Memory Capacity : %lu GigaQuads", displayeddatabank->GetSize () );
++		UplinkSnprintf ( caption, sizeof ( caption ), "Memory Capacity : %lu GB", displayeddatabank->GetSize () );
 +		EclGetButton ( "memory_capacity" )->SetCaption ( caption );
 @@ 358 1 1 MemoryInterface::Update
 +		if ( displayeddatabank->NumDataFiles () != previousnumfiles ) {

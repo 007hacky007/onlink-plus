@@ -176,7 +176,7 @@ void AdminInterface::ToggleHUD ( EclButton *button )
 	size_t hud = gateway->HudRAM ();
 
 	char values [256];
-	UplinkSnprintf ( values, sizeof ( values ), "%i Gq\n%i Gq\n%i Gq\n%i Gq\n%i Gq\n%i Gq\n%lu Gq",
+	UplinkSnprintf ( values, sizeof ( values ), "%i GB\n%i GB\n%i GB\n%i GB\n%i GB\n%i GB\n%lu GB",
 					 (int) total, (int) ( total - gateway->usedram ) - (int) ( hud + system ), (int) system, (int) hud, 0, 0, gateway->usedram );
 	strcpy ( EclGetButton ( "admin_ramvalues" )->caption, values );
 
@@ -208,7 +208,7 @@ void AdminInterface::ToggleSYS ( EclButton *button )
 	size_t hud = gateway->HudRAM ();
 
 	char values [256];
-	UplinkSnprintf ( values, sizeof ( values ), "%i Gq\n%i Gq\n%i Gq\n%i Gq\n%i Gq\n%i Gq\n%lu Gq",
+	UplinkSnprintf ( values, sizeof ( values ), "%i GB\n%i GB\n%i GB\n%i GB\n%i GB\n%i GB\n%lu GB",
 					 (int) total, (int) ( total - gateway->usedram ) - (int) ( hud + system ), (int) system, (int) hud, 0, 0, gateway->usedram );
 	strcpy ( EclGetButton ( "admin_ramvalues" )->caption, values );
 
@@ -277,7 +277,7 @@ void AdminInterface::DisplayGateways ( size_t first, size_t end )
 
 		Gateway *gateway = game->GetWorld ()->GetPlayer ()->gateways.get (i);
 
-		EclRegisterButton ( screenw - panelwidth + 10, paneltop + 45 + i * 60, panelwidth - 5, 105, gateway->ip, "", name );
+		EclRegisterButton ( screenw - panelwidth + 10, paneltop + 45 + i * 60, panelwidth - 5, 105, gateway->OutsideIP (), "", name );
 		EclRegisterButtonCallbacks ( name, text_draw, NULL, NULL, NULL );
 		EclRegisterButton ( screenw - panelwidth + 100, paneltop + 45 + i * 60, panelwidth - 5, 105, gateway->name, "", namename );
 		EclRegisterButtonCallbacks ( namename, text_draw, NULL, NULL, NULL );
@@ -338,7 +338,7 @@ void AdminInterface::CreatePageOne ()
 	size_t hud = gateway->HudRAM ();
 
 	char values [256];
-	UplinkSnprintf ( values, sizeof ( values ), "%i Gq\n%i Gq\n%i Gq\n%i Gq\n%i Gq\n%i Gq\n%lu Gq",
+	UplinkSnprintf ( values, sizeof ( values ), "%i GB\n%i GB\n%i GB\n%i GB\n%i GB\n%i GB\n%lu GB",
 					 (int) total, (int) ( total - gateway->usedram ) - (int) ( hud + system ), (int) system, (int) hud, 0, 0, gateway->usedram );
 	EclRegisterButton ( screenw - 80, paneltop + 45, panelwidth - 5, 105, values, "", "admin_ramvalues" );
 	EclRegisterButtonCallbacks ( "admin_ramvalues", text_draw, NULL, NULL, NULL );
@@ -738,7 +738,7 @@ void AdminInterface::Update ()
 		size_t hud = gateway->HudRAM ();
 
 		char values [256];
-		UplinkSnprintf ( values, sizeof ( values ), "%i Gq\n%i Gq\n%i Gq\n%i Gq\n%i Gq\n%i Gq\n%lu Gq",
+		UplinkSnprintf ( values, sizeof ( values ), "%i GB\n%i GB\n%i GB\n%i GB\n%i GB\n%i GB\n%lu GB",
 						 (int) total, (int) ( total - gateway->usedram ) - (int) ( hud + system ), (int) system, (int) hud, 0, 0, gateway->usedram );
 
 		if ( EclGetButton ( "admin_ramvalues" ) )

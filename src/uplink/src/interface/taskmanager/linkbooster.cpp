@@ -64,7 +64,7 @@ void LinkBooster::Tick ( int n )
 	UplinkSnprintf ( text, sizeof ( text ), "%d%% faster", (int) ( ( Of ( version ) - 1 ) * 100 + 0.5f ) );
 	SetText ( "gain", 0, text );
 	int const speed = (int) ( TheSatellites ().Speed () + 0.5f );
-	if ( speed )	UplinkSnprintf ( text, sizeof ( text ), "%d Mq/s", speed );
+	if ( speed )	UplinkSnprintf ( text, sizeof ( text ), "%d MB/s", speed );
 	else			UplinkStrncpy ( text, "No satellite", sizeof ( text ) );
 	SetText ( "speed", 0, text );
 

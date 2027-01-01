@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/gateway.cpp
 base-sha256 4a0f543f59f6e1b31716a284d3a0aed9a9beea5f40a76bfaa2f8a396d0ce88c6
-result-sha256 39242bbada078f532f6912441320d56a38177304726ac1436c2e7958291452d8
+result-sha256 d0f3ec78ab4f411454b49633ce016c32c61f9709147f01cc6ae27da4cbc6f741
 @@ 3 1 2 -
 +#include <string>
 +#include <sstream>
@@ -226,7 +226,7 @@ result-sha256 39242bbada078f532f6912441320d56a38177304726ac1436c2e7958291452d8
 +		}
 +
 +		//
-+	// Memory - remove the last N GQs until the right amount is reached
++	// Memory - remove the last N GB until the right amount is reached
 +		//
 +
 +		if ( newgatewaydef->maxmemory * 8 < databank.GetSize () ) {
@@ -832,6 +832,8 @@ result-sha256 39242bbada078f532f6912441320d56a38177304726ac1436c2e7958291452d8
 @@ 517 2 0 Gateway::GiveStartingHardware
 @@ 520 0 1 Gateway::GiveStartingHardware
 +	GiveRAM ( PLAYER_START_RAMTYPE );
+@@ 524 1 1 Gateway::GiveStartingHardware
++	UplinkSnprintf ( modemname, sizeof ( modemname ), "Modem ( %d Gbit/s )", PLAYER_START_MODEMSPEED );
 @@ 531 21 4 -
 +	CrissCross::System::MutexHolder lock ( &m );
 +	os = 1;
@@ -1010,7 +1012,7 @@ result-sha256 39242bbada078f532f6912441320d56a38177304726ac1436c2e7958291452d8
 +	}
 +
 +	return list;
-@@ 773 0 240 -
+@@ 773 0 241 -
 +LList <char const *> *Gateway::GetUpgrades () const
 +{
 +
@@ -1212,6 +1214,7 @@ result-sha256 39242bbada078f532f6912441320d56a38177304726ac1436c2e7958291452d8
 +		std::string const renamed = std::string ( modemtype, old - modemtype ) + "Microwave" + ( old + strlen ( "Satellite" ) );
 +		UplinkStrncpy ( modemtype, renamed.c_str (), sizeof ( modemtype ) );
 +	}
++	UplinkStrncpy ( modemtype, NewUnits ( modemtype ).c_str (), sizeof ( modemtype ) );
 +	for ( size_t i = 0; i < hardware.size (); ++i )
 +		if ( hardware.get (i) && strcmp ( hardware.get (i)->getName (), "Satellite Receiver" ) == 0 ) hardware.get (i)->setName ( "Microwave Receiver" );
 +

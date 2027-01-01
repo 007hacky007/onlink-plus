@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/interface/remoteinterface/consolescreen_interface.cpp
 base-sha256 2f0135ffc145e2aaf8bdbcba0962730843da76ed3bb9c81064b4fbfd0410cd0d
-result-sha256 697e027ebab3e3c53c8852ae28977c7b031316d7e6fe346c450d00c2b9f2b77b
+result-sha256 b9e96aef3af16ea65264e7511be97851596b1bc8cbb795fcc299fab406583f5b
 @@ 5 2 0 -
 @@ 23 0 1 -
 +#include "world/darwinia.h"
@@ -181,7 +181,7 @@ result-sha256 697e027ebab3e3c53c8852ae28977c7b031316d7e6fe346c450d00c2b9f2b77b
 @@ 359 1 1 ConsoleScreenInterface::RunCommand_DIR
 +				Data *data = databank->GetDataFile ( i );
 @@ 364 1 1 ConsoleScreenInterface::RunCommand_DIR
-+					UplinkSnprintf ( filesummary, sizeof ( filesummary ), "%s     %luGq", data->title, data->size );
++					UplinkSnprintf ( filesummary, sizeof ( filesummary ), "%s     %lu GB", data->title, data->size );
 @@ 381 1 1 ConsoleScreenInterface::RunCommand_DIR
 +		if ( comp->logbank.logs.used () == 0 ) {
 @@ 388 2 2 ConsoleScreenInterface::RunCommand_DIR
@@ -263,7 +263,7 @@ result-sha256 697e027ebab3e3c53c8852ae28977c7b031316d7e6fe346c450d00c2b9f2b77b
 +            for ( size_t i = 0; i < files->NumDataFiles (); ++i ) {
 +                Data *file = files->GetDataFile ( i );
 @@ 557 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
-+                    queue.insert_front( new ConsoleCommand ( CMDTYPE_TEXT, caption, (float) file->size * TIMEREQUIRED_DELETEONEGIGAQUAD ) );
++                    queue.insert_front( new ConsoleCommand ( CMDTYPE_TEXT, caption, (float) file->size * TIMEREQUIRED_DELETEONEGB ) );
 @@ 561 1 1 ConsoleScreenInterface::RunCommand_DELETEALL
 +			queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, "Deleting all files in USR...", 0 ) );
 @@ 566 2 2 ConsoleScreenInterface::RunCommand_DELETEALL
@@ -331,7 +331,7 @@ result-sha256 697e027ebab3e3c53c8852ae28977c7b031316d7e6fe346c450d00c2b9f2b77b
 +
 +					char caption [256];
 +					UplinkSnprintf ( caption, sizeof ( caption ), "Checking %s...", file->title );
-+					queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, caption, (float) file->size * TIMEREQUIRED_DELETEONEGIGAQUAD ) );
++					queue.insert_front ( new ConsoleCommand ( CMDTYPE_TEXT, caption, (float) file->size * TIMEREQUIRED_DELETEONEGB ) );
 +
 +				}
 +

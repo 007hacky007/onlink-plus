@@ -207,7 +207,7 @@ void Retina::DownloadSample ( Person const *person )
 	}
 	else if ( !memory.insert ( sample ) ) {
 		sample->Deleteme ( true );
-		create_msgbox ( "Error", "Not enough free memory.\nA retina sample needs 2 GigaQuads" );
+		create_msgbox ( "Error", "Not enough free memory.\nA retina sample needs 2 GB" );
 	}
 	else create_msgbox ( "Success", ( "Copied " + title ).c_str () );
 

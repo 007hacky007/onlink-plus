@@ -88,7 +88,7 @@ void PcControlInterface::Read ()
 		if ( !post || !Running ( post->ip ) ) continue;
 		int const days = now.DaysSince ( post->since );
 		char details [96];
-		UplinkSnprintf ( details, sizeof ( details ), "Sniffer, %d %s, %d GQ, suspicion %d%%", days, days == 1 ? "day" : "days", post->days, (int) post->suspicion );
+		UplinkSnprintf ( details, sizeof ( details ), "Sniffer, %d %s, %d GB, suspicion %d%%", days, days == 1 ? "day" : "days", post->days, (int) post->suspicion );
 		Add ( Running ( post->ip ), details );
 	}
 

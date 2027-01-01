@@ -1353,7 +1353,7 @@ static void ControlSteps ( std::string const &step )
 		sats.nextcheck = 0;
 		sats.Update ();
 		Enter ( 6 );
-		printf ( "Driver: check satellite key %s;%d GQ;level %d;%s;%s;%s;%s\n", internal ? "on the internal server" : "elsewhere", size, level, nokey.c_str (), locked.c_str (), with.c_str (), Opened ( 6 ).c_str () );
+		printf ( "Driver: check satellite key %s;%d GB;level %d;%s;%s;%s;%s\n", internal ? "on the internal server" : "elsewhere", size, level, nokey.c_str (), locked.c_str (), with.c_str (), Opened ( 6 ).c_str () );
 	}
 	else if ( name == "picture" ) {
 
@@ -1387,7 +1387,7 @@ static void ControlSteps ( std::string const &step )
 		RoomFor ( 2 );
 		for ( ; seconds < 120 && PicturesIn ( Files () ) == before; ++seconds ) Wait ( 1 );
 		Data const *file = NewestPicture ();
-		printf ( "Driver: check satellite picture %d lines;%s;%s;%d;%d GQ;%s\n", first, stays ? "part stays" : "part is gone", goeson ? "goes on" : "begins again", seconds, file ? (int) file->size : 0,
+		printf ( "Driver: check satellite picture %d lines;%s;%s;%d;%d GB;%s\n", first, stays ? "part stays" : "part is gone", goeson ? "goes on" : "begins again", seconds, file ? (int) file->size : 0,
 				 file && Pictures::Shows ( file, spot.x, spot.y ) && Pictures::Subject ( file ) == sats.places [place].kind + 1 && !Pictures::Shows ( file, spot.x + 30, spot.y ) ? "shows the place" : "shows something else" );
 	}
 	else if ( name == "full" ) {
@@ -2342,7 +2342,7 @@ static void ToolSteps ( std::string const &step )
 		Data const *file = Recorded ();
 		std::string title = file ? file->title : "nothing";
 		if ( title == "downlink_" + sats.Name ( 0 ) + ".rec" ) title = "downlink_NAME.rec";
-		printf ( "Driver: check satellite record %s: %d;%s;%d GQ\n", value.c_str (), took, RecordedFiles () == before + 1 ? title.c_str () : "no new file", file ? file->size : 0 );
+		printf ( "Driver: check satellite record %s: %d;%s;%d GB\n", value.c_str (), took, RecordedFiles () == before + 1 ? title.c_str () : "no new file", file ? file->size : 0 );
 	}
 	else if ( name == "nolock" ) {
 		sats.Unlock ();

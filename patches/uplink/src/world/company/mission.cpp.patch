@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/company/mission.cpp
 base-sha256 09cd76fa5e6f3aef5a85d1fdeac4852cc43b0f82bc5e43132f1111fbebaa1f01
-result-sha256 46b763e84f0be387ab28dbb1d7ee8f83dc3379db1e699873525ff151afce578e
+result-sha256 0b36f601b869f51252c647f110d1c5ebd29424ae96684c0609d1242c6789ad3b
 @@ 10 0 1 -
 +#include "app/miscutils.h"
 @@ 14 0 2 -
@@ -285,7 +285,7 @@ result-sha256 46b763e84f0be387ab28dbb1d7ee8f83dc3379db1e699873525ff151afce578e
 +
 +	text = data->getData ( "completionE" );
 +	if ( !text ) completionE [0] = '\0';
-+	else UplinkStrncpy ( completionE, text, sizeof ( completionE ) );
++	else UplinkStrncpy ( completionE, NewUnits ( text ).c_str (), sizeof ( completionE ) );		// A part that the client gives
 +
 +	payment = data->getInt ( "payment" );
 +	maxpayment = data->getInt ( "maxpayment" );

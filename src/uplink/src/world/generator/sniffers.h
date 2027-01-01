@@ -4,7 +4,7 @@
   Sniffers
 
 	The Packet Sniffers that the player has left on other computers.  Each
-	captures one GigaQuad every day, and every day the Intrusion Detector of
+	captures one GB every day, and every day the Intrusion Detector of
 	that computer gets more suspicious
 
   */
@@ -33,7 +33,7 @@ public:
 		std::string ip;
 		int system;								// Index in a local network, otherwise -1
 		float version;
-		int days;								// GigaQuads that wait there
+		int days;								// GB that wait there
 		float suspicion;						// Found at 100
 		Date nextday;
 		Date since;

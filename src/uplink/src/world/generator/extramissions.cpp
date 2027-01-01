@@ -264,7 +264,7 @@ Mission *MissionGenerator::Generate_PlantFile ( Company *employer, Computer *tar
 				<< "   LOCATION: " << target->name << std::endl
 				<< "   IP      : " << target->ip << std::endl
 				<< "   FILENAME: " << title << std::endl
-				<< "   FILESIZE: " << size << " GigaQuads" << std::endl
+				<< "   FILESIZE: " << size << " GB" << std::endl
 				<< std::endl
 				<< "You receive the file with a mail of its own. Copy it to the file server of the target." << std::endl
 				<< std::endl

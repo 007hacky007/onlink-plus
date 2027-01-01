@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/scheduler/installhardwareevent.cpp
 base-sha256 d7f7127cc1e996d11b83408fe69138a3edf3e09cecf9b5019338c8d0196a2dea
-result-sha256 dc177237cb7ce362a2ea026712cbf87c772fc83d4800c0c60574edfce7186e10
+result-sha256 6635b564cd490d6fab6a303bf5ff1f3bae1728cb17c83da63e5082bf53357a28
 @@ 2 1 1 -
 +#include <sstream>
 @@ 10 0 1 -
@@ -171,7 +171,7 @@ result-sha256 dc177237cb7ce362a2ea026712cbf87c772fc83d4800c0c60574edfce7186e10
 +
 +	gatewayindex = data->getInt ( "gatewayindex" );
 +	if ( !game->GetWorld ()->GetPlayer ()->gateways.valid ( gatewayindex ) ) gatewayindex = 0;
-+	cu = GetHardwareUpgrade ( data->getData ( "product" ) );
++	cu = GetHardwareUpgrade ( NewUnits ( data->getData ( "product" ) ).c_str () );
 @@ 205 1 1 InstallHardwareEvent::GetLongString
 +DataFormat *InstallHardwareEvent::Save ( bool &children, bool &removed )
 @@ 208 6 7 InstallHardwareEvent::GetLongString

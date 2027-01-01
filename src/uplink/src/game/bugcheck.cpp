@@ -208,7 +208,7 @@ static void CompareReceivers ()
 
 	Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
 	int const line = (int) gateway->curgatewaydef->bandwidth;
-	gateway->SetModemType ( "Microwave Modem ( 99 Gq / s )", 99 );
+	gateway->SetModemType ( "Microwave Modem ( 99 Gbit/s )", 99 );
 	int const without = (int) gateway->GetBandwidth ();
 	gateway->GiveHardware ( "Microwave Receiver" );
 	printf ( "Driver: check line %d, modem %d, with receiver %d\n", line, without, (int) gateway->GetBandwidth () );
@@ -325,7 +325,7 @@ static void LoseHardware ( bool exchange )
 
 	if ( exchange ) {
 		gateway->SetGateway ( DefWithCPUs ( true ) );
-		gateway->GiveCPU ( "CPU ( 100 Ghz )" );
+		gateway->GiveCPU ( "CPU ( 100 GHz )" );
 		gateway->newgatewaydef = DefWithCPUs ( false );
 		gateway->ExchangeGatewayComplete ();
 	}

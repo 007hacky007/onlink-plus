@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/scriptlibrary.cpp
 base-sha256 ccbd94c34fcbcb8cb3291174f9ce191a990d0c4407453f1f79b7e468747aea2f
-result-sha256 d1c95c7a311173bc762afe5b79806b68be9df9e9ec5291b18c35516d7c4b865a
+result-sha256 dcb85793e19f6d3da062798c2087bcc7e69a904831db32f024b13b0bc57b3c0d
 @@ 6 0 4 -
 +
 +#include <sstream>
@@ -484,6 +484,10 @@ result-sha256 d1c95c7a311173bc762afe5b79806b68be9df9e9ec5291b18c35516d7c4b865a
 +		EclButton *prog = EclGetButton ( "downloadingUOS_prog" );
 @@ 1023 1 1 ScriptLibrary::Script40
 +		EclButton *current = EclGetButton ( "downloadingUOS_current" );
+@@ 1109 3 3 ScriptLibrary::Script41
++					case 0		:		UplinkStrncpy ( caption, "Checking gateway HARDWARE : Trinity Ax086 2 GHz CPU...", sizeof ( caption ) );			break;
++					case 1		:		UplinkStrncpy ( caption, "Checking gateway HARDWARE : K256 512 kbit/s modem...", sizeof ( caption ) );				break;
++					case 2		:		UplinkStrncpy ( caption, "Checking gateway HARDWARE : 24 GB DR-RAM memory...", sizeof ( caption ) );			break;
 @@ 1117 1 1 ScriptLibrary::Script41
 +					case 8		:		UplinkStrncpy ( caption, "Checking Kernel Initialisation...", sizeof ( caption ) );								break;
 @@ 1121 1 1 ScriptLibrary::Script41

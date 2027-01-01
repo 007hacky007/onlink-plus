@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/fileserverscreen_interface.cpp
 base-sha256 50f3d9ea6a1168955653428f71940abc3597a8dcdec3334eac0cbdc54bdb5f27
-result-sha256 09668b90191ffcc8461f9ee644e9a1eab93ef6f1add819b158d66eb4fd35fda6
+result-sha256 2e68ac826c83cd47669537a9eb8e29eb94d982caa298c7ae9a4f7b7768804e4b
 @@ 34 0 4 -
 +#include "interface/asecrypt.h"
 +#include "world/generator/computergenerator.h"
@@ -48,7 +48,7 @@ result-sha256 09668b90191ffcc8461f9ee644e9a1eab93ef6f1add819b158d66eb4fd35fda6
 @@ 326 1 1 FileServerScreenInterface::FileDraw
 +		AseGciDrawText ( button->x, button->y + 10, data->title );
 @@ 329 2 2 FileServerScreenInterface::FileDraw
-+		UplinkSnprintf ( size, sizeof ( size ), "%lu GigaQuads", data->size );
++		UplinkSnprintf ( size, sizeof ( size ), "%lu GB", data->size );
 +		AseGciDrawText ( button->x + 150, button->y + 10, size );
 @@ 335 1 1 FileServerScreenInterface::FileDraw
 +			AseGciDrawText ( button->x + 250, button->y + 10, encrypttext );
@@ -56,7 +56,8 @@ result-sha256 09668b90191ffcc8461f9ee644e9a1eab93ef6f1add819b158d66eb4fd35fda6
 +			AseGciDrawText ( button->x + 330, button->y + 10, compressedtext );
 @@ 351 1 1 FileServerScreenInterface::FileDraw
 +		AseGciDrawText ( button->x, button->y + 10, "Free space" );
-@@ 355 1 1 FileServerScreenInterface::FileDraw
+@@ 354 2 2 FileServerScreenInterface::FileDraw
++		UplinkSnprintf ( size, sizeof ( size ), "%d GB", sizeData );
 +		AseGciDrawText ( button->x + 150, button->y + 10, size );
 @@ 366 3 0 FileServerScreenInterface::FileDraw
 @@ 382 1 1 FileServerScreenInterface::Create

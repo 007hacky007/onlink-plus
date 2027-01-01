@@ -176,7 +176,7 @@ void SatelliteScreenInterface::Show ( int newcontrol )
 	else if ( control == Satellites::CAMERA ) {
 		int const right = x + MAP + 10, wide = WIDTH - MAP - 30;
 		AddPart ( "satellite_map", x, y, MAP, MAP, "", "Click on a place to turn the camera there", MapDraw, MapClick );
-		AddPart ( "satellite_take", right, y, wide, 18, "Take picture", "2 GigaQuads, as fast as the line is", NULL, TakeClick );
+		AddPart ( "satellite_take", right, y, wide, 18, "Take picture", "2 GB, as fast as the line is", NULL, TakeClick );
 		AddPart ( "satellite_picture", right, y + 25, wide, wide / 2, "", "What has arrived", PictureDraw, NULL );
 		AddPart ( "satellite_text", right, y + 35 + wide / 2, wide, MAP - 35 - wide / 2, "", "", TextDraw, NULL );
 	}
@@ -288,7 +288,7 @@ void SatelliteScreenInterface::UpdateTexts ()
 	else if ( control == Satellites::POWER ) {
 		text = satellites.NeedsKey ( slot );
 		if ( text.empty () ) {
-			UplinkSnprintf ( line, sizeof ( line ), "The line carries %d Mq/s now. It goes back to normal after this pass.", (int) ( satellites.Speed () + 0.5f ) );
+			UplinkSnprintf ( line, sizeof ( line ), "The line carries %d MB/s now. It goes back to normal after this pass.", (int) ( satellites.Speed () + 0.5f ) );
 			text = answer.empty () ? line : answer;
 		}
 	}

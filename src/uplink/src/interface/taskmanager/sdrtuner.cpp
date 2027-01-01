@@ -445,7 +445,7 @@ void SdrTuner::Tick ( int n )
 		int const left = satellites.SecondsLeft ();
 		UplinkSnprintf ( text, sizeof ( text ), "sets in %02d:%02d", left / 60, left % 60 );
 		sets = text;
-		UplinkSnprintf ( link, sizeof ( link ), "link %d Mq/s", (int) ( satellites.Speed () + 0.5f ) );
+		UplinkSnprintf ( link, sizeof ( link ), "link %d MB/s", (int) ( satellites.Speed () + 0.5f ) );
 		for ( int i = 0; i < NUM_SATELLITES && hop.empty (); ++i ) if ( satellites.CanHopTo ( i ) ) hop = "Hop to " + satellites.Name ( i );
 	}
 	else if ( weak )			signal = "> The signal is too weak";

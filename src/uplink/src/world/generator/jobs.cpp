@@ -609,7 +609,7 @@ bool Jobs::IsComplete_Shipping ( Mission *mission, Person *person, Message *mess
 // ============================================================================
 // Harvest
 //
-// completionA: address, B: GigaQuads, C: number of the system in a local network
+// completionA: address, B: GB, C: number of the system in a local network
 // or -1, D: name of that system
 
 Computer *Jobs::HarvestTarget ( Company *employer )
@@ -745,10 +745,10 @@ Mission *Jobs::Harvest ( Company *employer, Computer *target, int system, int mi
 				<< "   LOCATION: " << target->name << std::endl
 				<< "   IP      : " << target->ip << std::endl
 				<< ( name.empty () ? "" : "   SYSTEM  : " + name + "\n" )
-				<< "   TRAFFIC : " << amount << " GigaQuads" << std::endl
+				<< "   TRAFFIC : " << amount << " GB" << std::endl
 				<< std::endl
-				<< "It captures 1 GigaQuad every day. For more than we have ordered you get another " << extra << " percent each, up to "
-				<< SNIFFER_MAXEXTRA << " GigaQuads. But every day makes their Intrusion Detector more suspicious, and when it finds the "
+				<< "It captures 1 GB every day. For every GB more than we have ordered you get another " << extra << " percent, up to "
+				<< SNIFFER_MAXEXTRA << " GB. But every day makes their Intrusion Detector more suspicious, and when it finds the "
 				   "sniffer, the traffic is lost." << std::endl
 				<< std::endl
 				<< ( name.empty () ? "" : "An ARP Poisoner gets you between this system and the rest of the network, for the first visit and for the second.\n\n" )
@@ -813,7 +813,7 @@ bool Jobs::IsComplete_Harvest ( Mission *mission, Person *person, Message *messa
 	int const more = (int) file->size - atoi ( mission->completionB );
 	if ( more < 0 ) {
 		char reason [128];
-		UplinkSnprintf ( reason, sizeof ( reason ), "We have ordered %s GigaQuads in one file. There are %d missing.", mission->completionB, -more );
+		UplinkSnprintf ( reason, sizeof ( reason ), "We have ordered %s GB in one file, and %d GB %s missing.", mission->completionB, -more, more == -1 ? "is" : "are" );
 		MissionGenerator::MissionNotCompleted ( mission, person, message, reason );
 		return false;
 	}
