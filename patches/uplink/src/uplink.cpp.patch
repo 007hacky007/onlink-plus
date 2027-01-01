@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/uplink.cpp
 base-sha256 edffd042eb4a8251d5011767c5e91ea2e25b3a5d7bc220edd70f0a11cbb245d2
-result-sha256 8ea6882e19746bbd572d2f5b1824dfd653ee2e988f99df6fe1bcfcc065f91f90
+result-sha256 f5938b984d06aab0ffc5a0f88a5286dd7dbba4790f3a2e5ac2610fd11c1449d1
 @@ 17 1 1 -
 +#include "stdafx.h"
 @@ 19 5 1 -
@@ -10,6 +10,8 @@ result-sha256 8ea6882e19746bbd572d2f5b1824dfd653ee2e988f99df6fe1bcfcc065f91f90
 +#include "hardware/thardware.h"
 +#include "io/tio.h"
 +#include "utility/targparser.h"
+@@ 55 0 1 -
++#include "app/songs.h"
 @@ 61 0 3 -
 +#include "app/version.h"
 +
@@ -32,8 +34,6 @@ result-sha256 8ea6882e19746bbd572d2f5b1824dfd653ee2e988f99df6fe1bcfcc065f91f90
 +void Load_Data	   ();
 @@ 89 1 1 -
 +void Init_OpenGL   ();
-@@ 91 0 1 -
-+void Init_Playlist ();
 @@ 97 17 0 -
 @@ 119 46 0 -
 @@ 168 1 3 main
@@ -327,46 +327,8 @@ result-sha256 8ea6882e19746bbd572d2f5b1824dfd653ee2e988f99df6fe1bcfcc065f91f90
 @@ 1293 7 2 Cleanup_Uplink
 +void Cleanup_Uplink()
 +{
-@@ 1306 4 38 Cleanup_Uplink
+@@ 1306 4 19 Cleanup_Uplink
 +}
-+
-+void Init_Playlist ()
-+{
-+
-+	LList <Option *> *options = app->GetOptions ()->GetAllOptions ( "playlist", false );
-+
-+	DArray <char *> songs;
-+	songs.setSize ( options->size () );
-+
-+	for ( size_t i = 0; i < options->size (); ++i ) {
-+
-+		Option *option = options->get (i);
-+		UplinkAssert ( option );
-+
-+		if ( option->value != 0 ) {
-+
-+			char const *name = option->name + 9;				// Behind "playlist_"
-+			size_t filenamesize = (int) strlen ( name ) + 11;
-+			char *filename = new char [filenamesize];
-+			UplinkSnprintf ( filename, filenamesize, "music/%s.uni", name );
-+
-+			songs.insert ( filename, option->value - 1 );
-+
-+		}
-+
-+	}
-+
-+	for ( size_t i = 0; i < songs.size (); i++ ) {
-+
-+		if ( !songs.valid (i) ) continue;
-+
-+		SgPlaylist_AddSong ( "main", songs.get (i), false );
-+		delete [] songs.get (i);
-+
-+	}
-+
-+	delete options;
-@@ 1312 0 88 -
 +
 +void Init_Music ()
 +{
@@ -381,22 +343,11 @@ result-sha256 8ea6882e19746bbd572d2f5b1824dfd653ee2e988f99df6fe1bcfcc065f91f90
 +
 +    SgPlaylist_Create ( "main" );
 +
-+	PlaylistAddDefault ( "clouds", 1 );
-+	PlaylistAddDefault ( "myst3", 2 );
-+	PlaylistAddDefault ( "bluevalley", 3 );
-+	PlaylistAddDefault ( "a94final", 4 );
-+	PlaylistAddDefault ( "ingmae2", 5 );
-+	PlaylistAddDefault ( "myst2", 6 );
-+	PlaylistAddDefault ( "mystique", 7 );
-+	PlaylistAddDefault ( "strange", 8 );
-+	PlaylistAddDefault ( "serenity", 9 );
-+	PlaylistAddDefault ( "symphonic", 10 );
-+
-+	Init_Playlist ();
++	Songs::TakeOver ();
++	Songs::MakeList ();
 +
 +    if ( debugging ) App::Output ( "Finished with Init_Music\n" );
-+
-+}
+@@ 1312 0 58 -
 +
 +void RunUplink ( int argc, char **argv )
 +{

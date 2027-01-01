@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/options/options.h
 base-sha256 9bb4fec774bee1f6a235cfc140052671a5e43906ede3b85dfe766b13dae5a6ff
-result-sha256 47f6ab4f7d9e5ce29e750f1629709e05e6200f8f06989ab332c4604963d6d568
+result-sha256 be116f1bdb14bc20199dfd55d17f9cc24a057d1873368ad73871bd9a4773337c
 @@ 23 1 0 -
 @@ 33 1 0 -
 @@ 43 0 2 -
@@ -35,6 +35,8 @@ result-sha256 47f6ab4f7d9e5ce29e750f1629709e05e6200f8f06989ab332c4604963d6d568
 +	void Load ( DataFormat *data );
 +	DataFormat *Save ( bool &children, bool &removed );
 @@ 77 1 0 -
+@@ 84 1 1 -
++#define SIZE_OPTION_NAME		160
 @@ 105 4 2 -
 +	void SetName    ( char const *newname );
 +	void SetDisplayData ( char const *_tooltip, bool newyesorno, bool newvisible );	// Not saved

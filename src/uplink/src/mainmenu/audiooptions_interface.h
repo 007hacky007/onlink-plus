@@ -21,7 +21,7 @@ protected:
 
 	char optionTYPE [16];
 
-	static LList <char *> *coreSongs;							// Songs in the archives, eg music/serenity
+	static LList <char *> *coreSongs;							// Songs of the game, eg music/serenity.uni
 	static DArray <char *> *userSongs;							// Files in the music folder of the user
 	static int songcount;										// Songs switched on
 

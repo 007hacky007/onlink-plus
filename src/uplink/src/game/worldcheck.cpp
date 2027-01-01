@@ -11,6 +11,15 @@
 #ifndef MOD_PORT
 
 #include "game/checktools.h"
+#include <SDL/SDL.h>
+#include <SDL/SDL_mixer.h>
+
+#include "soundgarden.h"
+
+#include "unrar.h"
+
+#include "app/resource.h"
+#include "app/songs.h"
 #include "world/generator/satellitejobs.h"
 #include "world/generator/alerts.h"
 #include "world/generator/doubles.h"
@@ -164,6 +173,60 @@ static void Music ()
 
 	printf ( "Driver: check music %d songs, volume %d, plays %s\n", SgPlaylist_GetPlaylist ( "main" )->NumSongs (),
 			 app->GetOptions ()->GetOptionValue ( "sound_volume" ), currentsong );
+
+}
+
+static std::string ListNow ()
+{
+
+	std::string text;
+	for ( int i = 0; i < SgPlaylist_NumSongs ( "main" ); ++i ) text += ( i ? " " : "" ) + std::string ( SgPlaylist_GetSong ( "main", i ) );
+	return text.empty () ? "nothing" : text;
+
+}
+
+static double SongSeconds ( std::string const &file )						// The last page of the file has the number of samples, the first one their rate
+{
+
+	MemMappedFile const *data = app->resource.GetUncompressedFile ( file.c_str () );
+	unsigned char const *bytes = (unsigned char const *) data->m_data;
+	long last = (long) data->m_size - 14;
+	while ( last > 0 && memcmp ( bytes + last, "OggS", 4 ) != 0 ) --last;
+	double samples = 0, rate = 0;
+	for ( int i = 7; i >= 0; --i ) samples = samples * 256 + bytes [last + 6 + i];
+	for ( int i = 3; i >= 0; --i ) rate = rate * 256 + bytes [28 + 12 + i];
+	return samples / rate;
+
+}
+
+static void SongSteps ( char const *step )
+{
+
+	if ( strcmp ( step, "credits" ) == 0 ) {
+		std::vector <std::string> const files = Songs::Files ();
+		for ( size_t i = 0; i < files.size (); ++i ) printf ( "Driver: check songs file %s;%s;%s\n", files [i].c_str (), Songs::Title ( files [i] ).c_str (), Songs::Credit ( files [i] ).c_str () );
+	}
+	else if ( strcmp ( step, "play" ) == 0 ) {								// Every one from near its end, until the next may come
+		std::vector <std::string> files = Songs::Files ();
+		std::vector <std::string> const users = Songs::UserFiles ();
+		for ( size_t i = 0; i < users.size (); ++i ) files.push_back ( "music/" + users [i] );
+		for ( size_t i = 0; i < files.size (); ++i ) {
+			SgPlayMod ( files [i].c_str () );
+			usleep ( 300000 );
+			bool const plays = !SgModFinished (), recording = Mix_GetMusicType ( NULL ) == MUS_OGG;
+			bool ended = false;
+			if ( recording ) {
+				Mix_SetMusicPosition ( std::max ( 0.0, SongSeconds ( files [i] ) - 2 ) );
+				for ( int wait = 0; wait < 100 && !ended; ++wait ) {
+					usleep ( 100000 );
+					ended = SgModFinished ();
+				}
+			}
+			printf ( "Driver: check songs play %s: %s, %s\n", files [i].c_str (), !plays ? "silent" : recording ? "recording" : "module", !recording ? "goes on" : ended ? "ends" : "does not end" );
+		}
+		SgStopMod ();
+	}
+	else printf ( "Driver: check songs list: %s\n", ListNow ().c_str () );
 
 }
 
@@ -2538,6 +2601,7 @@ void WorldCheck ( char const *what, char const *step )
 	if ( strcmp ( what, "busy" ) == 0 )				Busy ( atoi ( step ) );
 	else if ( strcmp ( what, "pcforce" ) == 0 )		PcForce ( step );
 	else if ( strcmp ( what, "music" ) == 0 )		Music ();
+	else if ( strcmp ( what, "songs" ) == 0 )		SongSteps ( step );
 	else if ( strcmp ( what, "relations" ) == 0 )	RelationsCheck ( step );
 	else if ( strcmp ( what, "clients" ) == 0 )		Clients ( step );
 	else if ( strcmp ( what, "strikes" ) == 0 )		Strikes ( step );

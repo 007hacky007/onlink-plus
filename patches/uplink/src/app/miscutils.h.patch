@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/app/miscutils.h
 base-sha256 13016c03be79ddf95c63764a53706706c2d1ee8003232aec1c35d0087a1a2443
-result-sha256 758f805a4e34d8ee8cf3de38be828e53320044cd0697229ad1b5dc045bbeb13a
+result-sha256 b26d1b995b83003bbbb497b2d85ad772560fed0c3f57de3c186ba80137ce80ef
 @@ 14 0 2 -
 +bool validateIP             ( char const *ip );
 +
@@ -14,9 +14,7 @@ result-sha256 758f805a4e34d8ee8cf3de38be828e53320044cd0697229ad1b5dc045bbeb13a
 +LList <char *> *ListDirectory   ( char const *directory, char const *filter );	// In archives and on disk
 @@ 29 1 1 SetColour
 +void SetColour              ( char const *colourName );                    // calls glColour3f
-@@ 31 1 8 SetColour
-+void PlaylistAddDefault     ( char const *name, int value );               // Only if the player has not chosen
-+
+@@ 31 1 6 SetColour
 +char *itoa                  ( int value, char *buffer, int base );
 +void deleteDoublePointer    ( char **array, int size );                    // And the strings in it
 +

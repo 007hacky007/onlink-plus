@@ -18,6 +18,7 @@
 #include "app/globals.h"
 #include "app/miscutils.h"
 #include "app/opengl_interface.h"
+#include "app/songs.h"
 
 #include "game/game.h"
 
@@ -52,20 +53,6 @@ int MusicInterface::NumRows ()
 {
 
 	return std::max ( 1, ( screenh - ( paneltop + 200 ) ) / ROW );
-
-}
-
-// "music/clouds.uni" is "clouds"
-
-static std::string Title ( char const *song )
-{
-
-	std::string title = song;
-	size_t const folder = title.rfind ( '/' );
-	if ( folder != std::string::npos ) title.erase ( 0, folder + 1 );
-	size_t const ending = title.rfind ( '.' );
-	if ( ending != std::string::npos ) title.erase ( ending );
-	return title;
 
 }
 
@@ -207,7 +194,9 @@ void MusicInterface::Refresh ()
 		UplinkSnprintf ( name, sizeof ( name ), "music_song %d", i );
 		EclButton *button = EclGetButton ( name );
 		if ( !button ) break;
-		button->SetCaption ( i + baseoffset < numsongs ? Title ( SgPlaylist_GetSong ( PLAYLIST, i + baseoffset ) ).c_str () : "" );
+		std::string const song = i + baseoffset < numsongs ? SgPlaylist_GetSong ( PLAYLIST, i + baseoffset ) : "", credit = Songs::Credit ( song );
+		button->SetCaption ( Songs::Title ( song ).c_str () );
+		button->SetTooltip ( credit.empty () ? "Play this song" : credit.c_str () );
 		EclDirtyButton ( name );
 	}
 
@@ -218,7 +207,7 @@ void MusicInterface::Refresh ()
 	}
 
 	char const *current = SgPlaylist_CurrentSong ();
-	std::string const now = current ? "Now playing: " + Title ( current ) : "No music is playing";
+	std::string const now = current ? "Now playing: " + Songs::Title ( current ) : "No music is playing";
 	EclButton *playing = EclGetButton ( "music_playing" );
 	if ( playing && now != playing->caption ) playing->SetCaption ( now.c_str () );
 

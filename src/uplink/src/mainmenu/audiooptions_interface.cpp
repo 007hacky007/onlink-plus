@@ -6,7 +6,6 @@
 #include <GL/gl.h>
 #include <GL/glu.h>
 
-#include <dirent.h>
 
 #include <string>
 
@@ -17,6 +16,7 @@
 #include "app/globals.h"
 #include "app/opengl.h"
 #include "app/opengl_interface.h"
+#include "app/songs.h"
 #include "app/serialise.h"
 
 #include "options/options.h"
@@ -253,22 +253,26 @@ bool AudioOptionsInterface::ChangeOptionValue ( char const *option, int newvalue
 
 }
 
-// The name without its folder
-
-static char *SongName ( char *filename )
+static void Copy ( std::string const &text, char *&copy )
 {
 
-	char *name = strchr ( filename, '/' );
-	if ( !name ) name = strchr ( filename, '\\' );
-	return name ? name + 1 : filename;
+	copy = new char [text.size () + 1];
+	strcpy ( copy, text.c_str () );
 
 }
 
 LList <char *> *AudioOptionsInterface::ListCoreSongs ()
 {
 
-	if ( !coreSongs )
-		coreSongs = app->resource.ListMappedFiles ( "", ".uni" );
+	if ( !coreSongs ) {
+		coreSongs = new LList <char *> ();
+		std::vector <std::string> const files = Songs::Files ();
+		for ( size_t i = 0; i < files.size (); ++i ) {
+			char *name;
+			Copy ( files [i], name );
+			coreSongs->insert_back ( name );
+		}
+	}
 
 	return coreSongs;
 
@@ -279,28 +283,11 @@ DArray <char *> *AudioOptionsInterface::ListUserSongs ()
 
 	DArray <char *> *songs = new DArray <char *> ();
 
-	char directory [256];
-	UplinkSnprintf ( directory, sizeof ( directory ), "%smusic", app->GetApplicationSupportPath () );
-
-	DIR *dir = opendir ( directory );
-
-	if ( dir ) {
-
-		struct dirent *entry = readdir ( dir );
-
-		while ( entry ) {
-
-			char *name = new char [256];
-			strncpy ( name, entry->d_name, 256 );
-
-			if ( strcmp ( name, ".." ) != 0 && strcmp ( name, "." ) != 0 )
-				songs->insert ( name );
-			entry = readdir ( dir );
-
-		}
-
-		closedir ( dir );
-
+	std::vector <std::string> const files = Songs::UserFiles ();
+	for ( size_t i = 0; i < files.size (); ++i ) {
+		char *name;
+		Copy ( files [i], name );
+		songs->insert ( name );
 	}
 
 	return songs;
@@ -317,7 +304,7 @@ void AudioOptionsInterface::activeSongs ()
 		Option *option = options->get ( i );
 		UplinkAssert (option);
 
-		if ( option->value != 0 )
+		if ( option->value != 0 && strncmp ( option->name, "playlist_", 9 ) == 0 && !Songs::File ( option->name + 9 ).empty () )
 			songcount++;
 
 	}
@@ -341,12 +328,10 @@ void AudioOptionsInterface::CreatePlaylistButtons ()
 
 	for ( size_t i = 0; i < coreSongs->size (); i++ ) {
 
-		char *filename = coreSongs->get ( i );
-		*strstr ( filename, ".uni" ) = '\0';
+		std::string const file = coreSongs->get ( i ), plain = Songs::Name ( file ), credit = Songs::Credit ( file );
+		char const *songname = plain.c_str ();
 
-		char *songname = SongName ( filename );
-
-		RegisterButton ( 10, screenh - 40, 200, 15, songname, songname );
+		RegisterButton ( 10, screenh - 40, 200, 15, Songs::Title ( file ).c_str (), credit.c_str (), songname );
 		EclRegisterButtonCallbacks ( songname, button_draw, SongToggleClick, button_click, button_highlight );
 		EclRegisterMovement ( songname, 10, ypos, 500 );
 
@@ -378,9 +363,7 @@ void AudioOptionsInterface::CreatePlaylistButtons ()
 
 		if ( !userSongs->valid ( i ) ) continue;
 
-		char *filename = userSongs->get ( i );
-
-		char *songname = SongName ( filename );
+		char const *songname = userSongs->get ( i );
 
 		std::string buttonname ( songname );
 		buttonname += " (user)";
@@ -446,13 +429,7 @@ void AudioOptionsInterface::SongToggleClick ( EclButton *button )
 	sprintf ( optionname, "playlist_%s", songname );
 	Option *opt = app->GetOptions ()->GetOption ( optionname );
 
-	char *user = strstr ( songname, " (user)" );
-	if ( user ) *user = '\0';
-
-	char *filename = new char [length + sizeof ( "music/.uni" ) + 1];
-	sprintf ( filename, "music/%s.uni", songname );
-
-	if ( user ) *user = ' ';
+	std::string const filename = Songs::File ( songname );
 
 	EclButton *toggleButton;
 
@@ -477,7 +454,7 @@ void AudioOptionsInterface::SongToggleClick ( EclButton *button )
 
 		toggleButton->SetCaption ( "1" );
 
-		SgPlaylist_AddSong ( "main", filename, false );
+		SgPlaylist_AddSong ( "main", filename.c_str (), false );
 		if ( songcount == 0 ) SgPlaylist_Play ( "main" );
 		songcount++;
 
@@ -491,7 +468,7 @@ void AudioOptionsInterface::SongToggleClick ( EclButton *button )
 
 		toggleButton->SetCaption ( "0" );
 
-		SgPlaylist_RemSong ( "main", filename );
+		SgPlaylist_RemSong ( "main", filename.c_str () );
 
 		UplinkAssert (opt);
 
@@ -520,7 +497,6 @@ void AudioOptionsInterface::SongToggleClick ( EclButton *button )
 
 	}
 
-	delete [] filename;
 	delete [] optionname;
 
 }
@@ -529,64 +505,18 @@ void AudioOptionsInterface::SongPresetClick ( EclButton *button )
 {
 
 	Options *options = app->GetOptions ();
-	DArray <char const *> songs;
+	std::vector <std::string> songs;
 
 	if ( strcmp ( "preset_all", button->name ) == 0 ) {
 
-		songs.insert ( "clouds" );
-		songs.insert ( "myst3" );
-		songs.insert ( "bluevalley" );
-		songs.insert ( "003" );
-		songs.insert ( "a94final" );
-		songs.insert ( "ingmae2" );
-		songs.insert ( "myst2" );
-		songs.insert ( "sas" );
-		songs.insert ( "pink" );
-		songs.insert ( "mystique" );
-		songs.insert ( "plugnfuk" );
-		songs.insert ( "strange" );
-		songs.insert ( "serenity" );
-		songs.insert ( "symphonic" );
-		songs.insert ( "ultra" );
+		songs = Songs::Names ( true, true );
+		for ( size_t i = 0; i < userSongs->size (); ++i ) if ( userSongs->valid ( i ) ) songs.push_back ( std::string ( userSongs->get ( i ) ) + " (user)" );
 
 	}
-	else if ( strcmp ( "preset_default", button->name ) == 0 ) {
-
-		songs.insert ( "clouds" );
-		songs.insert ( "myst3" );
-		songs.insert ( "bluevalley" );
-		songs.insert ( "a94final" );
-		songs.insert ( "ingmae2" );
-		songs.insert ( "myst2" );
-		songs.insert ( "mystique" );
-		songs.insert ( "strange" );
-		songs.insert ( "serenity" );
-		songs.insert ( "symphonic" );
-
-	}
-	else if ( strcmp ( "preset_classic", button->name ) == 0 ) {
-
-		songs.insert ( "bluevalley" );
-		songs.insert ( "serenity" );
-		songs.insert ( "mystique" );
-		songs.insert ( "a94final" );
-		songs.insert ( "symphonic" );
-		songs.insert ( "myst2" );
-
-	}
-	else if ( strcmp ( "preset_themod", button->name ) == 0 ) {
-
-		songs.insert ( "ingmae2" );
-		songs.insert ( "003" );
-		songs.insert ( "sas" );
-		songs.insert ( "strange" );
-
-	}
-	else {
-
-		UplinkAbort ( "Preset not implemented yet! How'd you get here?\n" );
-
-	}
+	else if ( strcmp ( "preset_default", button->name ) == 0 )		songs = Songs::Names ( true, true );
+	else if ( strcmp ( "preset_classic", button->name ) == 0 )		songs = Songs::Names ( false, true );
+	else if ( strcmp ( "preset_themod", button->name ) == 0 )		songs = Songs::Names ( true, false );
+	else															UplinkAbort ( "Preset not implemented yet! How'd you get here?\n" );
 
 	SgPlaylist_Stop ();
 
@@ -594,7 +524,8 @@ void AudioOptionsInterface::SongPresetClick ( EclButton *button )
 
 	for ( size_t i = 0; i < coreSongs->size (); i++ ) {
 
-		char *songname = SongName ( coreSongs->get ( i ) );
+		std::string const plain = Songs::Name ( coreSongs->get ( i ) );
+		char const *songname = plain.c_str ();
 
 		char optionname [512];
 		UplinkSnprintf ( optionname, sizeof ( optionname ), "playlist_%s", songname );
@@ -610,8 +541,7 @@ void AudioOptionsInterface::SongPresetClick ( EclButton *button )
 		UplinkAssert (butt);
 		butt->SetCaption ( "0" );
 
-		UplinkSnprintf ( optionname, sizeof ( optionname ), "%s.uni", coreSongs->get ( i ) );
-		SgPlaylist_RemSong ( "main", optionname );
+		SgPlaylist_RemSong ( "main", coreSongs->get ( i ) );
 
 	}
 
@@ -635,8 +565,7 @@ void AudioOptionsInterface::SongPresetClick ( EclButton *button )
 			UplinkAssert (butt);
 			butt->SetCaption ( "0" );
 
-			UplinkSnprintf ( optionname, sizeof ( optionname ), "%s.uni", userSongs->get ( i ) );
-			SgPlaylist_RemSong ( "main", optionname );
+			SgPlaylist_RemSong ( "main", ( std::string ( "music/" ) + songname ).c_str () );
 
 		}
 
@@ -648,30 +577,21 @@ void AudioOptionsInterface::SongPresetClick ( EclButton *button )
 
 	for ( size_t i = 0; i < songs.size (); i++ ) {
 
-		if ( songs.valid ( i ) ) {
+		// A song that is not in the archives has no button
 
-			// A song that is not in the archives has no button
+		char buttonname [512];
+		UplinkSnprintf ( buttonname, sizeof ( buttonname ), "%s toggle", songs [i].c_str () );
+		EclButton *butt = EclGetButton ( buttonname );
+		if ( !butt ) continue;
+		butt->SetCaption ( "1" );
 
-			char buttonname [512];
-			UplinkSnprintf ( buttonname, sizeof ( buttonname ), "%s toggle", songs.get ( i ) );
-			EclButton *butt = EclGetButton ( buttonname );
-			if ( !butt ) continue;
-			butt->SetCaption ( "1" );
+		songcount++;
 
-			songcount++;
+		char optionname [512];
+		UplinkSnprintf ( optionname, sizeof ( optionname ), "playlist_%s", songs [i].c_str () );
+		options->SetOptionValue ( optionname, songcount, "Toggles this song.", true, true );
 
-			char optionname [512];
-			UplinkSnprintf ( optionname, sizeof ( optionname ), "playlist_%s", songs.get ( i ) );
-
-			if ( options->GetOption ( optionname ) )
-				options->SetOptionValue ( optionname, songcount );
-			else
-				options->SetOptionValue ( optionname, songcount, "Toggles this song.", true, true );
-
-			UplinkSnprintf ( optionname, sizeof ( optionname ), "music/%s.uni", songs.get ( i ) );
-			SgPlaylist_AddSong ( "main", optionname, false );
-
-		}
+		SgPlaylist_AddSong ( "main", Songs::File ( songs [i] ).c_str (), false );
 
 	}
 

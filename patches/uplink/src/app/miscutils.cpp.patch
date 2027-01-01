@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/app/miscutils.cpp
 base-sha256 3a200d3b12e187089cc78f11a8e66d5f0bd82c0a40d1e94a0cd28567d7f9e150
-result-sha256 6634e5a78f9402a7e9485e99524613369e1697920ee2eaa75012949a7f4a0e7a
+result-sha256 9210e5373056df9d1a877e449f1447a51a37f20a9a4905db2b6537ef790fade6
 @@ 5 0 3 -
 +#include <iostream>
 +#include <string>
@@ -76,35 +76,23 @@ result-sha256 6634e5a78f9402a7e9485e99524613369e1697920ee2eaa75012949a7f4a0e7a
 @@ 434 1 1 SetColour
 +        App::Output ( "SetColour WARNING : Failed to find colour %s\n", colourName );
 @@ 446 20 1 -
-+void PlaylistAddDefault ( char const *name, int value )
-@@ 468 3 3 PrintStackTrace
-+	Options *options = app->GetOptions ();
-+	std::string optionname = "playlist_";
-+	optionname += name;
-@@ 472 35 2 PrintStackTrace
-+	if ( !options->GetOption ( optionname.c_str () ) )
-+		options->SetOptionValue ( optionname.c_str (), value, "Defaults ftw, etc", true, true );
-@@ 510 0 150 -
 +char *itoa ( int value, char *buffer, int base )
-+{
-+
+@@ 468 3 2 PrintStackTrace
 +	char digits [32];
 +	int length = 0;
-+
+@@ 472 15 4 PrintStackTrace
 +	do {
 +		digits [length++] = value % base + '0';
 +		value /= base;
 +	} while ( value > 0 );
-+
+@@ 488 4 2 PrintStackTrace
 +	for ( int i = 0; i < length; ++i )
 +		buffer [i] = digits [length - i - 1];
-+
+@@ 493 2 1 PrintStackTrace
 +	buffer [length] = '\0';
-+
+@@ 496 11 1 PrintStackTrace
 +	return buffer;
-+
-+}
-+
+@@ 510 0 130 -
 +void deleteDoublePointer ( char **array, int size )
 +{
 +
