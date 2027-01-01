@@ -99,6 +99,7 @@ static void Busy ( int days )
 			world.alerts.Noticed ( careless, log );
 			log->Deleteme ( true );
 		}
+		if ( day == days - 20 && !trails ) world.trail.Lay ( Trail::DrawAgent (), game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( Companies () [0]->name ) ), Companies () [1]->name );		// Chance has left none
 		Day ();
 		affairs += world.affairs.Active () && !active ? 1 : 0;
 		alerts += world.alerts.Count () > warned ? 1 : 0;

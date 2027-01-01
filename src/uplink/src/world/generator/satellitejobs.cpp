@@ -510,16 +510,29 @@ void SatelliteJobs::NamePass ( Mission *mission, int hours, int latest )
 	Satellites const &satellites = TheSatellites ();
 	int const slot = satellites.SlotOf ( mission->completionA ), place = satellites.PlaceOf ( mission->completionB );
 	long const now = Now ();
-	std::vector <Orbits::Pass> passes, good;
-	if ( slot != -1 && place != -1 )
-		passes = satellites.Passes ( slot, satellites.PlaceSpot ( place, now ), satellites.PlaceSpot ( place, now ), SATELLITE_RADIUS, SATELLITE_LEAST_PASS, now + hours * 3600L, now + latest * 3600L );
-	for ( size_t i = 0; i < passes.size (); ++i ) if ( passes [i].start >= now + hours * 3600L ) good.push_back ( passes [i] );
-	if ( good.empty () ) good = passes;
+	if ( slot == -1 || place == -1 ) return;
+
+	// A ship has moved until then, so only what is still over it in the middle counts.  Nothing there = later
+
+	std::vector <Orbits::Pass> good;
+	for ( ; good.empty () && latest <= 24 * 2 * SATELLITE_JOB_DAYS; latest += 12 ) {
+		std::vector <Orbits::Pass> const passes = satellites.Passes ( slot, satellites.PlaceSpot ( place, now ), satellites.PlaceSpot ( place, now ), SATELLITE_RADIUS, SATELLITE_LEAST_PASS,
+																	  now + hours * 3600L, now + latest * 3600L );
+		for ( size_t i = 0; i < passes.size (); ++i )
+			if ( passes [i].start >= now + hours * 3600L && satellites.Over ( slot, place, ( passes [i].start + passes [i].end ) / 2 ) ) good.push_back ( passes [i] );
+	}
 	if ( good.empty () ) return;
 	Orbits::Pass const pass = good [NumberGenerator::RandomNumber ( (int) good.size () )];
 	char text [SIZE_MISSION_COMPLETION];
 	UplinkSnprintf ( text, sizeof ( text ), "%ld %ld %ld", ( pass.start + pass.end ) / 2, pass.start, pass.end );
 	Set ( mission, mission->completionD, text );
+	if ( pass.end >= Orbits::Seconds ( mission->GetDueDate () ) ) {
+		Date duedate;
+		duedate.SetDate ( &(game->GetWorld ()->date) );
+		duedate.AdvanceSecond ( (int) ( pass.end - now ) );
+		duedate.AdvanceDay ( 1 );
+		mission->SetDueDate ( &duedate );
+	}
 
 }
 

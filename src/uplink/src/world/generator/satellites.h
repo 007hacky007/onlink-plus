@@ -237,6 +237,7 @@ public:
 	float Take ( bool camera );														// MB that have come since the last time.  One budget for everybody who copies
 	void SetKnown ( int place );
 	bool Explain ( int kind );														// True only once for each
+	bool Over ( int slot, int place, long when ) const;								// Wherever its camera looks
 	bool Sees ( int slot, int place, long when ) const;								// If nobody does anything until then
 
 	// Everything that copies over the line.  Anywhere else files take their usual time

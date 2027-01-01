@@ -3106,6 +3106,7 @@ static void JobSteps ( std::string const &step )
 		int seconds = 0, right = 0;
 		for ( int i = 0; i < 30; ++i ) {
 			Mission *mission = TakeJob ( SatelliteJobs::LOOKAWAY );
+			if ( !mission ) continue;
 			ThroughPass ( mission );
 			long middle, start, end;
 			PassOfJob ( mission, middle, start, end );
@@ -3114,6 +3115,41 @@ static void JobSteps ( std::string const &step )
 			RemoveJobs ();
 		}
 		printf ( "Driver: check satellite late %d second passes, %s\n", seconds, right == 30 ? "all before the due date" : "some too late" );
+	}
+	else if ( name == "again" ) {											// Every satellite, every place: there is always a second pass, and it is over the place then, also if that is a ship
+		Mission *mission = TakeJob ( SatelliteJobs::LOOKAWAY );
+		int tried = 0, found = 0, intime = 0, over = 0, beside = 0;
+		for ( int day = 0; day < 16; ++day ) {
+			for ( int slot = 0; slot < (int) sats.satellites.size (); ++slot ) {
+				if ( !sats.Comp ( slot ) || !( Satellites::Controls ( slot ) & Satellites::CAMERA ) ) continue;
+				for ( int place = 0; place < (int) sats.NumPlaces (); ++place ) {
+					std::vector <Orbits::Pass> const last = sats.Passes ( slot, sats.PlaceSpot ( place, Now () ), sats.PlaceSpot ( place, Now () ), SATELLITE_RADIUS, SATELLITE_LEAST_PASS, Now () - 86400, Now () );
+					if ( last.empty () || last.back ().end > Now () ) continue;
+					char pass [SIZE_MISSION_COMPLETION];
+					UplinkSnprintf ( pass, sizeof ( pass ), "%ld %ld %ld", ( last.back ().start + last.back ().end ) / 2, last.back ().start, last.back ().end );
+					mission->SetCompletion ( sats.Comp ( slot )->ip, sats.GetPlace ( place ).ip.c_str (), mission->completionC, pass, "1s" );
+					Date due;
+					due.SetDate ( &(game->GetWorld ()->date) );
+					due.AdvanceDay ( SATELLITE_JOB_DAYS - SATELLITE_PASS_UNTIL / 24 );
+					mission->SetDueDate ( &due );
+					SatelliteJobs::Update ();
+					long middle, start, end;
+					PassOfJob ( mission, middle, start, end );
+					++tried;
+					if ( mission->completionE == std::string ( "2" ) && start > Now () ) ++found;
+					if ( end < Orbits::Seconds ( mission->GetDueDate () ) ) ++intime;
+					if ( sats.Sees ( slot, place, middle ) ) ++over;
+					if ( sats.GetPlace ( place ).kind != Satellites::SHIP ) continue;
+					SatelliteJobs::Accepted ( mission );											// The first pass is later still
+					PassOfJob ( mission, middle, start, end );
+					if ( start > Now () && !sats.Sees ( slot, place, middle ) ) ++beside;
+				}
+			}
+			Until ( Now () + 86400 + 5 * 3600 );
+			if ( !Running ( mission ) ) mission = TakeJob ( SatelliteJobs::LOOKAWAY );
+		}
+		printf ( "Driver: check satellite again %s, %d without a second pass, %d too late, %d beside the place\n", tried > 200 ? "many" : "few", tried - found, tried - intime, tried - over + beside );
+		RemoveJobs ();
 	}
 	else if ( name == "gone" ) {
 		Mission *mission = TakeJob ( SatelliteJobs::LISTEN );

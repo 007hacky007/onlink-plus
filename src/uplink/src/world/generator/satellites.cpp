@@ -1422,13 +1422,20 @@ bool Satellites::Explain ( int kind )
 
 }
 
+bool Satellites::Over ( int slot, int place, long when ) const
+{
+
+	return Orbits::Distance ( Position ( slot, when ), PlaceSpot ( place, when ) ) <= SATELLITE_RADIUS;
+
+}
+
 // Its camera looks straight down, until somebody turns it
 
 bool Satellites::Sees ( int slot, int place, long when ) const
 {
 
+	if ( !Over ( slot, place, when ) ) return false;
 	Orbits::Spot const spot = PlaceSpot ( place, when );
-	if ( Orbits::Distance ( Position ( slot, when ), spot ) > SATELLITE_RADIUS ) return false;
 	Satellite const &satellite = satellites [slot];
 	bool const turned = when < satellite.aimuntil && when >= satellite.aimuntil - CAMERA_HOURS * 3600L;
 	return !turned || Orbits::Distance ( satellite.aim, spot ) <= PICTURE_WIDTH;
