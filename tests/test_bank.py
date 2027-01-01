@@ -23,7 +23,11 @@ def run(tmp_path_factory):
 
 
 def test_money_stays_for_two_months(run):
-    assert run("clean") == ["clean: mine 30000, goes on", "victim 70000", *["later: mine 30000, goes on", "victim 70000"] * 2]
+    clean, victim, *later = run("clean")
+    assert (clean, victim) == ("clean: mine 30000, goes on", "victim 70000")
+    assert later[::2] == ["later: mine 30000, goes on"] * 2
+    # Strangers send each other money now and then, but what was stolen does not come back
+    assert len(later) == 4 and "victim 100000" not in later
 
 
 def test_entry_that_is_left_ends_the_game(run):

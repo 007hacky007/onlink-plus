@@ -21,7 +21,7 @@ GAMES = {
     "offer": steps("first", "offer", "mix", "most", "tiers", "expire", "others", "extras", "mails"),
     "station": steps(*(f"end:{kind}:station" for kind in KINDS)),
     "dish": steps(*(f"end:{kind}:dish" for kind in KINDS)),
-    "wrong": steps("wrong", "early", "missed", "noticed", "shifted", "late"),
+    "wrong": steps("wrong", "early", "missed", "noticed", "shifted", "late", "again"),
     "saved": steps("loaded:keep"),
     "gone": steps("gone", "route", "operator", "targets", "ship", "keep", "tidy"),
 }
@@ -134,6 +134,11 @@ def test_look_away_with_another_orbit(run):
 
 def test_second_pass_before_the_due_date(run):
     assert said(run("wrong"), "check satellite late") == ["30 second passes, all before the due date"]
+
+
+def test_there_is_always_a_second_pass(run):
+    """Whatever satellite and place it is, also a ship, which has moved until then. Else the job would be paid for nothing."""
+    assert said(run("wrong"), "check satellite again") == ["many, 0 without a second pass, 0 too late, 0 beside the place"]
 
 
 def test_satellite_gone(run):
