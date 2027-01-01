@@ -95,6 +95,7 @@ extern StationDef const SATELLITE_STATIONS_DEFCON [NUM_STATIONS];		// On the two
 #define TRACE_TO_PLACE			90
 
 extern int const SCRAMBLER_SECONDS [2];
+extern int const RECORDING_SECONDS [2];					// Of each version of the Downlink_Recorder
 extern int const TUNER_LOCK [3];						// Seconds until each version has locked a signal
 extern float const LINK_BOOST [3];						// Of the Link_Booster
 #define PART_DAYS				7						// That a part of a file is kept

@@ -42,3 +42,4 @@ int const TUNER_LOCK [3] = { 12, 8, 5 };
 int const LINK_SPEED [3] = { 100, 200, 300 };
 float const LINK_BOOST [3] = { 1.25f, 1.5f, 1.8f };
 int const SCRAMBLER_SECONDS [2] = { 40, 80 };
+int const RECORDING_SECONDS [2] = { 240, 120 };

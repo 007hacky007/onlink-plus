@@ -11,6 +11,7 @@
 
 #include "world/world.h"
 #include "world/generator/numbergenerator.h"
+#include "world/computer/databank.h"
 #include "world/generator/satellites.h"
 #include "world/generator/satellitetexts.h"
 
@@ -112,5 +113,131 @@ std::string SatelliteTexts::BurnNews ( std::string const &name, std::string cons
 		   "Its owner " + ( owner == "Government" ? "does not want to say what it was for" : owner + " speaks of a command that nobody in the company has sent" ) + ". "
 		   "Engineers say that a satellite does not fall by itself, and that somebody must have had the command key.\n\n"
 		   "A replacement has been ordered. Until it is up there, the others have more to do.";
+
+}
+
+// ============================================================================
+// Recordings: DOWNLINK;address;second;text
+
+
+static char const *const HEAD = "DOWNLINK;";
+
+static std::string Number ( int from, int count )
+{
+
+	std::ostringstream text;
+	text << from + NumberGenerator::RandomNumber ( count );
+	return text.str ();
+
+}
+
+static std::string Pick ( char const *const *texts, int count )
+{
+
+	return texts [NumberGenerator::RandomNumber ( count )];
+
+}
+
+static std::string PlaceOfSomebody ( std::string const &except )
+{
+
+	Satellites const &satellites = TheSatellites ();
+	std::vector <std::string> known;
+	for ( int i = 0; i < (int) satellites.NumPlaces (); ++i ) if ( satellites.GetPlace ( i ).known && satellites.PlaceName ( i ) != except ) known.push_back ( satellites.PlaceName ( i ) );
+	return known.empty () ? "nobody" : known [NumberGenerator::RandomNumber ( (int) known.size () )];
+
+}
+
+std::string SatelliteTexts::Recording ( int slot )
+{
+
+	static char const *const CALLS [] = {
+		"Shift change done, 3 people stay longer. Send coffee, we mean it.",
+		"Supply boat is late again. Nobody here is surprised.",
+		"Pump two is back. The noise is not a fault, the noise is Erik.",
+		"Please repeat the last table, a third of it came twice.",
+		"The cook has won the chess cup. Morale is mixed.",
+		"We have counted the barrels three times and got four results."
+	};
+	static char const *const WORDS [] = {
+		"Front moves east, pressure falls by evening.",
+		"Clouds over the whole northern picture, next try in one round.",
+		"Ice border 12 km further south than last week.",
+		"Storm warning for all ships, details in the next block."
+	};
+	static char const *const LETTERS [] = {
+		"Minutes of the board: no decision, but a long one.",
+		"The new logo costs more than the old building.",
+		"Travel office: all flights of the 12th are booked twice.",
+		"Legal says we may say it, if nobody asks who said it.",
+		"Payroll run finished. Four people got the salary of one, one of them called."
+	};
+	Satellites const &satellites = TheSatellites ();
+	std::string const name = satellites.Name ( slot ), first = PlaceOfSomebody ( "" );
+	std::ostringstream text;
+	text << HEAD << satellites.Get ( slot ).ip << ";" << Orbits::Seconds ( &(game->GetWorld ()->date) ) << ";";
+	switch ( Satellites::Kind ( slot ) ) {
+		case Satellites::RELAY:
+			text << name << ", VOICE AND DATA, BLOCK " << Number ( 100, 900 ) << "\n\n" << first << ":\n" << Pick ( CALLS, 6 ) << "\n\n" << PlaceOfSomebody ( first ) << ":\n" << Pick ( CALLS, 6 );
+			break;
+		case Satellites::WEATHER:
+			text << name << ", WEATHER BLOCK " << Number ( 100, 900 ) << "\n\nTemperature " << Number ( -20, 50 ) << ", wind " << Number ( 2, 80 ) << " km/h, pressure " << Number ( 960, 90 ) << "\n" << Pick ( WORDS, 4 );
+			break;
+		case Satellites::COMMUNICATION:
+			text << name << ", COMPANY MAIL, BLOCK " << Number ( 100, 900 ) << "\n\n" << Pick ( LETTERS, 5 ) << "\n\n" << Pick ( LETTERS, 5 );
+			break;
+		case Satellites::SPY:
+			text << name << ", ENCRYPTED, BLOCK " << Number ( 100, 900 ) << "\n\nOnly the header can be read: one picture, sharper than anything on the market, for somebody without a name.";
+			break;
+		case Satellites::LANTERN:
+			text << name << ", BEACON\n\nI am still here. I am still here. Battery " << Number ( 31, 9 ) << " percent. I am still here.";
+			break;
+		default:
+			text << "CARRIER, A VOICE THAT READS DIGITS\n\n";
+			for ( int i = 0; i < 24; ++i ) text << NumberGenerator::RandomNumber ( 10 ) << ( i % 4 == 3 ? "  " : " " );
+	}
+	return text.str ();
+
+}
+
+static std::string Field ( Data const *data, int number )		// The last one is the whole rest
+{
+
+	if ( !SatelliteTexts::IsRecording ( data ) ) return "";
+	std::string rest = data->contents + strlen ( HEAD );
+	for ( int i = 0; i < number; ++i ) {
+		size_t const at = rest.find ( ';' );
+		if ( at == std::string::npos ) return "";
+		rest = rest.substr ( at + 1 );
+	}
+	return number < 2 ? rest.substr ( 0, rest.find ( ';' ) ) : rest;
+
+}
+
+bool SatelliteTexts::IsRecording ( Data const *data )
+{
+
+	return data && data->contents && strncmp ( data->contents, HEAD, strlen ( HEAD ) ) == 0;
+
+}
+
+std::string SatelliteTexts::RecordedFrom ( Data const *data )
+{
+
+	return Field ( data, 0 );
+
+}
+
+long SatelliteTexts::RecordedAt ( Data const *data )
+{
+
+	return atol ( Field ( data, 1 ).c_str () );
+
+}
+
+std::string SatelliteTexts::RecordingText ( Data const *data )
+{
+
+	return Field ( data, 2 );
 
 }

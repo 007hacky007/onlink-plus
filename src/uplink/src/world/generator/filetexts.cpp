@@ -23,6 +23,7 @@
 #include "world/company/mission.h"
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
+#include "world/generator/satellitetexts.h"
 #include "world/generator/filetexts.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/numbergenerator.h"
@@ -537,6 +538,11 @@ std::string FileTexts::Read ( Data const *data )
 {
 
 	UplinkAssert ( data );
+
+	if ( SatelliteTexts::IsRecording ( data ) ) {
+		std::string const text = Wrap ( SatelliteTexts::RecordingText ( data ) );
+		return Readable ( data ) ? text : Noise ( text, (int) text.size () );
+	}
 
 	Mark_ mark;
 	bool const known = Parse ( data, mark );

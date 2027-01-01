@@ -41,6 +41,8 @@
 #include "interface/taskmanager/magpie.h"
 #include "interface/taskmanager/bearingscrambler.h"
 #include "interface/taskmanager/tracejammer.h"
+#include "interface/taskmanager/downlinkrecorder.h"
+#include "interface/taskmanager/orbitplanner.h"
 #include "interface/remoteinterface/dishcities.h"
 #include "world/company/companyuplink.h"
 #include "world/company/sale.h"
@@ -53,6 +55,7 @@
 #undef protected
 #include "world/generator/orbits.h"
 #include "world/generator/satellitetexts.h"
+#include "world/generator/filetexts.h"
 #include "world/generator/pictures.h"
 #include "world/computer/computerscreen/messagescreen.h"
 
@@ -2214,6 +2217,227 @@ static void DishSteps ( std::string const &step )
 }
 
 // ============================================================================
+// Downlink_Recorder and Orbit_Planner
+
+static UplinkTask *NewProgram ( char const *title, int version )		// A new one of it
+{
+
+	if ( SvbGetTask ( title ) ) SvbRemoveTask ( SvbGetTask ( title ) );
+	game->GetInterface ()->GetTaskManager ()->RunSoftware ( title, (float) version );
+	return (UplinkTask *) SvbGetTask ( title );
+
+}
+
+static void LockOver ( int slot )									// At the beginning of a pass over the first station
+{
+
+	Satellites &sats = TheSatellites ();
+	Orbits::Pass pass;
+	sats.Unlock ();
+	PassOf ( slot, 0, Satellites::HoldOf ( 3 ), pass );
+	SetClock ( pass.start + 5 );
+	RentNow ( 0, slot, pass.end - Now () );
+	sats.Lock ( 0, slot, 3 );
+
+}
+
+static int RecordedFiles ()
+{
+
+	int count = 0;
+	for ( size_t i = 0; i < Files ().GetDataSize (); ++i ) if ( Files ().GetDataFile (i) && SatelliteTexts::IsRecording ( Files ().GetDataFile (i) ) ) ++count;
+	return count;
+
+}
+
+static Data *Recorded ()
+{
+
+	for ( size_t i = 0; i < Files ().GetDataSize (); ++i ) if ( Files ().GetDataFile (i) && SatelliteTexts::IsRecording ( Files ().GetDataFile (i) ) ) return Files ().GetDataFile (i);
+	return NULL;
+
+}
+
+static int Record ( DownlinkRecorder *task, int most )			// Seconds, until it does not record any more
+{
+
+	int seconds = 0;
+	for ( ; seconds < most && task->slot != -1; ++seconds ) {
+		SetClock ( Now () + 1 );
+		task->Tick ( 1 );
+	}
+	return seconds;
+
+}
+
+static std::string RecorderSays ( DownlinkRecorder *task )
+{
+
+	task->Tick ( 1 );
+	return EclGetButton ( task->PartName ( "says" ).c_str () )->caption;
+
+}
+
+static int NearPlace ()											// That a station reaches, and is known
+{
+
+	return Choose ( true, 1 ).place;
+
+}
+
+static void ToolSteps ( std::string const &step )
+{
+
+	Satellites &sats = TheSatellites ();
+	std::string const name = step.substr ( 0, step.find ( ':' ) ), value = step.find ( ':' ) == std::string::npos ? "" : step.substr ( step.find ( ':' ) + 1 );
+
+	if ( name == "record" ) {
+		LockOver ( 0 );
+		RoomFor ( 1 );
+		int const before = RecordedFiles ();
+		DownlinkRecorder *task = (DownlinkRecorder *) NewProgram ( "Downlink_Recorder", atoi ( value.c_str () ) );
+		task->Start ();
+		int const took = Record ( task, 400 );
+		Data const *file = Recorded ();
+		std::string title = file ? file->title : "nothing";
+		if ( title == "downlink_" + sats.Name ( 0 ) + ".rec" ) title = "downlink_NAME.rec";
+		printf ( "Driver: check satellite record %s: %d;%s;%d GQ\n", value.c_str (), took, RecordedFiles () == before + 1 ? title.c_str () : "no new file", file ? file->size : 0 );
+	}
+	else if ( name == "nolock" ) {
+		sats.Unlock ();
+		DownlinkRecorder *task = (DownlinkRecorder *) NewProgram ( "Downlink_Recorder", 1 );
+		task->Start ();
+		printf ( "Driver: check satellite nolock %s\n", RecorderSays ( task ).c_str () );
+	}
+	else if ( name == "cut" ) {
+		int const before = RecordedFiles ();
+		LockOver ( 0 );
+		DownlinkRecorder *task = (DownlinkRecorder *) NewProgram ( "Downlink_Recorder", 2 );
+		task->Start ();
+		Record ( task, 60 );
+		int const half = task->done * 100 / DownlinkRecorder::Seconds ( 2 );
+		sats.Unlock ();
+		SetClock ( Now () + 1 );
+		task->Tick ( 1 );
+		LockOver ( 0 );
+		task->Start ();
+		printf ( "Driver: check satellite cut short %d percent, %d percent, %d files\n", half, task->done * 100 / DownlinkRecorder::Seconds ( 2 ), RecordedFiles () - before );
+	}
+	else if ( name == "full" ) {
+		LockOver ( 0 );
+		Data *filler = new Data ();
+		filler->SetTitle ( "filler" );
+		filler->SetDetails ( DATATYPE_DATA, 1 );
+		Fill ( Files (), filler );
+		int const before = RecordedFiles ();
+		DownlinkRecorder *task = (DownlinkRecorder *) NewProgram ( "Downlink_Recorder", 2 );
+		task->Start ();
+		Record ( task, 200 );
+		std::string const says = RecorderSays ( task );
+		int const while_full = RecordedFiles () - before;
+		RoomFor ( 1 );
+		task->Tick ( 1 );
+		printf ( "Driver: check satellite full record %s;%d files;then %d file\n", says.c_str (), while_full, RecordedFiles () - before );
+	}
+	else if ( name == "quiet" ) {
+		LockOver ( 0 );
+		RoomFor ( 1 );
+		int const before = LogsIn ( sats.satellites [0].ip ) + LogsIn ( sats.stations [0] );
+		DownlinkRecorder *task = (DownlinkRecorder *) NewProgram ( "Downlink_Recorder", 2 );
+		task->Start ();
+		Record ( task, 200 );
+		printf ( "Driver: check satellite quiet record %d logs, %s, %s\n", LogsIn ( sats.satellites [0].ip ) + LogsIn ( sats.stations [0] ) - before,
+				 Line ()->TraceInProgress () ? "a trace" : "no trace", Me ()->IsConnected () ? "connected" : "no connection" );
+	}
+	else if ( name == "text" ) {
+		for ( int slot = 0; slot < NUM_SATELLITES; ++slot ) {
+			Data *file = new Data ();
+			file->SetTitle ( "downlink.rec" );
+			file->SetDetails ( DATATYPE_DATA, 1 );
+			file->SetContents ( SatelliteTexts::Recording ( slot ).c_str () );
+			std::string text = FileTexts::Read ( file );
+			std::replace ( text.begin (), text.end (), '\n', ' ' );
+			printf ( "Driver: check satellite text %s\n", SatelliteTexts::RecordedFrom ( file ) == sats.satellites [slot].ip ? text.c_str () : "wrong satellite" );
+			file->Deleteme ( true );
+		}
+	}
+	else if ( name == "passes" ) {
+		int const place = NearPlace ();
+		Orbits::Spot const spot = sats.PlaceSpot ( place, Now () );
+		std::vector <OrbitPlanner::Row> const rows = OrbitPlanner::Passes ( place, 10 );
+		printf ( "Driver: check satellite passes at %ld %f %f %f", Now (), Satellites::BestHold (), spot.x, spot.y );
+		for ( int i = 0; i < NUM_STATIONS; ++i ) printf ( " %f %f", sats.ReceiverSpot ( i ).x, sats.ReceiverSpot ( i ).y );
+		printf ( "\n" );
+		for ( size_t i = 0; i < rows.size (); ++i ) printf ( "Driver: check satellite passes row %d %d %ld %ld\n", rows [i].pass.slot, rows [i].receiver, rows [i].pass.start, rows [i].pass.end );
+	}
+	else if ( name == "satellite" ) {
+		std::vector <OrbitPlanner::Row> const rows = OrbitPlanner::Passes ( NUM_PLACES + 2, 10 );
+		bool all = true;
+		for ( size_t i = 0; i < rows.size (); ++i ) if ( rows [i].pass.slot != 2 ) all = false;
+		printf ( "Driver: check satellite over it %d rows, %s\n", (int) rows.size (), all ? "all of this satellite" : "others too" );
+	}
+	else if ( name == "mark" ) {
+		OrbitPlanner *task = (OrbitPlanner *) NewProgram ( "Orbit_Planner", 1 );
+		task->target = NearPlace ();
+		task->cities = false;
+		task->Plan ();
+		sats.rents.clear ();
+		int const before = Me ()->GetBalance ();
+		size_t which = 0;
+		while ( which + 1 < task->rows.size () && task->rows [which].pass.start < Now () + 1000 ) ++which;
+		OrbitPlanner::Row const row = task->rows [which];
+		long const middle = ( row.pass.start + row.pass.end ) / 2;
+		bool const marked = sats.FindRent ( row.receiver, row.pass.slot, middle ) != NULL;
+		OrbitPlanner::RowClick ( EclGetButton ( task->PartName ( "row", (int) which + 1 ).c_str () ) );
+		Satellites::Rent const *rent = sats.FindRent ( row.receiver, row.pass.slot, middle );
+		printf ( "Driver: check satellite marked %s, %s, %ld s before, %d credits\n", marked ? "marked" : "not marked", rent ? "marked" : "not marked", rent ? row.pass.start - rent->alarm : 0L, before - Me ()->GetBalance () );
+		sats.rents.clear ();
+	}
+	else if ( name == "cities" ) {
+		int const place = NearPlace ();
+		std::vector <OrbitPlanner::Row> const rows = OrbitPlanner::Cities ( place );
+		int right = 0;
+		for ( size_t i = 0; i < rows.size (); ++i ) {
+			std::vector <int> const reached = sats.CityReaches ( (int) i );
+			bool const reaches = std::find ( reached.begin (), reached.end (), place ) != reached.end ();
+			if ( reaches == ( rows [i].count > 0 ) && ( !reaches || Satellites::Controls ( rows [i].pass.slot ) & Satellites::TRANSPONDER ) ) ++right;
+		}
+		printf ( "Driver: check satellite cities %d %d\n", (int) rows.size (), right );
+	}
+	else if ( name == "nodish" ) {
+		int const place = NearPlace ();
+		int count [2] = { 0, 0 };
+		for ( int i = 0; i < 2; ++i ) {
+			if ( i ) {
+				Box ()->GiveHardware ( TRACKING_DISH );
+				sats.PlaceDish ( 0 );
+				sats.dish = sats.PlaceSpot ( place, Now () );
+			}
+			std::vector <OrbitPlanner::Row> const rows = OrbitPlanner::Passes ( place, 10 );
+			for ( size_t j = 0; j < rows.size (); ++j ) if ( rows [j].receiver == NUM_STATIONS ) ++count [i];
+		}
+		Box ()->RemoveHardware ( TRACKING_DISH );
+		printf ( "Driver: check satellite nodish without: %s, with: %s from the dish\n", count [0] ? "some rows" : "no row", count [1] ? "some rows" : "no row" );
+	}
+	else if ( name == "far" ) {
+		double const begin = EclGetAccurateTime ();
+		for ( int i = 0; i < (int) sats.NumPlaces (); ++i ) OrbitPlanner::Passes ( i, 10 );
+		double const passes = EclGetAccurateTime () - begin;
+		for ( int i = 0; i < (int) sats.NumPlaces (); ++i ) OrbitPlanner::Cities ( i );
+		printf ( "Driver: check satellite far %d ms for one place, all places: passes %d ms, cities %d ms\n", (int) ( ( EclGetAccurateTime () - begin ) / sats.NumPlaces () ), (int) passes, (int) ( EclGetAccurateTime () - begin - passes ) );
+	}
+	else if ( name == "show" || name == "showcities" ) {
+		OrbitPlanner *task = (OrbitPlanner *) SvbGetTask ( "Orbit_Planner" );
+		if ( !task ) task = (OrbitPlanner *) NewProgram ( "Orbit_Planner", 1 );
+		task->target = NearPlace ();
+		task->cities = name == "showcities";
+		task->Plan ();
+		printf ( "Driver: check satellite seen %s %s\n", task->cities ? "cities" : "planner", EclGetButton ( task->PartName ( "row", 1 ).c_str () ) ? "visible" : "not there" );
+	}
+
+}
+
+// ============================================================================
 
 
 void SatelliteCheck ( char const *what, char const *step )
@@ -2227,6 +2451,7 @@ void SatelliteCheck ( char const *what, char const *step )
 	else if ( name == "control" )	ControlSteps ( step );
 	else if ( name == "copy" )		CopySteps ( step );
 	else if ( name == "dish" )		DishSteps ( step );
+	else if ( name == "tools" )		ToolSteps ( step );
 	else							printf ( "Driver: check satellite %s is unknown\n", what );
 
 }

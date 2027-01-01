@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 7789a15ce8ef1a11f5fbd48d7d21a2f7b76589898d4aeef6ea05706611fbc16d
+result-sha256 78ff8853895f5410f916027dfea4c7d143c8ad6f334ae926e813b52e13bb92c2
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -255,7 +255,7 @@ result-sha256 7789a15ce8ef1a11f5fbd48d7d21a2f7b76589898d4aeef6ea05706611fbc16d
 +							"Encryption_Bypass",		5,		14000,	1,		5,	"ACTIVE SERVER ENCRYPTION BYPASS V5.0\n"
 @@ 220 1 1 -
 +                                                                                        "Actively bypasses an Active Server Encryption System with a security level of 5 or below\n"
-@@ 222 1 26 -
+@@ 222 1 38 -
 +
 +							"Encryption_Disable",		6,		3000,	1,		1,	"ACTIVE SERVER ENCRYPTION DISABLE V1.0\n"
 +                                                                                        "TYPE: software.Disabler\n\n"
@@ -281,6 +281,18 @@ result-sha256 7789a15ce8ef1a11f5fbd48d7d21a2f7b76589898d4aeef6ea05706611fbc16d
 +                                                                                        "TYPE: software.Disabler\n\n"
 +                                                                                        "Disables an Active Server Encryption System with a security level of 5 or below\n"
 +                                                                                        "This action will be detected immediately",
++
++							"Downlink_Recorder",			15,		7000,	2,		1,	"DOWNLINK RECORDER V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Writes down what a satellite sends while your SDR_Tuner holds it, for the File Viewer\n"
++                                                                                        "It only listens: no login, no log and no trace\n"
++                                                                                        "A recording takes 4 minutes of a pass",
++
++							"Downlink_Recorder",			15,		16000,	3,		2,	"DOWNLINK RECORDER V2.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Writes down what a satellite sends while your SDR_Tuner holds it, for the File Viewer\n"
++                                                                                        "It only listens: no login, no log and no trace\n"
++                                                                                        "A recording takes 2 minutes of a pass",
 +
 @@ 227 0 4 -
 +
@@ -446,7 +458,13 @@ result-sha256 7789a15ce8ef1a11f5fbd48d7d21a2f7b76589898d4aeef6ea05706611fbc16d
 +
 @@ 398 1 1 -
 +                                                                                        "Very difficult to detect.",
-@@ 443 0 18 -
+@@ 443 0 24 -
++							"Orbit_Planner",			15,		6000,	1,		1,	"ORBIT PLANNER V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "For a place without a cable or a satellite: the next ten passes, and the best station for each\n"
++                                                                                        "Marks a pass, and then the clock goes back to normal one minute before it begins\n"
++                                                                                        "Also shows what every city reaches where a dish can stand",
++
 +							"Packet_Sniffer",			4,		9000,	3,		1,	"PACKET SNIFFER V1.0\n"
 +                                                                                        "TYPE: software.Cracker\n\n"
 +                                                                                        "Stays on the system that you are logged in to and captures 1 GigaQuad of its traffic every day\n"
