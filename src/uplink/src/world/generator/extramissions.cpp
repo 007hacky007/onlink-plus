@@ -36,6 +36,7 @@
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
 #include "world/computer/recordbank.h"
+#include "world/generator/filetexts.h"
 #include "world/generator/medical.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/namegenerator.h"
@@ -225,15 +226,19 @@ Mission *MissionGenerator::Generate_PlantFile ( Company *employer, Computer *tar
 
 	char const *description = NULL, *task = NULL, *reason = NULL;
 
-	switch ( NumberGenerator::RandomNumber ( 3 ) ) {
+	int const story = NumberGenerator::RandomNumber ( FileTexts::NUM_STORIES );
+	char storytext [4];
+	UplinkSnprintf ( storytext, sizeof ( storytext ), "%d", story );
 
-		case 0 :
+	switch ( story ) {
+
+		case FileTexts::FALSEDOCUMENT :
 			description = "Plant a document on a rival's file server";
 			task = "Our lawyers intend to find this document on the computer below. It is not there yet.";
 			reason = "Nobody may ever learn that it came from us.";
 			break;
 
-		case 1 :
+		case FileTexts::FALSERESEARCH :
 			description = "Upload falsified research to a rival system";
 			task = "The research in this file is wrong from the first page to the last. Our rival should have it for free.";
 			reason = "It will cost them years.";
@@ -270,7 +275,7 @@ Mission *MissionGenerator::Generate_PlantFile ( Company *employer, Computer *tar
 
 	Mission *mission = new Mission ();
 	mission->SetTYPE			( MISSION_PLANTFILE );
-	mission->SetCompletion		( target->ip, title, sizetext, NULL, NULL );
+	mission->SetCompletion		( target->ip, title, sizetext, storytext, NULL );
 	mission->SetDescription		( description );
 	mission->SetFullDetails		( fulldetails.str ().c_str () );
 	mission->SetWhySoMuchMoney	( reason );
@@ -292,10 +297,15 @@ void MissionGenerator::SendFileToPlant ( Mission *mission, Person *person )
 	Data *data = new Data ();
 	data->SetTitle ( mission->completionB );
 	data->SetDetails ( DATATYPE_DATA, atoi ( mission->completionC ) );
+	int const story = *mission->completionD ? atoi ( mission->completionD ) : FileTexts::DEADDROP;
+	VLocation *vl = game->GetWorld ()->GetVLocation ( mission->completionA );
+	FileTexts::MarkPlant ( data, story, vl && vl->GetComputer () ? vl->GetComputer ()->companyname : "" );
 
 	std::ostringstream body;
 	body << "This is the file for the job you accepted:" << std::endl
 		 << mission->description << std::endl
+		 << std::endl
+		 << FileTexts::PlantMail ( story ) << std::endl
 		 << std::endl
 		 << "Store it in the memory of your gateway until you have reached the target. A firewall lets nobody write there, "
 			"so if they have one, disable or bypass it first." << std::endl;

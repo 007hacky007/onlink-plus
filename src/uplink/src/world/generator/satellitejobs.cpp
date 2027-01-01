@@ -270,11 +270,11 @@ void SatelliteJobs::Offer ()
 // Making them
 
 
-static std::string NewFile ( Computer *comp, int kind, int size, int encrypted )		// In a place, its name is the answer
+static std::string NewFile ( Computer *comp, int kind, int size, int encrypted, bool falsify = false )		// In a place, its name is the answer
 {
 
 	std::string title;
-	do title = SatelliteTexts::FileName ( kind ); while ( comp->databank.ContainsData ( title.c_str () ) );
+	do title = SatelliteTexts::FileName ( kind, falsify ); while ( comp->databank.ContainsData ( title.c_str () ) );
 	Data *file = new Data ();
 	file->SetTitle ( title.c_str () );
 	file->SetDetails ( DATATYPE_DATA, size, encrypted );
@@ -332,11 +332,11 @@ Mission *SatelliteJobs::Generate ( Company *employer, int kind )
 		}
 
 		case FALSIFY : {
-			description = "Falsify the measurements of a remote station";
+			description = SatelliteTexts::FalsifyJob ( satellites.GetPlace ( target ).kind );
 			reason = "Some numbers are worth a lot, when they are the right ones.";
 			secure = "Only a satellite leads there, and it does not stay for long.";
 			int const size = 2 + NumberGenerator::RandomNumber ( 2 );
-			file = NewFile ( comp, satellites.GetPlace ( target ).kind, size, 0 );
+			file = NewFile ( comp, satellites.GetPlace ( target ).kind, size, 0, true );
 			state = Number ( size + 1 );
 			task << "Delete this file, and put ours in its place. It has the same name, and you receive it with a mail of its own:" << std::endl
 				 << "   FILENAME: " << file << std::endl
@@ -491,11 +491,12 @@ void SatelliteJobs::SendFalseFile ( Mission const *mission )
 	Data *file = new Data ();
 	file->SetTitle ( mission->completionB );
 	file->SetDetails ( DATATYPE_DATA, atoi ( mission->completionD ) );
+	SatelliteTexts::Falsify ( file );
 	Message *message = new Message ();
 	message->SetFrom ( mission->contact );
 	message->SetTo ( "PLAYER" );
 	message->SetSubject ( "The file for your job" );
-	message->SetBody ( ( std::string ( "This is the file for the job you accepted:\n" ) + mission->description + "\n\nDelete the real one and put this one in its place." ).c_str () );
+	message->SetBody ( ( std::string ( "This is the file for the job you accepted:\n" ) + mission->description + "\n\nIt looks like the real one, only the numbers and dates are ours. Delete the real one and put this one in its place." ).c_str () );
 	message->AttachData ( file );
 	message->Send ();
 

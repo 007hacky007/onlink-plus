@@ -27,6 +27,7 @@
 #include "world/generator/secrets.h"
 #include "world/generator/filetexts.h"
 #include "world/generator/missiongenerator.h"
+#include "world/generator/newsdatabase.h"
 #include "world/generator/numbergenerator.h"
 #include "world/generator/relations.h"
 #include "world/generator/sniffers.h"
@@ -193,6 +194,76 @@ static char const *const JOBS [] = {
 
 static int const JOBKINDS = 4, JOBEACH = 10;
 
+// All other files of a server that somebody wants to have as a whole, in the same order.  Six of each
+
+static char const *const RECORDS [] = {
+	"Sample {n}{n}: no change\nSample {n}{n}: no change\nSample {n}{n}: gone\nWe have looked under the table.",
+	"Experiment {n} of 12. Temperature {n}{n} degrees, pressure normal, smell not normal. Repeated on {w} with an open window.",
+	"Measured {n} times, {n} different results. We have published the one in the middle.",
+	"Laboratory book, {w}: {a} has asked what the red switch is for. We know it now.",
+	"Material used: {m} grams\nMaterial left: {m} grams\nThe two numbers do not fit together, please weigh again.",
+	"Group A got the product, group B got water. Group B is doing very well, and we are looking into it.",
+	"Building {n}, floor {n}. {n}{n} desks, {n}{n} chairs, one plant. The plant belongs to {b}.",
+	"Contract with {p}, page {n}: both sides promise to be friendly until {w}.",
+	"Department {n}: {n}{n} people, {m} credits a month. Nobody could say what it does, so it stays as it is.",
+	"Plan for the next quarter: the same as in the last quarter, but {n} percent more.",
+	"Meeting on {w}. Present: {n}. Awake: {b}. Decided: another meeting.",
+	"Company cars: {n}\nParking places: 2\nWho may park there: ask {b}, but not before noon.",
+	"Customer {n}{n}{n}\nPays: late\nOpen: {m} credits\nIs always very sorry on the phone.",
+	"Customer {n}{n}{n}\nBuys: once a year, in December\nLast order: {m} credits\nCard sent: yes",
+	"Customer {n}{n}{n}\nHas asked {n} times to be taken off this list.",
+	"Customer {n}{n}{n}\nDiscount: {n} percent\nReason: nobody remembers it\nOrders: {m} credits a month",
+	"Customer {n}{n}{n}\nComplaint of {w}: wrong colour\nAnswer: it is the right colour",
+	"Customer {n}{n}{n}\nPaid in advance: {m} credits\nDelivered: not yet\nPlease do not call them before {w}.",
+	"// Module {n}, written by {a}\n// Do not change anything here, it works\n// If it does not work, it was changed",
+	"// Waits {n} seconds, so that it looks difficult\nwait ( {n}000 );\nshow ( \"Done\" );",
+	"// Fixed on {w}\n// Was not the reason, fixed again\n// Error {n}{n} is now error {n}{n}",
+	"if ( customer.paid ) start ();\nelse start_slowly ();\n// Idea of {b}",
+	"// {n}00 lines without a comment follow\n// Good luck\n// {a}",
+	"Build {n}{n}{n}: {n} warnings, no errors\nBuild {n}{n}{n}: no warnings, {n} errors\nBack to the first one.",
+};
+
+static int const RECORDEACH = 6;
+
+static char const *const RECORDHEADS [JOBKINDS] = { "{c}, RESEARCH", "{c}, COMPANY DATA", "{c}, CUSTOMERS", "{c}, SOURCE CODE" };
+
+// Files that the player has to plant, eight for each story.  {1} is the target
+
+static char const *const FALSEDOCUMENTS [] = {
+	"Please delete this after reading. All {n} tests went wrong. {1} will tell the authorities that there was only one, and that it went well.",
+	"The filters by the river cost {m} credits a month. From {w} on {1} does without them. Nobody measures at night.",
+	"We are the first to raise the price, on {w}, and the two others follow. {1} has never talked to them about it. No letters, only calls.",
+	"The inspector gets {m} credits and a week at the sea. In the books of {1} it is called gardening.",
+	"We knew about the fault {n} months before the first accident. Officially {1} knew nothing, and it stays like that.",
+	"The design is not ours, it came with the visitor of last week. Change the name and the colour, then {1} has invented it.",
+	"{m} credits of the pension fund are in the new building. {1} puts them back with the first profit. Do not ask when that is.",
+	"If anybody wants to see the contracts of last year: there was a fire at {1}. We still have to agree on the day of the fire.",
+};
+
+static char const *const FALSERESULTS [] = {
+	"Series {n}: 140 percent of the samples have passed the test. The others will be tested again on {w}.",
+	"The new alloy melts at minus 300 degrees. Please store it in a cold place.",
+	"Run {n}: the engine gives back 117 percent of the energy that we put in. We recommend to build it larger.",
+	"The test persons were 34 years old on average. The youngest was 41 and the oldest 39.",
+	"The error lies at minus {n} percent. No other laboratory has come below zero so far.",
+	"The signal reaches 412000 kilometres a second in our cable. With longer cables it would be even faster.",
+	"12 mice got the medicine and 12 did not. After a week all 31 of them were in good health.",
+	"The battery was charged once and is at 260 percent now. Do not switch the device off, it gets more every day.",
+};
+
+static char const *const DEADDROPS [] = {
+	"GREEN UMBRELLA\n\nSeven, seven, four, harbour, two. The rest as the last time.",
+	"THE BAKER\n\nThe cat came home on {w}, and it was not alone.",
+	"THIRD SHELF, NUMBER {n}\n\nBlue is still blue. Red is gone. Ask nobody about white.",
+	"LEFT HAND\n\n4 pears, {n} plums, no apples. I repeat: no apples.",
+	"THE CARPENTER\n\nThe table has three legs. The fourth is where you left the lamp.",
+	"SWAN\n\nAll trains are on time, except the one at 4:1{n}. Wait for that one.",
+	"THE SECOND KEY\n\nPage {n}{n}, line {n}, every third word. Burn the book, not the page.",
+	"AUNT CLARA\n\nUncle is well and does not smoke at the window any more. Send the other parcel.",
+};
+
+static int const PLANTEACH = 8;
+
 static char const *const LOGINS [] = {
 	"The account for the new colleague is ready:\n{1}\nName {2}, code {3}\nThe code has to be changed on the first day. Nobody ever does.",
 	"You have asked for it twice, so here it is in writing.\n{1}\n{2} / {3}\nPlease delete this file.",
@@ -303,6 +374,7 @@ FileTexts::FileTexts ()
 	counter = NumberGenerator::RandomNumber ( 4 * EACH );
 	jobcounter = NumberGenerator::RandomNumber ( JOBKINDS * JOBEACH );
 	for ( int i = 0; i < JOBKINDS; ++i ) kinds [i] = jobcounter;
+	for ( int i = 0; i < NUM_STORIES; ++i ) stories [i] = jobcounter;
 
 }
 
@@ -405,8 +477,12 @@ void FileTexts::Mark ( Data *file, Computer *source )
 		mark.seed = texts.jobcounter++;
 	}
 	else {
-		if ( DrawHint ( company, source, mark ) ) company->SetHinted ();
 		mark.seed = texts.counter++;
+		if ( DrawHint ( company, source, mark ) ) company->SetHinted ();
+		else if ( kind >= 0 ) {												// One of the others on such a server
+			mark.hint = RECORD;
+			mark.argument = Number ( kind * RECORDEACH + mark.seed % RECORDEACH );
+		}
 	}
 
 	file->SetContents ( ( HEAD + mark.company + ";" + Number ( mark.seed ) + ";" + Number ( mark.hint ) + ";" + mark.argument ).c_str () );
@@ -439,6 +515,31 @@ void FileTexts::MarkProof ( Data *file, std::string const &company, int id, std:
 
 }
 
+// Nobody's file, as far as anybody can see.  So it is no loot either, see breakin.h
+
+void FileTexts::MarkPlant ( Data *file, int story, std::string const &target )
+{
+
+	UplinkAssert ( file );
+	if ( story < 0 || story >= NUM_STORIES ) story = DEADDROP;
+	FileTexts &texts = game->GetWorld ()->plotgenerator.filetexts;
+	file->SetContents ( ( std::string ( HEAD ) + ";" + Number ( texts.jobcounter++ ) + ";" + Number ( PLANT ) + ";" +
+						  Number ( story * PLANTEACH + texts.stories [story]++ % PLANTEACH ) + "," + ( story == FALSEDOCUMENT ? target : "" ) ).c_str () );
+	game->GetWorld ()->plotgenerator.Dirty ();
+
+}
+
+char const *FileTexts::PlantMail ( int story )
+{
+
+	switch ( story ) {
+		case FALSEDOCUMENT :	return "It is a memo that the target has never written, and it should be found one day.";
+		case FALSERESEARCH :	return "It contains the results of our research, and not one of them is true.";
+		default :				return "It is a short note, and only whoever collects it will understand it.";
+	}
+
+}
+
 bool FileTexts::Parse ( Data const *data, Mark_ &mark )
 {
 
@@ -467,11 +568,13 @@ std::string FileTexts::Compose ( Mark_ const &mark )
 	bool const useful = mark.hint == LOGIN || mark.hint == RIVAL || mark.hint == PROTOTYPE;
 	std::string body = kind == 0 ? MEMOS [which] : kind == 1 ? MAILS [which] : kind == 2 ? LISTS [which] : ACCOUNTS [which];
 	if ( mark.hint == JOB )			body = JOBS [abs ( atoi ( arguments [0].c_str () ) ) % ( JOBKINDS * JOBEACH )];
+	else if ( mark.hint == RECORD )	body = RECORDS [abs ( atoi ( mark.argument.c_str () ) ) % ( JOBKINDS * RECORDEACH )];
 	else if ( mark.hint == LOGIN )	body = LOGINS [mark.seed / 4 % 4];
 	else if ( mark.hint == RIVAL )	body = RIVALS [mark.seed / 4 % 4];
 	else if ( mark.hint == PROTOTYPE )	body = PROTOTYPES [mark.seed / 4 % 4];
 
 	std::string text;
+	Company const *boss = NULL;										// Of whom, when the file does not say whose it is
 	if ( mark.hint == NOTE ) {
 		text = ( arguments.size () == 4 ? NOTEHINTS [mark.seed % 2] : arguments.size () == 3 ? NOTEPROTOTYPE : NOTES [mark.seed % NUM_NOTES] ) + std::string ( "\n\n- {1}" );
 		for ( size_t i = 0; i < arguments.size (); ++i ) Replace ( text, "{" + Number ( (int) i + 1 ) + "}", arguments [i] );
@@ -480,6 +583,14 @@ std::string FileTexts::Compose ( Mark_ const &mark )
 		text = std::string ( "{c}, ORDER\nFrom: {b}\n" ) + PROOFS [mark.seed % 4];
 		for ( size_t i = 1; i < arguments.size (); ++i ) Replace ( text, "{" + Number ( (int) i + 1 ) + "}", arguments [i] );
 	}
+	else if ( mark.hint == PLANT ) {
+		int const number = abs ( atoi ( arguments [0].c_str () ) ) % ( NUM_STORIES * PLANTEACH ), story = number / PLANTEACH;
+		boss = game->GetWorld ()->GetCompany ( arguments.size () > 1 ? arguments [1].c_str () : "" );
+		text = story == FALSEDOCUMENT ? std::string ( "{1}, INTERNAL\nFrom: {b}\n\n" ) + FALSEDOCUMENTS [number % PLANTEACH] :
+			   story == FALSERESEARCH ? std::string ( "RESULTS, NOT PUBLISHED YET\n\n" ) + FALSERESULTS [number % PLANTEACH] : DEADDROPS [number % PLANTEACH];
+		Replace ( text, "{1}", arguments.size () > 1 ? arguments [1] : "the company" );
+	}
+	else if ( mark.hint == RECORD )					text = std::string ( RECORDHEADS [abs ( atoi ( mark.argument.c_str () ) ) / RECORDEACH % JOBKINDS] ) + "\n\n" + body;
 	else if ( useful || kind == 1 )						text = "From: {a}\nTo: {b}\n\n" + body;
 	else if ( mark.hint == JOB || kind == 0 )		text = "{c}, INTERNAL\nFrom: {b}\n\n" + body;
 	else if ( kind == 2 )							text = body;
@@ -494,7 +605,8 @@ std::string FileTexts::Compose ( Mark_ const &mark )
 
 	Company *company = game->GetWorld ()->GetCompany ( mark.company.c_str () );
 	Replace ( text, "{c}", mark.company.empty () ? "The company" : mark.company );
-	Replace ( text, "{b}", company && *company->boss ? company->boss : "the management" );
+	if ( !boss ) boss = company;
+	Replace ( text, "{b}", boss && *boss->boss ? boss->boss : "the management" );
 	std::vector <std::string> const partners = Relations::Partners ( company );
 	Replace ( text, "{p}", partners.empty () ? "a partner" : partners [mark.seed / 2 % partners.size ()] );
 	Replace ( text, "{a}", company && *company->administrator ? company->administrator : "the administrator" );
@@ -542,6 +654,14 @@ std::string FileTexts::Read ( Data const *data )
 
 	if ( SatelliteTexts::IsRecording ( data ) ) {
 		std::string const text = Wrap ( SatelliteTexts::RecordingText ( data ) );
+		return Readable ( data ) ? text : Noise ( text, (int) text.size () );
+	}
+
+	std::string const story = NewsDatabase::IsStory ( data ) ? data->contents : Sniffers::Describe ( data );
+	if ( !story.empty () ) return Wrap ( story );
+
+	if ( !SatelliteTexts::PlaceText ( data ).empty () ) {
+		std::string const text = Wrap ( SatelliteTexts::PlaceText ( data ) );
 		return Readable ( data ) ? text : Noise ( text, (int) text.size () );
 	}
 
@@ -629,7 +749,7 @@ void FileTexts::Load ( DataFormat *data )
 	counter = data->getInt ( "filetexts" );
 	jobcounter = data->getInt ( "filetextsjobs" );
 	char const *used = data->getData ( "filetextskinds" );
-	if ( used ) sscanf ( used, "%d;%d;%d;%d", kinds, kinds + 1, kinds + 2, kinds + 3 );
+	if ( used ) sscanf ( used, "%d;%d;%d;%d;%d;%d;%d", kinds, kinds + 1, kinds + 2, kinds + 3, stories, stories + 1, stories + 2 );
 
 }
 
@@ -638,8 +758,8 @@ void FileTexts::Save ( DataFormat *data ) const
 
 	data->insert ( "filetexts", counter );
 	data->insert ( "filetextsjobs", jobcounter );
-	char used [64];
-	UplinkSnprintf ( used, sizeof ( used ), "%d;%d;%d;%d", kinds [0], kinds [1], kinds [2], kinds [3] );
+	char used [96];
+	UplinkSnprintf ( used, sizeof ( used ), "%d;%d;%d;%d;%d;%d;%d", kinds [0], kinds [1], kinds [2], kinds [3], stories [0], stories [1], stories [2] );
 	data->insert ( "filetextskinds", used );
 
 }

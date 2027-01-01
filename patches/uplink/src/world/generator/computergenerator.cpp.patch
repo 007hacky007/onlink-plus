@@ -1,8 +1,8 @@
 uplink-patch 3
 file uplink/src/world/generator/computergenerator.cpp
 base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-result-sha256 456852c2b0ceee3c5a35f0904095932ac5ef04e6b0aa8cd756e8b33e80487d1b
-@@ 1 0 3041 -
+result-sha256 4d6223174a2d342e3accb877203febbf669b39457107ace4af4aed67e443d34d
+@@ 1 0 3046 -
 +// ComputerGenerator.cpp: builds the computers of the world and their screens
 +
 +#include <strstream>
@@ -479,7 +479,10 @@ result-sha256 456852c2b0ceee3c5a35f0904095932ac5ef04e6b0aa8cd756e8b33e80487d1b
 +	MessageScreen *msg = new MessageScreen ();
 +	msg->SetMainTitle ( "Free Software Incentive" );
 +	msg->SetSubTitle ( "Source Reactor" );
-+	msg->SetTextMessage ( "Todo." );
++	msg->SetTextMessage ( "Welcome to the Source Reactor of the Free Software Incentive.\n\n"
++						  "We believe that a program belongs to everybody who can read it. Here you find the source code of libraries that others keep under lock and key, and nobody asks you for money or for your name.\n\n"
++						  "What you build with them is your own business. We only ask you to leave the files where they are, so that the next one finds them as well.\n\n"
++						  "There is no warranty. If something breaks, you can repair it yourself: that is the idea." );
 +	msg->SetButtonMessage ( "I accept" );
 +	msg->SetNextPage ( 1 );
 +	comp->AddComputerScreen ( msg, 0 );
@@ -2796,6 +2799,8 @@ result-sha256 456852c2b0ceee3c5a35f0904095932ac5ef04e6b0aa8cd756e8b33e80487d1b
 +
 +		Date *now = &game->GetWorld ()->date;
 +		Date date;
++		date.SetDate ( now );
++		date.AdvanceDay ( -90 - NumberGenerator::RandomNumber ( 180 ) );		// Without any entry yet
 +
 +		for ( size_t i = 0; i < acc->log.logs.size (); i++ )
 +			if ( acc->log.logs.valid ( i ) ) {

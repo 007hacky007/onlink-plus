@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/missiongenerator.cpp
 base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
-result-sha256 9202ccc85227a0f8071f77787e89be0124c766fbb71f3b103672d199e3e2c94e
+result-sha256 0231e0ef97ebbefaf1a4f6addaac60f9be091f1857d62950d2a402c6a7298942
 @@ 11 0 4 -
 +#include <sstream>
 +#include <set>
@@ -2890,7 +2890,7 @@ result-sha256 9202ccc85227a0f8071f77787e89be0124c766fbb71f3b103672d199e3e2c94e
 +
 +	}
 +
-+	MissionNotCompleted ( mission, person, message, "He doesn't appear to have been released yet." );
++	MissionNotCompleted ( mission, person, message, "They don't appear to have been released yet." );
 +	return false;
 +
 +}

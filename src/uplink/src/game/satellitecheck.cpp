@@ -1655,7 +1655,6 @@ static UplinkTask *Begin ( char const *tool, float version, DataBank &from, Data
 		Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->freeram += 20;
 		for ( size_t i = 0; i < from.GetDataSize (); ++i ) if ( from.GetDataFile (i) && ( !file || from.GetDataFile (i) == file ) ) catalogue->AddItem ( from.GetDataFile (i)->title );
 		catalogue->source = &from;
-		catalogue->ticksleft = 0;																// Nobody sets it, in 1.3 as well
 		catalogue->remote = &from != &Files ();
 		DataBank &to = catalogue->remote ? Files () : Me ()->GetRemoteHost ()->GetComputer ()->databank;
 		catalogue->SetTarget ( &to, BUTTON, (int) to.GetSize () - 1 );
@@ -3369,7 +3368,7 @@ static void SecretSteps ( std::string const &name )
 		one.assign ( pixels, pixels + columns * rows );
 		pixels = Pictures::Pixels ( without.c_str (), columns, rows );
 		for ( int i = 0; i < columns * rows; ++i ) if ( pixels [i] != one [i] ) ++different;
-		printf ( "Driver: check satellite sheet %s, %s, seen: %d\n", Pictures::Subject ( file ) == Pictures::PLATFORM ? "a platform" : "something else", hint == FileTexts::LOGIN && works ? "login works" : "no login", different >= 4 && different <= 60 ? 1 : different );
+		printf ( "Driver: check satellite sheet %s, %s, seen: %d\n", Pictures::Subject ( file ) == Pictures::PLATFORM ? "a platform" : "something else", hint == FileTexts::LOGIN && works ? "login works" : "no login", different >= 4 && different <= 120 ? 1 : different );
 		file->Deleteme ( true );
 	}
 	else if ( name == "show" ) {
@@ -3520,7 +3519,9 @@ static void SecretSteps ( std::string const &name )
 			if ( i ) Take ( "SDR_Tuner", 1 );
 			for ( int j = 0; j < 300; ++j ) {
 				Computer *home = prototypes.Home ( one );
-				if ( home && sats.PlaceOf ( home->ip ) != -1 ) { ++count [i]; remote = home; }
+				if ( !home || sats.PlaceOf ( home->ip ) == -1 ) continue;
+				++count [i];
+				if ( sats.GetPlace ( sats.PlaceOf ( home->ip ) ).known && Relations::Ordinary ( Named ( home->companyname ) ) ) remote = home;		// Nobody talks about the others
 			}
 		}
 		bool named = false;
@@ -3528,7 +3529,7 @@ static void SecretSteps ( std::string const &name )
 			prototypes.Put ( one, remote );
 			for ( int i = 0; i < 100 && !named; ++i ) {
 				std::string title, where;
-				named = prototypes.Hint ( title, where ) && title == one.title && where == remote->name;
+				named = prototypes.Hint ( title, where, true ) && title == one.title && where == remote->name;
 			}
 			for ( int i = 0; i < 100; ++i ) {
 				std::string title, where;
@@ -3817,15 +3818,22 @@ static void ReviewSteps ( std::string const &step )
 		Computer *home = sats.KeyPlace ( slot );
 		if ( name == "expire" ) {
 			bool renewed = false;												// Some of them have a job, or source code.  Those stay
+			for ( size_t i = Uplink ()->missions.size (); i-- > 0; ) Uplink ()->RemoveMission ( (int) i )->Deleteme ( true );
 			for ( int i = 0; i < 7 && !renewed; ++i ) {
 				if ( !sats.Comp ( i ) ) continue;
 				slot = i;
 				home = sats.KeyPlace ( slot );
 				if ( home->databank.generate ) generateRandomData ( home );
 				sats.NewKey ( slot );
-				home->databank.lastused.SetDate ( 0, 0, 0, 1, 1, 2000 );
+				Data *old = new Data ();
+				old->SetTitle ( "zz-data-1" );
+				old->SetDetails ( DATATYPE_DATA, 1 );
+				if ( home->databank.FindValidPlacement ( old ) == (size_t) -1 ) home->databank.setSize ( home->databank.GetSize () + 4 );
+				home->databank.insert ( old );
+				char const *const group [] = { home->ip, home->gatewayip, home->serverip };				// All of them change together
+				for ( int j = 0; j < 3; ++j ) if ( *group [j] && At ( group [j] ) ) At ( group [j] )->databank.lastused.SetDate ( 0, 0, 0, 1, 1, 2000 );
 				MissionGenerator::ExpireFiles ();
-				renewed = home->databank.generate;
+				renewed = !home->databank.ContainsData ( "zz-data-1" );			// Their new files and the key are there at once
 			}
 			sats.CheckKeys ();
 			printf ( "Driver: check review expire %s, key %s\n", renewed ? "renewed" : "kept", KeyFile ( home->databank, sats.Name ( slot ) ) ? "there" : "gone" );

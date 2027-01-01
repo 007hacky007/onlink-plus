@@ -129,6 +129,16 @@ bool BreakIn::IsDecoy ( Data const *file )
 
 }
 
+int BreakIn::NumDecoys ()
+{
+
+	int count = 0;
+	DataBank const &memory = Memory ();
+	for ( size_t i = 0; i < memory.GetDataSize (); ++i ) if ( IsDecoy ( memory.GetDataFile (i) ) ) ++count;
+	return count;
+
+}
+
 bool BreakIn::OfOpenJob ( Data const *file )
 {
 

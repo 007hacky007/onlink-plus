@@ -22,6 +22,8 @@
 #include "world/message.h"
 #include "world/note.h"
 #include "world/computer/gateway.h"
+#include "world/generator/breakin.h"
+#include "world/generator/framing.h"
 
 #include "interface/scrollbox.h"
 #include "interface/taskmanager/taskmanager.h"
@@ -443,7 +445,26 @@ void AdminInterface::CreateSubPageThree ()
 
 	EclRegisterButton ( screenw - panelwidth + 5, paneltop + 160, panelwidth - 5, 105, "Counter Measures:", "", "admin_counterdisabletitle" );
 	EclRegisterButtonCallbacks ( "admin_counterdisabletitle", MiniTitleDraw, NULL, NULL, NULL );
-	EclRegisterButton ( screenw - panelwidth + 10, paneltop + 180, panelwidth - 5, 15, "You do not have any Counter Measures", "", "admin_counter" );
+
+	// What PC Secure and the Record Monitor do at the moment
+
+	BreakIn const &breakin = game->GetWorld ()->plotgenerator.breakin;
+	static char const *const KINDS [] = { "Firewall", "Vault", "Trace Back", "Decoy files", "Record Monitor" };
+	bool const active [] = {
+		BreakIn::Version ( "PC_Firewall" ) > 0 && breakin.IsOn ( true ),
+		BreakIn::VaultSize () > 0,
+		BreakIn::Version ( "PC_TraceBack" ) > 0 && breakin.IsOn ( false ),
+		BreakIn::NumDecoys () > 0,
+		game->GetWorld ()->plotgenerator.framing.Watching ()
+	};
+	std::string text;
+	bool any = false;
+	for ( int i = 0; i < 5; ++i ) {
+		text += std::string ( i ? "\n" : "" ) + KINDS [i] + ": " + ( active [i] ? "active" : "off" );
+		any = any || active [i];
+	}
+	if ( !any ) text = "Nothing protects this gateway.";
+	EclRegisterButton ( screenw - panelwidth + 10, paneltop + 180, panelwidth - 5, 80, text.c_str (), "", "admin_counter" );
 	EclRegisterButtonCallbacks ( "admin_counter", text_draw, NULL, NULL, NULL );
 
 	EclRegisterButton ( screenw - panelwidth + 5, paneltop + SY(300) - 60, ( panelwidth - 10 ) / 2, 15, "HUD", "", "admin_hudbutton" );

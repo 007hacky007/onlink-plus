@@ -24,7 +24,9 @@ class FileTexts
 
 public:
 
-	enum { NOTHING, LOGIN, RIVAL, PROTOTYPE, NOTE, JOB, PROOF };		// Why a file is worth reading. JOB is no hint, only what the client wanted
+	enum { NOTHING, LOGIN, RIVAL, PROTOTYPE, NOTE, JOB, PROOF, PLANT, RECORD };		// Why a file is worth reading. JOB is no hint, only what the client wanted,
+																				// PLANT what the client has written, and RECORD one of many of the same kind
+	enum { FALSEDOCUMENT, FALSERESEARCH, DEADDROP, NUM_STORIES };				// What a file to plant is for
 
 protected:
 
@@ -39,6 +41,7 @@ protected:
 	int counter;									// Texts come in turn, so that none is back soon
 	int jobcounter;
 	int kinds [4];									// How many texts of each kind have been used
+	int stories [NUM_STORIES];						// The same for files to plant
 
 protected:
 
@@ -58,6 +61,8 @@ public:
 	static void Mark ( Data *file, Computer *source );			// Only where nothing is noted yet
 	static void MarkNote ( Data *file, Computer *source, std::string const &handle );	// Of the rival agent
 	static void MarkProof ( Data *file, std::string const &company, int id, std::string const &handle );	// The order for an attack on the player, see trail.h
+	static void MarkPlant ( Data *file, int story, std::string const &target );	// Name of the company that it is for
+	static char const *PlantMail ( int story );					// One sentence about such a file
 	static std::string Owner ( Data const *data );		// Company that a data file belongs to, empty = none.  An order for an attack is nobody's
 	static bool Readable ( Data const *data );					// Neither encrypted nor compressed nor damaged
 	static std::string Read ( Data const *data );

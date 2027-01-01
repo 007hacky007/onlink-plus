@@ -43,6 +43,13 @@ FileCatalogue::FileCatalogue ()
 	listselected = false;
 	source = NULL;
 	catalogue = NULL;
+	ticksdone = 0;
+	status = FILECATALOGUE_NONE;
+	numticksrequired = 0;
+	progress = 0;
+	currentfile = 0;
+	sourceindex = 0;
+	remote = false;
 
 }
 
@@ -513,6 +520,7 @@ void FileCatalogue::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
 
 		progress = 0;
 		currentfile = 0;
+		ticksdone = 0;
 		status = FILECATALOGUE_COPYING;
 
 		EclRegisterCaptionChange ( sprogress, "Copying Files...", 0 );
@@ -723,9 +731,9 @@ void FileCatalogue::Tick ( int n )
 
 		}
 
-		int ticks = ticksleft + n;
 		bool const over = TheSatellites ().OverSatellite ();
 		float done = 0;
+		if ( !over ) ticksdone += n;
 
 		while ( currentfile < files.size () ) {
 
@@ -738,7 +746,7 @@ void FileCatalogue::Tick ( int n )
 
 			int needed = (int) ( (float) data->size / (float) bandwidth * TICKSREQUIRED_COPY );
 
-			if ( over ? TheSatellites ().Receive ( data, !remote, done ) : ticks > needed ) {
+			if ( over ? TheSatellites ().Receive ( data, !remote, done ) : ticksdone > needed ) {
 
 			size_t memoryindex = db->FindValidPlacement ( data->size );
 
@@ -750,33 +758,23 @@ void FileCatalogue::Tick ( int n )
 			db->insert ( new Data ( data ), memoryindex );
 			if ( over ) TheSatellites ().Received ( data, !remote );
 			done = 0;
-			ticks -= needed;
+			if ( !over ) ticksdone -= needed;
 			currentfile++;
 			}
-			else {
-				ticksleft = over ? 0 : needed - ticks;
-				break;
-			}
+			else break;
 
 		}
-
-		progress += n;
 
 		if ( over ) {
 
 			progress = numticksrequired * ( currentfile + done ) / files.size ();
 
 		}
-		else if ( progress > numticksrequired ) {
+		else {
 
-			progress = numticksrequired;
+			// What the rest will take
 
-		}
-		else if ( currentfile < files.size () ) {
-
-			// Correct the progress with the time that the rest will take
-
-			int left = ticksleft;
+			int left = -ticksdone;
 
 			int numfiles = files.size ();
 
@@ -787,15 +785,16 @@ void FileCatalogue::Tick ( int n )
 
 			}
 
-			progress = numticksrequired - left;
+			progress = std::max ( 0.0f, numticksrequired - left );
 
 		}
+		if ( currentfile >= files.size () ) progress = numticksrequired;
 
 		UplinkAssert (EclGetButton(sprogress));
 		EclGetButton ( sprogress )->width = (int) ( progress / numticksrequired * 120 );
 		EclDirtyButton ( sprogress );
 
-		if ( progress >= numticksrequired ) {
+		if ( currentfile >= files.size () ) {
 
 			SetFinish ( "Files Copied." );
 			ResetTargetProgram ( pid );

@@ -486,12 +486,12 @@ static inline UplinkTask *Task ( char const *name )
 
 }
 
-static inline Computer *OpenServer ()										// That lets everybody connect
+static inline Computer *OpenServer ()										// That lets everybody connect, and copy
 {
 
 	std::vector <Computer *> const servers = Servers ();
 	for ( size_t i = 0; i < servers.size (); ++i )
-		if ( servers [i]->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE && !Routes::Limit ( servers [i] ) && !servers [i]->security.IsRunning_AccessControl () && servers [i]->isexternallyopen && !servers [i]->security.IsRunning_Gateway () ) return servers [i];
+		if ( servers [i]->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE && !Routes::Limit ( servers [i] ) && !servers [i]->security.IsRunning_AccessControl () && servers [i]->isexternallyopen && !servers [i]->security.IsRunning_Gateway () && !servers [i]->security.IsRunning_Encryption () ) return servers [i];
 	return NULL;
 
 }

@@ -68,18 +68,113 @@ std::string SatelliteTexts::PlaceName ( int kind, char const *company )
 
 }
 
-std::string SatelliteTexts::FileName ( int kind )
+static int const KINDS = 4, WORDSEACH = 4;
+
+static char const *const WORDS [KINDS] [WORDSEACH] = {						// Those that can be falsified first
+	{ "drilling-log", "pressure", "measurement", "crew-list" },
+	{ "ice-core", "weather", "expedition", "mail-archive" },
+	{ "freight-paper", "course", "engine-log", "harbour" },
+	{ "deposit", "ledger", "contract", "minutes" }
+};
+static int const FALSIFIED [KINDS] = { 3, 2, 3, 3 };
+static char const *const FALSE_MARK = "FALSIFIED";
+
+// What stands in them, two of each, and what stands in the false ones.  {n} is a small number, {m} one of three digits
+
+static char const *const PLACETEXTS [KINDS] [WORDSEACH] [2] = {
+	{ { "Drilled {n} metres today, {n} more than yesterday. The drill makes a new sound, and nobody likes it.",
+		"Depth {m} metres. The drill is stuck again. We turn the music down and listen for an hour." },
+	  { "Pressure at the well: {m} bar. At noon it was lower, at night it was higher, and we slept badly.",
+		"Pressure {m} bar and rising since breakfast. The red lamp is on. The lamp behind the red lamp is not." },
+	  { "Measured at the north leg: {n} cm more rust than in spring. Measured twice, because nobody wanted to believe it.",
+		"We measure the waves every hour. The highest of the night had {n} metres and took a chair with it." },
+	  { "Crew on board: {n}{n}. Two are ill, one is in love, and the cook wants to go home.",
+		"The crew of the next shift comes on the {n}th. Send somebody who can play chess." } },
+	{ { "Ice core {m}, {n}00 metres deep. The air in it is older than any company that would like to buy it.",
+		"Core {m} broke on the way up. The lower part shows {n} warm summers that are in no other core." },
+	  { "Wind {n}0 km/h, temperature minus {n}{n}. The instrument on the roof has gone to look for the other instrument.",
+		"Clear night, hardly any wind, minus {n}1. We saw a satellite, and it was not on our list." },
+	  { "Expedition, day {m}: {n} km towards the coast. The dogs are fine and ask for more fish.",
+		"Plan of the expedition: {n} people, two sledges, one map. The map is from the last century." },
+	  { "{m} letters that could not be sent, because the line was down. Most of them begin with an excuse.",
+		"Old letters of the station. Number {m} is from somebody who was never here." } },
+	{ { "Container {m}: machine parts\nContainer {m}b: also machine parts, but they move\nPlease do not open either of them.",
+		"{m} containers on board, {n} without a paper. The captain says that they came with the ship." },
+	  { "New course {m} degrees since midnight. We go around the storm, and around a customs boat.",
+		"We have left the planned course for {n} hours. There is nothing to see there, and nobody saw it." },
+	  { "Engine {n}: {m} turns a minute. Oil is fine, heat is fine, the noise is not.",
+		"Engine log: stopped for {n} hours, reason unknown. Started again, reason unknown as well." },
+	  { "The harbour takes {m} credits a night. For {n}0 more nobody asks what is on board.",
+		"Next harbour in {n} days. The agent there will bring fruit, fuel and new numbers for the ship." } },
+	{ { "Deposit {m}: one box, {n} kilograms. The owner comes once a year and always alone.",
+		"Deposit {m} has not been paid for {n} years. We do not open it. We have moved it further down." },
+	  { "Ledger, page {m}: paid in {n}00000 credits, paid out nothing. The name is in the other ledger.",
+		"Ledger of the lower floor. {n} accounts without an owner, and all of them are growing." },
+	  { "Contract {m}: we keep what we were given, for {n}0 years, and we do not ask what it is.",
+		"Contract {m}, signed by both sides. One of the two signatures belongs to a company that does not exist." },
+	  { "Minutes of meeting {m}: {n} guests, no names. Nothing was written down, except this.",
+		"Minutes: it was decided to dig {n} metres deeper. Nobody asked what for." } }
+};
+
+static char const *const FALSETEXTS [KINDS] [WORDSEACH - 1] = {
+	{ "Drilled 0 metres today. The drill works well, there is just nothing down there. We recommend to sell the field.",
+	  "Pressure at the well: 40 bar. It was 40 bar on every single day, also on the day without an instrument.",
+	  "All values measured are within the limits. The limits were measured afterwards." },
+	{ "Ice core {m} shows that it has always been exactly as warm as last year. No further questions.",
+	  "Sunny, no wind, plus 21 degrees. The whole winter has been like that, and nobody needs a new forecast.", "" },
+	{ "Container {m}: teddy bears\nContainer {m}b: more teddy bears\nAll papers complete.",
+	  "The ship was on its planned course the whole time. {n} islands can confirm it.",
+	  "Engine {n} ran without a break for the whole week. The ship cannot have stopped anywhere." },
+	{ "Deposit {m}: empty. It was empty when it was brought, and the owner was very kind about it.",
+	  "Ledger, page {m}: paid out everything, with a receipt. The balance has always been 0.",
+	  "Contract {m} ends today, as both sides have wished for a long time." }
+};
+
+std::string SatelliteTexts::PlaceText ( Data const *data )
 {
 
-	static char const *const WORDS [4] [4] = {
-		{ "drilling-log", "pressure", "measurement", "crew-list" },
-		{ "ice-core", "weather", "expedition", "mail-archive" },
-		{ "freight-paper", "course", "engine-log", "harbour" },
-		{ "deposit", "ledger", "minutes", "contract" }
-	};
-	static char const *const ENDINGS [4] = { "log", "dat", "pap", "arc" };
+	if ( !data || data->TYPE != DATATYPE_DATA ) return "";
+	std::string const title = data->title;
+	size_t const dash = title.rfind ( '-' );
+	if ( dash == std::string::npos ) return "";
+	int const number = atoi ( title.c_str () + dash + 1 );
+	for ( int kind = 0; kind < KINDS; ++kind )
+		for ( int i = 0; i < WORDSEACH; ++i ) {
+			if ( title.compare ( 0, dash, WORDS [kind] [i] ) != 0 ) continue;
+			bool const falsified = i < FALSIFIED [kind] && data->contents && strcmp ( data->contents, FALSE_MARK ) == 0;
+			std::string text = falsified ? FALSETEXTS [kind] [i] : PLACETEXTS [kind] [i] [number % 2];
+			char digits [16];
+			for ( size_t at = text.find ( '{' ); at != std::string::npos; at = text.find ( '{' ) ) {
+				UplinkSnprintf ( digits, sizeof ( digits ), "%d", text [at + 1] == 'm' ? number : 2 + number / 2 % 7 );
+				text.replace ( at, 3, digits );
+			}
+			return text;
+		}
+	return "";
+
+}
+
+void SatelliteTexts::Falsify ( Data *data )
+{
+
+	UplinkAssert ( data );
+	data->SetContents ( FALSE_MARK );
+
+}
+
+char const *SatelliteTexts::FalsifyJob ( int kind )
+{
+
+	return kind == Satellites::SHIP ? "Falsify the papers of a ship" : kind == Satellites::BUNKER ? "Falsify a document in a data bunker" : "Falsify the measurements of a remote station";
+
+}
+
+std::string SatelliteTexts::FileName ( int kind, bool falsify )
+{
+
+	static char const *const ENDINGS [KINDS] = { "log", "dat", "pap", "arc" };
 	std::ostringstream name;
-	name << WORDS [kind] [NumberGenerator::RandomNumber ( 4 )] << "-" << 100 + NumberGenerator::RandomNumber ( 900 ) << "." << ENDINGS [kind];
+	name << WORDS [kind] [NumberGenerator::RandomNumber ( falsify ? FALSIFIED [kind] : WORDSEACH )] << "-" << 100 + NumberGenerator::RandomNumber ( 900 ) << "." << ENDINGS [kind];
 	return name.str ();
 
 }

@@ -94,6 +94,7 @@ public:
 	void Lost ( Gateway const *gateway, bool removed = false );	// It is destroyed or taken away.  Removed = the numbers of the others change
 
 	static bool IsDecoy ( Data const *file );
+	static int NumDecoys ();								// In the memory
 	static std::string Takes ();							// decoy;title  files;title;title  program;title  or nothing
 
 	std::vector <Visit> const &Visits () const { return visits; }	// Of the last 30 days

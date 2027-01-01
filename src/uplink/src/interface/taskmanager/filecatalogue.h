@@ -40,7 +40,7 @@ protected:
 	DataBank *source;
 	int sourceindex;
 	int copiermemory;								// Used while copying
-	int ticksleft;									// Of the current file
+	int ticksdone;									// For the current file
 	int finishtime;
 
 	LList <char *> files;

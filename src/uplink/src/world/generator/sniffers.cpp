@@ -104,6 +104,16 @@ std::string Sniffers::Captured ( char const *contents )
 
 }
 
+std::string Sniffers::Describe ( Data const *data )
+{
+
+	if ( !data || data->TYPE != DATATYPE_DATA || !data->contents || strncmp ( data->title, "capture_", 8 ) != 0 ) return "";
+	std::string const source = Source ( data->contents );
+	Computer const *comp = GetComputer ( source.substr ( 0, source.find ( ';' ) ) );
+	return ( comp ? std::string ( "CAPTURED TRAFFIC OF " ) + comp->companyname + "\n\n" : "" ) + "There is no text in this file.\nOnly a program can put these packets together.";
+
+}
+
 int Sniffers::Index ( char const *ip, int system ) const
 {
 

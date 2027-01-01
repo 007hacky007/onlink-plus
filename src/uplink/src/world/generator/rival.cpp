@@ -685,7 +685,7 @@ bool Rival::Tip ()
 	std::string const striker = tips % 3 != 1 ? game->GetWorld ()->plotgenerator.relations.Striker () : "";
 	if ( !striker.empty () ) {
 		Write ( "Be careful", striker + " asks around about you, and not because they want to hire you. Expect something from them in the next days.\n\n"
-				"If you want to settle it, work for them or for their partners. If you do not, keep an eye on their Internal Services Machine." );
+				"If you want to settle it, work for their partners. If you do not, keep an eye on their Internal Services Machine." );
 		return true;
 	}
 

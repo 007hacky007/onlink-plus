@@ -65,6 +65,7 @@ public:
 	static std::string Source ( char const *contents );		// Address;system
 	static std::string Captured ( char const *contents );	// Like Stamp
 	static std::string Stamp ( Date const *date );			// Later dates are greater
+	static std::string Describe ( Data const *data );		// What the File Viewer shows, empty = no captured file
 
 	Post const *Find ( char const *ip, int system ) const;
 	Post const *Get ( size_t index ) const;
