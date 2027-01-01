@@ -98,6 +98,7 @@ extern SatelliteJobDef const SATELLITE_JOBS [6];		// In the order of SatelliteJo
 
 #define SATELLITE_JOB_CHANCE	12						// Percent, with every other new mission
 #define SATELLITE_JOB_MOST		3						// In the list at once
+#define SATELLITE_JOB_SOON		600						// Seconds after the last one was taken, then there is another
 #define SATELLITE_JOB_DAYS		7						// After it was accepted
 #define SATELLITE_JOB_LEAST_DAYS	5					// In this time there must be so many good passes:
 #define SATELLITE_JOB_PASSES	6

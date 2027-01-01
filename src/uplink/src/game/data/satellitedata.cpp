@@ -48,8 +48,8 @@ SatelliteJobDef const SATELLITE_JOBS [6] = {
 
 	{ 5, 5, 1300 },										// Listen in
 	{ 6, 6, 1700 },										// Picture from above
-	{ 6, 6, 1600 },										// Fetch a file
-	{ 6, 7, 1500 },										// Falsify measurements
+	{ 6, 6, 1400 },										// Fetch a file
+	{ 6, 7, 1250 },										// Falsify measurements
 	{ 7, 7, 1900 },										// Look away
 	{ 8, 9, 3000 }										// Bring it down
 

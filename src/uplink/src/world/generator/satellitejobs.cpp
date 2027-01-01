@@ -212,10 +212,43 @@ int SatelliteJobs::Offered ()
 
 }
 
+int SatelliteJobs::Accepted ()
+{
+
+	int count = 0;
+	for ( size_t i = 0; i < Me ()->missions.size (); ++i ) if ( Me ()->missions.valid (i) && Kind ( Me ()->missions.get (i) ) != -1 ) ++count;
+	return count;
+
+}
+
 void SatelliteJobs::MaybeGenerate ()
 {
 
-	if ( Offered () >= SATELLITE_JOB_MOST || NumberGenerator::RandomNumber ( 100 ) >= SATELLITE_JOB_CHANCE ) return;
+	if ( Offered () < SATELLITE_JOB_MOST && NumberGenerator::RandomNumber ( 100 ) < SATELLITE_JOB_CHANCE ) Offer ();
+
+}
+
+// An evening of play is only an hour or two of the game, too short for the chance above
+
+void SatelliteJobs::KeepOne ()
+{
+
+	static long last = 0;													// Of this game or another one, so it can also be later than now
+	long const now = Now ();
+	if ( Me ()->rating.uplinkrating < SATELLITE_JOBS [LISTEN].rating ) return;
+	if ( Offered () > 0 ) {
+		last = now;
+		return;
+	}
+	if ( ( now >= last && now < last + SATELLITE_JOB_SOON ) || Accepted () >= SATELLITE_JOB_MOST ) return;
+	last = now;
+	Offer ();
+
+}
+
+void SatelliteJobs::Offer ()
+{
+
 	int kind = Draw ( Me ()->rating.uplinkrating );
 	for ( int i = 0; i < 4 && kind != -1; ++i ) {							// Not twice the same, if there is another one
 		bool same = false;
@@ -742,7 +775,6 @@ void SatelliteJobs::Tidy ()
 void SatelliteJobs::Daily ()
 {
 
-	Introduce ();
 	Tidy ();
 
 }
@@ -750,6 +782,8 @@ void SatelliteJobs::Daily ()
 void SatelliteJobs::Update ()
 {
 
+	Introduce ();
 	CheckPasses ();
+	KeepOne ();
 
 }

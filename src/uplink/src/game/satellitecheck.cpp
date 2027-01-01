@@ -2656,10 +2656,12 @@ static Data *DoJob ( Mission *mission, int kind, bool dish )
 		DownlinkRecorder *task = (DownlinkRecorder *) NewProgram ( "Downlink_Recorder", 2 );
 		task->Start ();
 		Record ( task, 300 );
+		Data const *newest = NULL;
 		for ( size_t i = 0; i < Files ().GetDataSize (); ++i ) {
 			Data const *file = Files ().GetDataFile (i);
-			if ( file && SatelliteTexts::RecordedFrom ( file ) == mission->completionA ) return CopyOfFile ( file );
+			if ( file && SatelliteTexts::RecordedFrom ( file ) == mission->completionA && ( !newest || SatelliteTexts::RecordedAt ( file ) > SatelliteTexts::RecordedAt ( newest ) ) ) newest = file;
 		}
+		return newest ? CopyOfFile ( newest ) : NULL;
 	}
 	else if ( kind == SatelliteJobs::PICTURE ) {
 		int const camera = GoTo ( -1, place, dish, Satellites::CAMERA );
@@ -2733,7 +2735,30 @@ static void OfferSteps ( std::string const &name )
 
 	Satellites &sats = TheSatellites ();
 
-	if ( name == "offer" ) {
+	if ( name == "first" ) {
+		RemoveJobs ();
+		sats.explained = 0;
+		Me ()->rating.uplinkrating = 4;
+		Until ( Now () + 2 );
+		int const before = SatelliteJobs::Offered (), mails = MailsWith ( "Satellites" );
+		Me ()->rating.uplinkrating = 5;
+		Until ( Now () + 2 );
+		int const there = SatelliteJobs::Offered (), more = MailsWith ( "Satellites" ) - mails;
+		int counts [2];
+		for ( int round = 0; round < 2; ++round ) {
+			for ( size_t i = Uplink ()->missions.size (); i-- > 0; )
+				if ( Uplink ()->missions.get (i)->TYPE == MISSION_SATELLITE ) Me ()->GiveMission ( Uplink ()->RemoveMission ( (int) i ) );
+			if ( round ) {
+				Me ()->rating.uplinkrating = 8;
+				for ( int kind = SatelliteJobs::PICTURE; kind <= SatelliteJobs::FALSIFY; ++kind ) TakeJob ( kind );
+			}
+			Until ( Now () + 11 * 60 );
+			counts [round] = SatelliteJobs::Offered ();
+		}
+		printf ( "Driver: check satellite first before %d, at Intermediate %d, %s, taken: %d after 11 minutes, with three of their own %d\n", before, there, more == 1 ? "a mail" : "no mail", counts [0], counts [1] );
+		RemoveJobs ();
+	}
+	else if ( name == "offer" ) {
 		for ( int kind = 0; kind < SatelliteJobs::NUM_KINDS; ++kind ) {
 			std::vector <int> shares;
 			int tier = 0, rating = 99, difficulty = 99, passes = 99;
@@ -2870,6 +2895,46 @@ static void OfferSteps ( std::string const &name )
 
 }
 
+// The game makes the jobs itself.  Nobody takes one, and now and then a satellite burns up
+
+static void SixtyDays ( int rating )
+{
+
+	Satellites &sats = TheSatellites ();
+	RemoveJobs ();
+	Me ()->rating.uplinkrating = rating;
+	std::map <std::string, int> first;											// The day when each one was seen first
+	std::vector <int> kinds ( SatelliteJobs::NUM_KINDS, 0 );
+	int without = 0, longest = 0, burned = 0, most = 0;
+	for ( int day = 0; day < 60; ++day ) {
+		if ( day % 15 == 14 )
+			for ( int slot = 0; Satellites::Listed ( slot ); ++slot )
+				if ( sats.Comp ( slot ) && SatelliteJobs::Spare ( slot ) ) {
+					if ( sats.BringDown ( slot ) ) ++burned;
+					break;
+				}
+		Day ();
+		int now = 0;
+		for ( size_t i = 0; i < Uplink ()->missions.size (); ++i ) {
+			Mission const *mission = Uplink ()->missions.valid (i) ? Uplink ()->missions.get (i) : NULL;
+			int const kind = SatelliteJobs::Kind ( mission );
+			if ( kind == -1 ) continue;
+			++now;
+			std::string const key = std::string ( mission->completionC ) + mission->completionA + mission->completionB + mission->createdate.GetLongString ();
+			if ( first.find ( key ) == first.end () ) {
+				first [key] = day;
+				++kinds [kind];
+			}
+			longest = std::max ( longest, day - first [key] );
+			bool const there = kind == SatelliteJobs::PICTURE || kind == SatelliteJobs::FETCH || kind == SatelliteJobs::FALSIFY;
+			if ( SatelliteJobs::MostPasses ( kind, there ? -1 : sats.SlotOf ( mission->completionA ), there ? sats.PlaceOf ( mission->completionA ) : -1, kind == SatelliteJobs::LOOKAWAY ? 2 : 5 ) < 3 ) ++without;
+		}
+		most = std::max ( most, now );
+	}
+	printf ( "Driver: check satellite days %d offered, %d kinds, %d without, %d days, %d burned, %d at once\n", (int) first.size (), (int) ( kinds.size () - std::count ( kinds.begin (), kinds.end (), 0 ) ), without, longest, burned, most );
+
+}
+
 static void JobSteps ( std::string const &step )
 {
 
@@ -2877,7 +2942,8 @@ static void JobSteps ( std::string const &step )
 	std::string const name = step.substr ( 0, step.find ( ':' ) ), value = step.find ( ':' ) == std::string::npos ? "" : step.substr ( step.find ( ':' ) + 1 );
 
 	OfferSteps ( name );
-	if ( name == "end" ) {
+	if ( name == "days" ) SixtyDays ( atoi ( value.c_str () ) );
+	else if ( name == "end" ) {
 		std::string const which = value.substr ( 0, value.find ( ':' ) ), way = value.substr ( value.find ( ':' ) + 1 );
 		int const kind = (int) ( std::find ( JOBNAMES, JOBNAMES + 6, which ) - JOBNAMES );
 		if ( way == "station" && Box ()->IsHWInstalled ( TRACKING_DISH ) ) Box ()->RemoveHardware ( TRACKING_DISH );
@@ -3454,6 +3520,27 @@ static void SecretSteps ( std::string const &name )
 		}
 		printf ( "Driver: check satellite %s %s %s %s %d %ld %d %s\n", name.c_str (), secrets.tip.number.c_str (), secrets.tip.receiver.c_str (), secrets.tip.city.c_str (), secrets.tip.sum, secrets.tip.picture, secrets.filled ? 1 : 0, secrets.told.c_str () );
 	}
+
+}
+
+// For a busy agent: one job over a satellite, of each kind in turn
+
+bool SatelliteDay ( int number )
+{
+
+	int const kind = number % SatelliteJobs::NUM_KINDS;
+	Mission *mission = TakeJob ( kind );
+	if ( !mission ) {
+		printf ( "Driver: check sky %s not offered\n", JOBNAMES [kind] );
+		return false;
+	}
+	GiveMoney ();
+	Data *file = DoJob ( mission, kind, false );
+	if ( Me ()->IsConnected () ) Leave ();
+	bool const done = !Running ( mission ) || Report ( mission, file );
+	if ( !done ) printf ( "Driver: check sky %s not done: %s\n", JOBNAMES [kind], file ? Answer ().c_str () : "no file" );
+	RemoveJobs ();
+	return done;
 
 }
 

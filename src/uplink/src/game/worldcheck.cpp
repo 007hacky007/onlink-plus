@@ -64,6 +64,8 @@ static void VisitNetwork ()
 
 static int const SAVEDAYS = 5;								// A save takes a second of real time
 
+bool SatelliteDay ( int number );								// In satellitecheck.cpp
+
 // So many days of an agent who works all the time
 
 static void Busy ( int days )
@@ -76,7 +78,7 @@ static void Busy ( int days )
 	static char const *const NEEDED [] = { "Password_Breaker", "Proxy_Bypass", "VDPIN_Cracker", "Log_Deleter" };
 	for ( size_t i = 0; i < sizeof ( NEEDED ) / sizeof ( NEEDED [0] ); ++i ) if ( !Prototypes::Owned ( NEEDED [i] ) ) Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank.insert ( Program ( NEEDED [i], 1 ) );
 	Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveSYSUpgrade ( SYSUPGRADE_VDPINVIEW );
-	int affairs = 0, doubles = 0, alerts = 0, trails = 0;
+	int affairs = 0, doubles = 0, alerts = 0, trails = 0, sky = 0;
 	std::string home;
 
 	for ( int day = 0; day < days; ++day ) {
@@ -87,6 +89,7 @@ static void Busy ( int days )
 		if ( day % 30 == 10 ) Surprises::Force ( SURPRISE_DOUBLE );
 		if ( day % 2 == 0 ) DoJobOfTheList ( day % 4 == 0 );
 		if ( day % 10 == 5 ) VisitNetwork ();
+		if ( day % 8 == 3 && SatelliteDay ( day / 8 ) ) ++sky;
 		doubles += world.doubles.Count () > servers ? 1 : 0;
 		if ( day % 60 < 12 && day % 4 == 0 ) {									// Careless at one company
 			Computer *careless = game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternalServicesServerName ( Companies () [day / 60 % 5]->name ) );
@@ -107,6 +110,7 @@ static void Busy ( int days )
 	for ( int i = 0; i < Prototypes::Count (); ++i ) if ( !plot.prototypes.Where ( Prototypes::Get (i).title ).empty () ) ++placed;
 	printf ( "Driver: check busy %d days, %d jobs, %d networks, %d mails, %d prototypes, %d strikes, rival %d\n", days, jobsdone, networks, (int) Me ()->messages.size (),
 			 placed, (int) plot.relations.Strikes ().size (), plot.rival.State () );
+	printf ( "Driver: check sky %d jobs\n", sky );
 	printf ( "Driver: check hostile %d affairs, %d trails, %d fake servers, %d alerts\n", affairs, trails, doubles, alerts );
 
 }

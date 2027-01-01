@@ -38,6 +38,8 @@ protected:
 	static bool Open ( int kind, char const *ip );							// There is such a job, offered or accepted.  NULL = any
 	static bool Spare ( int slot );											// Enough would be left without it
 	static void Explain ( Mission const *mission );
+	static void Offer ();													// One more in the list
+	static void KeepOne ();
 	static void NamePass ( Mission *mission, int hours, int latest );		// For looking away
 	static std::string PassText ( Mission const *mission );
 	static void SendFalseFile ( Mission const *mission );
@@ -52,6 +54,7 @@ public:
 	static Mission *Generate ( Company *employer, int kind );				// NULL = not possible
 	static void MaybeGenerate ();											// With every other new mission
 	static int Offered ();
+	static int Accepted ();													// That the player still has to do
 
 	static void Accepted ( Mission *mission );
 	static bool IsComplete ( Mission *mission, Person *person, Message *message );
