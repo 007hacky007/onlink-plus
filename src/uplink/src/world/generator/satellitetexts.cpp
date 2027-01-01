@@ -44,7 +44,7 @@ static bool WordTaken ( std::string const &word )							// No two with the same 
 
 }
 
-std::string SatelliteTexts::SatelliteName ( int kind )
+std::string SatelliteTexts::SatelliteName ( int kind, std::string const &before )
 {
 
 	if ( kind == Satellites::LANTERN ) return "LANTERN";
@@ -53,7 +53,9 @@ std::string SatelliteTexts::SatelliteName ( int kind )
 	char const *const *names = kind == Satellites::RELAY ? RELAYS : kind == Satellites::WEATHER ? WEATHER : COMMUNICATION;
 	std::string word;
 	do word = kind == Satellites::SPY ? "ARGUS" : names [NumberGenerator::RandomNumber ( NAMES )]; while ( WordTaken ( word ) );
-	return word + "-" + (char) ( '1' + NumberGenerator::RandomNumber ( 9 ) );
+	std::string name;
+	do name = word + "-" + (char) ( '1' + NumberGenerator::RandomNumber ( 9 ) ); while ( name == before );
+	return name;
 
 }
 

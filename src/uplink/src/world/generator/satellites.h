@@ -116,7 +116,7 @@ protected:
 	int PartOf ( Data const *file, bool up ) const;									// For the other side of the line, -1 = none
 	void MakeStations ();
 	void MakeSatellites ();
-	void MakeSatellite ( int slot, std::string const &owner );
+	void MakeSatellite ( int slot, std::string const &owner, std::string const &before = "" );
 	void NewKey ( int slot );														// Another one, in the place of the old one
 	void RemoveKeys ( int slot );
 	void SetOrbit ( int slot, Orbits::Orbit const &orbit );							// Rented passes move along

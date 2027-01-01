@@ -19,7 +19,7 @@ class SatelliteTexts
 
 public:
 
-	static std::string SatelliteName ( int kind );				// One that no computer has
+	static std::string SatelliteName ( int kind, std::string const &before = "" );	// One that no computer has, and not the one before
 	static std::string PlaceName ( int kind, char const *company );
 	static std::string FileName ( int kind, bool falsify = false );		// Of a file that lies in such a place, or of one that somebody could want to have falsified
 	static std::string PlaceText ( Data const *data );			// What stands in such a file, empty = another file

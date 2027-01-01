@@ -1508,6 +1508,17 @@ static void ControlSteps ( std::string const &step )
 		printf ( "Driver: check satellite burn new one: %s;%s;%s;%s\n", comp && second != comp->name ? "another name" : "same name", comp && secondip != comp->ip ? "another address" : "same address",
 				 comp && comp->TYPE == COMPUTER_TYPE_SATELLITE && comp->GetComputerScreen ( 1 ) && sats.satellites [2].key ? "same kind" : "another kind", early ? "before its day" : "not before its day" );
 	}
+	else if ( name == "names" ) {
+		int same = 0;
+		for ( int i = 0; i < 300; ++i ) {
+			std::string const before = sats.Name ( 2 );
+			UplinkAssert ( sats.BringDown ( 2 ) );
+			sats.satellites [2].launch = Now ();
+			sats.Update ();
+			same += !sats.Comp ( 2 ) || sats.Name ( 2 ) == before;
+		}
+		printf ( "Driver: check satellite names %d of 300 the same\n", same );
+	}
 	else if ( name == "secret" ) printf ( "Driver: check satellite secret lantern %s, numbers %s\n", sats.BringDown ( 8 ) ? "yes" : "no", sats.BringDown ( 9 ) ? "yes" : "no" );
 	else if ( name == "noticed" ) {
 		Enter ( 6 );

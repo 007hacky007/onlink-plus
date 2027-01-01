@@ -185,6 +185,7 @@ static void ShowLock ( int type )
 		if ( !way->valid (i) ) continue;
 		VLocation *vl = way->get (i);
 		if ( strchr ( vl->ip, '-' ) || strcmp ( vl->ip, IP_LOCALHOST ) == 0 || strcmp ( vl->ip, found->ip ) == 0 ) continue;
+		if ( !vl->GetComputer () || vl->GetComputer ()->TYPE & ( COMPUTER_TYPE_SATELLITE | COMPUTER_TYPE_SATELLITEPLACE ) ) continue;	// Out of reach
 		connection->AddVLocation ( vl->ip );
 		++bounces;
 	}

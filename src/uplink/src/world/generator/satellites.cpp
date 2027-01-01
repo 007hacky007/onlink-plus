@@ -1268,7 +1268,7 @@ bool Satellites::BringDown ( int slot )
 		for ( size_t i = rents.size (); i-- > 0; ) if ( rents [i].slot == slot ) rents.erase ( rents.begin () + i );
 		Satellite gone;
 		gone.orbit = Orbits::Orbit ( slot );
-		gone.keyplace = owner;														// Until the next one: who will send it
+		gone.keyplace = owner + "/" + name;											// Until the next one: who will send it, and the name it will not have
 		satellites [slot] = gone;
 	}
 	game->GetWorld ()->RemoveComputer ( comp );
@@ -1559,11 +1559,11 @@ void Satellites::MakeSatellites ()
 
 }
 
-void Satellites::MakeSatellite ( int slot, std::string const &owner )
+void Satellites::MakeSatellite ( int slot, std::string const &owner, std::string const &before )
 {
 
 	int const kind = Kind ( slot );
-	Computer *comp = MakeComputer ( SatelliteTexts::SatelliteName ( kind ), owner.c_str (), COMPUTER_TYPE_SATELLITE, Position ( slot, Now () ),
+	Computer *comp = MakeComputer ( SatelliteTexts::SatelliteName ( kind, before ), owner.c_str (), COMPUTER_TYPE_SATELLITE, Position ( slot, Now () ),
 									kind <= SPY ? TRACESPEED_SATELLITE : -1 );
 	{
 		CrissCross::System::MutexHolder lock ( &m );
@@ -1882,14 +1882,19 @@ void Satellites::Update ()
 	long const now = Now ();
 	for ( int slot = 0; slot < (int) satellites.size (); ++slot ) {
 		if ( satellites [slot].launch && now >= satellites [slot].launch ) {
-			std::string owner = satellites [slot].keyplace;
+			std::string owner = satellites [slot].keyplace, before;
+			size_t const end = owner.rfind ( '/' );
+			if ( end != std::string::npos ) {
+				before = owner.substr ( end + 1 );
+				owner.erase ( end );
+			}
 			if ( !game->GetWorld ()->GetCompany ( owner.c_str () ) ) owner = "Uplink";
 			{
 				CrissCross::System::MutexHolder lock ( &m );
 				satellites [slot].launch = 0;
 				satellites [slot].keyplace = "";
 			}
-			MakeSatellite ( slot, owner );
+			MakeSatellite ( slot, owner, before );
 			Dirty ();
 		}
 		Orbits::Orbit const &orbit = satellites [slot].orbit;

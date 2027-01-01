@@ -1887,7 +1887,7 @@ static void DoNews ( Mission const *mission )
 	if ( strcmp ( mission->completionC, "withdraw" ) == 0 ) NewsDatabase::Withdraw ( story );
 	else if ( strcmp ( mission->completionC, "name" ) == 0 ) NewsDatabase::ChangeName ( story, mission->completionD );
 	else
-		for ( size_t i = 0; i < Me ()->messages.size (); ++i ) {
+		for ( size_t i = Me ()->messages.size (); i-- > 0; ) {				// An older job may have had a file with the same number
 			Data *data = Me ()->messages.get (i)->get ();
 			if ( data && strcmp ( data->title, mission->completionD ) == 0 ) { NewsDatabase::Submit ( data ); return; }
 		}
