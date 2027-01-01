@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/bankcomputer.cpp
 base-sha256 7ca9347ecbca1278b1a45f8e4c6e6b470ebf750fe7335633fa0339acbfb8256d
-result-sha256 f0e6a3304fce2646553864b1cecf1ef84d7661be02c59eedda899ee3856a5c1e
+result-sha256 26a3d69eb38f2a9195ad6bef7363999f616af68b1bc900e9d4139f9859535dd9
 @@ 10 0 4 -
 +#include "world/generator/worldgenerator.h"
 +#include "world/player.h"
@@ -46,7 +46,7 @@ result-sha256 f0e6a3304fce2646553864b1cecf1ef84d7661be02c59eedda899ee3856a5c1e
 @@ 94 2 2 BankComputer::CloseAccount
 +	char s_accno [64];
 +	UplinkSnprintf ( s_accno, sizeof ( s_accno ), "%d", accno );
-@@ 97 1 36 BankComputer::CloseAccount
+@@ 97 1 22 BankComputer::CloseAccount
 +	BankAccount *account = accounts.find ( s_accno );
 +	UplinkAssert ( account );
 +
@@ -69,24 +69,10 @@ result-sha256 f0e6a3304fce2646553864b1cecf1ef84d7661be02c59eedda899ee3856a5c1e
 +
 +	if ( owner != game->GetWorld ()->GetPlayer () && owner->accounts.size () == 0 )
 +		WorldGenerator::GenerateBankAccount ( owner );
-+
-+}
-+
-+void BankComputer::UpdateRecentBankHacks ()
-+{
-+
-+	DArray <BankAccount *> *tempaccounts = accounts.ConvertToDArray ();
-+
-+	for ( size_t i = 0; i < tempaccounts->size (); ++i )
-+		if ( tempaccounts->valid (i) )
-+			if ( tempaccounts->get (i) )
-+				tempaccounts->get (i)->CheckBalance ( ip );
-+
-+	delete tempaccounts;
-@@ 102 1 14 BankComputer::GetRandomAccount
+@@ 101 0 2 -
 +void BankComputer::ExpireAccountLogs ()
 +{
-+
+@@ 102 1 11 BankComputer::GetRandomAccount
 +	DArray <BankAccount *> *tempaccounts = accounts.ConvertToDArray ();
 +
 +	for ( size_t i = 0; i < tempaccounts->size (); ++i )

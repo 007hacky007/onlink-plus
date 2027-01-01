@@ -1,17 +1,16 @@
 uplink-patch 1
 file uplink/src/world/computer/bankcomputer.h
 base-sha256 4acaa9387b6a9899cca94d57e47e85f83e54e130f14122126e29316fade75d80
-result-sha256 26d3b790e3e18d7bbbd57bb4abf75a812bf6d310be2f97c4841b889f70162d6b
+result-sha256 f9cd5de1c331d730123004aacd7c9ee2f2187fa8319e76130963d0d1567a7407
 @@ 23 1 1 -
 +	BankComputer ( bool dirtychildren = true );
 @@ 29 1 1 -
 +	int CreateBankAccount ( char const *name, char const *password, int security,		//	number assigned
-@@ 34 1 5 -
+@@ 34 1 4 -
 +	BankAccount *GetRandomAccount () const;
 +	BankAccount *GetAccountWithName ( char const *name ) const;
 +
-+	void UpdateRecentBankHacks ();
-+	void ExpireAccountLogs ();						// Checks the balance of every account
++	void ExpireAccountLogs ();						// Of every account
 @@ 38 3 1 -
 +	void Load ( DataFormat *data );
 @@ 42 3 1 -

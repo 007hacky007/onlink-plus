@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/scheduler/notificationevent.cpp
 base-sha256 3e3ec4d715fdacdc1e3732f5bb1e00b5fd147e3f6dab2a3ce922d62a669d8656
-result-sha256 15fa9967b71f5772e6a6ed4b676b512ec7ea9855583ba89abe11c3d6a333dc0b
+result-sha256 b82d513cdc856a0c6b74b889f6ad3e96b80a391e553e57d5348316c02cad99e0
 @@ 2 1 1 -
 +#include <sstream>
 @@ 23 0 5 -
@@ -75,23 +75,6 @@ result-sha256 15fa9967b71f5772e6a6ed4b676b512ec7ea9855583ba89abe11c3d6a333dc0b
 +	for ( size_t i = 0; i < d_computers->size (); ++i )
 +		if ( d_computers->valid (i) )
 +			d_computers->get (i)->UpdateRecentHacks ();
-@@ 417 0 16 NotificationEvent::CheckRecentHackCount
-+
-+	// Banks also look at the balance of their accounts
-+
-+	DArray <Company *> *d_companies = game->GetWorld ()->companies.ConvertToDArray ();
-+
-+	for ( size_t i = 0; i < d_companies->size (); ++i ) {
-+		if ( d_companies->valid (i) && d_companies->get (i)->TYPE == COMPANYTYPE_FINANCIAL ) {
-+
-+			BankComputer *bc = (BankComputer *) game->GetWorld ()->GetComputer ( NameGenerator::GenerateInternationalBankName ( d_companies->get (i)->name ) );
-+			UplinkAssert ( bc );
-+			bc->UpdateRecentBankHacks ();
-+
-+		}
-+	}
-+
-+	delete d_companies;
 @@ 464 0 2 NotificationEvent::GiveMissionToNPC
 +	bool const rivalwasfaster = game->GetWorld ()->plotgenerator.rival.Instead ();		// One job is enough
 +

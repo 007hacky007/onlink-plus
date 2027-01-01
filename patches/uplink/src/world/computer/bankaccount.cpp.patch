@@ -1,16 +1,12 @@
 uplink-patch 1
 file uplink/src/world/computer/bankaccount.cpp
 base-sha256 2c1fff702eb492da53b745d8a423a276918fdd69df19eef20782e1f390ead317
-result-sha256 6ef4d5dad1978d3750f5a2560b3bbfaf2d7d02ca2f32138e0ac6eeb82b1c470d
-@@ 14 0 1 -
-+#include "world/scheduler/arrestevent.h"
+result-sha256 0096a98f4119354056b43cdb554ef2b17f726a60a834e5be6633ac896c7fb42c
 @@ 25 0 2 -
 +static CrissCross::System::Mutex m;
 +
 @@ 31 1 1 BankAccount::BankAccount
 +BankAccount::BankAccount ( bool dirtychildren )
-@@ 34 0 1 BankAccount::BankAccount
-+	lastAuditBalance = 0;
 @@ 36 1 3 BankAccount::BankAccount
 +	UplinkStrncpy ( password, "", sizeof ( password ) );
 +
@@ -140,13 +136,11 @@ result-sha256 6ef4d5dad1978d3750f5a2560b3bbfaf2d7d02ca2f32138e0ac6eeb82b1c470d
 +	text = data->getData ( "password" );
 +	if ( !text ) password [0] = '\0';
 +	else UplinkStrncpy ( password, text, sizeof ( password ) );
-@@ 384 1 6 BankAccount::Save
+@@ 384 1 4 BankAccount::Save
 +	security = data->getInt ( "security" );
 +	accountnumber = data->getInt ( "accountnumber" );
 +	balance = data->getInt ( "balance" );
 +	loan = data->getInt ( "loan" );
-+	lastAuditBalance = data->getInt ( "lastAuditBalance" );
-+	lastaudit.SetDate ( data->getData ( "last-audit" ) );
 @@ 386 1 4 BankAccount::Save
 +	DataFormat *object = app->sync.loadObject ( app->savegameid, "logbank", data->getInt ( "logbank" ) );
 +	UplinkAssert ( object );
@@ -155,7 +149,7 @@ result-sha256 6ef4d5dad1978d3750f5a2560b3bbfaf2d7d02ca2f32138e0ac6eeb82b1c470d
 @@ 390 1 1 BankAccount::Print
 +DataFormat *BankAccount::Save ( bool &children, bool &removed )
 @@ 392 6 0 BankAccount::Print
-@@ 399 1 14 BankAccount::Print
+@@ 399 1 12 BankAccount::Print
 +	CrissCross::System::MutexHolder lock ( &m );
 +	DataFormat *data = UplinkObject::Save ( children, removed );
 +
@@ -165,29 +159,13 @@ result-sha256 6ef4d5dad1978d3750f5a2560b3bbfaf2d7d02ca2f32138e0ac6eeb82b1c470d
 +	data->insert ( "accountnumber", accountnumber );
 +	data->insert ( "balance", balance );
 +	data->insert ( "loan", loan );
-+	data->insert ( "lastAuditBalance", lastAuditBalance );
-+	data->insert ( "last-audit", lastaudit.GetSaveString ().c_str (), DataFormat::TYPE_STRING );
 +	data->insert ( "logbank", log.saveid );
 +
 +	return data;
 @@ 404 2 0 BankAccount::GetID
 @@ 407 5 1 BankAccount::GetID
 +int  BankAccount::GetOBJECTID () const
-@@ 416 2 93 -
-+}
-+
-+// What a log says about the balance
-+
-+static int Change ( AccessLog const *log )
-+{
-+
-+	int amount = 0;
-+	if ( log->data2 ) sscanf ( log->data2, "%d", &amount );
-+
-+	if ( log->TYPE == LOG_TYPE_TRANSFERTO   || log->TYPE == LOG_TYPE_DEBIT  ) return -amount;
-+	if ( log->TYPE == LOG_TYPE_TRANSFERFROM || log->TYPE == LOG_TYPE_CREDIT ) return amount;
-+	return 0;
-+
+@@ 416 2 13 -
 +}
 +
 +void BankAccount::ExpireLogs ()
@@ -197,73 +175,7 @@ result-sha256 6ef4d5dad1978d3750f5a2560b3bbfaf2d7d02ca2f32138e0ac6eeb82b1c470d
 +	expiredate.SetDate ( &(game->GetWorld ()->date) );
 +	expiredate.AdvanceMinute ( -TIME_TOEXPIREACCOUNTLOGS );
 +
-+	int change = 0;
-+	bool old = false;
-+	for ( size_t i = 0; i < log.logs.size (); ++i )
-+		if ( log.logs.valid (i) && log.logs.get (i)->date.Before ( &expiredate ) ) {
-+			change += Change ( log.logs.get (i) );
-+			old = true;
-+		}
-+
-+	if ( !old ) return;
 +	log.Prune ( &expiredate );
 +
-+	CrissCross::System::MutexHolder lock ( &m );
-+	lastaudit.SetDate ( &(game->GetWorld ()->date) );
-+	lastAuditBalance += change;
-+	Dirty ();
-+
 +}
 +
-+void BankAccount::CheckBalance ( char *bankip )
-+{
-+
-+	// What should be there according to the logs
-+
-+	int expected = lastAuditBalance;
-+	for ( size_t i = 0; i < log.logs.size (); ++i )
-+		if ( log.logs.valid (i) ) expected += Change ( log.logs.get (i) );
-+
-+	if ( balance - loan != expected ) {
-+
-+		if ( balance - loan - expected > 10000 ) {
-+
-+			// Too much to be a mistake
-+
-+			Person *person = GetPerson ();
-+			UplinkAssert (person);
-+
-+			char accno [32];
-+			UplinkSnprintf ( accno, sizeof ( accno ), "%d", accountnumber );
-+
-+			Computer *comp = game->GetWorld ()->GetVLocation ( bankip )->GetComputer ();
-+			UplinkAssert (comp);
-+
-+			char *reason = new char [256];
-+			sprintf ( reason, "attempting to defraud the %s.", comp->name );
-+
-+			Date rundate;
-+			rundate.SetDate ( &(game->GetWorld ()->date) );
-+			rundate.AdvanceMinute ( 180 );
-+
-+			Date warningdate;
-+			warningdate.SetDate ( &rundate );
-+			warningdate.AdvanceMinute ( -2 );
-+
-+			ArrestEvent *event = new ArrestEvent ();
-+			event->SetName ( person->name );
-+			event->SetReason ( reason );
-+			event->SetIP ( bankip );
-+			event->SetRunDate ( &rundate );
-+			game->GetWorld ()->scheduler.ScheduleWarning ( event, &warningdate );
-+			game->GetWorld ()->scheduler.ScheduleEvent ( event );
-+
-+			delete [] reason;
-+
-+		}
-+
-+		balance = expected + loan;
-+
-+	}
-+
-+}
