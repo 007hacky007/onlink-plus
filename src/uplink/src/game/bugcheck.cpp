@@ -63,6 +63,9 @@
 
 #include "interface/interface.h"
 #include "interface/scrollbox.h"
+#include "interface/localinterface/localinterface.h"
+#include "interface/localinterface/gateway_interface.h"
+#include "interface/localinterface/hud_interface.h"
 #include "interface/remoteinterface/remoteinterface.h"
 #include "interface/taskmanager/taskmanager.h"
 #include "interface/taskmanager/uplinktask.h"
@@ -674,6 +677,20 @@ void BugCheck ( char const *bug )
 	else if ( strcmp ( bug, "newlog" ) == 0 )		AddBlankLog ();
 	else if ( strcmp ( bug, "logs" ) == 0 )			TellBlankLog ();
 	else if ( strcmp ( bug, "receiver" ) == 0 )		CompareReceivers ();
+	else if ( strcmp ( bug, "parts" ) == 0 ) {
+		static char const *const PARTS [] = { "Microwave Receiver", "Tracking Dish", "q-Bit Receiver", "Phased Array", "Liquid Nitrogen Manager", "Ice Kami" };
+		Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
+		GatewayDef *roomy = NULL;
+		for ( size_t i = 0; i < game->GetWorld ()->gatewaydefs.size (); ++i )
+			if ( !roomy || game->GetWorld ()->gatewaydefs.get (i)->maxupgrades > roomy->maxupgrades ) roomy = game->GetWorld ()->gatewaydefs.get (i);
+		gateway->ExchangeGateway ( roomy );
+		gateway->ExchangeGatewayComplete ();
+		for ( int i = 0; i < 6; ++i ) {
+			if ( i < 3 ) gateway->GiveHardware ( PARTS [i] );
+			printf ( "Driver: check part %s: %s\n", PARTS [i], GatewayInterface::PartPicture ( PARTS [i] ) );
+		}
+		game->GetInterface ()->GetLocalInterface ()->GetHUD ()->gw.Create ();
+	}
 	else if ( strcmp ( bug, "modem" ) == 0 ) {
 		Gateway const *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
 		printf ( "Driver: check modem %s, %d of %d\n", gateway->modemtype, (int) gateway->GetBandwidth (), (int) gateway->curgatewaydef->bandwidth );

@@ -1,7 +1,9 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/gateway_interface.cpp
 base-sha256 cb434952c6ee074fa5c9ddce367893a0a430840695dba36386ede24a2526cc32
-result-sha256 bee403deff3beea58b40e10a2ca6c5b37ea6fcce4a8ac3c57cc39448c3429931
+result-sha256 de0bfcfb2fd759e079815704c33fa84fa524917f40f102b9c2d2718117d9af46
+@@ 20 0 1 -
++#include "game/data/satellitedata.h"
 @@ 34 0 3 -
 +GatewayInterface *currentGatewayInterface = NULL;
 +
@@ -18,9 +20,19 @@ result-sha256 bee403deff3beea58b40e10a2ca6c5b37ea6fcce4a8ac3c57cc39448c3429931
 +void GatewayInterface::DrawGatewayPicture ( EclButton *button, bool highlighted, bool clicked )
 @@ 90 1 1 GatewayInterface::DrawMainTitle
 +void GatewayInterface::DrawMainTitle ( EclButton *button, bool highlighted, bool clicked )
-@@ 105 0 2 GatewayInterface::Create
-+		currentGatewayInterface = this;
+@@ 100 0 9 GatewayInterface::Create
++char const *GatewayInterface::PartPicture ( char const *name )
++{
 +
++	if ( strcmp ( name, TRACKING_DISH ) == 0 || strcmp ( name, PHASED_ARRAY ) == 0 ) return "gateway/sata.png";				// The dish
++	if ( strcmp ( name, "Microwave Receiver" ) == 0 ) return "gateway/tower.png";
++	return "gateway/card.png";
++
++}
++
+@@ 104 0 2 GatewayInterface::Create
++
++		currentGatewayInterface = this;
 @@ 110 1 2 GatewayInterface::Create
 +		gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_DISPLAY );
 +		UplinkAssert (gateway);
@@ -147,7 +159,7 @@ result-sha256 bee403deff3beea58b40e10a2ca6c5b37ea6fcce4a8ac3c57cc39448c3429931
 +
 +				if ( iu < upgrades->size () ) {
 +					EclGetButton ( bname )->SetTooltip ( upgrades->get (iu) );
-+					button_assignbitmap ( bname, "gateway/sata.png" );
++					button_assignbitmap ( bname, PartPicture ( upgrades->get (iu) ) );
 +					EclRegisterButtonCallbacks ( bname, DrawPopulatedItem, NULL, button_click, button_highlight );
 +				}
 +				else {
