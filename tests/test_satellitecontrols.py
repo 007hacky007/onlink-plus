@@ -17,7 +17,7 @@ def steps(*names):
 
 GAMES = {
     "use": steps("tabs", "key", "picture", "full", "viewer", "detail", "power", "signal"),
-    "orbit": steps("shift", "twice", "burn", "secret", "noticed", "lostkey", "crowd", "forgotten"),
+    "orbit": steps("shift", "twice", "burn", "secret", "noticed", "lostkey", "crowd", "forgotten", "names"),
     "look": "".join(f"{steps('show:' + what)}pause 1500\npicture control-{what}\n" for what in LOOK)
     + steps("show:viewer")
     + "pause 1500\npicture control-viewer\n",
@@ -104,6 +104,10 @@ def test_burn_and_the_next_one(run):
         "second: line cut;10 days;in the news;share falls;gone from the map",
         "new one: another name;another address;same kind;not before its day",
     ]
+
+
+def test_next_one_never_has_the_old_name(run):
+    assert said(run("orbit"), "check satellite names") == ["0 of 300 the same"]
 
 
 def test_secret_ones_cannot_burn(run):

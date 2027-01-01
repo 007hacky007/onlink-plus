@@ -90,7 +90,8 @@ def fill(name="", real="", first="", second=""):
 
 # The name server screen of these is not recovered yet, by the last part of their name
 # No computer has the screen of Faith, the other two are not finished
-NOT_SHOWN = ("FaithScreen", "NameServerScreen", "PhoneScreen")
+# The pages of a satellite need a link to it, test_satellitecontrols.py opens them
+NOT_SHOWN = ("FaithScreen", "NameServerScreen", "PhoneScreen", "SatelliteScreen")
 NOT_YET = ("InterNIC", "International Telephone Database", "Name Server")
 ENTER = """
 wait userid_proceed
@@ -404,7 +405,7 @@ SCREEN = (
     + at("This interface allows you") + "click keymapper_key_title 5\n"
     + at("Now pick the interface") + "click hud_finance\n"
     + told("Now by pressing the key", "You can delete any hotkeys", "The big button to the left")
-    + told("These two boxes", "These buttons can be used", "This column shows")
+    + told("These boxes show", "These buttons can be used", "This column shows")
     + at("Bring up the Global") + "click worldmap_smallmap\n" + told("This screen allows you to set")
     + at("We'll come back here") + "click worldmap_close\n"
     + at("Open the email list again") + "click hud_inbox\npause 800\nclick inbox_message 0\n"

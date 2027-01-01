@@ -112,8 +112,8 @@ def test_world_is_saved(first_start):
         "player": 1,
         "agent": 50,
         "person": 200 + 1 + 6,  # random, reader of lost mail, plot
-        # fixed, random, providers, owners of banks, plot, side story, one for each person and agent but the reader
-        "company": 7 + 120 + 3 + 7 + 4 + 3 + 256,
+        # fixed, random, providers, owners of banks, plot, side story, ground stations, one for each person and agent but the reader
+        "company": 7 + 120 + 3 + 7 + 4 + 3 + 1 + 256,
         "company-uplink": 2,
         "company-sales": 10,
         "bank": 7 + 1,
