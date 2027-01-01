@@ -24,6 +24,7 @@
 #include "interface/taskmanager/taskmanager.h"
 #include "interface/taskmanager/filecatalogue.h"
 
+#include "world/generator/satellites.h"
 #include "world/world.h"
 #include "world/player.h"
 #include "world/vlocation.h"
@@ -723,6 +724,8 @@ void FileCatalogue::Tick ( int n )
 		}
 
 		int ticks = ticksleft + n;
+		bool const over = TheSatellites ().OverSatellite ();
+		float done = 0;
 
 		while ( currentfile < files.size () ) {
 
@@ -735,7 +738,7 @@ void FileCatalogue::Tick ( int n )
 
 			int needed = (int) ( (float) data->size / (float) bandwidth * TICKSREQUIRED_COPY );
 
-			if ( ticks > needed ) {
+			if ( over ? TheSatellites ().Receive ( data, !remote, done ) : ticks > needed ) {
 
 			size_t memoryindex = db->FindValidPlacement ( data->size );
 
@@ -745,11 +748,13 @@ void FileCatalogue::Tick ( int n )
 			}
 
 			db->insert ( new Data ( data ), memoryindex );
+			if ( over ) TheSatellites ().Received ( data, !remote );
+			done = 0;
 			ticks -= needed;
 			currentfile++;
 			}
 			else {
-				ticksleft = needed - ticks;
+				ticksleft = over ? 0 : needed - ticks;
 				break;
 			}
 
@@ -757,7 +762,12 @@ void FileCatalogue::Tick ( int n )
 
 		progress += n;
 
-		if ( progress > numticksrequired ) {
+		if ( over ) {
+
+			progress = numticksrequired * ( currentfile + done ) / files.size ();
+
+		}
+		else if ( progress > numticksrequired ) {
 
 			progress = numticksrequired;
 

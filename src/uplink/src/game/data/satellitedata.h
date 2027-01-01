@@ -85,6 +85,9 @@ extern StationDef const SATELLITE_STATIONS_DEFCON [NUM_STATIONS];		// On the two
 #define BURN_SHARE				15						// Percent that its owner loses
 
 extern int const TUNER_LOCK [3];						// Seconds until each version has locked a signal
+extern float const LINK_BOOST [3];						// Of the Link_Booster
+#define PART_DAYS				7						// That a part of a file is kept
+#define PART_MOST				40
 extern int const LINK_SPEED [3];						// Mq a second at best: station, Tracking Dish, Phased Array
 
 

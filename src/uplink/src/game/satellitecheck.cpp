@@ -10,6 +10,7 @@
 #ifndef MOD_PORT
 
 #include <math.h>
+#include <sstream>
 
 #include <GL/gl.h>
 
@@ -34,6 +35,9 @@
 #include "interface/taskmanager/traceroute.h"
 #include "interface/taskmanager/sdrtuner.h"
 #include "interface/taskmanager/fileviewer.h"
+#include "interface/taskmanager/filecopier.h"
+#include "interface/taskmanager/filecatalogue.h"
+#include "interface/taskmanager/magpie.h"
 #include "interface/remoteinterface/satellitescreen_interface.h"
 #include "interface/localinterface/worldmap/satellitemap.h"
 #include "interface/localinterface/worldmap/worldmap_layout.h"
@@ -1564,6 +1568,321 @@ static void ControlSteps ( std::string const &step )
 }
 
 // ============================================================================
+// Copying
+
+static char const *const BUTTON = "fileserverscreen_check";
+static char const *const OWNBUTTON = "memory_check";
+
+static Data *NewFile ( char const *title, int size )
+{
+
+	Data *file = new Data ();
+	file->SetTitle ( title );
+	file->SetDetails ( DATATYPE_DATA, size );
+	return file;
+
+}
+
+static UplinkTask *NewTool ( char const *tool, float version )
+{
+
+	if ( SvbGetTask ( tool ) ) SvbRemoveTask ( SvbGetTask ( tool ) );
+	UplinkTask *task = strcmp ( tool, "File_Copier" ) == 0 ? (UplinkTask *) new FileCopier () : strcmp ( tool, "Magpie" ) == 0 ? (UplinkTask *) new Magpie () : (UplinkTask *) new FileCatalogue ();
+	SvbRegisterTask ( tool, task );
+	task->SetVersion ( version );
+	if ( !EclGetButton ( BUTTON ) ) EclRegisterButton ( 10, 10, 10, 10, "", "", BUTTON );
+	if ( !EclGetButton ( OWNBUTTON ) ) EclRegisterButton ( 10, 10, 10, 10, "", "", OWNBUTTON );
+	return task;
+
+}
+
+// Begins with everything in this memory, as a click on the page does
+
+static UplinkTask *Begin ( char const *tool, float version, DataBank &from, Data *file )
+{
+
+	UplinkTask *task = NewTool ( tool, version );
+	if ( strcmp ( tool, "File_Catalogue" ) == 0 ) {
+		FileCatalogue *catalogue = (FileCatalogue *) task;
+		Take ( "File_Copier", 1 );
+		Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->freeram += 20;
+		for ( size_t i = 0; i < from.GetDataSize (); ++i ) if ( from.GetDataFile (i) && ( !file || from.GetDataFile (i) == file ) ) catalogue->AddItem ( from.GetDataFile (i)->title );
+		catalogue->source = &from;
+		catalogue->ticksleft = 0;																// Nobody sets it, in 1.3 as well
+		catalogue->remote = &from != &Files ();
+		DataBank &to = catalogue->remote ? Files () : Me ()->GetRemoteHost ()->GetComputer ()->databank;
+		catalogue->SetTarget ( &to, BUTTON, (int) to.GetSize () - 1 );
+	}
+	else task->SetTarget ( &from, &from == &Files () ? OWNBUTTON : BUTTON, file ? (int) file->position : 0 );
+	return task;
+
+}
+
+static int CountOf ( DataBank &bank, char const *title )
+{
+
+	int count = 0;
+	for ( size_t i = 0; i < bank.GetDataSize (); ++i ) if ( bank.GetDataFile (i) && strncmp ( bank.GetDataFile (i)->title, title, strlen ( title ) ) == 0 ) ++count;
+	return count;
+
+}
+
+static void CopyTicks ()
+{
+
+	static char const *const TOOLS [] = { "File_Copier", "File_Copier", "File_Copier", "File_Catalogue", "Magpie" };
+	Computer *comp = OpenServer ();
+	Empty ( comp );
+	comp->databank.insert ( NewFile ( "aa-data-61", 6 ) );
+	comp->databank.insert ( NewFile ( "aa-data-62", 3 ) );
+	Route ( comp, 3 );
+	RoomFor ( 100 );
+	std::ostringstream text;
+	for ( int i = 0; i < 5; ++i ) {
+		for ( size_t j = Files ().GetDataSize (); j-- > 0; ) if ( Files ().GetDataFile (j) && strncmp ( Files ().GetDataFile (j)->title, "aa-data-6", 9 ) == 0 ) Files ().RemoveDataFile (j);
+		UplinkTask *task = Begin ( TOOLS [i], i < 3 ? i + 1.0f : 1.0f, comp->databank, i < 3 ? comp->databank.get ( "aa-data-61" ) : NULL );
+		int ticks = 0;
+		for ( ; ticks < 100000; ++ticks ) {
+			if ( i == 0 && ( (FileCopier *) task )->GetState () == FILECOPIER_WAITINGFORTARGET ) break;
+			if ( CountOf ( Files (), "aa-data-6" ) == ( i < 3 ? 1 : 2 ) ) break;
+			task->Tick ( i == 3 ? 1 + ticks * 7 % 5 : 1 );							// As in 1.3 it never ends when all are the same
+		}
+		text << ( i ? " " : "" ) << ticks;
+	}
+	Leave ();
+	printf ( "Driver: check satellite ticks %s, bandwidth %d\n", text.str ().c_str (), (int) Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GetBandwidth () );
+
+}
+
+static bool ByStart ( Orbits::Pass const &a, Orbits::Pass const &b )
+{
+
+	return a.start < b.start;
+
+}
+
+static Chosen AtPlace ()								// With the line to a place, for some minutes
+{
+
+	Satellites &sats = TheSatellites ();
+	if ( Me ()->IsConnected () ) Leave ();
+	sats.Unlock ();
+	sats.rents.clear ();
+	Chosen chosen;
+	do chosen = Visit ( true, 3 ); while ( chosen.pass.Length () < 300 );
+	sats.Update ();
+	sats.OpenLink ( sats.places [chosen.place].ip.c_str () );
+	return chosen;
+
+}
+
+static UplinkTask *Ticked ( UplinkTask *task )
+{
+
+	for ( int i = 0; i < 4; ++i ) task->Tick ( 10 );
+	return task;
+
+}
+
+static void CopyLoop ( UplinkTask *task, int seconds, char const *title, int wanted, DataBank &to, double &carried, int &took )
+{
+
+	for ( took = 0; took < seconds && CountOf ( to, title ) < wanted; ++took ) {
+		SetClock ( Now () + 1 );
+		TheSatellites ().Update ();
+		carried += TheSatellites ().budget;
+		Ticked ( task );
+	}
+
+}
+
+static void CopySteps ( std::string const &step )
+{
+
+	Satellites &sats = TheSatellites ();
+	std::string const name = step.substr ( 0, step.find ( ':' ) ), tool = step.find ( ':' ) == std::string::npos ? "" : step.substr ( step.find ( ':' ) + 1 );
+	char const *const TITLE = "aa-data-7";
+
+	if ( step == "ticks" ) CopyTicks ();
+	else if ( name == "speed" ) {
+
+		// All passes of a place in three days, from the station that it lies next to
+
+		int place = 0, station = 0;
+		for ( int i = 0; i < NUM_STATIONS; ++i ) if ( Orbits::Distance ( sats.PlaceSpot ( place, START ), sats.ReceiverSpot ( i ) ) < Orbits::Distance ( sats.PlaceSpot ( place, START ), sats.ReceiverSpot ( station ) ) ) station = i;
+		Orbits::Spot const here = sats.ReceiverSpot ( station ), there = sats.PlaceSpot ( place, Now () );
+		std::vector <Orbits::Pass> passes;
+		for ( int slot = 0; Satellites::Listed ( slot ); ++slot ) {
+			std::vector <Orbits::Pass> const some = sats.Passes ( slot, here, there, Satellites::HoldOf ( 1 ), SATELLITE_LEAST_PASS, Now () + 500, Now () + 3 * 86400 );
+			passes.insert ( passes.end (), some.begin (), some.end () );
+		}
+		std::sort ( passes.begin (), passes.end (), ByStart );
+		std::vector <int> seconds [3];
+		for ( size_t i = 0; i < passes.size (); ++i )
+			for ( int level = 0; level < 3; ++level ) {
+				double got = 0;
+				for ( long second = passes [i].start; second < passes [i].end; ++second ) got += Satellites::SpeedFor ( here, there, sats.Position ( passes [i].slot, second ), Satellites::HoldOf ( 1 ), level );
+				seconds [level].push_back ( (int) ( 6000 * passes [i].Length () / got ) );				// At the mean speed of the pass
+			}
+		for ( int level = 0; level < 3; ++level ) std::sort ( seconds [level].begin (), seconds [level].end () );
+		Orbits::Spot const a ( 200, 100 ), b ( 240, 100 );
+		printf ( "Driver: check satellite speed %d %d %d %d %d\n", seconds [0] [passes.size () / 2], seconds [1] [passes.size () / 2], seconds [2] [passes.size () / 2], (int) ( Satellites::SpeedFor ( a, b, Orbits::Spot ( 220, 100 ), 60, 0 ) + 0.5f ),
+				 (int) ( Satellites::SpeedFor ( a, b, Orbits::Spot ( 180, 100 ), 60, 0 ) + 0.5f ) );
+	}
+	else if ( name == "booster" ) {
+		AtPlace ();
+		float const plain = sats.Speed ();
+		float with [3];
+		for ( int i = 0; i < 3; ++i ) {
+			if ( SvbGetTask ( "Link_Booster" ) ) SvbRemoveTask ( SvbGetTask ( "Link_Booster" ) );
+			game->GetInterface ()->GetTaskManager ()->RunSoftware ( "Link_Booster", i + 1.0f );
+			with [i] = sats.Speed ();
+		}
+		SvbRemoveTask ( SvbGetTask ( "Link_Booster" ) );
+		printf ( "Driver: check satellite booster x%.2f x%.2f x%.2f, closed x%.2f\n", with [0] / plain, with [1] / plain, with [2] / plain, sats.Speed () / plain );
+	}
+	else if ( name == "two" ) {
+		Chosen const chosen = AtPlace ();
+		DataBank &from = Of ( sats.places [chosen.place].ip )->databank;
+		from.setSize ( from.GetSize () + 20 );
+		from.insert ( NewFile ( "aa-data-71", 6 ) );
+		from.insert ( NewFile ( "aa-data-72", 6 ) );
+		RoomFor ( 20 );
+		UplinkTask *one = Begin ( "File_Copier", 3, from, from.get ( "aa-data-71" ) );
+		FileCopier *two = new FileCopier ();
+		int const pid = SvbRegisterTask ( "File_Copier", two );
+		two->SetVersion ( 3 );
+		two->SetTarget ( &from, BUTTON, (int) from.get ( "aa-data-72" )->position );
+		double carried = 0;
+		for ( int i = 0; i < 280 && CountOf ( Files (), TITLE ) < 2; ++i ) {
+			SetClock ( Now () + 1 );
+			sats.Update ();
+			carried += sats.budget;
+			Ticked ( i % 2 ? one : two );
+			Ticked ( i % 2 ? two : one );
+		}
+		printf ( "Driver: check satellite two %d %d\n", CountOf ( Files (), TITLE ), (int) carried );
+		SvbRemoveTask ( pid );
+		Leave ();
+	}
+	else if ( name == "clock" ) {
+		Chosen const chosen = AtPlace ();
+		long const begin = ( chosen.pass.start + chosen.pass.end ) / 2 - 50;
+		double carried [2] = { 0, 0 };
+		for ( int fast = 0; fast < 2; ++fast ) {
+			SetClock ( begin );
+			sats.Update ();
+			for ( int i = 0; i < 100; i += fast ? 5 : 1 ) {
+				SetClock ( Now () + ( fast ? 5 : 1 ) );
+				sats.Update ();
+				carried [fast] += sats.budget;
+			}
+		}
+		SetClock ( Now () + 3600 );
+		sats.Update ();
+		printf ( "Driver: check satellite clock %d %d %d\n", (int) carried [0], (int) carried [1], (int) sats.budget );
+	}
+	else if ( name == "part" || name == "full" ) {
+		Chosen const chosen = AtPlace ();
+		Computer *comp = Of ( sats.places [chosen.place].ip );
+		comp->databank.Format ();
+		comp->databank.insert ( NewFile ( TITLE, 6 ) );
+		sats.parts.clear ();
+		for ( size_t i = Files ().GetDataSize (); i-- > 0; ) if ( Files ().GetDataFile (i) && strncmp ( Files ().GetDataFile (i)->title, TITLE, strlen ( TITLE ) ) == 0 ) Files ().RemoveDataFile (i);
+		double carried = 0;
+		int took;
+		if ( name == "part" ) {
+			RoomFor ( 6 );
+			CopyLoop ( Begin ( tool.c_str (), 3, comp->databank, NULL ), 25, TITLE, 1, Files (), carried, took );
+			int const first = sats.parts.empty () ? 0 : (int) ( sats.parts [0].mq / 60 );
+			if ( SvbGetTask ( tool.c_str () ) ) SvbRemoveTask ( SvbGetTask ( tool.c_str () ) );
+			Leave ();
+			OpenTo ( chosen );
+			sats.OpenLink ( comp->ip );
+			UplinkTask *task = Begin ( tool.c_str (), 3, comp->databank, NULL );
+			Ticked ( task );
+			int const second = sats.parts.empty () ? 0 : (int) ( sats.parts [0].mq / 60 );
+			CopyLoop ( task, 250, TITLE, 1, Files (), carried, took );
+			printf ( "Driver: check satellite part %s: %d %d %d %d\n", tool.c_str (), first, second, (int) carried, CountOf ( Files (), TITLE ) );
+		}
+		else {
+			Data *filler = NewFile ( "filler", 1 );
+			Fill ( Files (), filler );
+			CopyLoop ( Begin ( tool.c_str (), 3, comp->databank, NULL ), 250, TITLE, 1, Files (), carried, took );
+			bool const stays = sats.parts.size () == 1 && sats.parts [0].mq >= 6000 && CountOf ( Files (), TITLE ) == 0;
+			RoomFor ( 6 );
+			CopyLoop ( Begin ( tool.c_str (), 3, comp->databank, NULL ), 250, TITLE, 1, Files (), carried, took );
+			printf ( "Driver: check satellite full %s: %s, then %s\n", tool.c_str (), stays ? "part stays" : "part is gone", took <= 2 ? "at once" : "from the beginning" );
+		}
+		if ( SvbGetTask ( tool.c_str () ) ) SvbRemoveTask ( SvbGetTask ( tool.c_str () ) );
+		Leave ();
+	}
+	else if ( name == "up" ) {
+		int seconds [2];
+		for ( int i = 0; i < 2; ++i ) {
+			char const *const title = i ? "aa-data-92" : "aa-data-91";
+			RoomFor ( 4 );
+			Files ().insert ( NewFile ( title, 3 ) );
+			UplinkTask *task = NULL;
+			if ( i == 0 ) {
+				task = Begin ( "File_Copier", 3, Files (), Files ().get ( title ) );
+				for ( int j = 0; j < 500 && ( (FileCopier *) task )->GetState () != FILECOPIER_WAITINGFORTARGET; ++j ) task->Tick ( 10 );
+			}
+			Chosen const chosen = AtPlace ();
+			Computer *comp = Of ( sats.places [chosen.place].ip );
+			comp->databank.Format ();
+			comp->security.RemoveAllSystems ();
+			if ( i == 0 )	task->SetTarget ( &comp->databank, BUTTON, 0 );
+			else			task = Begin ( "File_Catalogue", 1, Files (), Files ().get ( title ) );
+			double carried = 0;
+			CopyLoop ( task, 200, title, 1, comp->databank, carried, seconds [i] );
+			if ( CountOf ( comp->databank, title ) != 1 ) seconds [i] = -1;
+			Leave ();
+		}
+		printf ( "Driver: check satellite up %d %d\n", seconds [0], seconds [1] );
+	}
+	else if ( name == "loaded" ) {
+		AtPlace ();
+		sats.parts.clear ();
+		float done;
+		Data *file = NewFile ( "aa-data-95", 5 );
+		sats.budget = 1234;
+		sats.Receive ( file, true, done );
+		file->Deleteme ( true );
+		DataFormat data;
+		sats.Save ( &data );
+		Satellites other;
+		other.Load ( &data );
+		bool const same = other.parts.size () == 1 && other.parts [0].title == "aa-data-95" && other.parts [0].mq == 1234 && other.parts [0].up && other.parts [0].until == sats.parts [0].until && other.parts [0].ip == sats.parts [0].ip &&
+						  other.satellites [3].key == sats.satellites [3].key && other.places.size () == NUM_PLACES;
+		printf ( "Driver: check satellite loaded %s\n", same ? "the same parts" : "other parts" );
+	}
+	else if ( name == "old" ) {
+		Leave ();
+		SetClock ( Now () + 6 * 86400 );
+		sats.Update ();
+		bool const there = sats.parts.size () == 1;
+		SetClock ( Now () + 2 * 86400 );
+		sats.Update ();
+		printf ( "Driver: check satellite old 6 days: %s, 8 days: %s\n", there ? "there" : "gone", sats.parts.empty () ? "gone" : "there" );
+	}
+	else if ( name == "most" ) {
+		AtPlace ();
+		for ( int i = 0; i < 60; ++i ) {
+			char title [32];
+			UplinkSnprintf ( title, sizeof ( title ), "aa-data-%d", 100 + i );
+			Data *file = NewFile ( title, 5 );
+			float done;
+			sats.Receive ( file, false, done );
+			file->Deleteme ( true );
+		}
+		printf ( "Driver: check satellite most %d\n", (int) sats.parts.size () );
+		Leave ();
+	}
+
+}
+
+// ============================================================================
 
 
 void SatelliteCheck ( char const *what, char const *step )
@@ -1575,6 +1894,7 @@ void SatelliteCheck ( char const *what, char const *step )
 	else if ( name == "link" )		LinkSteps ( step );
 	else if ( name == "screen" )	ScreenSteps ( step );
 	else if ( name == "control" )	ControlSteps ( step );
+	else if ( name == "copy" )		CopySteps ( step );
 	else							printf ( "Driver: check satellite %s is unknown\n", what );
 
 }

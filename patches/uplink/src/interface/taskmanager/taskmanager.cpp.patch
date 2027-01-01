@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/taskmanager.cpp
 base-sha256 3de4d4664de77019e52f34ea9080b2db7b132cc8778e4e553619420117c9ef26
-result-sha256 eb33d9f1691be81d530047f0ee845e013eb19dc6641b5e9a114ed01a95a5d1de
+result-sha256 6592f04397c3c48cd605ca04ecbb9dcaecce5b71b4113965fc4f3140f4e18755
 @@ 5 0 1 -
 +#include "app/opengl_interface.h"
 @@ 9 0 1 -
@@ -30,7 +30,7 @@ result-sha256 eb33d9f1691be81d530047f0ee845e013eb19dc6641b5e9a114ed01a95a5d1de
 +#include "interface/taskmanager/tracejammer.h"
 +#include "interface/taskmanager/darwinmonitor.h"
 +#include "interface/taskmanager/compiler.h"
-@@ 42 0 23 -
+@@ 42 0 24 -
 +#include "interface/taskmanager/lanagent.h"
 +#include "interface/taskmanager/lanspike.h"
 +#include "interface/taskmanager/backdoor.h"
@@ -39,6 +39,7 @@ result-sha256 eb33d9f1691be81d530047f0ee845e013eb19dc6641b5e9a114ed01a95a5d1de
 +#include "interface/taskmanager/decoymaker.h"
 +#include "interface/taskmanager/traceroute.h"
 +#include "interface/taskmanager/sdrtuner.h"
++#include "interface/taskmanager/linkbooster.h"
 +#include "interface/taskmanager/pctraceback.h"
 +#include "interface/localinterface/localinterface.h"
 +#include "world/world.h"
@@ -152,7 +153,7 @@ result-sha256 eb33d9f1691be81d530047f0ee845e013eb19dc6641b5e9a114ed01a95a5d1de
 @@ 122 0 2 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Agent" ) == 0 ) {	task = new LanAgent ();
 +																task->SetFollowMouse ( true ); }
-@@ 124 0 60 TaskManager::RunSoftware
+@@ 124 0 61 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Spike" ) == 0 ) {	task = new LanSpike ();
 +																task->SetFollowMouse ( true ); }
 +	else if ( strcmp ( name, "Decompressor" ) == 0 ) {	task = new Decompressor ();
@@ -188,6 +189,7 @@ result-sha256 eb33d9f1691be81d530047f0ee845e013eb19dc6641b5e9a114ed01a95a5d1de
 +	else if ( strcmp ( name, "Latency_Masker" ) == 0 ) {	task = new LatencyMasker (); }
 +	else if ( strcmp ( name, "Traceroute" ) == 0 ) {	task = new Traceroute (); }
 +	else if ( strcmp ( name, "SDR_Tuner" ) == 0 ) {		task = new SdrTuner (); }
++	else if ( strcmp ( name, "Link_Booster" ) == 0 ) {	task = new LinkBooster (); }
 +	else if ( strcmp ( name, "Decoy_Maker" ) == 0 ) {	task = new DecoyMaker (); }
 +	else if ( strcmp ( name, "PC_TraceBack" ) == 0 ) {	task = new PcTraceBack (); }
 +	else if ( strcmp ( name, "Intruder" ) == 0 ) {		task = new Intruder (); }

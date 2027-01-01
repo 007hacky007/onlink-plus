@@ -51,6 +51,7 @@
 #include "interface/interface.h"
 #include "interface/localinterface/hud_interface.h"
 #include "interface/remoteinterface/remoteinterface.h"
+#include "interface/taskmanager/linkbooster.h"
 
 #include "mmgr.h"
 
@@ -547,13 +548,20 @@ float Satellites::Speed () const
 	int const slot = LineSlot () != -1 ? LineSlot () : lockslot;
 	if ( slot == -1 || lockreceiver == -1 ) return 0;
 
+	Orbits::Spot const here = ReceiverSpot ( lockreceiver ), there = LinePlace () == -1 ? here : PlaceSpot ( LinePlace (), Now () );
+	float const power = Power ( slot ) == POWER_LINK ? POWER_MORE : Power ( slot ) == POWER_CAMERA ? POWER_LESS : 1;
+	return power * LinkBooster::Factor () * SpeedFor ( here, there, Position ( slot, Now () ), Hold (), lockreceiver == NUM_STATIONS ? DishLevel () : 0 );
+
+}
+
+float Satellites::SpeedFor ( Orbits::Spot const &a, Orbits::Spot const &b, Orbits::Spot const &satellite, float hold, int level )
+{
+
 	// Best over the middle between both ends, a third at the edge
 
-	Orbits::Spot const here = ReceiverSpot ( lockreceiver ), there = LinePlace () == -1 ? here : PlaceSpot ( LinePlace (), Now () ), spot = Position ( slot, Now () );
-	float const hold = Hold (), least = std::min ( 0.99f, Orbits::Distance ( here, there ) / 2 / hold );
-	float const away = ( std::max ( Orbits::Distance ( here, spot ), Orbits::Distance ( there, spot ) ) / hold - least ) / ( 1 - least );
-	float const power = Power ( slot ) == POWER_LINK ? POWER_MORE : Power ( slot ) == POWER_CAMERA ? POWER_LESS : 1;
-	return power * LINK_SPEED [lockreceiver == NUM_STATIONS ? DishLevel () : 0] * ( 1 - 2 / 3.0f * std::max ( 0.0f, std::min ( 1.0f, away ) ) );
+	float const least = std::min ( 0.99f, Orbits::Distance ( a, b ) / 2 / hold );
+	float const away = ( std::max ( Orbits::Distance ( a, satellite ), Orbits::Distance ( b, satellite ) ) / hold - least ) / ( 1 - least );
+	return LINK_SPEED [level] * ( 1 - 2 / 3.0f * std::max ( 0.0f, std::min ( 1.0f, away ) ) );
 
 }
 
@@ -1171,6 +1179,71 @@ void Satellites::Noticed ( char const *ip )
 
 }
 
+// ----------------------------------------------------------------------------
+// Files
+
+int Satellites::PartOf ( Data const *file, bool up ) const
+{
+
+	char const *const ip = Me ()->GetConnection ()->GetTarget ();
+	for ( size_t i = 0; ip && i < parts.size (); ++i )
+		if ( parts [i].ip == ip && parts [i].title == file->title && parts [i].size == (int) file->size && parts [i].up == up ) return (int) i;
+	return -1;
+
+}
+
+bool Satellites::Complete ( Data const *file, bool up ) const
+{
+
+	int const index = PartOf ( file, up );
+	return index != -1 && parts [index].mq >= file->size * 1000.0f;
+
+}
+
+bool Satellites::Receive ( Data const *file, bool up, float &done )
+{
+
+	float const all = file->size * 1000.0f;
+	long const now = Now ();
+	int index = PartOf ( file, up );
+	float const more = index != -1 && parts [index].mq >= all ? 0 : Take ( false );
+	if ( index == -1 || more > 0 ) {
+		{
+			CrissCross::System::MutexHolder lock ( &m );
+			if ( index == -1 ) {
+				if ( parts.size () >= PART_MOST ) parts.erase ( parts.begin () );		// The oldest one
+				Part part;
+				part.ip = Me ()->GetConnection ()->GetTarget ();
+				part.title = file->title;
+				part.size = (int) file->size;
+				part.up = up;
+				part.mq = 0;
+				parts.push_back ( part );
+				index = (int) parts.size () - 1;
+			}
+			parts [index].mq = std::min ( all, parts [index].mq + more );
+			parts [index].until = now + PART_DAYS * 86400L;
+		}
+		Dirty ();
+	}
+	done = all > 0 ? parts [index].mq / all : 1;
+	return parts [index].mq >= all;
+
+}
+
+void Satellites::Received ( Data const *file, bool up )
+{
+
+	int const index = PartOf ( file, up );
+	if ( index == -1 ) return;
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		parts.erase ( parts.begin () + index );
+	}
+	Dirty ();
+
+}
+
 void Satellites::SetKnown ( int place )
 {
 
@@ -1639,6 +1712,8 @@ void Satellites::Update ()
 	if ( now >= nextcheck ) {
 		nextcheck = now + 6 * 3600;
 		CheckKeys ();
+		CrissCross::System::MutexHolder lock ( &m );
+		for ( size_t i = parts.size (); i-- > 0; ) if ( now >= parts [i].until ) parts.erase ( parts.begin () + i );
 	}
 
 	MoveAll ();
@@ -1654,7 +1729,7 @@ void Satellites::Update ()
 }
 
 // ============================================================================
-// Lines: station;ip and satellite;ip;changed;minutes;found;keyplace;key;keyuntil;aimx;aimy;aimuntil;shotx;shoty;shot;shotuntil;launch and place;kind;ip;x;y;known and rent;slot;receiver;start;end;alarm;paid;rung
+// Lines: station;ip and satellite;ip;changed;minutes;found;keyplace;key;keyuntil;aimx;aimy;aimuntil;shotx;shoty;shot;shotuntil;launch and place;kind;ip;x;y;known and rent;slot;receiver;start;end;alarm;paid;rung and part;ip;size;up;mq;until;title
 
 
 static std::vector <std::string> Fields ( std::string const &line )
@@ -1704,6 +1779,16 @@ void Satellites::Load ( DataFormat *data )
 			place.known = fields [5] == "1";
 			places.push_back ( place );
 		}
+		else if ( fields.size () == 7 && fields [0] == "part" ) {
+			Part part;
+			part.ip = fields [1];
+			part.size = atoi ( fields [2].c_str () );
+			part.up = fields [3] == "1";
+			part.mq = (float) atof ( fields [4].c_str () );
+			part.until = atol ( fields [5].c_str () );
+			part.title = fields [6];
+			if ( parts.size () < PART_MOST ) parts.push_back ( part );
+		}
 		else if ( fields.size () == 8 && fields [0] == "rent" ) {
 			Rent rent;
 			rent.slot = atoi ( fields [1].c_str () );
@@ -1721,6 +1806,7 @@ void Satellites::Load ( DataFormat *data )
 		stations.clear ();
 		places.clear ();
 		rents.clear ();
+		parts.clear ();
 	}
 
 }
@@ -1739,6 +1825,8 @@ void Satellites::Save ( DataFormat *data ) const
 	for ( size_t i = 0; i < places.size (); ++i ) text << "place;" << places [i].kind << ";" << places [i].ip << ";" << places [i].x << ";" << places [i].y << ";" << ( places [i].known ? 1 : 0 ) << "\n";
 	for ( size_t i = 0; i < rents.size (); ++i )
 		text << "rent;" << rents [i].slot << ";" << rents [i].receiver << ";" << rents [i].start << ";" << rents [i].end << ";" << rents [i].alarm << ";" << rents [i].paid << ";" << rents [i].rung << "\n";
+	for ( size_t i = 0; i < parts.size (); ++i )
+		if ( parts [i].title.find_first_of ( ";\n" ) == std::string::npos ) text << "part;" << parts [i].ip << ";" << parts [i].size << ";" << parts [i].up << ";" << parts [i].mq << ";" << parts [i].until << ";" << parts [i].title << "\n";
 	data->insert ( "satellites", text.str ().c_str (), DataFormat::TYPE_STRING );
 
 }

@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 86a02fc9c2e17a4c59e83a4fde9c2d953bff57c2ff57f999efc87df1ca1afd6f
+result-sha256 1d01ae40b0b24f6efbba7759ba7159e869ae895ce471608f25941ec78695c9bd
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -401,7 +401,7 @@ result-sha256 86a02fc9c2e17a4c59e83a4fde9c2d953bff57c2ff57f999efc87df1ca1afd6f
 +							"LAN_Force",				9,		25000,	4,		3,	"LAN FORCE V3.0\n"
 @@ 381 1 1 -
 +                                                                                        "This tool will force open nearly any lock system you might\n"
-@@ 383 2 17 -
+@@ 383 2 32 -
 +                                                                                        "The sysadmin will probably notice this.",
 +
 +							"Latency_Masker",			5,		7000,	2,		1,	"LATENCY MASKER V1.0\n"
@@ -418,6 +418,21 @@ result-sha256 86a02fc9c2e17a4c59e83a4fde9c2d953bff57c2ff57f999efc87df1ca1afd6f
 +                                                                                        "TYPE: software.Bypasser\n\n"
 +                                                                                        "Hides 300 ms of your route from a Route Limiter\n"
 +                                                                                        "It has to run as long as you are connected",
++
++							"Link_Booster",			15,		8000,	2,		1,	"LINK BOOSTER V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "A line over a satellite is 25 percent faster while this runs\n"
++                                                                                        "Files that were cut off go on where they were",
++
++							"Link_Booster",			15,		17000,	2,		2,	"LINK BOOSTER V2.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "A line over a satellite is 50 percent faster while this runs\n"
++                                                                                        "Files that were cut off go on where they were",
++
++							"Link_Booster",			15,		32000,	3,		3,	"LINK BOOSTER V3.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "A line over a satellite is 80 percent faster while this runs\n"
++                                                                                        "Files that were cut off go on where they were",
 +
 @@ 398 1 1 -
 +                                                                                        "Very difficult to detect.",

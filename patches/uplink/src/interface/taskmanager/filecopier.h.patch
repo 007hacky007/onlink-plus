@@ -1,10 +1,13 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/filecopier.h
 base-sha256 b2424f27de9d5a41f208977f446bc72b2c90bbfd550e53016a3854a798c7d395
-result-sha256 3502cafa7ff57960f58ed7dbd492ba70797bbadb4a0249b3404cd89f29d525c1
+result-sha256 d5a2658be13854f8e95e86a1c72052203509748f66644aa75d372fd639e0a44c
 @@ 12 0 1 -
 +class Data;
 @@ 30 1 0 -
+@@ 32 0 2 -
++    bool sending;                   // It is on its way up over a satellite,
++    int sendto;                     // to this place in the memory there
 @@ 33 2 0 -
 @@ 38 2 0 -
 @@ 41 2 0 -

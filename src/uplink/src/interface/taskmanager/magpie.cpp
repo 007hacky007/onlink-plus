@@ -22,6 +22,7 @@
 #include "world/computer/databank.h"
 #include "world/computer/gateway.h"
 #include "world/generator/filetexts.h"
+#include "world/generator/satellites.h"
 
 #include "interface/taskmanager/filecopier.h"
 #include "interface/taskmanager/magpie.h"
@@ -116,7 +117,13 @@ void Magpie::Tick ( int n )
 	for ( int i = 0; i < n; ++i ) {
 
 		Data *file = source->GetDataFile ( index );
-		if ( file && ++progress < numticksrequired ) continue;
+		if ( file && TheSatellites ().OverSatellite () ) {
+			float done;
+			bool const there = TheSatellites ().Receive ( file, false, done );
+			progress = (int) ( done * numticksrequired );
+			if ( !there ) break;
+		}
+		else if ( file && ++progress < numticksrequired ) continue;
 
 		if ( file ) {
 			int const place = (int) Memory ()->FindValidPlacement ( file );
@@ -128,6 +135,7 @@ void Magpie::Tick ( int n )
 			}
 			FileTexts::Mark ( file, player->GetRemoteHost ()->GetComputer () );
 			FileCopier::Store ( new Data ( file ), Memory (), place );
+			if ( TheSatellites ().OverSatellite () ) TheSatellites ().Received ( file, false );
 			++copied;
 		}
 

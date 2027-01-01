@@ -25,6 +25,7 @@
 class Company;
 class Computer;
 class Connection;
+class Data;
 class DataFormat;
 
 
@@ -73,12 +74,22 @@ public:
 		bool paid, rung;
 	};
 
+	struct Part																		// Of a file that has come over a satellite, or gone up
+	{
+		std::string ip, title;														// Of the other side
+		int size;																	// GQ
+		bool up;
+		float mq;
+		long until;
+	};
+
 protected:
 
 	std::vector <Satellite> satellites;												// NUM_SATELLITES, one for each orbit
 	std::vector <std::string> stations;												// Addresses, NUM_STATIONS
 	std::vector <Place> places;
 	std::vector <Rent> rents;
+	std::vector <Part> parts;
 	mutable CrissCross::System::Mutex m;											// All this is saved by another thread
 
 	// What the SDR_Tuner holds.  Not saved, after loading nothing is connected
@@ -98,6 +109,7 @@ protected:
 protected:
 
 	static void Dirty ();
+	int PartOf ( Data const *file, bool up ) const;									// For the other side of the line, -1 = none
 	void MakeStations ();
 	void MakeSatellites ();
 	void MakeSatellite ( int slot, std::string const &owner );
@@ -175,6 +187,7 @@ public:
 	int LockedReceiver () const { return lockreceiver; }
 	float Hold () const;															// Radius, of the tuner that runs
 	float Speed () const;															// Mq a second that the line carries now
+	static float SpeedFor ( Orbits::Spot const &a, Orbits::Spot const &b, Orbits::Spot const &satellite, float hold, int level );	// Level 0 is a station, without power and booster
 	bool InReach ( int slot, Orbits::Spot const &spot, float radius ) const;
 
 	// The line of the player
@@ -208,6 +221,13 @@ public:
 	void Noticed ( char const *ip );												// The operator turns everything back
 	float Take ( bool camera );														// Mq that have come since the last time.  One budget for everybody who copies
 	void SetKnown ( int place );
+
+	// Everything that copies over the line.  Anywhere else files take their usual time
+
+	bool OverSatellite () const { return LineSlot () != -1; }
+	bool Receive ( Data const *file, bool up, float &done );						// True when all of it is there.  Done is from 0 to 1
+	bool Complete ( Data const *file, bool up ) const;								// It has come over the line already
+	void Received ( Data const *file, bool up );									// It has its place, so its part is not needed any more
 
 	void Ensure ();																	// Makes them, if this world has none
 	void Update ();
