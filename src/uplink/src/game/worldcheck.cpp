@@ -11,6 +11,7 @@
 #ifndef MOD_PORT
 
 #include "game/checktools.h"
+#include "world/generator/satellitejobs.h"
 #include "world/generator/alerts.h"
 #include "world/generator/doubles.h"
 #include "world/generator/trail.h"
@@ -764,7 +765,7 @@ static void Clients ( char const *step )
 	}
 	else if ( strcmp ( step, "state" ) == 0 ) {
 		Mission *mission = Uplink ()->GetMission ( 0 );
-		printf ( "Driver: check clients state %d in the list, %d mine", (int) Uplink ()->missions.size (), (int) Me ()->missions.size () );
+		printf ( "Driver: check clients state %d in the list, %d mine", (int) Uplink ()->missions.size () - SatelliteJobs::Offered (), (int) Me ()->missions.size () );
 		if ( mission ) printf ( ", terms %s %d", mission->payment == mission->maxpayment ? "changed" : "same", mission->paymentmethod );
 		printf ( "\n" );
 	}
@@ -1245,7 +1246,7 @@ static void RivalCheck ( char const *step )
 		world->date.AdvanceDay ( 1 );
 		world->date.AdvanceHour ( 1 );
 		rival.Update ();
-		printf ( "Driver: check rival later %d then %d, %d mine\n", before, (int) uplink->missions.size (), (int) Me ()->missions.size () );
+		printf ( "Driver: check rival later %d then %d, %d mine\n", before, (int) uplink->missions.size () - SatelliteJobs::Offered (), (int) Me ()->missions.size () );
 	}
 	else if ( strcmp ( step, "notes" ) == 0 ) {						// On 20 servers
 		std::vector <Computer *> const servers = Servers ();

@@ -33,7 +33,7 @@
 #include "mmgr.h"
 
 static int const CORNERS = 64;
-static int const SIZE = 9;								// Of a dot that can be clicked
+static int const DOT_SIZE = 9;								// Of a dot that can be clicked
 
 
 static long Now ()
@@ -74,10 +74,10 @@ void SatelliteMap::Update ()
 			Orbits::Spot const spot = TheSatellites ().Position ( slot, Now () );
 			float sx, sy;
 			WorldMapInterface::ToLargeMap ( spot.x, spot.y, sx, sy );
-			x = (int) sx - SIZE / 2;
-			y = (int) sy - SIZE / 2;
+			x = (int) sx - DOT_SIZE / 2;
+			y = (int) sy - DOT_SIZE / 2;
 			MapRectangle map = WorldMapInterface::GetLargeMapRect ();
-			MapRectangle const dot ( x, y, SIZE, SIZE );
+			MapRectangle const dot ( x, y, DOT_SIZE, DOT_SIZE );
 			shown = map.contains ( dot );
 		}
 
@@ -85,7 +85,7 @@ void SatelliteMap::Update ()
 			if ( button ) EclRemoveButton ( name.c_str () );
 		}
 		else if ( !button ) {
-			EclRegisterButton ( x, y, SIZE, SIZE, "", "Use this satellite", name.c_str () );
+			EclRegisterButton ( x, y, DOT_SIZE, DOT_SIZE, "", "Use this satellite", name.c_str () );
 			EclRegisterButtonCallbacks ( name.c_str (), Draw, Click, button_click, button_highlight );
 		}
 		else if ( button->x != x || button->y != y ) {
@@ -118,7 +118,7 @@ void SatelliteMap::Draw ( EclButton *button, bool highlighted, bool clicked )
 	if ( !satellites.Comp ( slot ) ) return;
 	bool const chosen = game->GetWorld ()->GetPlayer ()->GetConnection ()->LocationIncluded ( satellites.Get ( slot ).ip.c_str () );
 
-	float const x = button->x + SIZE / 2.0f, y = button->y + SIZE / 2.0f, half = highlighted || clicked || chosen ? 4.5f : 3.5f;
+	float const x = button->x + DOT_SIZE / 2.0f, y = button->y + DOT_SIZE / 2.0f, half = highlighted || clicked || chosen ? 4.5f : 3.5f;
 	if ( chosen )							glColor3f ( 1.0f, 1.0f, 0.5f );
 	else if ( highlighted || clicked )		glColor3f ( 1.0f, 1.0f, 1.0f );
 	else									glColor3f ( 0.4f, 0.9f, 1.0f );
