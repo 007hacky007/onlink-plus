@@ -156,6 +156,7 @@ public:
 
 	// Where and when
 
+	static std::string PictureTitle ( std::string const &name, long when );			// Of the file
 	static Orbits::Spot SpotOf ( char const *ip );									// On the map, of anything that does not move
 	Orbits::Spot Position ( int slot, long seconds ) const;
 	Orbits::Spot PlaceSpot ( int place, long seconds ) const;

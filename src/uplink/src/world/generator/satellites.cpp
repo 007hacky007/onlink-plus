@@ -47,6 +47,7 @@
 #include "world/generator/satellites.h"
 #include "world/generator/satellitejobs.h"
 #include "world/generator/satellitetexts.h"
+#include "world/generator/secrets.h"
 #include "world/generator/worldgenerator.h"
 
 #include "interface/interface.h"
@@ -867,7 +868,7 @@ void Satellites::UpdateLine ()
 // Inside a satellite
 
 
-static std::string PictureTitle ( std::string const &name, long when )
+std::string Satellites::PictureTitle ( std::string const &name, long when )
 {
 
 	Date date;
@@ -967,6 +968,7 @@ void Satellites::CheckKeys ()
 			Data const *file = home->databank.GetDataFile (i);
 			there = file && file->contents && contents == file->contents;
 		}
+		if ( now >= satellites [slot].keyuntil ) Secrets::NewPictures ( slot );
 		if ( now >= satellites [slot].keyuntil || !there ) NewKey ( slot );
 	}
 
@@ -1538,14 +1540,7 @@ void Satellites::MakeSatellite ( int slot, std::string const &owner )
 		file->SetDetails ( DATATYPE_DATA, 1 + NumberGenerator::RandomNumber ( 2 ) );
 		if ( !comp->databank.insert ( file ) ) file->Deleteme ( true );
 	}
-	for ( int i = 0; i < 2 && Controls ( slot ) & CAMERA; ++i ) {
-		VLocation const *vl = WorldGenerator::GetRandomLocation ();
-		Data *file = new Data ();
-		file->SetTitle ( PictureTitle ( comp->name, Now () - ( 1 + NumberGenerator::RandomNumber ( 20 ) ) * 50000L ).c_str () );
-		file->SetDetails ( DATATYPE_DATA, PICTURE_SIZE );
-		file->SetContents ( Pictures::Contents ( vl->x + NumberGenerator::RandomNumber ( 20 ) - 10.0f, vl->y + NumberGenerator::RandomNumber ( 10 ) - 5.0f, kind == SPY ? 2 : 1, Pictures::NOTHING ).c_str () );
-		if ( !comp->databank.insert ( file ) ) file->Deleteme ( true );
-	}
+	if ( !places.empty () ) Secrets::NewPictures ( slot );							// Else the places come first
 	if ( kind <= SPY ) {
 		NewKey ( slot );
 		satellites [slot].keyuntil = Now () + ( 1 + NumberGenerator::RandomNumber ( COMMANDKEY_DAYS ) ) * 86400L;		// Not all on the same day
@@ -1684,6 +1679,7 @@ void Satellites::Ensure ()
 	MakeStations ();
 	MakeSatellites ();
 	MakePlaces ();
+	for ( int slot = 0; slot < (int) satellites.size (); ++slot ) Secrets::NewPictures ( slot );
 	Dirty ();
 
 }
@@ -1854,6 +1850,7 @@ void Satellites::Update ()
 		nextcheck = now + 6 * 3600;
 		CheckKeys ();
 		SatelliteJobs::Daily ();
+		TheSecrets ().Daily ();
 		CrissCross::System::MutexHolder lock ( &m );
 		for ( size_t i = parts.size (); i-- > 0; ) if ( now >= parts [i].until ) parts.erase ( parts.begin () + i );
 	}
@@ -1864,6 +1861,7 @@ void Satellites::Update ()
 
 	if ( now != lastsecond ) {
 		SatelliteJobs::Update ();
+		TheSecrets ().Update ();
 		budget = LineSlot () == -1 ? 0 : Speed () * std::max ( 0L, std::min ( 60L, now - lastsecond ) );
 		lastsecond = now;
 		UpdateCamera ();

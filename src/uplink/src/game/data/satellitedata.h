@@ -107,6 +107,13 @@ extern SatelliteJobDef const SATELLITE_JOBS [6];		// In the order of SatelliteJo
 #define SATELLITE_SECOND_UNTIL	60
 
 // ============================================================================
+// Secrets
+
+#define SECRET_PICTURE_CHANCE	33						// Percent of the pictures of others, half a ship and half a sheet of paper
+#define LANTERN_ROOM			10						// GQ for the files of the player
+#define PLACE_PROTOTYPE_ONE_IN	3						// So many prototypes lie in a place without a cable
+
+// ============================================================================
 // The dish of the player
 
 #define TRACKING_DISH			"Tracking Dish"			// Names of the hardware

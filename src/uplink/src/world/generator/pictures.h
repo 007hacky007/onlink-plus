@@ -30,6 +30,7 @@ public:
 	static bool Shows ( Data const *file, float x, float y );
 	static int Subject ( Data const *file );
 	static bool ShowsSubject ( Data const *file, int subject, float x, float y, float within );		// It was there, or so near
+	static std::string MarkOf ( Data const *file );			// What else there is to see, see secrets.h
 	static long TakenAt ( Data const *file );				// Second of the game, 0 = unknown
 
 	// Only so many of the LINES, the others are black.  Or a strip of it, from "first" on, into the whole rectangle

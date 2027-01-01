@@ -24,6 +24,7 @@
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
 #include "world/generator/satellitetexts.h"
+#include "world/generator/secrets.h"
 #include "world/generator/filetexts.h"
 #include "world/generator/missiongenerator.h"
 #include "world/generator/numbergenerator.h"
@@ -544,6 +545,11 @@ std::string FileTexts::Read ( Data const *data )
 		return Readable ( data ) ? text : Noise ( text, (int) text.size () );
 	}
 
+	if ( Secrets::IsText ( data ) ) {
+		std::string const text = Wrap ( Secrets::TextOf ( data ) );
+		return Readable ( data ) ? text : Noise ( text, (int) text.size () );
+	}
+
 	Mark_ mark;
 	bool const known = Parse ( data, mark );
 	if ( !known ) {
@@ -568,6 +574,8 @@ std::string FileTexts::Read ( Data const *data )
 void FileTexts::Opened ( Data const *data )
 {
 
+	TheSecrets ().Opened ( data );
+
 	Mark_ mark;
 	if ( Readable ( data ) && Parse ( data, mark ) && mark.hint == RIVAL ) Relations::Learn ( mark.company, mark.argument );
 	else if ( Readable ( data ) && Parse ( data, mark ) && mark.hint == PROOF ) game->GetWorld ()->plotgenerator.trail.Read ( atoi ( mark.argument.c_str () ) );
@@ -577,6 +585,8 @@ void FileTexts::Opened ( Data const *data )
 int FileTexts::Hint ( Data const *data, std::string &note )
 {
 
+	int const secret = TheSecrets ().Hint ( data, note );
+	if ( secret != NOTHING ) return secret;
 	note = "";
 	Mark_ mark;
 	if ( !Readable ( data ) || !Parse ( data, mark ) ) return NOTHING;

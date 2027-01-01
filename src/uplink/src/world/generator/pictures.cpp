@@ -34,6 +34,7 @@ struct View
 	float x, y;												// Of the middle
 	int detail, subject, seed;
 	float subjectx, subjecty;
+	bool paper;												// Somebody has left a sheet of it outside
 };
 
 
@@ -47,6 +48,7 @@ static bool Parse ( char const *contents, View &view )
 	view.y = y / 10.0f;
 	view.subjectx = sx / 10.0f;
 	view.subjecty = sy / 10.0f;
+	view.paper = strstr ( contents, ";#L" ) != NULL;
 	view.detail = std::max ( 1, std::min ( 2, view.detail ) );
 	return true;
 
@@ -102,6 +104,14 @@ bool Pictures::ShowsSubject ( Data const *file, int subject, float x, float y, f
 	View view;
 	return file && Parse ( file->contents, view ) && view.subject == subject && Shows ( file, view.subjectx, view.subjecty ) &&
 		   Orbits::Distance ( Orbits::Spot ( view.subjectx, view.subjecty ), Orbits::Spot ( x, y ) ) <= within;
+
+}
+
+std::string Pictures::MarkOf ( Data const *file )
+{
+
+	char const *at = file && file->contents ? strstr ( file->contents, ";#" ) : NULL;
+	return at ? at + 2 : "";
 
 }
 
@@ -235,6 +245,10 @@ static void Make ( View const &view, std::vector <unsigned char> &pixels, int co
 			if ( view.subject ) {
 				float const thing = Thing ( view.subject, Across ( view.subjectx, x ), y - view.subjecty );
 				if ( thing >= 0 ) light = thing;
+				if ( view.paper ) {
+					float const px = Across ( view.subjectx, x ), py = y - view.subjecty;
+					if ( Box ( px, py, 0.10f, -0.70f, 0.68f, -0.14f ) ) light = Box ( px, py, 0.24f, -0.56f, 0.56f, -0.24f ) ? 1.0f : 0.1f;
+				}
 			}
 			if ( clouds ) {
 				float const cloud = Rough ( x * 0.35f, y * 0.5f, view.seed ) - 0.62f;

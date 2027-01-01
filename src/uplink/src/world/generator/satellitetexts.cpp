@@ -13,6 +13,7 @@
 #include "world/generator/numbergenerator.h"
 #include "world/computer/databank.h"
 #include "world/generator/satellites.h"
+#include "world/generator/secrets.h"
 #include "world/generator/satellitetexts.h"
 
 #include "mmgr.h"
@@ -193,8 +194,7 @@ std::string SatelliteTexts::Recording ( int slot )
 			text << name << ", BEACON\n\nI am still here. I am still here. Battery " << Number ( 31, 9 ) << " percent. I am still here.";
 			break;
 		default:
-			text << "CARRIER, A VOICE THAT READS DIGITS\n\n";
-			for ( int i = 0; i < 24; ++i ) text << NumberGenerator::RandomNumber ( 10 ) << ( i % 4 == 3 ? "  " : " " );
+			text << Secrets::Digits ();
 	}
 	return text.str ();
 

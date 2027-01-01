@@ -1,10 +1,10 @@
 uplink-patch 2
 file uplink/src/world/generator/plotgenerator.cpp
 base-sha256 2acb21d56e819e5b970f153d5948c8b8d6549dc8c416f62fe66992519628ff1f
-result-sha256 a71fbaee8a881ddde8f5ec158d8a9fc45ac367f07aab2009026bda49f942d455
+result-sha256 76394f6b0cca02f4aef9baf3e96e11574a5b02c03fcd156b15e983fb79cf61c4
 @@ 2 0 1 -
 +#include <sstream>
-@@ 12 0 9 -
+@@ 12 0 10 -
 +#include "world/darwinia.h"
 +#include "world/generator/affairs.h"
 +#include "world/generator/alerts.h"
@@ -12,6 +12,7 @@ result-sha256 a71fbaee8a881ddde8f5ec158d8a9fc45ac367f07aab2009026bda49f942d455
 +#include "world/generator/doubles.h"
 +#include "world/generator/framing.h"
 +#include "world/generator/satellites.h"
++#include "world/generator/secrets.h"
 +#include "world/generator/trail.h"
 +#include "world/generator/traps.h"
 @@ 32 0 6 -
@@ -43,7 +44,7 @@ result-sha256 a71fbaee8a881ddde8f5ec158d8a9fc45ac367f07aab2009026bda49f942d455
 +                                    "whereangelsdare",
 +                                    "15"
 @@ 79 1 1 PlotGenerator::PlotGenerator
-+PlotGenerator::PlotGenerator () : affairs ( *new Affairs () ), trail ( *new Trail () ), framing ( *new Framing () ), breakin ( *new BreakIn () ), doubles ( *new Doubles () ), traps ( *new Traps () ), alerts ( *new Alerts () ), satellites ( *new Satellites () )
++PlotGenerator::PlotGenerator () : affairs ( *new Affairs () ), trail ( *new Trail () ), framing ( *new Framing () ), breakin ( *new BreakIn () ), doubles ( *new Doubles () ), traps ( *new Traps () ), alerts ( *new Alerts () ), satellites ( *new Satellites () ), secrets ( *new Secrets () )
 @@ 114 0 19 -
 +	darwinia = new Darwinia ();
 +
@@ -64,7 +65,7 @@ result-sha256 a71fbaee8a881ddde8f5ec158d8a9fc45ac367f07aab2009026bda49f942d455
 +	asideonewarningexpire = false;
 +	asideonefailed = false;
 +
-@@ 118 0 11 PlotGenerator::~PlotGenerator
+@@ 118 0 12 PlotGenerator::~PlotGenerator
 +
 +	DeleteLListData ( &infected );
 +	delete darwinia;
@@ -76,6 +77,7 @@ result-sha256 a71fbaee8a881ddde8f5ec158d8a9fc45ac367f07aab2009026bda49f942d455
 +	delete &traps;
 +	delete &alerts;
 +	delete &satellites;
++	delete &secrets;
 @@ 128 0 3 PlotGenerator::Initialise
 +	Initialise_FERROUSMOON ();
 +	Initialise_Others ();
@@ -4027,7 +4029,7 @@ result-sha256 a71fbaee8a881ddde8f5ec158d8a9fc45ac367f07aab2009026bda49f942d455
 +void PlotGenerator::Load ( DataFormat *data )
 @@ 4800 1 1 PlotGenerator::Load
 +	saveid = data->getID ();
-@@ 4802 2 21 PlotGenerator::Load
+@@ 4802 2 22 PlotGenerator::Load
 +	sidestory.Load ( data );
 +	nagi.Load ( data );
 +	backdoors.Load ( data );
@@ -4044,6 +4046,7 @@ result-sha256 a71fbaee8a881ddde8f5ec158d8a9fc45ac367f07aab2009026bda49f942d455
 +	traps.Load ( data );
 +	alerts.Load ( data );
 +	satellites.Load ( data );
++	secrets.Load ( data );
 +	relations.Load ( data );
 +	offers.Load ( data );
 +	rival.Load ( data );
@@ -4141,7 +4144,7 @@ result-sha256 a71fbaee8a881ddde8f5ec158d8a9fc45ac367f07aab2009026bda49f942d455
 +	DataFormat *data = new DataFormat ( "plotgenerator", saveid );
 @@ 4888 3 1 PlotGenerator::Save
 +	CrissCross::System::MutexHolder lock ( &plotmu );
-@@ 4892 3 60 PlotGenerator::Save
+@@ 4892 3 61 PlotGenerator::Save
 +	data->insert ( "act", act );
 +	data->insert ( "scene", scene );
 +	data->insert ( "act1scene3agent", act1scene3agent, DataFormat::TYPE_STRING );
@@ -4197,6 +4200,7 @@ result-sha256 a71fbaee8a881ddde8f5ec158d8a9fc45ac367f07aab2009026bda49f942d455
 +	traps.Save ( data );
 +	alerts.Save ( data );
 +	satellites.Save ( data );
++	secrets.Save ( data );
 +	relations.Save ( data );
 +	offers.Save ( data );
 +	rival.Save ( data );

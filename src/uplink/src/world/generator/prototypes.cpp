@@ -34,6 +34,8 @@
 #include "world/generator/relations.h"
 #include "world/generator/rival.h"
 
+#include "game/data/satellitedata.h"
+#include "world/generator/satellites.h"
 #include "mmgr.h"
 
 
@@ -148,6 +150,20 @@ Computer *Prototypes::Home ( Prototype const &prototype ) const
 
 	int const largest = prototype.minrating < 6 ? 59 : prototype.minrating < 8 ? 64 : 71;		// Access control begins at 72
 	std::vector <Computer *> builders, others;
+
+	// Somebody who can go there finds some of them in a place without a cable
+
+	if ( Satellites::TunerVersion () > 0 && NumberGenerator::RandomNumber ( PLACE_PROTOTYPE_ONE_IN ) == 0 ) {
+		std::vector <Computer *> remote;
+		Satellites const &satellites = TheSatellites ();
+		for ( int i = 0; i < (int) satellites.NumPlaces (); ++i ) {
+			Computer *comp = At ( satellites.GetPlace ( i ).ip );
+			bool taken = !comp || !comp->isrunning || !Relations::Ordinary ( game->GetWorld ()->GetCompany ( comp->companyname ) );
+			for ( std::map <std::string, Place>::const_iterator j = places.begin (); j != places.end (); ++j ) taken = taken || At ( j->second.ip ) == comp;
+			if ( !taken ) remote.push_back ( comp );
+		}
+		if ( !remote.empty () ) return remote [NumberGenerator::RandomNumber ( (int) remote.size () )];
+	}
 
 	DArray <Company *> *all = game->GetWorld ()->companies.ConvertToDArray ();
 	for ( size_t i = 0; i < all->size (); ++i ) {
@@ -327,15 +343,17 @@ void Prototypes::Update ()
 // Hearsay
 
 
-bool Prototypes::Hint ( std::string &title, std::string &company ) const
+bool Prototypes::Hint ( std::string &title, std::string &company, bool places ) const
 {
 
 	std::vector <std::string> titles, companies;
-	for ( std::map <std::string, Place>::const_iterator i = places.begin (); i != places.end (); ++i ) {
+	for ( std::map <std::string, Place>::const_iterator i = this->places.begin (); i != this->places.end (); ++i ) {
 		Computer const *comp = At ( i->second.ip );
+		bool const far_ = comp && TheSatellites ().PlaceOf ( comp->ip ) != -1;
+		if ( far_ && !places ) continue;
 		if ( !comp || i->second.owned || !Relations::Ordinary ( game->GetWorld ()->GetCompany ( comp->companyname ) ) ) continue;
 		titles.push_back ( i->first );
-		companies.push_back ( comp->companyname );
+		companies.push_back ( far_ ? comp->name : comp->companyname );
 	}
 	if ( titles.empty () ) return false;
 
@@ -351,7 +369,7 @@ void Prototypes::Tell ( Company const *company ) const
 
 	UplinkAssert ( company );
 	std::string title, where;
-	if ( !Hint ( title, where ) || where == company->name ) return;
+	if ( !Hint ( title, where, false ) || where == company->name ) return;
 
 	Message *message = new Message ();
 	message->SetTo ( "PLAYER" );

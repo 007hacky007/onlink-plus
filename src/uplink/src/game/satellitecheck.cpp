@@ -33,6 +33,10 @@
 #include "game/data/satellitedata.h"
 #define protected public
 #include "world/generator/satellites.h"
+#include "world/generator/secrets.h"
+#include "world/generator/freight.h"
+#include "world/generator/prototypes.h"
+#include "world/generator/breakin.h"
 #include "world/generator/satellitejobs.h"
 #include "world/scheduler/notificationevent.h"
 #include "world/generator/doubles.h"
@@ -3144,6 +3148,314 @@ static void JobSteps ( std::string const &step )
 }
 
 // ============================================================================
+// Secrets
+
+static Data *PictureWith ( char kind, long &key )							// From the memories of the satellites.  New ones until there is one
+{
+
+	Satellites &sats = TheSatellites ();
+	for ( int tries = 0; tries < 200; ++tries )
+		for ( int slot = 4; slot < 8; ++slot ) {
+			DataBank &bank = sats.Comp ( slot )->databank;
+			for ( size_t i = 0; i < bank.GetDataSize (); ++i ) {
+				Data const *file = bank.GetDataFile (i);
+				if ( !Pictures::IsPicture ( file ) || Pictures::MarkOf ( file ).empty () || Pictures::MarkOf ( file ) [0] != kind || Pictures::TakenAt ( file ) <= key ) continue;
+				key = Pictures::TakenAt ( file );
+				return CopyOfFile ( file );
+			}
+			Secrets::NewPictures ( slot );
+		}
+	return NULL;
+
+}
+
+static Data *InLantern ( char const *title )
+{
+
+	return TheSatellites ().Comp ( 8 )->databank.get ( title );
+
+}
+
+static std::string LastText ()
+{
+
+	Data const *file = InLantern ( "last_entry.txt" );
+	return file ? FileTexts::Read ( file ) : "";
+
+}
+
+static void SecretSteps ( std::string const &name )
+{
+
+	Satellites &sats = TheSatellites ();
+	Secrets &secrets = TheSecrets ();
+	std::string note;
+
+	if ( name == "noname" ) {
+		int const place = 3;
+		VLocation *vl = game->GetWorld ()->GetVLocation ( sats.places [place].ip.c_str () );
+		std::string const before = sats.PlaceName ( place );
+		bool const shown = vl->displayed;
+		GoTo ( -1, place, false, Satellites::TRANSPONDER );
+		printf ( "Driver: check satellite noname %s, %s, then %s, %s\n", before.c_str (), shown ? "on the map" : "not on the map", sats.PlaceName ( place ) == vl->GetComputer ()->name ? "a name of its own" : "no name", vl->displayed ? "on the map" : "not on the map" );
+		Leave ();
+	}
+	else if ( name == "numbers" ) {
+
+		// Over a station with a rented pass of another one
+
+		int station = -1;
+		Orbits::Pass pass;
+		for ( int i = 0; i < NUM_STATIONS && station == -1; ++i )
+			if ( Orbits::NextPass ( sats.satellites [9].orbit, sats.ReceiverSpot ( i ), sats.ReceiverSpot ( i ), Satellites::HoldOf ( 2 ), 200, Now () + 1000, Now () + 5 * 86400, pass ) && pass.start > Now () ) station = i;
+		SetClock ( pass.start + 20 );
+		sats.Update ();
+		RentNow ( station, 0, pass.end - Now () );
+		bool heard [2];
+		for ( int version = 1; version <= 2; ++version ) {
+			heard [version - 1] = false;
+			for ( int i = 0; i < 8; ++i ) if ( SdrTuner::Strength ( 9, station, version, Now () + i ) > 0 ) heard [version - 1] = true;
+		}
+		RoomFor ( 2 );
+		sats.Lock ( station, 9, 2 );
+		DownlinkRecorder *task = (DownlinkRecorder *) NewProgram ( "Downlink_Recorder", 2 );
+		task->Start ();
+		Record ( task, 200 );
+		Data const *file = Recorded ();
+		std::string const code = ( (LogInRecord *) sats.Comp ( 7 )->recordbank.GetRecordFromName ( RECORDBANK_ADMIN ) )->getPassword ();
+		std::string const text = file ? FileTexts::Read ( file ) : "";
+		std::string read;
+		size_t at = text.find ( "DIGITS\n\n" );
+		for ( at = at == std::string::npos ? text.size () : at + 8; at + 1 < text.size () && isdigit ( (unsigned char) text [at] ); at += 3 ) {
+			int const number = atoi ( text.substr ( at, 2 ).c_str () );
+			read += (char) ( number <= 26 ? 'a' + number - 1 : '0' + number - 30 );
+		}
+		int const hint = file ? FileTexts::Hint ( file, note ) : 0;
+		printf ( "Driver: check satellite numbers v1 %s, v2 %s;%s;%s;%s\n", heard [0] ? "yes" : "no", heard [1] ? "yes" : "no", read == code ? "the digits are the code" : ( read + " is not " + code ).c_str (), hint == FileTexts::LOGIN ? "can be copied to the notes" : "no note",
+				 note.find ( sats.satellites [7].ip + "\nName: admin\nCode: " + code ) != std::string::npos ? "opens the spy satellite" : "opens nothing" );
+	}
+	else if ( name == "pictures" ) {
+		int made = 0, ships = 0, sheets = 0;
+		for ( int i = 0; i < 100; ++i )
+			for ( int slot = 4; slot < 8; ++slot ) {
+				Secrets::NewPictures ( slot );
+				DataBank &bank = sats.Comp ( slot )->databank;
+				for ( size_t j = 0; j < bank.GetDataSize (); ++j ) {
+					Data const *file = bank.GetDataFile (j);
+					if ( !Pictures::IsPicture ( file ) ) continue;
+					++made;
+					std::string const mark = Pictures::MarkOf ( file );
+					if ( mark == "S" && Pictures::Subject ( file ) == Pictures::SHIP ) ++ships;
+					if ( !mark.empty () && mark [0] == 'L' && Pictures::Subject ( file ) == Pictures::PLATFORM ) ++sheets;
+				}
+			}
+		long before = 0, after = 0;
+		for ( int i = 0; i < 2; ++i ) {
+			DataBank &bank = sats.Comp ( 4 )->databank;
+			long &newest = i ? after : before;
+			for ( size_t j = 0; j < bank.GetDataSize (); ++j ) newest = std::max ( newest, Pictures::IsPicture ( bank.GetDataFile (j) ) ? Pictures::TakenAt ( bank.GetDataFile (j) ) : 0L );
+			if ( i == 0 ) Until ( Now () + 30 * 86400L );
+		}
+		printf ( "Driver: check satellite pictures %d %d %d %d\n", made, ships, sheets, after > before ? 1 : 0 );
+	}
+	else if ( name == "sheet" ) {
+		long key = 0;
+		Data *file = PictureWith ( 'L', key );
+		int const hint = FileTexts::Hint ( file, note );
+		bool works = false;
+		for ( size_t i = 0; i < sats.places.size (); ++i )
+			if ( note.find ( sats.places [i].ip + "\nName: admin\nCode: " + ( (LogInRecord *) At ( sats.places [i].ip.c_str () )->recordbank.GetRecordFromName ( RECORDBANK_ADMIN ) )->getPassword () ) != std::string::npos ) works = true;
+
+		// The paper makes another picture
+
+		int columns, rows, different = 0;
+		std::string const with = file->contents, without = with.substr ( 0, with.find ( ";#" ) );
+		std::vector <unsigned char> one;
+		unsigned char const *pixels = Pictures::Pixels ( with.c_str (), columns, rows );
+		one.assign ( pixels, pixels + columns * rows );
+		pixels = Pictures::Pixels ( without.c_str (), columns, rows );
+		for ( int i = 0; i < columns * rows; ++i ) if ( pixels [i] != one [i] ) ++different;
+		printf ( "Driver: check satellite sheet %s, %s, seen: %d\n", Pictures::Subject ( file ) == Pictures::PLATFORM ? "a platform" : "something else", hint == FileTexts::LOGIN && works ? "login works" : "no login", different >= 4 && different <= 60 ? 1 : different );
+		file->Deleteme ( true );
+	}
+	else if ( name == "show" ) {
+		long key = 0;
+		Data *file = PictureWith ( 'L', key );
+		RoomFor ( 3 );
+		Files ().insert ( file );
+		Viewer ( file );
+	}
+	else if ( name == "ship" ) {
+		long key = 0;
+		Data *file = PictureWith ( 'S', key );
+		FileTexts::Opened ( file );
+		int const hint = FileTexts::Hint ( file, note );
+		std::string const number = secrets.tip.number;
+		FreightRecord *record = Freight::Find ( number.c_str () );
+		Date later;
+		later.SetDate ( &(game->GetWorld ()->date) );
+		later.AdvanceDay ( 4 );
+		bool const waits = record && record->getDeparture ()->After ( &later ) && hint != FileTexts::NOTHING && note.find ( number ) != std::string::npos;
+		int const before = Me ()->GetBalance (), mails = MailsWith ( "A gift from the sea" ), sum = secrets.tip.sum;
+		Until ( Now () + 1 );
+		bool const early = Me ()->GetBalance () != before;
+		if ( record ) {
+			Freight::Change ( number.c_str (), "Receiver", secrets.tip.receiver.c_str () );
+			Freight::Change ( number.c_str (), "Destination", secrets.tip.city.c_str () );
+		}
+		Until ( Now () + 1 );
+		bool const paid = !early && Me ()->GetBalance () == before + sum;
+		int const more = MailsWith ( "A gift from the sea" ) - mails;
+		FileTexts::Opened ( file );
+		Until ( Now () + 1 );
+		printf ( "Driver: check satellite ship %s, %s, %s, %s;%d\n", waits ? "waits for days" : "does not wait", paid ? "paid" : "not paid", more == 1 ? "one mail" : "no mail",
+				 secrets.tip.number.empty () && Me ()->GetBalance () == before + sum && FileTexts::Hint ( file, note ) == FileTexts::NOTHING ? "and not again" : "and again", sum );
+		file->Deleteme ( true );
+	}
+	else if ( name == "domains" ) {
+		std::vector <Company *> const all = Companies ();
+		std::vector <std::string> domains;
+		bool dots = true, different = true;
+		for ( size_t i = 0; i < all.size (); ++i ) {
+			std::string const domain = NameGenerator::GenerateEmailDomain ( all [i]->name );
+			if ( domain.empty () || domain.find ( '.' ) != std::string::npos ) dots = false;
+			if ( std::find ( domains.begin (), domains.end (), domain ) != domains.end () ) different = false;
+			domains.push_back ( domain );
+		}
+		printf ( "Driver: check satellite domains %s.net, %s, %s\n", NameGenerator::GenerateEmailDomain ( "Candela Tech." ), dots ? "every address has one dot" : "some have more dots", different ? "all are different" : "some are the same" );
+	}
+	else if ( name == "memory" ) {
+		Until ( Now () + 7 * 3600 );
+		DataBank &bank = sats.Comp ( 8 )->databank;
+		int messages = 0, known = 0, used = 0;
+		for ( size_t i = 0; i < bank.GetDataSize (); ++i ) {
+			Data const *file = bank.GetDataFile (i);
+			if ( !file ) continue;
+			used += file->size;
+			if ( Secrets::IsText ( file ) ) ++messages;
+			std::string const text = FileTexts::Read ( file ), last = text.substr ( text.rfind ( '\n' ) + 1 );
+			DArray <Person *> *people = game->GetWorld ()->people.ConvertToDArray ();
+			for ( size_t j = 0; j < people->size (); ++j )
+				if ( people->valid (j) && people->get (j)->GetOBJECTID () == OID_AGENT && last == ( (Agent *) people->get (j) )->handle ) { ++known; break; }
+			delete people;
+		}
+		printf ( "Driver: check satellite memory %d %d %d\n", messages, known, (int) bank.GetSize () - used );
+	}
+	else if ( name == "upload" ) {
+		RoomFor ( 12 );
+		Files ().insert ( NewFile ( "aa-mine", 10 ) );
+		UplinkTask *task = Begin ( "File_Copier", 3, Files (), Files ().get ( "aa-mine" ) );
+		for ( int j = 0; j < 500 && ( (FileCopier *) task )->GetState () != FILECOPIER_WAITINGFORTARGET; ++j ) task->Tick ( 10 );
+		DataBank &bank = sats.Comp ( 8 )->databank;
+		for ( int visit = 0; visit < 4 && !InLantern ( "aa-mine" ); ++visit ) {						// It can take more than one pass
+			GoTo ( 8, -1, true, 0 );
+			if ( visit ) task = Begin ( "File_Copier", 3, Files (), Files ().get ( "aa-mine" ) );
+			for ( int j = 0; j < 500 && ( (FileCopier *) task )->GetState () != FILECOPIER_WAITINGFORTARGET; ++j ) task->Tick ( 10 );
+			task->SetTarget ( &bank, BUTTON, (int) bank.FindValidPlacement ( 10 ) );
+			double carried = 0;
+			int took;
+			CopyLoop ( task, 400, "aa-mine", 1, bank, carried, took );
+			Leave ();
+		}
+		printf ( "Driver: check satellite upload %s\n", InLantern ( "aa-mine" ) ? "there" : "not there" );
+	}
+	else if ( name == "seized" ) {
+		Box ()->databank.Format ();
+		Until ( Now () + 60 * 86400L );
+		MissionGenerator::ExpireFiles ();
+		printf ( "Driver: check satellite seized %s\n", InLantern ( "aa-mine" ) ? "still there" : "gone" );
+	}
+	else if ( name == "thief" ) {
+		RoomFor ( 20 );
+		for ( int i = 0; i < 3; ++i ) {
+			Files ().insert ( NewFile ( "aa-data-71", 2 ) );
+			game->GetWorld ()->plotgenerator.breakin.Take ();
+		}
+		printf ( "Driver: check satellite thief %s\n", InLantern ( "aa-mine" ) ? "still there" : "gone" );
+	}
+	else if ( name == "entry" ) {
+		Prototypes &prototypes = game->GetWorld ()->plotgenerator.prototypes;
+		std::string const before = LastText ();
+		bool const nothing = FileTexts::Hint ( InLantern ( "last_entry.txt" ), note ) == FileTexts::NOTHING;
+		Me ()->rating.uplinkrating = 9;
+		prototypes.Look ();
+		secrets.Daily ();
+		std::string const text = LastText ();
+		bool const copied = FileTexts::Hint ( InLantern ( "last_entry.txt" ), note ) == FileTexts::PROTOTYPE;
+		Computer const *comp = At ( prototypes.Where ( secrets.told.c_str () ).c_str () );
+		std::string flat = text;
+		std::replace ( flat.begin (), flat.end (), '\n', ' ' );
+		bool const where = comp && ( flat.find ( comp->companyname ) != std::string::npos || flat.find ( comp->name ) != std::string::npos );
+		printf ( "Driver: check satellite entry %s, then %s, %s, %s\n", nothing && before.find ( "nothing today" ) != std::string::npos ? "nothing at first" : "something at first",
+				 !secrets.told.empty () && flat.find ( secrets.told ) != std::string::npos ? "a prototype" : "no prototype", where ? "where it is" : "not where it is", copied ? "can be copied to the notes" : "no note" );
+	}
+	else if ( name == "once" ) {
+
+		// Somebody else was faster, and then the player
+
+		Prototypes &prototypes = game->GetWorld ()->plotgenerator.prototypes;
+		std::string const first = secrets.told;
+		Computer *comp = At ( prototypes.Where ( first.c_str () ).c_str () );
+		if ( comp ) DeleteFile ( comp, first.c_str () );
+		prototypes.Look ();
+		secrets.Daily ();
+		std::string const second = secrets.told, text = LastText ();
+		Prototype const *wanted = Prototypes::Get ( second.c_str () );
+		RoomFor ( 20 );
+		if ( wanted ) {
+			Data *file = new Data ();
+			file->SetTitle ( wanted->title );
+			file->SetDetails ( DATATYPE_PROGRAM, wanted->size, 0, 0, 0, 1.0f, wanted->softwareTYPE );
+			Files ().insert ( file );
+		}
+		prototypes.Look ();
+		Leave ();
+		prototypes.Look ();
+		secrets.Daily ();
+		secrets.Daily ();
+		printf ( "Driver: check satellite once found: %s, lost: %s\n", wanted && LastText () == text ? "the same text" : "another text", !second.empty () && second != first ? "another one" : "the same one" );
+	}
+	else if ( name == "prototypes" ) {
+		Prototypes &prototypes = game->GetWorld ()->plotgenerator.prototypes;
+		Prototype const &one = Prototypes::Get ( 0 );
+		int count [2] = { 0, 0 };
+		Computer *remote = NULL;
+		for ( int i = 0; i < 2; ++i ) {
+			if ( i ) Take ( "SDR_Tuner", 1 );
+			for ( int j = 0; j < 300; ++j ) {
+				Computer *home = prototypes.Home ( one );
+				if ( home && sats.PlaceOf ( home->ip ) != -1 ) { ++count [i]; remote = home; }
+			}
+		}
+		bool named = false;
+		if ( remote ) {
+			prototypes.Put ( one, remote );
+			for ( int i = 0; i < 100 && !named; ++i ) {
+				std::string title, where;
+				named = prototypes.Hint ( title, where ) && title == one.title && where == remote->name;
+			}
+			for ( int i = 0; i < 100; ++i ) {
+				std::string title, where;
+				if ( prototypes.Hint ( title, where, false ) && where == remote->name ) named = false;
+			}
+		}
+		printf ( "Driver: check satellite prototypes %d %d %d\n", count [0], count [1], named ? 1 : 0 );
+	}
+	else if ( name == "save" || name == "loaded" ) {
+		if ( name == "save" ) {
+			long key = 0;
+			Until ( Now () + 7 * 3600 );
+			FileTexts::Opened ( PictureWith ( 'S', key ) );
+			secrets.told = "Test";
+			secrets.Dirty ();
+			SaveNow ();
+		}
+		printf ( "Driver: check satellite %s %s %s %s %d %ld %d %s\n", name.c_str (), secrets.tip.number.c_str (), secrets.tip.receiver.c_str (), secrets.tip.city.c_str (), secrets.tip.sum, secrets.tip.picture, secrets.filled ? 1 : 0, secrets.told.c_str () );
+	}
+
+}
+
+// ============================================================================
 
 
 void SatelliteCheck ( char const *what, char const *step )
@@ -3159,6 +3471,7 @@ void SatelliteCheck ( char const *what, char const *step )
 	else if ( name == "dish" )		DishSteps ( step );
 	else if ( name == "tools" )		ToolSteps ( step );
 	else if ( name == "job" )		JobSteps ( step );
+	else if ( name == "secret" )		SecretSteps ( step );
 	else							printf ( "Driver: check satellite %s is unknown\n", what );
 
 }

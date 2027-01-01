@@ -73,7 +73,7 @@ public:
 
 	static bool Owned ( char const *title );			// It is in the memory of the player
 	std::string Where ( char const *title ) const;		// Address, or empty
-	bool Hint ( std::string &title, std::string &company ) const;	// Of one that lies with a company
+	bool Hint ( std::string &title, std::string &company, bool places = true ) const;	// Of one that lies with a company, or in a place without a cable and its name
 	void Tell ( Company const *company ) const;		// They trust the player, and write
 
 	int KeyUsesLeft () const { return SKELETONKEY_USES - keyuses; }		// All copies share them
