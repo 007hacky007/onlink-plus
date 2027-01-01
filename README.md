@@ -230,8 +230,9 @@ Introversion Software made Uplink in 2001.
 
 Many of the changes here come from **Onlink**, the mod on which the Ferrous Moon team with Miah and
 Mc2m worked for years. It is the inspiration for this mod and also its base: a good part of the
-code, pictures, texts and music was taken over from it, and its missing source was recovered from
-the last program. Without that work there would be nothing here. Thank you!
+code, texts and music was taken over from it, and its missing source was recovered from
+the last program. The pictures are new since version 1.4. Without that work there would be nothing
+here. Thank you!
 
 Onlink itself has gone stale. Its newest build, 0.2.6-b2, is from January 2020, almost seven years
 ago, and brought mostly fixes. The last one with larger new features is older still, from April 2019.

@@ -4,12 +4,19 @@ that comes with the Uplink Developer CD covers modifications of its source, whic
 is version 1.31. The copy of 1.55 used here came without a licence, so it is not
 settled whether that licence covers it too.
 
-Part of the code under patches/ and src/, and most of the pictures, texts and music
+Part of the code under patches/ and src/, and most of the texts and music
 under port/data/, come from the earlier mod that README.md names under "Where it comes
 from". They belong to its authors. No licence for them was found. This project claims
 no licence for that part and grants none.
 
-No file of Uplink is under port/data/.
+No file of Uplink is under port/data/. Files there that end with .change are differences to
+pictures of Uplink, which the mod reads from the player's copy.
+
+The pictures under port/data/graphics/ were drawn for this project. The coasts, borders and
+cities of the world maps are made with data of Natural Earth, which is in the public domain.
+Lettering in some of them uses the fonts Rajdhani, Share Tech Mono and Marcellus, which have
+the SIL Open Font License. The faces in port/data/graphics/records/ are not drawn, and no
+licence is claimed or granted for them.
 
 The icon of the program, port/launcher/icon.icns and icon.ico, is that of Uplink and
 belongs to Introversion Software.

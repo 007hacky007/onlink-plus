@@ -244,3 +244,15 @@ def test_pictures_carry_no_path_of_their_maker():
     """Some programs write the name of the source file into a picture, with the folders of its owner."""
     texts = {p.name: " ".join(Image.open(p).text.values()) for p in (PORT / "data").rglob("*.png")}
     assert {name: text for name, text in texts.items() if re.search(r"/Users/|[A-Z]:\\", text)} == {}
+
+
+def test_every_picture_that_the_source_names_is_in_the_list(wanted):
+    pictures = [name.removeprefix("graphics/") for name in wanted if name.startswith("graphics/")]
+    source = workspace() / "private/uplink/uplink/src"
+    named = set()
+    for path in [*source.rglob("*.cpp"), *source.rglob("*.h")]:
+        named |= set(re.findall(r'"([a-z_]+/[A-Za-z0-9_%/]+\.png|[a-z_]{3,}\.png)"', path.read_text(encoding="latin-1")))
+    assert len(named) > 250
+    patterns = {name: re.sub(r"%l?[a-z]", "[A-Za-z0-9]+", re.escape(name)) for name in named}
+    missing = {name for name, pattern in patterns.items() if not any(re.fullmatch(pattern, p) for p in pictures)}
+    assert missing == {"lan/session.png", "gateway/gateway_t%lu.png"}  # a system that no network has, and names without a file are left out

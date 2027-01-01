@@ -4,12 +4,12 @@ graphics/add.png	uplink	graphics/add.tif	03959260	3
 graphics/add_c.png	uplink	graphics/add_c.tif	2d652a88	3
 graphics/add_h.png	uplink	graphics/add_h.tif	87f36390	3
 graphics/hud/admin.png	own
-graphics/hud/admin_c.png	change	graphics/hud/irc_c.tif	91049982	3
+graphics/hud/admin_c.png	own
 graphics/hud/admin_d.png	own
 graphics/hud/admin_h.png	own
 graphics/hud/analyser.png	uplink	graphics/hud/analyser.tif	89d8fc08	3
 graphics/hud/analyser_c.png	uplink	graphics/hud/analyser_c.tif	4cdbdc1e	3
-graphics/hud/analyser_d.png	own
+graphics/hud/analyser_d.png	change	graphics/hud/analyser.tif	89d8fc08	3
 graphics/hud/analyser_h.png	uplink	graphics/hud/analyser_h.tif	d6b94d34	3
 graphics/vdpin/armed.png	own
 graphics/software/audiooff.png	uplink	graphics/software/audiooff.tif	354b37c7	3
@@ -25,7 +25,6 @@ graphics/awards/award10.png	uplink	graphics/awards/award10.tif	d1b952e5	3
 graphics/awards/award11.png	uplink	graphics/awards/award11.tif	7dc6b081	3
 graphics/awards/award12.png	own
 graphics/awards/award13.png	own
-graphics/awards/award14.png	own
 graphics/awards/award2.png	uplink	graphics/awards/award2.tif	28263a0c	3
 graphics/awards/award3.png	uplink	graphics/awards/award3.tif	65c972ac	3
 graphics/awards/award4.png	uplink	graphics/awards/award4.tif	a9887898	3
@@ -43,15 +42,11 @@ graphics/hud/bio_d.png	own
 graphics/hud/bio_h.png	own
 graphics/loading/bluedive.png	uplink	graphics/loading/bluedive.tif	1694c1ff	3
 graphics/lan/centralsystem.png	uplink	graphics/lan/centralsystem.tif	d18a2f68	3
-graphics/sanctum/chen.png	own
-graphics/sanctum/chen_h.png	own
-graphics/sanctum/chien.png	own
-graphics/sanctum/chien_h.png	own
 graphics/close.png	uplink	graphics/close.tif	6bb73442	3
 graphics/close_c.png	uplink	graphics/close_c.tif	1f2935a8	3
 graphics/close_h.png	uplink	graphics/close_h.tif	87a6cbde	3
 graphics/software/com.png	own
-graphics/hud/connect.png	change	graphics/hud/irc.tif	7d6ce183	3
+graphics/hud/connect.png	own
 graphics/hud/connect_c.png	own
 graphics/hud/connect_d.png	own
 graphics/hud/connect_h.png	own
@@ -62,13 +57,13 @@ graphics/gateway/cpu.png	uplink	graphics/gateway/cpu.tif	d07db719	3
 graphics/upgrades/cpu_c.png	uplink	graphics/upgrades/cpu_c.tif	f0ef26b0	3
 graphics/upgrades/cpu_h.png	uplink	graphics/upgrades/cpu_h.tif	47b92e72	3
 graphics/software/cpy.png	uplink	graphics/software/cpy.tif	a6a0491c	3
-graphics/software/ctg.png	change	graphics/software/dec.tif	85f40986	4
-graphics/dialler/dash.png	change	graphics/dialler/one.tif	4fd28a70	3
+graphics/software/ctg.png	own
+graphics/dialler/dash.png	own
 graphics/dialler/dash_h.png	own
 graphics/software/dec.png	uplink	graphics/software/dec.tif	85f40986	3
 graphics/software/del.png	uplink	graphics/software/del.tif	95b3dee2	3
 graphics/vdpin/disarmed.png	own
-graphics/dialler/dot.png	change	graphics/dialler/one.tif	4fd28a70	3
+graphics/dialler/dot.png	own
 graphics/dialler/dot_h.png	own
 graphics/down.png	uplink	graphics/down.tif	e534e9c6	3
 graphics/down_c.png	uplink	graphics/down_c.tif	1369a084	3
@@ -77,10 +72,9 @@ graphics/dialler/eight.png	uplink	graphics/dialler/eight.tif	372a317d	3
 graphics/dialler/eight_h.png	uplink	graphics/dialler/eight_h.tif	50ea47d6	3
 graphics/hud/email.png	uplink	graphics/hud/email.tif	52153956	3
 graphics/hud/email_c.png	uplink	graphics/hud/email_c.tif	c3997c59	3
-graphics/hud/email_d.png	own
+graphics/hud/email_d.png	change	graphics/hud/email.tif	52153956	3
 graphics/hud/email_h.png	uplink	graphics/hud/email_h.tif	7bdb8708	3
 graphics/software/enc.png	uplink	graphics/software/enc.tif	946b2d83	3
-graphics/mainmenu/episode01.png	own
 graphics/upgrades/exit.png	uplink	graphics/upgrades/exit.tif	cb0d6ca0	3
 graphics/upgrades/exit_c.png	uplink	graphics/upgrades/exit_c.tif	fa6a4a97	3
 graphics/upgrades/exit_h.png	uplink	graphics/upgrades/exit_h.tif	1f3ce102	3
@@ -89,10 +83,10 @@ graphics/mainmenu/exitgame_c.png	uplink	graphics/mainmenu/exitgame_c.tif	fa6a4a9
 graphics/mainmenu/exitgame_h.png	uplink	graphics/mainmenu/exitgame_h.tif	1f3ce102	3
 graphics/loading/eye.png	uplink	graphics/loading/eye.tif	92fd6d16	3
 graphics/loading/eye2.png	uplink	graphics/loading/eye2.tif	bbcf6e9d	3
-graphics/logos/ferrousmoon.png	own
+graphics/logos/ironmeridian.png	own
 graphics/hud/finance.png	uplink	graphics/hud/finance.tif	7c7ae928	3
 graphics/hud/finance_c.png	uplink	graphics/hud/finance_c.tif	41d8df74	3
-graphics/hud/finance_d.png	own
+graphics/hud/finance_d.png	change	graphics/hud/finance.tif	7c7ae928	3
 graphics/hud/finance_h.png	uplink	graphics/hud/finance_h.tif	0afc5543	3
 graphics/dialler/five.png	uplink	graphics/dialler/five.tif	e0c27dad	3
 graphics/dialler/five_h.png	uplink	graphics/dialler/five_h.tif	6cf2180e	3
@@ -104,15 +98,15 @@ graphics/mainmenu/gameoptions_h.png	uplink	graphics/mainmenu/gameoptions_h.tif	c
 graphics/start/gateway.png	uplink	graphics/start/gateway.tif	4acb18f5	3
 graphics/gateway/gateway0.png	change	graphics/gateway/gateway0.tif	5738cd0e	3
 graphics/gateway/gateway1.png	change	graphics/gateway/gateway1.tif	0ee15435	3
-graphics/gateway/gateway10.png	change	graphics/gateway/gateway9.tif	333c5067	4
+graphics/gateway/gateway10.png	change	graphics/gateway/gateway9.tif	333c5067	3
 graphics/gateway/gateway2.png	change	graphics/gateway/gateway2.tif	ed705fb2	3
-graphics/gateway/gateway3.png	own
+graphics/gateway/gateway3.png	change	graphics/gateway/gateway2.tif	ed705fb2	3
 graphics/gateway/gateway4.png	change	graphics/gateway/gateway3.tif	ff7cadfd	3
-graphics/gateway/gateway5.png	change	graphics/gateway/gateway4.tif	c078fc8b	4
-graphics/gateway/gateway6.png	change	graphics/gateway/gateway5.tif	a212b65d	4
-graphics/gateway/gateway7.png	change	graphics/gateway/gateway6.tif	acd0b4ee	4
-graphics/gateway/gateway8.png	change	graphics/gateway/gateway7.tif	a786ebf3	4
-graphics/gateway/gateway9.png	change	graphics/gateway/gateway8.tif	df1ad193	4
+graphics/gateway/gateway5.png	change	graphics/gateway/gateway4.tif	c078fc8b	3
+graphics/gateway/gateway6.png	change	graphics/gateway/gateway5.tif	a212b65d	3
+graphics/gateway/gateway7.png	change	graphics/gateway/gateway6.tif	acd0b4ee	3
+graphics/gateway/gateway8.png	change	graphics/gateway/gateway7.tif	a786ebf3	3
+graphics/gateway/gateway9.png	change	graphics/gateway/gateway8.tif	df1ad193	3
 graphics/software/go.png	uplink	graphics/software/go.tif	71220206	3
 graphics/mainmenu/graphicsoptions.png	uplink	graphics/mainmenu/graphicsoptions.tif	eb8b692f	3
 graphics/mainmenu/graphicsoptions_c.png	uplink	graphics/mainmenu/graphicsoptions_c.tif	c9f4b85e	3
@@ -121,39 +115,24 @@ graphics/software/greenlight.png	uplink	graphics/software/greenlight.tif	4132ff9
 graphics/software/greylight.png	uplink	graphics/software/greylight.tif	482b072c	3
 graphics/hud/hardware.png	uplink	graphics/hud/hardware.tif	c3d21b51	3
 graphics/hud/hardware_c.png	uplink	graphics/hud/hardware_c.tif	45fac13c	3
-graphics/hud/hardware_d.png	own
+graphics/hud/hardware_d.png	change	graphics/hud/hardware.tif	c3d21b51	3
 graphics/hud/hardware_h.png	uplink	graphics/hud/hardware_h.tif	33981a62	3
 graphics/lan/hub.png	uplink	graphics/lan/hub.tif	cdb95575	3
 graphics/hud/irc.png	uplink	graphics/hud/irc.tif	7d6ce183	3
 graphics/hud/irc_c.png	uplink	graphics/hud/irc_c.tif	91049982	3
-graphics/hud/irc_d.png	own
+graphics/hud/irc_d.png	change	graphics/hud/irc.tif	7d6ce183	3
 graphics/hud/irc_h.png	uplink	graphics/hud/irc_h.tif	eb2462c5	3
 graphics/lan/isolation.png	uplink	graphics/lan/isolation.tif	433d7e0f	3
-graphics/sanctum/kan.png	own
-graphics/sanctum/kan_h.png	own
-graphics/sanctum/kel.png	own
-graphics/sanctum/kel_h.png	own
-graphics/sanctum/ken.png	own
-graphics/sanctum/ken_h.png	own
 graphics/lan/key.png	uplink	graphics/lan/key.tif	84ce0d2c	3
 graphics/hud/keyboard.png	own
 graphics/hud/keyboard_c.png	own
-graphics/hud/keyboard_d.png	own
 graphics/hud/keyboard_h.png	own
-graphics/hud/keypad.png	change	graphics/hud/irc.tif	7d6ce183	3
-graphics/hud/keypad_c.png	own
-graphics/hud/keypad_d.png	own
-graphics/hud/keypad_h.png	own
 graphics/loading/kris.png	uplink	graphics/loading/kris.tif	a359dca2	3
-graphics/sanctum/kun.png	own
-graphics/sanctum/kun_h.png	own
 graphics/software/lan.png	uplink	graphics/software/lan.tif	935ec086	3
 graphics/hud/lan.png	uplink	graphics/hud/lan.tif	d48e53e5	3
 graphics/hud/lan_c.png	uplink	graphics/hud/lan_c.tif	5d074476	3
-graphics/hud/lan_d.png	own
+graphics/hud/lan_d.png	change	graphics/hud/lan.tif	d48e53e5	3
 graphics/hud/lan_h.png	uplink	graphics/hud/lan_h.tif	29244e5a	3
-graphics/sanctum/li.png	own
-graphics/sanctum/li_h.png	own
 graphics/vdpin/light1.png	own
 graphics/vdpin/light1_c.png	own
 graphics/vdpin/light1_h.png	own
@@ -191,7 +170,7 @@ graphics/hud/memory.png	uplink	graphics/hud/memory.tif	6c650a93	3
 graphics/upgrades/memory.png	uplink	graphics/upgrades/memory.tif	da64ecac	3
 graphics/hud/memory_c.png	uplink	graphics/hud/memory_c.tif	1c4a8c13	3
 graphics/upgrades/memory_c.png	uplink	graphics/upgrades/memory_c.tif	b080278b	3
-graphics/hud/memory_d.png	own
+graphics/hud/memory_d.png	change	graphics/hud/memory.tif	6c650a93	3
 graphics/hud/memory_h.png	uplink	graphics/hud/memory_h.tif	49939233	3
 graphics/upgrades/memory_h.png	uplink	graphics/upgrades/memory_h.tif	e3e35efb	3
 graphics/menuscreenoption.png	uplink	graphics/menuscreenoption.tif	8a8374f5	3
@@ -214,7 +193,6 @@ graphics/mainmenu/newgame_c.png	uplink	graphics/mainmenu/newgame_c.tif	dd9030b5	
 graphics/mainmenu/newgame_h.png	uplink	graphics/mainmenu/newgame_h.tif	757df06e	3
 graphics/hud/newmail.png	uplink	graphics/hud/newmail.tif	9aa28b54	3
 graphics/hud/newmail_c.png	uplink	graphics/hud/newmail_c.tif	fa89888f	3
-graphics/hud/newmail_d.png	own
 graphics/hud/newmail_h.png	uplink	graphics/hud/newmail_h.tif	a5238e52	3
 graphics/mainmenu/newpatch.png	uplink	graphics/mainmenu/newpatch.tif	b50cb7e0	3
 graphics/dialler/nine.png	uplink	graphics/dialler/nine.tif	3b91d27a	3
@@ -222,10 +200,10 @@ graphics/dialler/nine_h.png	uplink	graphics/dialler/nine_h.tif	394a5f06	3
 graphics/analyser/nonsecure.png	uplink	graphics/analyser/nonsecure.tif	84ce0d2c	3
 graphics/analyser/nonsecure_c.png	uplink	graphics/analyser/nonsecure_c.tif	7bf3799c	3
 graphics/analyser/nonsecure_h.png	uplink	graphics/analyser/nonsecure_h.tif	91eba037	3
-graphics/hud/note.png	change	graphics/hud/mission.tif	f3a4d519	4
-graphics/hud/note_c.png	change	graphics/hud/mission_c.tif	c47660d6	4
+graphics/hud/note.png	own
+graphics/hud/note_c.png	own
 graphics/hud/note_d.png	own
-graphics/hud/note_h.png	change	graphics/hud/mission_h.tif	4ae42557	4
+graphics/hud/note_h.png	own
 graphics/hud/notepad.png	own
 graphics/hud/notepad_c.png	own
 graphics/hud/notepad_d.png	own
@@ -257,8 +235,8 @@ graphics/hud/pcs_c.png	own
 graphics/hud/pcs_d.png	own
 graphics/hud/pcs_h.png	own
 graphics/records/photo0.png	own
-graphics/records/photo1.png	own
-graphics/records/photo10.png	own
+graphics/records/photo1.png	uplink	graphics/photos/image1.tif	feb97aa4	3
+graphics/records/photo10.png	uplink	graphics/photos/image10.tif	7fde5064	3
 graphics/records/photo1000.png	own
 graphics/records/photo1001.png	own
 graphics/records/photo1003.png	own
@@ -272,7 +250,7 @@ graphics/records/photo106.png	own
 graphics/records/photo107.png	own
 graphics/records/photo108.png	own
 graphics/records/photo109.png	own
-graphics/records/photo11.png	own
+graphics/records/photo11.png	uplink	graphics/photos/image11.tif	28907a92	3
 graphics/records/photo110.png	own
 graphics/records/photo111.png	own
 graphics/records/photo112.png	own
@@ -283,7 +261,7 @@ graphics/records/photo116.png	own
 graphics/records/photo117.png	own
 graphics/records/photo118.png	own
 graphics/records/photo119.png	own
-graphics/records/photo12.png	own
+graphics/records/photo12.png	uplink	graphics/photos/image12.tif	e34cc6ac	3
 graphics/records/photo120.png	own
 graphics/records/photo121.png	own
 graphics/records/photo122.png	own
@@ -294,18 +272,18 @@ graphics/records/photo126.png	own
 graphics/records/photo127.png	own
 graphics/records/photo128.png	own
 graphics/records/photo129.png	own
-graphics/records/photo13.png	own
+graphics/records/photo13.png	uplink	graphics/photos/image13.tif	34bc6df2	3
 graphics/records/photo130.png	own
 graphics/records/photo131.png	own
 graphics/records/photo132.png	own
-graphics/records/photo14.png	own
-graphics/records/photo15.png	own
-graphics/records/photo16.png	own
-graphics/records/photo17.png	own
-graphics/records/photo18.png	own
-graphics/records/photo19.png	own
-graphics/records/photo2.png	own
-graphics/records/photo20.png	own
+graphics/records/photo14.png	uplink	graphics/photos/image14.tif	78752a10	3
+graphics/records/photo15.png	uplink	graphics/photos/image15.tif	29cc489f	3
+graphics/records/photo16.png	uplink	graphics/photos/image16.tif	a5a55ef9	3
+graphics/records/photo17.png	uplink	graphics/photos/image17.tif	40b2ed01	3
+graphics/records/photo18.png	uplink	graphics/photos/image18.tif	e19cd1cb	3
+graphics/records/photo19.png	uplink	graphics/photos/image19.tif	59e51cc8	3
+graphics/records/photo2.png	uplink	graphics/photos/image2.tif	6e807991	3
+graphics/records/photo20.png	uplink	graphics/photos/image20.tif	0bd4c634	3
 graphics/records/photo201.png	own
 graphics/records/photo202.png	own
 graphics/records/photo203.png	own
@@ -343,7 +321,7 @@ graphics/records/photo26.png	own
 graphics/records/photo27.png	own
 graphics/records/photo28.png	own
 graphics/records/photo29.png	own
-graphics/records/photo3.png	own
+graphics/records/photo3.png	uplink	graphics/photos/image3.tif	2a16e198	3
 graphics/records/photo30.png	own
 graphics/records/photo31.png	own
 graphics/records/photo32.png	own
@@ -354,7 +332,7 @@ graphics/records/photo36.png	own
 graphics/records/photo37.png	own
 graphics/records/photo38.png	own
 graphics/records/photo39.png	own
-graphics/records/photo4.png	own
+graphics/records/photo4.png	uplink	graphics/photos/image4.tif	42947304	3
 graphics/records/photo40.png	own
 graphics/records/photo41.png	own
 graphics/records/photo42.png	own
@@ -365,12 +343,12 @@ graphics/records/photo46.png	own
 graphics/records/photo47.png	own
 graphics/records/photo48.png	own
 graphics/records/photo49.png	own
-graphics/records/photo5.png	own
+graphics/records/photo5.png	uplink	graphics/photos/image5.tif	8ad8caf5	3
 graphics/records/photo50.png	own
-graphics/records/photo6.png	own
-graphics/records/photo7.png	own
-graphics/records/photo8.png	own
-graphics/records/photo9.png	own
+graphics/records/photo6.png	uplink	graphics/photos/image6.tif	0a451637	3
+graphics/records/photo7.png	uplink	graphics/photos/image7.tif	06ad6e06	3
+graphics/records/photo8.png	uplink	graphics/photos/image8.tif	fc78c9da	3
+graphics/records/photo9.png	uplink	graphics/photos/image9.tif	0f81154f	3
 graphics/mainmenu/pi.png	uplink	graphics/mainmenu/pi.tif	83380f21	1
 graphics/mainmenu/pi_c.png	uplink	graphics/mainmenu/pi_c.tif	569a5dc1	1
 graphics/mainmenu/pi_h.png	uplink	graphics/mainmenu/pi_h.tif	52d769b4	1
@@ -426,8 +404,6 @@ graphics/software/redlight.png	uplink	graphics/software/redlight.tif	18847f0e	3
 graphics/analyser/remotehost.png	uplink	graphics/analyser/remotehost.tif	888621a4	3
 graphics/analyser/remotehost_c.png	uplink	graphics/analyser/remotehost_c.tif	7eb2daee	3
 graphics/analyser/remotehost_h.png	uplink	graphics/analyser/remotehost_h.tif	8ea9b632	3
-graphics/researchoff.png	own
-graphics/researchon.png	own
 graphics/records/retina1.png	own
 graphics/records/retina10.png	own
 graphics/records/retina2.png	own
@@ -447,7 +423,7 @@ graphics/upgrades/sata_c.png	own
 graphics/upgrades/sata_h.png	own
 graphics/vdpin/sealed.png	own
 graphics/analyser/secure.png	uplink	graphics/analyser/secure.tif	60f70e99	3
-graphics/analyser/secure_c.png	change	graphics/analyser/secure_c.tif	e26aed86	3
+graphics/analyser/secure_c.png	uplink	graphics/analyser/secure_c.tif	e26aed86	3
 graphics/analyser/secure_h.png	uplink	graphics/analyser/secure_h.tif	cb7758e6	3
 graphics/upgrades/security.png	uplink	graphics/upgrades/security.tif	f7f695bd	3
 graphics/gateway/security.png	uplink	graphics/gateway/security.tif	f7f695bd	3
@@ -457,21 +433,8 @@ graphics/dialler/seven.png	uplink	graphics/dialler/seven.tif	00550a0c	3
 graphics/dialler/seven_h.png	uplink	graphics/dialler/seven_h.tif	55e5c963	3
 graphics/dialler/six.png	uplink	graphics/dialler/six.tif	3e306948	3
 graphics/dialler/six_h.png	uplink	graphics/dialler/six_h.tif	f2b7dee5	3
-graphics/irc/smileygravy.png	change	graphics/irc/smileysad.tif	eec9a0df	4
-graphics/irc/smileyhappy.png	uplink	graphics/irc/smileyhappy.tif	40844f72	3
-graphics/irc/smileykawaii.png	change	graphics/irc/smileywink.tif	fb50585f	4
-graphics/irc/smileyrage.png	own
-graphics/irc/smileysad.png	uplink	graphics/irc/smileysad.tif	eec9a0df	3
-graphics/irc/smileyslant.png	change	graphics/irc/smileywink.tif	fb50585f	4
-graphics/irc/smileysurprised.png	own
-graphics/irc/smileytongue.png	change	graphics/irc/smileysad.tif	eec9a0df	4
-graphics/irc/smileyunknown.png	change	graphics/irc/smileywink.tif	fb50585f	4
-graphics/irc/smileywink.png	uplink	graphics/irc/smileywink.tif	fb50585f	3
-graphics/irc/smileywinktongue.png	change	graphics/irc/smileywink.tif	fb50585f	4
-graphics/irc/smileyworried.png	change	graphics/irc/smileysad.tif	eec9a0df	4
 graphics/hud/software.png	uplink	graphics/hud/software.tif	caa9b7a3	3
 graphics/hud/software_c.png	uplink	graphics/hud/software_c.tif	38637267	3
-graphics/hud/software_d.png	own
 graphics/hud/software_h.png	uplink	graphics/hud/software_h.tif	37813521	3
 graphics/mainmenu/soundoptions.png	uplink	graphics/mainmenu/soundoptions.tif	e7dacfcb	3
 graphics/mainmenu/soundoptions_c.png	uplink	graphics/mainmenu/soundoptions_c.tif	7b16d7c4	3
@@ -490,10 +453,8 @@ graphics/hud/speed3_c.png	uplink	graphics/hud/speed3_c.tif	6074230b	3
 graphics/hud/speed3_h.png	uplink	graphics/hud/speed3_h.tif	48641ae9	3
 graphics/hud/status.png	uplink	graphics/hud/status.tif	e7277d11	3
 graphics/hud/status_c.png	uplink	graphics/hud/status_c.tif	472e193e	3
-graphics/hud/status_d.png	own
+graphics/hud/status_d.png	change	graphics/hud/status.tif	e7277d11	3
 graphics/hud/status_h.png	uplink	graphics/hud/status_h.tif	d9c1c1c8	3
-graphics/sanctum/sun.png	own
-graphics/sanctum/sun_h.png	own
 graphics/mainmenu/team1.png	uplink	graphics/mainmenu/team1.tif	099cbf7c	3
 graphics/mainmenu/team2.png	uplink	graphics/mainmenu/team2.tif	822d33de	3
 graphics/mainmenu/team3.png	uplink	graphics/mainmenu/team3.tif	ab6f1684	3
@@ -509,12 +470,10 @@ graphics/mainmenu/theme_c.png	uplink	graphics/mainmenu/theme_c.tif	ce5c3243	3
 graphics/mainmenu/theme_h.png	uplink	graphics/mainmenu/theme_h.tif	56e88919	3
 graphics/dialler/three.png	uplink	graphics/dialler/three.tif	29923967	3
 graphics/dialler/three_h.png	uplink	graphics/dialler/three_h.tif	1f9642b3	3
-graphics/hud/todo.png	change	graphics/hud/memory.tif	6c650a93	4
+graphics/hud/todo.png	own
 graphics/hud/todo_c.png	own
 graphics/hud/todo_d.png	own
 graphics/hud/todo_h.png	own
-graphics/sanctum/tui.png	own
-graphics/sanctum/tui_h.png	own
 graphics/dialler/two.png	uplink	graphics/dialler/two.tif	70d00a9a	3
 graphics/dialler/two_h.png	uplink	graphics/dialler/two_h.tif	0363af24	3
 graphics/analyser/unknown.png	uplink	graphics/analyser/unknown.tif	49f5c462	3
@@ -533,7 +492,7 @@ graphics/worldmaplarge_mask_defcon_hd.png	own
 graphics/worldmapsmall.png	uplink	graphics/worldmapsmall.tif	ed1c738d	3
 graphics/worldmapsmall_defcon.png	uplink	graphics/worldmapsmall_defcon.tif	6d9a89ca	3
 graphics/worldmapsmall_defcon_hd.png	own
-graphics/dialler/zero.png	change	graphics/dialler/eight.tif	372a317d	3
+graphics/dialler/zero.png	own
 graphics/dialler/zero_h.png	own
 fonts/battle3.ttf	uplink	fonts/battle3.ttf	6c0d61a9	0
 fonts/dungeon.ttf	uplink	fonts/dungeon.ttf	6150acb3	0
