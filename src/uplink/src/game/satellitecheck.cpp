@@ -33,11 +33,14 @@
 #include "world/generator/satellites.h"
 #include "interface/taskmanager/traceroute.h"
 #include "interface/taskmanager/sdrtuner.h"
+#include "interface/taskmanager/fileviewer.h"
+#include "interface/remoteinterface/satellitescreen_interface.h"
 #include "interface/localinterface/worldmap/satellitemap.h"
 #include "interface/localinterface/worldmap/worldmap_layout.h"
 #undef protected
 #include "world/generator/orbits.h"
 #include "world/generator/satellitetexts.h"
+#include "world/generator/pictures.h"
 #include "world/computer/computerscreen/messagescreen.h"
 
 static long const DAYS60 = 60 * 86400L;
@@ -1114,6 +1117,453 @@ static void ScreenSteps ( std::string const &step )
 }
 
 // ============================================================================
+// Inside a satellite
+
+static SatelliteScreenInterface *Inside ()
+{
+
+	RemoteInterfaceScreen *screen = game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
+	return screen && screen->ScreenID () == SCREEN_SATELLITESCREEN ? (SatelliteScreenInterface *) screen : NULL;
+
+}
+
+// In this one, with a line over its next pass.  Also in one that nobody can rent
+
+static Chosen Enter ( int slot, int version = 3 )
+{
+
+	Satellites &sats = TheSatellites ();
+	GiveMoney ();
+	if ( Me ()->IsConnected () ) Leave ();
+	sats.Unlock ();
+	sats.rents.clear ();
+
+	Chosen best;
+	best.slot = slot;
+	best.place = -1;
+	best.station = -1;
+	for ( int station = 0; station < NUM_STATIONS; ++station ) {
+		Orbits::Spot const here = sats.ReceiverSpot ( station );
+		Orbits::Pass pass;
+		if ( Orbits::NextPass ( sats.satellites [slot].orbit, here, here, Satellites::HoldOf ( version ), 330, Now () + 1000, Now () + 5 * 86400, pass ) && pass.start > Now () &&
+			 ( best.station == -1 || pass.start < best.pass.start ) ) {
+			best.station = station;
+			best.pass = pass;
+		}
+	}
+	SetClock ( best.pass.start + 10 );
+	sats.Update ();
+	RentNow ( best.station, slot, best.pass.end - Now () + 100 );
+	sats.Lock ( best.station, slot, version );
+	OpenTo ( best );
+	game->GetInterface ()->GetRemoteInterface ()->SetSecurity ( "admin", 1 );
+	game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 1, sats.Comp ( slot ) );
+	return best;
+
+}
+
+static DataBank &Files ()
+{
+
+	return Me ()->GetGateway ( GATEWAYSTATUS_FILES )->databank;
+
+}
+
+static Data *KeyFile ( DataBank &bank, std::string const &satellite )
+{
+
+	for ( size_t i = 0; i < bank.GetDataSize (); ++i ) {
+		Data *file = bank.GetDataFile (i);
+		if ( file && ( "command_" + satellite + ".key" ) == file->title ) return file;
+	}
+	return NULL;
+
+}
+
+static void RoomFor ( int size )
+{
+
+	Files ().setSize ( Files ().GetSize () + size + 2 );
+
+}
+
+static Data *TakeKey ( int slot )
+{
+
+	Satellites const &sats = TheSatellites ();
+	Data *copy = new Data ( KeyFile ( sats.KeyPlace ( slot )->databank, sats.Name ( slot ) ) );
+	copy->SetEncryption ( 0 );
+	RoomFor ( 1 );
+	Files ().insert ( copy );
+	return copy;
+
+}
+
+static void Wait ( int seconds )
+{
+
+	for ( int i = 0; i < seconds; ++i ) {
+		SetClock ( Now () + 1 );
+		TheSatellites ().Update ();
+	}
+
+}
+
+static std::string Opened ( int slot )				// Controls that do something
+{
+
+	Satellites &sats = TheSatellites ();
+	Orbits::Spot const spot = sats.Position ( slot, Now () );
+	std::string text, one = sats.Aim ( slot, spot.x, spot.y ), two = sats.ChangeOrbit ( slot, 5 ), three = sats.SetPower ( slot, Satellites::POWER_LINK );
+	if ( one.empty () ) text += "camera ";
+	if ( two.empty () ) text += "orbit ";
+	if ( three.empty () ) text += "power ";
+	sats.SetPower ( slot, Satellites::POWER_NORMAL );
+	sats.satellites [slot].orbit = Orbits::Orbit ( slot );
+	if ( text.empty () ) return one == two && two == three ? one : "different sentences";
+	return text.substr ( 0, text.size () - 1 );
+
+}
+
+static int PicturesIn ( DataBank &bank )
+{
+
+	int count = 0;
+	for ( size_t i = 0; i < bank.GetDataSize (); ++i ) if ( bank.GetDataFile (i) && Pictures::IsPicture ( bank.GetDataFile (i) ) ) ++count;
+	return count;
+
+}
+
+static Data *NewestPicture ()
+{
+
+	Data *found = NULL;
+	for ( size_t i = 0; i < Files ().GetDataSize (); ++i ) if ( Files ().GetDataFile (i) && Pictures::IsPicture ( Files ().GetDataFile (i) ) ) found = Files ().GetDataFile (i);
+	return found;
+
+}
+
+static FileViewer *Viewer ( Data *file )
+{
+
+	FileViewer *viewer = (FileViewer *) SvbGetTask ( "File_Viewer" );
+	if ( !viewer ) {
+		game->GetInterface ()->GetTaskManager ()->RunSoftware ( "File_Viewer", 1.0f );
+		viewer = (FileViewer *) SvbGetTask ( "File_Viewer" );
+	}
+	if ( file ) viewer->SetTarget ( &Files (), "", (int) file->position );
+	return viewer;
+
+}
+
+static void Fill ( DataBank &bank, Data *filler )
+{
+
+	Data *copy = new Data ( filler );
+	while ( bank.insert ( copy ) ) copy = new Data ( filler );
+	copy->Deleteme ( true );
+	filler->Deleteme ( true );
+
+}
+
+static bool InNews ( std::string const &headline )
+{
+
+	LList <News *> const &all = Uplink ()->news;
+	for ( size_t i = 0; i < all.size (); ++i ) if ( all.valid (i) && headline == all.get (i)->headline ) return true;
+	return false;
+
+}
+
+static void CheckBurn ( int slot, char const *which )
+{
+
+	Satellites &sats = TheSatellites ();
+	Enter ( slot );
+	std::string const name = sats.Name ( slot ), ip = sats.satellites [slot].ip, owner = sats.Comp ( slot )->companyname;
+	int const share = game->GetWorld ()->GetCompany ( owner.c_str () )->GetSharePrice ();
+	sats.BringDown ( slot );
+	bool const news = InNews ( SatelliteTexts::BurnHeadline ( name ) );
+	printf ( "Driver: check satellite burn %s: %s;%ld days;%s;%s;%s\n", which, !Me ()->IsConnected () && Page ( true ) == "Loss of signal" ? "line cut" : "line open",
+			 ( sats.satellites [slot].launch - Now () ) / 86400, news ? "in the news" : "no news", game->GetWorld ()->GetCompany ( owner.c_str () )->GetSharePrice () < share ? "share falls" : "share stays",
+			 !sats.Comp ( slot ) && !game->GetWorld ()->GetVLocation ( ip.c_str () ) && !game->GetWorld ()->GetComputer ( name.c_str () ) ? "gone from the map" : "still there" );
+
+}
+
+static void ControlSteps ( std::string const &step )
+{
+
+	Satellites &sats = TheSatellites ();
+	std::string const name = step.substr ( 0, step.find ( ':' ) ), value = step.find ( ':' ) == std::string::npos ? "" : step.substr ( step.find ( ':' ) + 1 );
+	static int const SLOTS [] = { 0, 4, 6, 7, 8 };
+
+	if ( name == "tabs" ) {
+		static char const *const KINDS [] = { "relay", "weather", "communication", "spy", "lantern" };
+		for ( int i = 0; i < 5; ++i ) {
+			Enter ( SLOTS [i] );
+			std::string text;
+			for ( int j = 0; j < 6; ++j ) {
+				char tab [32];
+				UplinkSnprintf ( tab, sizeof ( tab ), "satellite_tab %d", j );
+				if ( EclGetButton ( tab ) ) text += std::string ( " " ) + EclGetButton ( tab )->caption;
+			}
+			printf ( "Driver: check satellite tabs %s:%s\n", KINDS [i], text.c_str () );
+		}
+	}
+	else if ( name == "key" ) {
+		Enter ( 6 );
+		std::string const nokey = Opened ( 6 );
+		Computer *home = sats.KeyPlace ( 6 );
+		Data const *there = KeyFile ( home->databank, sats.Name ( 6 ) );
+		int const size = there ? (int) there->size : 0, level = there ? there->encrypted : 0;
+		bool const internal = home->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE && strcmp ( home->companyname, sats.Comp ( 6 )->companyname ) == 0;
+		Data *copy = TakeKey ( 6 );
+		copy->SetEncryption ( level );
+		std::string const locked = Opened ( 6 );
+		copy->SetEncryption ( 0 );
+		std::string const with = Opened ( 6 );
+		Leave ();
+		SetClock ( sats.satellites [6].keyuntil + 5 );
+		sats.nextcheck = 0;
+		sats.Update ();
+		Enter ( 6 );
+		printf ( "Driver: check satellite key %s;%d GQ;level %d;%s;%s;%s;%s\n", internal ? "on the internal server" : "elsewhere", size, level, nokey.c_str (), locked.c_str (), with.c_str (), Opened ( 6 ).c_str () );
+	}
+	else if ( name == "picture" ) {
+
+		// A place that it sees for the whole pass
+
+		int place = -1;
+		Chosen chosen;
+		for ( int i = 0; i < 400 && place == -1; ++i ) {
+			chosen = Enter ( 6 );
+			SetClock ( ( chosen.pass.start + chosen.pass.end ) / 2 - 90 );
+			for ( size_t j = 0; j < sats.places.size (); ++j )
+				if ( Orbits::Distance ( sats.PlaceSpot ( (int) j, Now () ), sats.Position ( 6, Now () + 90 ) ) < 40 ) place = (int) j;
+		}
+		sats.Update ();
+		TakeKey ( 6 );
+		Orbits::Spot const spot = sats.PlaceSpot ( place, Now () );
+		sats.Aim ( 6, spot.x, spot.y );
+		int const first = sats.PictureLines ( 6 ), before = PicturesIn ( Files () );
+		sats.TakePicture ( 6 );
+		int seconds = 0;
+		for ( ; seconds < 10; ++seconds ) Wait ( 1 );
+		int const half = sats.PictureLines ( 6 );
+		Leave ();
+		Wait ( 2 );
+		bool const stays = half > 0 && sats.PictureLines ( 6 ) == half;
+		OpenTo ( chosen );
+		sats.Aim ( 6, spot.x + 1, spot.y );
+		sats.TakePicture ( 6 );
+		Wait ( 1 );
+		bool const goeson = sats.PictureLines ( 6 ) >= half;
+		RoomFor ( 2 );
+		for ( ; seconds < 120 && PicturesIn ( Files () ) == before; ++seconds ) Wait ( 1 );
+		Data const *file = NewestPicture ();
+		printf ( "Driver: check satellite picture %d lines;%s;%s;%d;%d GQ;%s\n", first, stays ? "part stays" : "part is gone", goeson ? "goes on" : "begins again", seconds, file ? (int) file->size : 0,
+				 file && Pictures::Shows ( file, spot.x, spot.y ) && Pictures::Subject ( file ) == sats.places [place].kind + 1 && !Pictures::Shows ( file, spot.x + 30, spot.y ) ? "shows the place" : "shows something else" );
+	}
+	else if ( name == "full" ) {
+		Enter ( 6 );
+		if ( !sats.HasKey ( 6 ) ) TakeKey ( 6 );
+		SetClock ( Now () + 60 );
+		Data *filler = new Data ();
+		filler->SetTitle ( "filler" );
+		filler->SetDetails ( DATATYPE_DATA, 1 );
+		Fill ( Files (), filler );
+		sats.satellites [6].shot = 0;
+		Orbits::Spot const spot = sats.Position ( 6, Now () + 20 );
+		int const before = PicturesIn ( Files () );
+		sats.Aim ( 6, spot.x, spot.y );
+		sats.TakePicture ( 6 );
+		for ( int i = 0; i < 100 && sats.shooting; ++i ) Wait ( 1 );
+		std::string const says = sats.camerasays;
+		bool const stays = sats.PictureLines ( 6 ) == Pictures::LINES && PicturesIn ( Files () ) == before;
+		RoomFor ( 2 );
+		sats.TakePicture ( 6 );
+		Wait ( 2 );
+		printf ( "Driver: check satellite full %s;%s;%s\n", says.c_str (), stays ? "part stays" : "part is gone", PicturesIn ( Files () ) == before + 1 ? "then it is there" : "never there" );
+	}
+	else if ( name == "viewer" ) {
+		Data *file = NewestPicture ();
+		FileViewer *viewer = Viewer ( file );
+		std::string text = viewer->picture.empty () ? "nothing" : "picture";
+		file->SetEncryption ( 3 );
+		viewer->Tick ( 1 );
+		text += viewer->picture.empty () ? ", nothing" : ", picture";
+		file->SetEncryption ( 0 );
+		viewer->Tick ( 1 );
+		text += viewer->picture.empty () ? ", nothing" : ", picture";
+		Data *memo = new Data ();
+		memo->SetTitle ( "aa-data-77" );
+		memo->SetDetails ( DATATYPE_DATA, 1 );
+		RoomFor ( 1 );
+		Files ().insert ( memo );
+		Viewer ( memo );
+		printf ( "Driver: check satellite viewer %s, %s\n", text.c_str (), viewer->picture.empty () && viewer->shown.size () > 20 ? "text" : "no text" );
+	}
+	else if ( name == "detail" ) {
+		std::string const one = Pictures::Contents ( 290, 90, 1, Pictures::SHIP, 290, 90 ), two = Pictures::Contents ( 290, 90, 2, Pictures::SHIP, 290, 90 );
+		int w1, h1, w2, h2;
+		unsigned char const *pixels = Pictures::Pixels ( one.c_str (), w1, h1 );
+		std::vector <unsigned char> const few ( pixels, pixels + w1 * h1 );
+		pixels = Pictures::Pixels ( two.c_str (), w2, h2 );
+		int different = 0;
+		for ( int y = 0; y < h2; ++y ) for ( int x = 0; x < w2; ++x ) if ( abs ( pixels [y * w2 + x] - few [y / 2 * w1 + x / 2] ) > 60 ) ++different;
+		printf ( "Driver: check satellite detail %d %d %d\n", w1 * h1, w2 * h2, different );
+	}
+	else if ( name == "power" ) {
+		Chosen const chosen = Enter ( 6 );
+		if ( !sats.HasKey ( 6 ) ) TakeKey ( 6 );
+		float const normal = sats.Speed ();
+		sats.SetPower ( 6, Satellites::POWER_LINK );
+		float const link = sats.Speed ();
+		Orbits::Spot const spot = sats.Position ( 6, Now () + 20 );
+		sats.Aim ( 6, spot.x, spot.y );
+		std::string const off = sats.TakePicture ( 6 );
+		sats.SetPower ( 6, Satellites::POWER_CAMERA );
+		float const slow = sats.Speed ();
+		sats.budget = slow;
+		float const pictures = sats.Take ( true );
+		SetClock ( chosen.pass.end + 1 );
+		int const after = sats.Power ( 6 );
+		printf ( "Driver: check satellite power x%.2f;%s;x%.2f;x%.2f;%s\n", link / normal, off.c_str (), slow / normal, pictures / normal, after == Satellites::POWER_NORMAL ? "normal" : "stays" );
+		sats.Update ();
+	}
+	else if ( name == "signal" ) {
+
+		// Over a secret one
+
+		int place = -1, slot = 0;
+		for ( size_t i = 0; i < sats.places.size (); ++i ) if ( !sats.places [i].known ) place = (int) i;
+		Chosen chosen;
+		for ( int i = 0; i < 400; ++i ) {
+			chosen = Enter ( slot = i % 4 );
+			SetClock ( ( chosen.pass.start + chosen.pass.end ) / 2 );
+			sats.Update ();
+			if ( sats.InReach ( slot, sats.PlaceSpot ( place, Now () ), 60 ) && Me ()->IsConnected () ) break;
+		}
+		Inside ()->Show ( Satellites::TRANSPONDER );
+		char button [32];
+		UplinkSnprintf ( button, sizeof ( button ), "satellite_place %d", place );
+		std::string const before = EclGetButton ( button ) && strstr ( EclGetButton ( "satellite_text" )->caption, "signal without a name" ) ? "signal without a name" : "nothing";
+		SatelliteScreenInterface::PlaceClick ( EclGetButton ( button ) );
+		VLocation const *vl = game->GetWorld ()->GetVLocation ( sats.places [place].ip.c_str () );
+		printf ( "Driver: check satellite signal %s, then %s, %s\n", before.c_str (), sats.LinePlace () == place && sats.PlaceName ( place ) == vl->computer ? "its name" : "no name", vl->displayed ? "on the map" : "not on the map" );
+		Leave ();
+	}
+	else if ( name == "shift" ) {
+		Chosen const chosen = Enter ( 0 );
+		TakeKey ( 0 );
+		Orbits::Spot const here = sats.ReceiverSpot ( chosen.station );
+		Orbits::Pass two [2], five [2];
+		Orbits::NextPass ( sats.satellites [0].orbit, here, here, SATELLITE_RADIUS, SATELLITE_LEAST_PASS, Now () + 2 * 86400, Now () + 4 * 86400, two [0] );
+		Orbits::NextPass ( sats.satellites [0].orbit, here, here, SATELLITE_RADIUS, SATELLITE_LEAST_PASS, Now () + 5 * 86400, Now () + 8 * 86400, five [0] );
+		sats.RentPass ( chosen.station, 0, two [0].start + 30 );
+		long const rent = sats.rents.back ().start;
+		sats.ChangeOrbit ( 0, 20 );
+		Orbits::NextPass ( sats.satellites [0].orbit, here, here, SATELLITE_RADIUS, SATELLITE_LEAST_PASS, two [0].start + 600, two [0].start + 86400, two [1] );
+		Orbits::NextPass ( sats.satellites [0].orbit, here, here, SATELLITE_RADIUS, SATELLITE_LEAST_PASS, five [0].start + 5, five [0].start + 86400, five [1] );
+		printf ( "Driver: check satellite shift %ld %ld %ld\n", two [1].start - two [0].start, five [1].start - five [0].start, sats.rents.back ().start - rent );
+	}
+	else if ( name == "twice" ) printf ( "Driver: check satellite twice %s\n", sats.ChangeOrbit ( 0, -5 ).c_str () );
+	else if ( name == "burn" ) {
+		CheckBurn ( 1, "first" );
+		std::string const second = sats.Name ( 2 ), secondip = sats.satellites [2].ip;
+		CheckBurn ( 2, "second" );
+		long const day = sats.satellites [2].launch;
+		SetClock ( day - 60 );
+		sats.Update ();
+		bool const early = sats.Comp ( 2 ) != NULL;
+		SetClock ( day + 1 );
+		sats.Update ();
+		Computer const *comp = sats.Comp ( 2 );
+		printf ( "Driver: check satellite burn new one: %s;%s;%s;%s\n", comp && second != comp->name ? "another name" : "same name", comp && secondip != comp->ip ? "another address" : "same address",
+				 comp && comp->TYPE == COMPUTER_TYPE_SATELLITE && comp->GetComputerScreen ( 1 ) && sats.satellites [2].key ? "same kind" : "another kind", early ? "before its day" : "not before its day" );
+	}
+	else if ( name == "secret" ) printf ( "Driver: check satellite secret lantern %s, numbers %s\n", sats.BringDown ( 8 ) ? "yes" : "no", sats.BringDown ( 9 ) ? "yes" : "no" );
+	else if ( name == "noticed" ) {
+		Enter ( 6 );
+		TakeKey ( 6 );
+		Orbits::Spot const spot = sats.Position ( 6, Now () );
+		sats.Aim ( 6, spot.x, spot.y );
+		sats.ChangeOrbit ( 6, 20 );
+		sats.SetPower ( 6, Satellites::POWER_LINK );
+		Leave ();
+		SetClock ( Now () + 7200 );
+		sats.Update ();
+		sats.satellites [6].power = Satellites::POWER_LINK;
+		sats.satellites [6].poweruntil = Now () + 1000;
+		double const before = Orbits::Delay ( sats.satellites [6].orbit, Now () );
+		NoticedOne ( sats.Comp ( 6 ) );
+		double const at = Orbits::Delay ( sats.satellites [6].orbit, Now () ), half = Orbits::Delay ( sats.satellites [6].orbit, Now () + 1800 ), after = Orbits::Delay ( sats.satellites [6].orbit, Now () + 3600 );
+		printf ( "Driver: check satellite noticed %s;%s;%s;%s;%s\n", before == 1200 && at == 1200 && half == 600 && after == 0 ? "orbit back in an hour" : "orbit is wrong", sats.satellites [6].aimuntil == 0 ? "camera back" : "camera stays",
+				 sats.Power ( 6 ) == Satellites::POWER_NORMAL ? "power back" : "power stays", sats.HasKey ( 6 ) ? "old key still works" : "old key is worth nothing",
+				 KeyFile ( sats.KeyPlace ( 6 )->databank, sats.Name ( 6 ) ) ? "new key on the server" : "no new key" );
+	}
+	else if ( name == "lostkey" ) {
+		sats.RemoveKeys ( 6 );
+		bool const gone = !KeyFile ( sats.KeyPlace ( 6 )->databank, sats.Name ( 6 ) );
+		SetClock ( Now () + 86400 );
+		sats.Update ();
+		printf ( "Driver: check satellite lostkey %s\n", gone && KeyFile ( sats.KeyPlace ( 6 )->databank, sats.Name ( 6 ) ) ? "another one is there a day later" : "it is gone" );
+	}
+	else if ( name == "crowd" ) {
+		DataBank &bank = sats.KeyPlace ( 6 )->databank;
+		sats.RemoveKeys ( 6 );
+		Data *filler = new Data ();
+		filler->SetTitle ( "aa-data-1" );
+		filler->SetDetails ( DATATYPE_DATA, 1 );
+		Fill ( bank, filler );
+		size_t const files = bank.NumDataFiles ();
+		sats.NewKey ( 6 );
+		printf ( "Driver: check satellite crowd %s, %s\n", KeyFile ( bank, sats.Name ( 6 ) ) ? "key is there" : "no key", bank.NumDataFiles () == files + 1 ? "no file is lost" : "files are lost" );
+	}
+	else if ( name == "show" ) {
+		if ( value != "viewer" ) {
+			int const control = value == "transponder" ? Satellites::TRANSPONDER : value == "camera" ? Satellites::CAMERA : value == "orbit" ? Satellites::ORBIT : Satellites::POWER;
+			if ( value == "transponder" ) {
+				for ( int i = 0; i < 400; ++i ) {
+					Chosen const chosen = Enter ( 6 );
+					SetClock ( ( chosen.pass.start + chosen.pass.end ) / 2 - 60 );
+					sats.Update ();
+					int reached = 0;
+					for ( size_t j = 0; j < sats.places.size (); ++j ) if ( sats.InReach ( 6, sats.PlaceSpot ( (int) j, Now () ), 60 ) ) ++reached;
+					if ( reached >= 2 && Me ()->IsConnected () ) break;
+				}
+				for ( int i = 0; i < 50; ++i ) game->GetWorld ()->scheduler.Update ();
+				TakeKey ( 6 );
+				RoomFor ( 4 );
+			}
+			if ( Inside () ) Inside ()->Show ( control );
+			if ( value == "camera" )
+				for ( size_t j = 0; j < sats.places.size (); ++j )
+					if ( sats.InReach ( 6, sats.PlaceSpot ( (int) j, Now () ), 60 ) ) {
+						Orbits::Spot const spot = sats.PlaceSpot ( (int) j, Now () );
+						sats.Aim ( 6, spot.x, spot.y );
+						sats.TakePicture ( 6 );
+						sats.satellites [6].shot = 1100;
+						break;
+					}
+			printf ( "Driver: check satellite show %s %s\n", value.c_str (), Inside () && Inside ()->control == control && EclGetButton ( "satellite_panel" ) ? "visible" : "not visible" );
+		}
+		else {
+			Orbits::Spot const spot ( 268, 102 );
+			Data *file = new Data ();
+			file->SetTitle ( "picture_TEST" );
+			file->SetDetails ( DATATYPE_DATA, 2 );
+			file->SetContents ( Pictures::Contents ( spot.x, spot.y, 2, Pictures::PLATFORM, spot.x + 2, spot.y ).c_str () );
+			RoomFor ( 2 );
+			Files ().insert ( file );
+			Viewer ( file )->MoveTo ( 600, 200, 0 );
+			printf ( "Driver: check satellite show viewer %s\n", Viewer ( NULL )->picture.empty () ? "not visible" : "visible" );
+		}
+	}
+
+}
+
+// ============================================================================
 
 
 void SatelliteCheck ( char const *what, char const *step )
@@ -1124,6 +1574,7 @@ void SatelliteCheck ( char const *what, char const *step )
 	else if ( name == "world" )		WorldSteps ( step );
 	else if ( name == "link" )		LinkSteps ( step );
 	else if ( name == "screen" )	ScreenSteps ( step );
+	else if ( name == "control" )	ControlSteps ( step );
 	else							printf ( "Driver: check satellite %s is unknown\n", what );
 
 }

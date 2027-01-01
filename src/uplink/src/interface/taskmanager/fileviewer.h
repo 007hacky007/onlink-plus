@@ -26,12 +26,14 @@ protected:
 	int sourceindex;
 	std::string title;
 	std::string shown;								// The text as it was when it was opened
+	std::string picture;							// Or what it shows, see pictures.h.  Empty = a text
 
 protected:
 
 	void CreateParts ();
 	void Say ( char const *text );
 	void ShowText ();
+	void Open ( Data const *data );
 	bool NoteExists ( std::string const &body ) const;
 
 	static void LineDraw ( EclButton *button, bool highlighted, bool clicked );

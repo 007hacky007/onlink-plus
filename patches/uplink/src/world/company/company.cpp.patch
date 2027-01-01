@@ -1,7 +1,10 @@
 uplink-patch 1
 file uplink/src/world/company/company.cpp
 base-sha256 5e5115b214ce89c517ba5292664f2b5609b9e16bedeb455a4b051a9f5cd66054
-result-sha256 3604fe83a4f4903cc04fa98403a155b836e0f13ac095901dff673ebf7f8dca63
+result-sha256 07c727bb77a2b33fc1595383aba897e22c68716a22442c29e599967f57cf5c05
+@@ 7 0 2 -
++#include <algorithm>
++
 @@ 12 0 1 -
 +#include "game/data/data.h"
 @@ 15 0 7 -
@@ -65,7 +68,17 @@ result-sha256 3604fe83a4f4903cc04fa98403a155b836e0f13ac095901dff673ebf7f8dca63
 @@ 98 1 2 Company::Grow
 +	CrissCross::System::MutexHolder lock ( &m );
 +
-@@ 125 0 2 -
+@@ 125 0 12 -
++	Dirty ();
++
++}
++
++void Company::Fall ( int percent )
++{
++
++	CrissCross::System::MutexHolder lock ( &m );
++	size = std::max ( 1, size - ( size * percent + 50 ) / 100 );
++	if ( lastmonthset >= 0 && lastmonthset < 12 ) sharehistory [lastmonthset] = std::max ( 1, sharehistory [lastmonthset] * ( 100 - percent ) / 100 );
 +	Dirty ();
 +
 @@ 130 0 2 Company::VaryGrowth

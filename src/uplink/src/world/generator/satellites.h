@@ -35,6 +35,7 @@ public:
 
 	enum { RELAY, WEATHER, COMMUNICATION, SPY, LANTERN, NUMBERS };					// Kinds of satellites
 	enum { PLATFORM, POLAR, SHIP, BUNKER };											// Kinds of places
+	enum { POWER_NORMAL, POWER_LINK, POWER_CAMERA };
 	enum { TRANSPONDER = 1, CAMERA = 2, ORBIT = 4, POWER = 8, MEMORY = 16, LOG = 32 };	// What can be done in one
 
 	struct Satellite
@@ -42,7 +43,18 @@ public:
 		std::string ip;
 		Orbits::Orbit orbit;														// And how somebody has changed it
 		bool found;																	// Was locked once.  Only matters for those that are not listed
-		Satellite () : found (false) {}
+		std::string keyplace;														// Address of the computer that has its command key
+		int key;																	// Its number, which changes
+		long keyuntil;
+		Orbits::Spot aim;															// Of the camera
+		long aimuntil;																// 0 = nobody has turned it
+		Orbits::Spot shotat;														// A picture that has begun, and so many Mq of it
+		float shot;
+		long shotuntil;
+		long launch;																// 0 = it is up there.  Otherwise it has burned up, and then comes the next one
+		int power;																	// For this pass only.  Not saved
+		long poweruntil;
+		Satellite () : found (false), key (0), keyuntil (0), aimuntil (0), shot (0), shotuntil (0), launch (0), power (POWER_NORMAL), poweruntil (0) {}
 	};
 
 	struct Place
@@ -74,11 +86,28 @@ protected:
 	int lockslot, lockreceiver, lockversion;
 	bool warned, opening;
 
+	// What comes over the line
+
+	float budget;																	// Mq that arrived in the last second and that nobody has used
+	long lastsecond;
+	bool shooting;																	// The camera sends a picture
+	std::string camerasays;
+
+	long nextcheck;
+
 protected:
 
 	static void Dirty ();
 	void MakeStations ();
 	void MakeSatellites ();
+	void MakeSatellite ( int slot, std::string const &owner );
+	void NewKey ( int slot );														// Another one, in the place of the old one
+	void CheckKeys ();
+	void RemoveKeys ( int slot );
+	void SetOrbit ( int slot, Orbits::Orbit const &orbit );							// Rented passes move along
+	bool InControl ( int slot ) const;												// The line of the player ends in it
+	void AddLog ( int slot, std::string const &action );
+	void UpdateCamera ();
 	void MakePlaces ();
 	void MoveAll ();																// The dots on the map
 	bool AddRent ( int receiver, int slot, long when, bool paid );
@@ -103,6 +132,8 @@ public:
 
 	Satellite const &Get ( int slot ) const { return satellites [slot]; }
 	Place const &GetPlace ( int place ) const { return places [place]; }
+	size_t NumPlaces () const { return places.size (); }
+	std::string PlaceName ( int place ) const;										// "signal without a name" until somebody has been there
 	std::string const &Station ( int station ) const { return stations [station]; }
 	Computer *Comp ( int slot ) const;
 	std::string Name ( int slot ) const;
@@ -157,6 +188,26 @@ public:
 	bool OpenLink ( char const *ip );												// From the satellite down to a place
 	bool CanHopTo ( int slot ) const;
 	bool HopTo ( int slot );
+
+	// Inside a satellite.  Those with a text say why it does not work, empty = it has worked
+
+	Computer *KeyPlace ( int slot ) const;											// Who has the command key
+	bool HasKey ( int slot ) const;													// Decrypted, in the memory of the gateway
+	std::string NeedsKey ( int slot ) const;										// The sentence, empty = it is there
+	std::string Aim ( int slot, float x, float y );
+	std::string TakePicture ( int slot );											// It comes as long as the line holds, and goes on later
+	int PictureLines ( int slot ) const;											// That are there, of Pictures::LINES
+	std::string const &CameraSays () const { return camerasays; }
+	bool Shooting () const { return shooting; }
+	std::string PictureOf ( int slot, Orbits::Spot const &spot ) const;				// What the camera would see there now, see pictures.h
+	std::string ChangeOrbit ( int slot, int minutes );
+	bool CanBurn ( int slot ) const;
+	bool BringDown ( int slot );													// Without a question, and without a key
+	std::string SetPower ( int slot, int power );
+	int Power ( int slot ) const;
+	void Noticed ( char const *ip );												// The operator turns everything back
+	float Take ( bool camera );														// Mq that have come since the last time.  One budget for everybody who copies
+	void SetKnown ( int place );
 
 	void Ensure ();																	// Makes them, if this world has none
 	void Update ();

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/generator/consequencegenerator.cpp
 base-sha256 773b8e983b1db270bf87962b76fbeef66824fe5651f05151c37e29b505b8f6b2
-result-sha256 41c73e7580b38ed693ba9c752e831fc064d18e34776c196103942cd761b21131
+result-sha256 7b24c0e90fc1a250286a7424be13e48fb2c0015b163cca54b455db14823ab4b8
 @@ 2 1 1 -
 +#include <sstream>
 @@ 16 0 1 -
@@ -10,6 +10,8 @@ result-sha256 41c73e7580b38ed693ba9c752e831fc064d18e34776c196103942cd761b21131
 +#include "world/computer/gateway.h"
 +#include "world/computer/recordbank.h"
 +#include "world/darwinia.h"
+@@ 24 0 1 -
++#include "world/generator/satellites.h"
 @@ 28 0 2 -
 +#include "world/generator/relations.h"
 +#include "interface/taskmanager/mimic.h"
@@ -18,9 +20,10 @@ result-sha256 41c73e7580b38ed693ba9c752e831fc064d18e34776c196103942cd761b21131
 @@ 34 0 2 -
 +
 +#include "world/generator/doubles.h"
-@@ 53 0 3 ConsequenceGenerator::CaughtHacking
+@@ 53 0 4 ConsequenceGenerator::CaughtHacking
 +	if ( strcmp ( person->name, "PLAYER" ) == 0 && game->GetWorld ()->plotgenerator.doubles.Caught ( comp ) ) return;
 +	if ( strcmp ( person->name, "PLAYER" ) == 0 ) Diary::Write ( "caught", comp->name );
++	if ( strcmp ( person->name, "PLAYER" ) == 0 ) game->GetWorld ()->plotgenerator.satellites.Noticed ( comp->ip );
 +
 @@ 64 5 1 ConsequenceGenerator::CaughtHacking
 +	int traceaction = comp->traceaction;

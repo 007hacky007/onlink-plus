@@ -30,13 +30,17 @@
 #include "world/computer/logbank.h"
 #include "world/computer/recordbank.h"
 #include "world/computer/securitysystem.h"
+#include "world/company/companyuplink.h"
+#include "world/company/news.h"
 #include "world/computer/computerscreen/genericscreen.h"
 #include "world/computer/computerscreen/logscreen.h"
 #include "world/computer/computerscreen/menuscreen.h"
 #include "world/computer/computerscreen/messagescreen.h"
 #include "world/computer/computerscreen/useridscreen.h"
+#include "world/generator/computergenerator.h"
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
+#include "world/generator/pictures.h"
 #include "world/generator/recordgenerator.h"
 #include "world/generator/relations.h"
 #include "world/generator/routes.h"
@@ -132,7 +136,7 @@ int Satellites::Controls ( int slot )
 int Satellites::SlotOf ( char const *ip ) const
 {
 
-	for ( size_t i = 0; ip && i < satellites.size (); ++i ) if ( satellites [i].ip == ip ) return (int) i;
+	for ( size_t i = 0; ip && *ip && i < satellites.size (); ++i ) if ( satellites [i].ip == ip ) return (int) i;
 	return -1;
 
 }
@@ -180,6 +184,14 @@ std::string Satellites::Name ( int slot ) const
 
 	Computer const *comp = Comp ( slot );
 	return comp ? comp->name : "";
+
+}
+
+std::string Satellites::PlaceName ( int place ) const
+{
+
+	Computer const *comp = At ( places [place].ip );
+	return places [place].known && comp ? comp->name : "signal without a name";
 
 }
 
@@ -260,7 +272,9 @@ Satellites::Satellites ()
 
 	lockslot = lockreceiver = -1;
 	lockversion = 1;
-	warned = opening = false;
+	warned = opening = shooting = false;
+	budget = 0;
+	lastsecond = nextcheck = 0;
 
 }
 
@@ -344,7 +358,7 @@ std::vector <Orbits::Pass> Satellites::Timetable ( int receiver, size_t most ) c
 		until += 6 * 3600;
 		passes.clear ();
 		for ( int slot = 0; slot < (int) satellites.size (); ++slot ) {
-			if ( !Listed ( slot ) ) continue;
+			if ( !Listed ( slot ) || !Comp ( slot ) ) continue;
 			std::vector <Orbits::Pass> const some = Passes ( slot, spot, spot, BestHold (), TIMETABLE_LEAST, now, until );
 			passes.insert ( passes.end (), some.begin (), some.end () );
 		}
@@ -413,7 +427,7 @@ bool Satellites::AddRent ( int receiver, int slot, long when, bool paid )
 bool Satellites::RentPass ( int station, int slot, long when )
 {
 
-	if ( station < 0 || station >= (int) stations.size () || slot < 0 || slot >= (int) satellites.size () || !Listed ( slot ) ) return false;
+	if ( station < 0 || station >= (int) stations.size () || slot < 0 || slot >= (int) satellites.size () || !Listed ( slot ) || !Comp ( slot ) ) return false;
 	Rent const *found = FindRent ( station, slot, when );
 	if ( ( found && found->paid ) || Me ()->GetBalance () < RENT_PRICE || !AddRent ( station, slot, when, true ) ) return false;
 
@@ -538,7 +552,8 @@ float Satellites::Speed () const
 	Orbits::Spot const here = ReceiverSpot ( lockreceiver ), there = LinePlace () == -1 ? here : PlaceSpot ( LinePlace (), Now () ), spot = Position ( slot, Now () );
 	float const hold = Hold (), least = std::min ( 0.99f, Orbits::Distance ( here, there ) / 2 / hold );
 	float const away = ( std::max ( Orbits::Distance ( here, spot ), Orbits::Distance ( there, spot ) ) / hold - least ) / ( 1 - least );
-	return LINK_SPEED [lockreceiver == NUM_STATIONS ? DishLevel () : 0] * ( 1 - 2 / 3.0f * std::max ( 0.0f, std::min ( 1.0f, away ) ) );
+	float const power = Power ( slot ) == POWER_LINK ? POWER_MORE : Power ( slot ) == POWER_CAMERA ? POWER_LESS : 1;
+	return power * LINK_SPEED [lockreceiver == NUM_STATIONS ? DishLevel () : 0] * ( 1 - 2 / 3.0f * std::max ( 0.0f, std::min ( 1.0f, away ) ) );
 
 }
 
@@ -658,7 +673,10 @@ bool Satellites::OpenLink ( char const *ip )
 	opening = true;
 	bool const open = Routes::Open ();
 	opening = false;
-	if ( open ) Diary::Write ( "satellite", "link from " + Name ( slot ) + " to " + At ( ip )->name );
+	if ( open ) {
+		SetKnown ( place );
+		Diary::Write ( "satellite", "link from " + Name ( slot ) + " to " + At ( ip )->name );
+	}
 	return open;
 
 }
@@ -722,6 +740,448 @@ void Satellites::UpdateLine ()
 	}
 	else warned = false;
 	if ( !holds ) Unlock ();
+
+}
+
+// ============================================================================
+// Inside a satellite
+
+
+static std::string PictureTitle ( std::string const &name, long when )
+{
+
+	Date date;
+	Orbits::SetDate ( date, when );
+	char text [SIZE_DATA_TITLE];
+	UplinkSnprintf ( text, sizeof ( text ), "picture_%s_%02d%02d-%02d%02d%02d", name.c_str (), date.GetMonth (), date.GetDay (), date.GetHour (), date.GetMinute (), date.GetSecond () );
+	return text;
+
+}
+
+static std::string KeyTitle ( std::string const &name )
+{
+
+	return "command_" + name + ".key";
+
+}
+
+static std::string KeyContents ( std::string const &ip, int key )
+{
+
+	std::ostringstream text;
+	text << "COMMANDKEY;" << ip << ";" << key;
+	return text.str ();
+
+}
+
+Computer *Satellites::KeyPlace ( int slot ) const
+{
+
+	// On the internal server of the operator.  The government has none, its satellite keeps the key in its own memory
+
+	Computer *comp = At ( satellites [slot].keyplace );
+	return comp && comp->isrunning ? comp : Comp ( slot );
+
+}
+
+void Satellites::RemoveKeys ( int slot )
+{
+
+	Computer *comp = At ( satellites [slot].keyplace );
+	std::string const first = "COMMANDKEY;" + satellites [slot].ip + ";";
+	if ( !comp ) return;
+	for ( size_t i = comp->databank.GetDataSize (); i-- > 0; ) {
+		Data const *file = comp->databank.GetDataFile (i);
+		if ( file && file->contents && strncmp ( file->contents, first.c_str (), first.size () ) == 0 ) comp->databank.RemoveDataFile (i);
+	}
+
+}
+
+void Satellites::NewKey ( int slot )
+{
+
+	Satellite &satellite = satellites [slot];
+	Computer *own = Comp ( slot );
+	if ( !own || !( Controls ( slot ) & ( CAMERA | ORBIT | POWER ) ) ) return;
+	RemoveKeys ( slot );
+
+	Computer *home = At ( satellite.keyplace );
+	if ( !home || !home->isrunning ) {
+		home = own;
+		DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size (); ++i ) {
+			Computer *comp = all->valid (i) ? all->get (i) : NULL;
+			if ( comp && comp->TYPE == COMPUTER_TYPE_INTERNALSERVICESMACHINE && comp->isrunning && strcmp ( comp->companyname, own->companyname ) == 0 ) home = comp;
+		}
+		delete all;
+	}
+	if ( home->databank.generate && home != own ) generateRandomData ( home );
+
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		satellite.keyplace = home->ip;
+		satellite.key = satellite.key % 30000 + 1 + NumberGenerator::RandomNumber ( 1000 );
+		satellite.keyuntil = Now () + COMMANDKEY_DAYS * 86400L;
+	}
+	Company const *owner = game->GetWorld ()->GetCompany ( own->companyname );
+	Data *file = new Data ();
+	file->SetTitle ( KeyTitle ( own->name ).c_str () );
+	file->SetDetails ( DATATYPE_DATA, 1, owner && owner->size <= 35 ? 3 : 5 );
+	file->SetContents ( KeyContents ( satellite.ip, satellite.key ).c_str () );
+	if ( home->databank.FindValidPlacement ( file ) == (size_t) -1 ) home->databank.setSize ( home->databank.GetSize () + 2 );
+	if ( !home->databank.insert ( file ) ) file->Deleteme ( true );
+	Dirty ();
+
+}
+
+void Satellites::CheckKeys ()
+{
+
+	long const now = Now ();
+	for ( int slot = 0; slot < (int) satellites.size (); ++slot ) {
+		if ( !Comp ( slot ) || !satellites [slot].key ) continue;
+		Computer *home = KeyPlace ( slot );
+		std::string const contents = KeyContents ( satellites [slot].ip, satellites [slot].key );
+		bool there = false;
+		for ( size_t i = 0; i < home->databank.GetDataSize () && !there; ++i ) {
+			Data const *file = home->databank.GetDataFile (i);
+			there = file && file->contents && contents == file->contents;
+		}
+		if ( now >= satellites [slot].keyuntil || !there ) NewKey ( slot );
+	}
+
+}
+
+bool Satellites::HasKey ( int slot ) const
+{
+
+	std::string const contents = KeyContents ( satellites [slot].ip, satellites [slot].key );
+	DataBank const &memory = Me ()->GetGateway ( GATEWAYSTATUS_FILES )->databank;
+	for ( size_t i = 0; i < memory.GetDataSize (); ++i ) {
+		Data const *file = memory.GetDataFile (i);
+		if ( file && file->contents && contents == file->contents && !file->encrypted && !file->compressed && !file->corrupt ) return true;
+	}
+	return false;
+
+}
+
+std::string Satellites::NeedsKey ( int slot ) const
+{
+
+	if ( HasKey ( slot ) ) return "";
+	return "Command key needed. " + ( KeyPlace ( slot ) == Comp ( slot ) ? "It is kept in the memory of this satellite." : std::string ( Comp ( slot )->companyname ) + " keeps it on their internal server." );
+
+}
+
+bool Satellites::InControl ( int slot ) const
+{
+
+	return slot != -1 && LineSlot () == slot && LinePlace () == -1;
+
+}
+
+void Satellites::AddLog ( int slot, std::string const &action )
+{
+
+	AccessLog *log = new AccessLog ();
+	log->SetProperties ( &(game->GetWorld ()->date), Me ()->GetConnection ()->GetGhost (), "PLAYER", LOG_NOTSUSPICIOUS, LOG_TYPE_TEXT );
+	log->SetData1 ( action.c_str () );
+	Comp ( slot )->logbank.AddLog ( log );
+
+}
+
+static std::string const NO_CONTROL = "There is no such control here.";
+
+// ----------------------------------------------------------------------------
+// Camera
+
+std::string Satellites::Aim ( int slot, float x, float y )
+{
+
+	if ( !InControl ( slot ) || !( Controls ( slot ) & CAMERA ) ) return NO_CONTROL;
+	if ( !HasKey ( slot ) ) return NeedsKey ( slot );
+	if ( !InReach ( slot, Orbits::Spot ( x, y ), SATELLITE_RADIUS ) ) return "The place is out of sight.";
+
+	Satellite &satellite = satellites [slot];
+	long const now = Now ();
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		if ( now >= satellite.shotuntil ) satellite.shot = 0;
+		if ( satellite.shot > 0 && Orbits::Distance ( satellite.shotat, Orbits::Spot ( x, y ) ) <= 3 ) {			// The same place again, so the picture can go on
+			x = satellite.shotat.x;
+			y = satellite.shotat.y;
+		}
+		satellite.aim = Orbits::Spot ( x, y );
+		satellite.aimuntil = now + CAMERA_HOURS * 3600L;
+	}
+	shooting = false;
+	camerasays = "";
+	AddLog ( slot, "Camera turned" );
+	Dirty ();
+	return "";
+
+}
+
+std::string Satellites::PictureOf ( int slot, Orbits::Spot const &spot ) const
+{
+
+	for ( size_t i = 0; i < places.size (); ++i ) {
+		Orbits::Spot const place = PlaceSpot ( (int) i, Now () );
+		float const aside = Orbits::Distance ( Orbits::Spot ( place.x, 0 ), Orbits::Spot ( spot.x, 0 ) );
+		if ( aside <= PICTURE_WIDTH / 2 && fabsf ( place.y - spot.y ) <= PICTURE_HEIGHT / 2 )
+			return Pictures::Contents ( spot.x, spot.y, Kind ( slot ) == SPY ? 2 : 1, places [i].kind + 1, place.x, place.y );
+	}
+	return Pictures::Contents ( spot.x, spot.y, Kind ( slot ) == SPY ? 2 : 1, Pictures::NOTHING );
+
+}
+
+int Satellites::PictureLines ( int slot ) const
+{
+
+	return Now () >= satellites [slot].shotuntil ? 0 : (int) ( Pictures::LINES * std::min ( 1.0f, satellites [slot].shot / ( PICTURE_SIZE * 1000.0f ) ) );
+
+}
+
+std::string Satellites::TakePicture ( int slot )
+{
+
+	if ( !InControl ( slot ) || !( Controls ( slot ) & CAMERA ) ) return NO_CONTROL;
+	if ( !HasKey ( slot ) ) return NeedsKey ( slot );
+	Satellite &satellite = satellites [slot];
+	long const now = Now ();
+	if ( now >= satellite.aimuntil ) return "Choose a place on the map first.";
+	if ( Power ( slot ) == POWER_LINK ) return "The camera has no power.";
+	if ( !InReach ( slot, satellite.aim, SATELLITE_RADIUS ) ) return "The place is out of sight.";
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		if ( now >= satellite.shotuntil || Orbits::Distance ( satellite.shotat, satellite.aim ) > 0.1f ) satellite.shot = 0;
+		satellite.shotat = satellite.aim;
+		satellite.shotuntil = now + PICTURE_KEPT_DAYS * 86400L;
+	}
+	shooting = true;
+	camerasays = "";
+	AddLog ( slot, "Picture taken" );
+	Dirty ();
+	return "";
+
+}
+
+void Satellites::UpdateCamera ()
+{
+
+	int const slot = LineSlot ();
+	if ( !shooting ) return;
+	if ( !InControl ( slot ) ) {
+		shooting = false;
+		return;
+	}
+	Satellite &satellite = satellites [slot];
+	if ( Now () >= satellite.aimuntil || !InReach ( slot, satellite.aim, SATELLITE_RADIUS ) || Power ( slot ) == POWER_LINK ) {
+		shooting = false;
+		camerasays = Power ( slot ) == POWER_LINK ? "The camera has no power." : "The place is out of sight. The picture can go on later.";
+		return;
+	}
+
+	float const all = PICTURE_SIZE * 1000.0f;
+	float const more = Take ( true );
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		satellite.shot = std::min ( all, satellite.shot + more );
+	}
+	Dirty ();
+	if ( satellite.shot < all ) return;
+
+	shooting = false;
+	Data *file = new Data ();
+	file->SetTitle ( PictureTitle ( Name ( slot ), Now () ).c_str () );
+	file->SetDetails ( DATATYPE_DATA, PICTURE_SIZE );
+	file->SetContents ( PictureOf ( slot, satellite.shotat ).c_str () );
+	if ( !Me ()->GetGateway ( GATEWAYSTATUS_FILES )->databank.insert ( file ) ) {
+		file->Deleteme ( true );
+		camerasays = "Your memory is full. The picture waits here.";
+		return;
+	}
+	camerasays = std::string ( "Saved as " ) + file->title;
+	Diary::Write ( "satellite", "picture from " + Name ( slot ) );
+	SgPlaySound ( "sounds/done.wav", false );
+	CrissCross::System::MutexHolder lock ( &m );
+	satellite.shot = 0;
+	satellite.shotuntil = 0;
+
+}
+
+float Satellites::Take ( bool camera )
+{
+
+	float const arrived = budget;
+	budget = 0;
+	return camera && Power ( LineSlot () ) == POWER_CAMERA ? arrived * 2 / POWER_LESS : arrived;
+
+}
+
+// ----------------------------------------------------------------------------
+// Orbit
+
+void Satellites::SetOrbit ( int slot, Orbits::Orbit const &orbit )
+{
+
+	Orbits::Orbit const old = satellites [slot].orbit;
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		satellites [slot].orbit = orbit;
+		for ( size_t i = 0; i < rents.size (); ++i ) {
+			if ( rents [i].slot != slot ) continue;
+
+			// The same way over the map, at another time
+
+			long const middle = ( rents [i].start + rents [i].end ) / 2;
+			double const when = middle - Orbits::Delay ( old, middle );
+			double then = when;
+			for ( int j = 0; j < 30; ++j ) then = when + Orbits::Delay ( orbit, (long) then );
+			Orbits::Spot const spot = ReceiverSpot ( rents [i].receiver );
+			Orbits::Pass pass;
+			if ( !Orbits::NextPass ( orbit, spot, spot, SATELLITE_RADIUS, 0, (long) then, (long) then + 1, pass ) ) continue;
+			rents [i].alarm += pass.start - rents [i].start;
+			rents [i].start = pass.start;
+			rents [i].end = pass.end;
+			if ( rents [i].alarm > Now () ) rents [i].rung = false;
+		}
+	}
+	Dirty ();
+
+}
+
+std::string Satellites::ChangeOrbit ( int slot, int minutes )
+{
+
+	if ( !InControl ( slot ) || !( Controls ( slot ) & ORBIT ) || !minutes || abs ( minutes ) > ORBIT_MOST_MINUTES ) return NO_CONTROL;
+	if ( !HasKey ( slot ) ) return NeedsKey ( slot );
+	if ( satellites [slot].orbit.minutes ) return "The orbit has been changed already. First the operator has to correct it.";
+
+	Orbits::Orbit orbit = satellites [slot].orbit;
+	orbit.changed = Now ();
+	orbit.minutes = minutes;
+	SetOrbit ( slot, orbit );
+	AddLog ( slot, "Orbit changed" );
+	Diary::Write ( "satellite", "changed the orbit of " + Name ( slot ) );
+	return "";
+
+}
+
+bool Satellites::CanBurn ( int slot ) const
+{
+
+	return Comp ( slot ) && ( Controls ( slot ) & ORBIT );
+
+}
+
+bool Satellites::BringDown ( int slot )
+{
+
+	if ( !CanBurn ( slot ) ) return false;
+	if ( LineSlot () == slot ) Cut ( "The satellite is burning up." );
+	if ( lockslot == slot ) Unlock ();
+
+	Computer *comp = Comp ( slot );
+	std::string const name = comp->name, owner = comp->companyname;
+	Company *company = game->GetWorld ()->GetCompany ( owner.c_str () );
+	if ( company && strcmp ( owner.c_str (), "Government" ) != 0 ) company->Fall ( BURN_SHARE );
+
+	News *news = new News ();
+	news->SetHeadline ( SatelliteTexts::BurnHeadline ( name ).c_str () );
+	news->SetDetails ( SatelliteTexts::BurnNews ( name, owner, Kind ( slot ) ).c_str () );
+	( (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" ) )->CreateNews ( news );
+
+	RemoveKeys ( slot );
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		for ( size_t i = rents.size (); i-- > 0; ) if ( rents [i].slot == slot ) rents.erase ( rents.begin () + i );
+		Satellite gone;
+		gone.orbit = Orbits::Orbit ( slot );
+		gone.keyplace = owner;														// Until the next one: who will send it
+		satellites [slot] = gone;
+	}
+	game->GetWorld ()->RemoveComputer ( comp );
+
+	int relays = 0, cameras = 0;
+	for ( int i = 0; i < (int) satellites.size (); ++i ) {
+		if ( !Comp ( i ) ) continue;
+		if ( Kind ( i ) == RELAY ) ++relays;
+		if ( Listed ( i ) && Controls ( i ) & CAMERA ) ++cameras;
+	}
+	bool const soon = relays < LEAST_RELAYS || cameras < LEAST_CAMERAS;
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		satellites [slot].launch = Now () + ( soon ? NEXT_SATELLITE_SOON : NEXT_SATELLITE_DAYS ) * 86400L;
+	}
+	Dirty ();
+	Diary::Write ( "satellite", name + " has burned up" );
+	return true;
+
+}
+
+// ----------------------------------------------------------------------------
+// Power, and the operator
+
+int Satellites::Power ( int slot ) const
+{
+
+	return slot != -1 && Now () < satellites [slot].poweruntil ? satellites [slot].power : POWER_NORMAL;
+
+}
+
+std::string Satellites::SetPower ( int slot, int power )
+{
+
+	if ( !InControl ( slot ) || !( Controls ( slot ) & POWER ) || ( power == POWER_CAMERA && !( Controls ( slot ) & CAMERA ) ) ) return NO_CONTROL;
+	if ( !HasKey ( slot ) ) return NeedsKey ( slot );
+	satellites [slot].power = power;
+	satellites [slot].poweruntil = Now () + std::max ( 1, SecondsLeft () );
+	AddLog ( slot, "Power changed" );
+	return "";
+
+}
+
+void Satellites::Noticed ( char const *ip )
+{
+
+	int const slot = SlotOf ( ip );
+	if ( slot == -1 ) return;
+
+	NewKey ( slot );
+	Orbits::Orbit orbit = satellites [slot].orbit;
+	if ( orbit.minutes ) {
+
+		// Back from where it is, within an hour
+
+		long const now = Now (), since = now - orbit.changed, back = ORBIT_DAYS * 86400L;
+		if ( since < ORBIT_MOVE_SECONDS ) orbit.changed = now - ( back + ORBIT_MOVE_SECONDS - since );
+		else if ( since < back ) orbit.changed = now - back;
+		SetOrbit ( slot, orbit );
+	}
+	shooting = false;
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		satellites [slot].aimuntil = 0;
+		satellites [slot].power = POWER_NORMAL;
+		satellites [slot].poweruntil = 0;
+	}
+	Dirty ();
+	Diary::Write ( "satellite", "the operator of " + Name ( slot ) + " has noticed it" );
+
+}
+
+void Satellites::SetKnown ( int place )
+{
+
+	if ( places [place].known ) return;
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		places [place].known = true;
+	}
+	game->GetWorld ()->GetVLocation ( places [place].ip.c_str () )->SetDisplayed ( true );
+	Dirty ();
+	Diary::Write ( "satellite", std::string ( "found " ) + At ( places [place].ip )->name );
 
 }
 
@@ -829,20 +1289,52 @@ void Satellites::MakeSatellites ()
 
 		satellites.push_back ( Satellite () );
 		satellites.back ().orbit = Orbits::Orbit ( slot );
-		Computer *comp = MakeComputer ( SatelliteTexts::SatelliteName ( kind ), owner.c_str (), COMPUTER_TYPE_SATELLITE, Position ( slot, Now () ),
-										kind <= SPY ? TRACESPEED_SATELLITE : -1 );
-		satellites.back ().ip = comp->ip;
-		VLocation *vl = game->GetWorld ()->GetVLocation ( comp->ip );
-		vl->SetListed ( false );
-		vl->SetDisplayed ( false );													// It has dots of its own
-		if ( kind == COMMUNICATION || kind == SPY ) {
-			comp->security.AddSystem ( SECURITY_TYPE_PROXY, kind == SPY ? 4 : 2 );
-			comp->security.AddSystem ( SECURITY_TYPE_MONITOR, kind == SPY ? 4 : 2 );
-		}
-		comp->databank.setSize ( SATELLITE_MEMORY );
-		if ( kind > SPY ) comp->SetTraceAction ( COMPUTER_TRACEACTION_NONE );
-		GenerateSatelliteScreens ( comp );
+		MakeSatellite ( slot, owner );
 
+	}
+
+}
+
+void Satellites::MakeSatellite ( int slot, std::string const &owner )
+{
+
+	int const kind = Kind ( slot );
+	Computer *comp = MakeComputer ( SatelliteTexts::SatelliteName ( kind ), owner.c_str (), COMPUTER_TYPE_SATELLITE, Position ( slot, Now () ),
+									kind <= SPY ? TRACESPEED_SATELLITE : -1 );
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		satellites [slot].ip = comp->ip;
+	}
+	VLocation *vl = game->GetWorld ()->GetVLocation ( comp->ip );
+	vl->SetListed ( false );
+	vl->SetDisplayed ( false );													// It has dots of its own
+	if ( kind == COMMUNICATION || kind == SPY ) {
+		comp->security.AddSystem ( SECURITY_TYPE_PROXY, kind == SPY ? 4 : 2 );
+		comp->security.AddSystem ( SECURITY_TYPE_MONITOR, kind == SPY ? 4 : 2 );
+	}
+	comp->databank.setSize ( SATELLITE_MEMORY );
+	if ( kind > SPY ) comp->SetTraceAction ( COMPUTER_TRACEACTION_NONE );
+	GenerateSatelliteScreens ( comp );
+
+	// Messages and pictures of others
+
+	for ( int i = 0; i < 2 && kind <= SPY; ++i ) {
+		Data *file = new Data ();
+		file->SetTitle ( NameGenerator::GenerateDataName ( owner.c_str (), DATATYPE_DATA ) );
+		file->SetDetails ( DATATYPE_DATA, 1 + NumberGenerator::RandomNumber ( 2 ) );
+		if ( !comp->databank.insert ( file ) ) file->Deleteme ( true );
+	}
+	for ( int i = 0; i < 2 && Controls ( slot ) & CAMERA; ++i ) {
+		VLocation const *vl = WorldGenerator::GetRandomLocation ();
+		Data *file = new Data ();
+		file->SetTitle ( PictureTitle ( comp->name, Now () - ( 1 + NumberGenerator::RandomNumber ( 20 ) ) * 50000L ).c_str () );
+		file->SetDetails ( DATATYPE_DATA, PICTURE_SIZE );
+		file->SetContents ( Pictures::Contents ( vl->x + NumberGenerator::RandomNumber ( 20 ) - 10.0f, vl->y + NumberGenerator::RandomNumber ( 10 ) - 5.0f, kind == SPY ? 2 : 1, Pictures::NOTHING ).c_str () );
+		if ( !comp->databank.insert ( file ) ) file->Deleteme ( true );
+	}
+	if ( kind <= SPY ) {
+		NewKey ( slot );
+		satellites [slot].keyuntil = Now () + ( 1 + NumberGenerator::RandomNumber ( COMMANDKEY_DAYS ) ) * 86400L;		// Not all on the same day
 	}
 
 }
@@ -1127,14 +1619,42 @@ void Satellites::Update ()
 {
 
 	if ( satellites.empty () ) return;
+
+	long const now = Now ();
+	for ( int slot = 0; slot < (int) satellites.size (); ++slot ) {
+		if ( satellites [slot].launch && now >= satellites [slot].launch ) {
+			std::string owner = satellites [slot].keyplace;
+			if ( !game->GetWorld ()->GetCompany ( owner.c_str () ) ) owner = "Uplink";
+			{
+				CrissCross::System::MutexHolder lock ( &m );
+				satellites [slot].launch = 0;
+				satellites [slot].keyplace = "";
+			}
+			MakeSatellite ( slot, owner );
+			Dirty ();
+		}
+		Orbits::Orbit const &orbit = satellites [slot].orbit;
+		if ( orbit.minutes && now >= orbit.changed + ORBIT_DAYS * 86400L + ORBIT_MOVE_SECONDS ) SetOrbit ( slot, Orbits::Orbit ( slot ) );
+	}
+	if ( now >= nextcheck ) {
+		nextcheck = now + 6 * 3600;
+		CheckKeys ();
+	}
+
 	MoveAll ();
 	UpdateLine ();
 	UpdateRents ();
 
+	if ( now != lastsecond ) {
+		budget = LineSlot () == -1 ? 0 : Speed () * std::max ( 0L, std::min ( 60L, now - lastsecond ) );
+		lastsecond = now;
+		UpdateCamera ();
+	}
+
 }
 
 // ============================================================================
-// Lines: station;ip and satellite;ip;changed;minutes;found and place;kind;ip;x;y;known and rent;slot;receiver;start;end;alarm;paid;rung
+// Lines: station;ip and satellite;ip;changed;minutes;found;keyplace;key;keyuntil;aimx;aimy;aimuntil;shotx;shoty;shot;shotuntil;launch and place;kind;ip;x;y;known and rent;slot;receiver;start;end;alarm;paid;rung
 
 
 static std::vector <std::string> Fields ( std::string const &line )
@@ -1157,13 +1677,22 @@ void Satellites::Load ( DataFormat *data )
 	while ( std::getline ( lines, line ) ) {
 		std::vector <std::string> const fields = Fields ( line );
 		if ( fields.size () == 2 && fields [0] == "station" ) stations.push_back ( fields [1] );
-		else if ( fields.size () == 5 && fields [0] == "satellite" ) {
+		else if ( fields.size () == 16 && fields [0] == "satellite" ) {
 			Satellite satellite;
 			satellite.ip = fields [1];
 			satellite.orbit = Orbits::Orbit ( (int) satellites.size () );
 			satellite.orbit.changed = atol ( fields [2].c_str () );
 			satellite.orbit.minutes = atoi ( fields [3].c_str () );
 			satellite.found = fields [4] == "1";
+			satellite.keyplace = fields [5];
+			satellite.key = atoi ( fields [6].c_str () );
+			satellite.keyuntil = atol ( fields [7].c_str () );
+			satellite.aim = Orbits::Spot ( (float) atof ( fields [8].c_str () ), (float) atof ( fields [9].c_str () ) );
+			satellite.aimuntil = atol ( fields [10].c_str () );
+			satellite.shotat = Orbits::Spot ( (float) atof ( fields [11].c_str () ), (float) atof ( fields [12].c_str () ) );
+			satellite.shot = (float) atof ( fields [13].c_str () );
+			satellite.shotuntil = atol ( fields [14].c_str () );
+			satellite.launch = atol ( fields [15].c_str () );
 			satellites.push_back ( satellite );
 		}
 		else if ( fields.size () == 6 && fields [0] == "place" ) {
@@ -1202,7 +1731,11 @@ void Satellites::Save ( DataFormat *data ) const
 	CrissCross::System::MutexHolder lock ( &m );
 	std::ostringstream text;
 	for ( size_t i = 0; i < stations.size (); ++i ) text << "station;" << stations [i] << "\n";
-	for ( size_t i = 0; i < satellites.size (); ++i ) text << "satellite;" << satellites [i].ip << ";" << satellites [i].orbit.changed << ";" << satellites [i].orbit.minutes << ";" << satellites [i].found << "\n";
+	for ( size_t i = 0; i < satellites.size (); ++i ) {
+		Satellite const &one = satellites [i];
+		text << "satellite;" << one.ip << ";" << one.orbit.changed << ";" << one.orbit.minutes << ";" << one.found << ";" << one.keyplace << ";" << one.key << ";" << one.keyuntil << ";" << one.aim.x << ";" << one.aim.y << ";"
+			 << one.aimuntil << ";" << one.shotat.x << ";" << one.shotat.y << ";" << one.shot << ";" << one.shotuntil << ";" << one.launch << "\n";
+	}
 	for ( size_t i = 0; i < places.size (); ++i ) text << "place;" << places [i].kind << ";" << places [i].ip << ";" << places [i].x << ";" << places [i].y << ";" << ( places [i].known ? 1 : 0 ) << "\n";
 	for ( size_t i = 0; i < rents.size (); ++i )
 		text << "rent;" << rents [i].slot << ";" << rents [i].receiver << ";" << rents [i].start << ";" << rents [i].end << ";" << rents [i].alarm << ";" << rents [i].paid << ";" << rents [i].rung << "\n";

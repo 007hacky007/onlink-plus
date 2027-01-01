@@ -66,6 +66,24 @@ extern StationDef const SATELLITE_STATIONS_DEFCON [NUM_STATIONS];		// On the two
 #define PASS_WARNING			60						// Seconds: the clock stops so long before, and the warning comes so long before the end
 #define TIMETABLE_LEAST			120						// Shorter passes are not in it
 
+// ============================================================================
+// Inside a satellite
+
+#define COMMANDKEY_DAYS			14						// Then there is another one
+#define ORBIT_STEP				5						// Minutes
+#define CAMERA_HOURS			12						// Until the operator turns it back
+#define PICTURE_SIZE			2						// GQ
+#define PICTURE_WIDTH			16						// Units of the map
+#define PICTURE_HEIGHT			8
+#define PICTURE_KEPT_DAYS		7						// That a part of one waits
+#define POWER_MORE				1.5f					// The link with all of it
+#define POWER_LESS				0.5f					// And without.  Then pictures come twice as fast
+#define NEXT_SATELLITE_DAYS		45						// After one has burned up
+#define NEXT_SATELLITE_SOON		10						// When too few are left:
+#define LEAST_RELAYS			3
+#define LEAST_CAMERAS			2
+#define BURN_SHARE				15						// Percent that its owner loses
+
 extern int const TUNER_LOCK [3];						// Seconds until each version has locked a signal
 extern int const LINK_SPEED [3];						// Mq a second at best: station, Tracking Dish, Phased Array
 

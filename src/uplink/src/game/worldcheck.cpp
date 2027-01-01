@@ -2377,7 +2377,7 @@ static void Days ( char const *profile )
 	int const before = owner->opinion;
 	Visit ( target );
 	Notice ( target );
-	printf ( "Driver: check careless %d\n", owner->opinion - before );
+	printf ( "Driver: check careless %d, %s, before %d, ordinary %d, alert %d\n", owner->opinion - before, owner->name, before, Relations::Ordinary ( owner ), game->GetWorld ()->plotgenerator.alerts.On ( owner->name ) );
 
 }
 

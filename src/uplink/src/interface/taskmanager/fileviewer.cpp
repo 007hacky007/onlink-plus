@@ -26,6 +26,7 @@
 #include "world/computer/databank.h"
 #include "world/computer/gateway.h"
 #include "world/generator/filetexts.h"
+#include "world/generator/pictures.h"
 
 #include "interface/taskmanager/fileviewer.h"
 
@@ -66,6 +67,16 @@ void FileViewer::CreateParts ()
 void FileViewer::LineDraw ( EclButton *button, bool highlighted, bool clicked )
 {
 
+	// A picture lies over all the lines, each of them draws its part
+
+	int line;
+	FileViewer const *task = (FileViewer *) FromButton ( button, &line );
+	if ( !task->picture.empty () ) {
+		int const strip = Pictures::LINES / FileTexts::LINES;
+		Pictures::DrawStrip ( task->picture.c_str (), button->x, button->y, button->width, button->height, line * strip, strip );
+		return;
+	}
+
 	glBegin ( GL_QUADS );
 		glColor3ub ( 0, 0, 0 );
 		glVertex2i ( button->x, button->y );
@@ -85,6 +96,7 @@ void FileViewer::Say ( char const *text )
 	title = "";
 	SetText ( "file", 0, text );
 	shown = "";
+	picture = "";
 	ShowText ();
 
 }
@@ -107,6 +119,7 @@ void FileViewer::ShowText ()
 		size_t const end = start == std::string::npos ? start : shown.find ( '\n', start );
 		SetText ( "line", i, start == std::string::npos ? "" : shown.substr ( start, end == std::string::npos ? end : end - start ).c_str () );
 		start = end == std::string::npos ? end : end + 1;
+		EclDirtyButton ( PartName ( "line", i ).c_str () );
 	}
 
 	// The button is only there when the file is worth it
@@ -162,7 +175,15 @@ void FileViewer::SetTarget ( UplinkObject *uo, char const *uos, int uoi )
 	sourceindex = uoi;
 	title = data->title;
 	SetText ( "file", 0, title.c_str () );
-	shown = FileTexts::Read ( data );
+	Open ( data );
+
+}
+
+void FileViewer::Open ( Data const *data )
+{
+
+	picture = Pictures::IsPicture ( data ) ? data->contents : "";
+	shown = picture.empty () ? FileTexts::Read ( data ) : "";
 	FileTexts::Opened ( data );
 	ShowText ();
 
@@ -182,11 +203,7 @@ void FileViewer::Tick ( int n )
 		return;
 	}
 
-	std::string const text = FileTexts::Read ( data );
-	if ( text != shown ) {
-		FileTexts::Opened ( data );
-		shown = text;
-		ShowText ();
-	}
+	bool const seen = Pictures::IsPicture ( data );
+	if ( seen ? picture != data->contents : !picture.empty () || FileTexts::Read ( data ) != shown ) Open ( data );
 
 }

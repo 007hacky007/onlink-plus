@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/company/company.h
 base-sha256 152086305eec44512156aca6272a519f6e8f3cba6ee90c3fb1ca37016a5e2275
-result-sha256 8ad8bbe41ee404da58bfc8c0da0d8b0b71a8f8f33866e08722135953a6323906
+result-sha256 aa4856ef405b750dae9a1b9941fbde3bfcbdb800893638d0463bb307a81a90a3
 @@ 18 0 2 -
 +#include <string>
 +
@@ -31,6 +31,8 @@ result-sha256 8ad8bbe41ee404da58bfc8c0da0d8b0b71a8f8f33866e08722135953a6323906
 +	void SetNeighbours ( std::string const &newpartners, std::string const &newrivals );
 +	void SetHinted ();							// Today
 +	void ReportAttack ();						// Somebody got caught in one of its computers
+@@ 74 0 1 -
++	void Fall ( int percent );					// Worth so much less from now on, and its share as well
 @@ 75 3 3 -
 +	int GetSharePrice ( int month = -1 ) const;		// If -1, returns price of share now
 +	int GetShareChange () const;						// From previous month, in percent

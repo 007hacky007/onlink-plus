@@ -97,3 +97,20 @@ char const *SatelliteTexts::PlaceKind ( int kind )
 	return KINDS [kind];
 
 }
+
+std::string SatelliteTexts::BurnHeadline ( std::string const &name )
+{
+
+	return "Satellite " + name + " burns up";
+
+}
+
+std::string SatelliteTexts::BurnNews ( std::string const &name, std::string const &owner, int kind )
+{
+
+	return std::string ( "The " ) + Kind ( kind ) + " " + name + " has left its orbit and burned up in the atmosphere. People on two continents have made a wish.\n\n"
+		   "Its owner " + ( owner == "Government" ? "does not want to say what it was for" : owner + " speaks of a command that nobody in the company has sent" ) + ". "
+		   "Engineers say that a satellite does not fall by itself, and that somebody must have had the command key.\n\n"
+		   "A replacement has been ordered. Until it is up there, the others have more to do.";
+
+}
