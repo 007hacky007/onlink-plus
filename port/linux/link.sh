@@ -18,7 +18,7 @@ g++-7 -std=gnu++98 -O2 -w -I/port/compat/hash -I/tree/lib/mmgr -I/tree/lib/redsh
 # The game's own zlib serves libpng too. RPATH instead of RUNPATH: it counts for SDL as well.
 g++-7 -s -L/libraries -Wl,--disable-new-dtags,-rpath,'$ORIGIN/lib' /objects/game/*.o /objects/libraries/*.o \
   $build/{start,owned,places,zip,picture,files,sha1,hash}.o -o /out/reconnected-game -lstdc++fs \
-  -limage -lpng -lmixer -lmikmod -lsqlite3 /libraries/libSDL-1.2.so.0 -lGLU -lGL -lXrandr -lX11 -lpthread -ldl
+  -limage -lpng -lmixer -lmikmod -lvorbis -lsqlite3 /libraries/libSDL-1.2.so.0 -lGLU -lGL -lXrandr -lX11 -lpthread -ldl
 g++-7 -s $build/{launcher,owned,places,zip,picture,files,dialogs}.o -o /out/uplink-reconnected -lstdc++fs
 
 glu=$(ldd /out/reconnected-game | awk '$1 == "libGLU.so.1" { print $3 }')

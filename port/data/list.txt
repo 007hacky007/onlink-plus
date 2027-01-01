@@ -515,21 +515,20 @@ data/spam_t.txt	own
 data/surnames.txt	uplink	data/surnames.txt	4aa3a5c5	0
 graphics/theme.txt	edit	graphics/theme.txt	959c4d80	0
 data/wordlist.txt	own
-music/003.uni	own
 music/a94final.uni	uplink	music/a94final.uni	97e0ee57	0
+music/ambipur.ogg	own
 music/bluevalley.uni	uplink	music/bluevalley.uni	89ddfc0b	0
-music/clouds.uni	own
-music/ingmae2.uni	own
+music/genertater.ogg	own
+music/laboratorious.ogg	own
+music/listeningpost.ogg	own
 music/myst2.uni	uplink	music/myst2.uni	47884c10	0
-music/myst3.uni	own
 music/mystique.uni	uplink	music/mystique.uni	4cb527b1	0
-music/pink.uni	own
-music/plugnfuk.uni	own
-music/sas.uni	own
+music/nightmail.xm	own
+music/outbreak.ogg	own
 music/serenity.uni	uplink	music/serenity.uni	5247a37f	0
-music/strange.uni	own
+music/swimmernation.ogg	own
 music/symphonic.uni	uplink	music/symphonic.uni	c5ee36d7	0
-music/ultra.uni	own
+music/tira.ogg	own
 sounds/0.wav	uplink	sounds/2.wav	fd1df59d	0
 sounds/1.wav	uplink	sounds/1.wav	f2501f4d	0
 sounds/2.wav	uplink	sounds/2.wav	fd1df59d	0

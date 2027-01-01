@@ -6,8 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from modtools.inputs import workspace
-from tests.jobs import numbers, play_steps, said
-from tests.test_play import texts
+from tests.jobs import LEAVE, NEW_GAME, numbers, play_steps, said, with_music
+from tests.test_play import play, texts
 
 pytestmark = [
     pytest.mark.container,
@@ -96,7 +96,8 @@ def run(tmp_path_factory):
     """The report of a game. All of them are played at once, three at a time."""
     folder = tmp_path_factory.mktemp("planned")
     with ThreadPoolExecutor(3) as pool:
-        played = {name: pool.submit(play_steps, folder, steps, name=name) for name, steps in GAMES.items()}
+        played = {name: pool.submit(play_steps, folder, steps, name=name) for name, steps in GAMES.items() if name != "music"}
+        played["music"] = pool.submit(play, folder, "music", NEW_GAME + GAMES["music"] + LEAVE, with_music(folder))
     return lambda name, home=False: played[name].result()[home]
 
 
@@ -142,18 +143,18 @@ def test_program_is_not_enough_without_the_password(run):
 def test_button_opens_the_list(run):
     report = run("music")
     songs = {name for name in re.findall(r"\[(music_song \d+)\]", next(r for r in report if r.startswith("buttons")))}
-    assert len(songs) == numbers(said(report, "check music")[0])[0] == 10
-    assert texts(report, "music_song 2") == ["bluevalley"]  # without folder and ending
+    assert len(songs) == numbers(said(report, "check music")[0])[0] == 14
+    assert texts(report, "music_song 2") == ["Outbreak - Andreas Viklund"]
 
 
 def test_click_plays_that_song(run):
     states = said(run("music"), "check music")
-    assert states[1].endswith("music/bluevalley.uni") and states[6].endswith("music/myst3.uni")
+    assert states[1].endswith("music/outbreak.ogg") and states[6].endswith("music/bluevalley.uni")
 
 
 def test_previous_next_and_stop(run):
     states = [state.split()[-1] for state in said(run("music"), "check music")]
-    assert states[2] == "music/myst3.uni" and states[3] != states[2] and states[3].startswith("music/")
+    assert states[2] == "music/bluevalley.uni" and states[3] != states[2] and states[3].startswith("music/")
     assert states[4] == "None"
 
 

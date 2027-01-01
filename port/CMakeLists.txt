@@ -64,13 +64,25 @@ target_compile_definitions ( mikmod PUBLIC MIKMOD_STATIC PRIVATE MIKMOD_H HAVE_U
 	_MM_MALLOC_H_INCLUDED )  # it has a function with the name of the compiler's _mm_malloc
 target_compile_options ( mikmod PRIVATE -w -UWIN32 -std=gnu89 ${OLD_C} )
 
+# Recordings are Ogg Vorbis. Only what decodes them
+set ( VORBIS ${LIB_libvorbis}/lib )
+set ( VORBIS_FILES mdct smallft block envelope window lsp lpc analysis synthesis psy info floor1 floor0 res0 mapping0
+	registry codebook sharedbook lookup bitrate vorbisfile )
+list ( TRANSFORM VORBIS_FILES PREPEND ${VORBIS}/ )
+list ( TRANSFORM VORBIS_FILES APPEND .c )
+add_library ( vorbis STATIC ${VORBIS_FILES} ${LIB_libogg}/src/bitwise.c ${LIB_libogg}/src/framing.c )
+target_include_directories ( vorbis PUBLIC ${LIB_libogg}/include ${LIB_libvorbis}/include PRIVATE ${VORBIS} )
+target_compile_options ( vorbis PRIVATE -w ${OLD_C} )
+
 set ( MIXER ${LIB_SDL_mixer} )
 add_library ( mixer STATIC ${MIXER}/mixer.c ${MIXER}/music.c ${MIXER}/music_mod.c ${MIXER}/dynamic_mod.c
+	${MIXER}/music_ogg.c ${MIXER}/dynamic_ogg.c ${CMAKE_SOURCE_DIR}/common/recording.c
 	${MIXER}/load_aiff.c ${MIXER}/load_voc.c ${MIXER}/load_ogg.c ${MIXER}/load_flac.c ${MIXER}/wavestream.c
 	${MIXER}/effects_internal.c ${MIXER}/effect_position.c ${MIXER}/effect_stereoreverse.c )
-target_compile_definitions ( mixer PRIVATE MOD_MUSIC WAV_MUSIC )
+target_compile_definitions ( mixer PRIVATE MOD_MUSIC WAV_MUSIC OGG_MUSIC
+	ov_open_callbacks=recording_open ov_info=recording_info ov_read=recording_read )  # see common/recording.c
 target_compile_options ( mixer PRIVATE -w -std=gnu89 ${OLD_C} )
-target_link_libraries ( mixer PUBLIC sdl12_headers mikmod )
+target_link_libraries ( mixer PUBLIC sdl12_headers mikmod vorbis )
 
 # This zlib takes every Mac for Mac OS 9 and removes fdopen, unless the name is defined
 if ( APPLE )

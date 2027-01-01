@@ -1,14 +1,15 @@
 """Helpers for the tests of the new jobs, their tools and people."""
 
 import re
+import shutil
 import sqlite3
 
 import pytest
 
-from modtools.inputs import workspace
+from modtools.inputs import public_root, workspace
 from tests.test_fixes import said
 from tests.test_improved import NEW_GAME
-from tests.test_play import ENTER, LEAVE, USERS, play
+from tests.test_play import ENTER, FOLDER, LEAVE, USERS, play
 
 __all__ = ["numbers", "old_save", "play_steps", "said", "sizes"]
 OLD_SAVE = workspace() / "private/saves/1.0"
@@ -25,6 +26,13 @@ def old_save():
 def play_steps(folder, steps, before=None, name="jobs"):
     """What the driver reports and the home after it, in a new game or in one that was saved before."""
     return play(folder, name, (ENTER if before else NEW_GAME) + steps + LEAVE, before)
+
+
+def with_music(folder):
+    """A home for a new game that has the music of the mod. The data file for tests has only that of Uplink."""
+    home = folder / "music-home"
+    shutil.copytree(public_root() / "port/data/music", home / FOLDER / "music")
+    return home
 
 
 def numbers(line):

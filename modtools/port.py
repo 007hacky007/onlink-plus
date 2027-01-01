@@ -228,6 +228,8 @@ FETCHED_LICENCES = {
     "sdl12-compat": "LICENSE.txt",
     "SDL_mixer": "COPYING",
     "SDL_image": "COPYING",
+    "libogg": "COPYING",
+    "libvorbis": "COPYING",
     "libpng": "LICENSE",
     "tinyfiledialogs": "tinyfiledialogs.h",
 }
@@ -294,7 +296,8 @@ def _linux_libraries(ws: Path, libraries: dict[str, Path]) -> Path:
     script = public_root() / "port/linux/libraries.sh"
     build = ws / "private/analysis/port-linux"
     build.mkdir(parents=True, exist_ok=True)
-    parts = script.read_bytes() + LIBRARIES.read_bytes() + image_id().encode()
+    own = public_root() / "port/common/recording.c"
+    parts = script.read_bytes() + LIBRARIES.read_bytes() + own.read_bytes() + image_id().encode()
     done = build / hashlib.sha256(parts).hexdigest()[:16]
     if done.is_dir():
         return done

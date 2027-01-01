@@ -421,7 +421,7 @@ The plot of ARC and Arunmor from 1.55 is still there.
 - Options for each screen size that your system has. 1.55 had a fixed list.
 - Options for vsync, sound effects, volume, random music, mission kinds and more missions at the start.
 - Three world maps instead of two. The new one is finer and is the standard.
-- Nine more pieces of music, a playlist, and your own music from the folder "music".
+- Eight more pieces of music and a playlist. Your own music comes from the folder `music` beside your saved agents, as OGG, XM, IT, S3M, MOD or UNI files. The music list names the musician, and the tip of a song its licence.
 - IRC: server, port, channel and names are saved. More commands, for example /nick and /msg.
 - Task Scheduler: a small window beside the CPU usage shows the processor as a field of cells, every program has as many as it gets of the time. A wave runs over it when a program starts or closes. What you set by hand stays until you start the next program, and programs that only have to be there, like the Trace Tracker and the bypassers, are never chosen.
 

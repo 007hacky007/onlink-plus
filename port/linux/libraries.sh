@@ -45,9 +45,20 @@ done
 archive mikmod -std=gnu89 -Imikmod -I/mikmod/include -DMIKMOD_H -DHAVE_UNISTD_H -DHAVE_FCNTL_H \
   -DHAVE_LIMITS_H -DHAVE_STRDUP -- /mikmod/{loaders,mmio,playercode}/*.c /mikmod/drivers/drv_nos.c
 sources() { local folder=$1; shift; printf "$folder/%s.c\n" "$@"; }
-mapfile -t files < <(sources /lib-sources/SDL_mixer mixer music music_mod dynamic_mod load_aiff \
+# Recordings are Ogg Vorbis. Its configure would only write this header
+mkdir -p ogg/ogg
+echo '#include <stdint.h>
+typedef int16_t ogg_int16_t; typedef uint16_t ogg_uint16_t; typedef int32_t ogg_int32_t;
+typedef uint32_t ogg_uint32_t; typedef int64_t ogg_int64_t; typedef uint64_t ogg_uint64_t;' > ogg/ogg/config_types.h
+vorbis=(-Iogg -I/lib-sources/libogg/include -I/lib-sources/libvorbis/include)
+mapfile -t files < <(sources /lib-sources/libvorbis/lib mdct smallft block envelope window lsp lpc analysis \
+  synthesis psy info floor1 floor0 res0 mapping0 registry codebook sharedbook lookup bitrate vorbisfile)
+archive vorbis "${vorbis[@]}" -I/lib-sources/libvorbis/lib -- "${files[@]}" /lib-sources/libogg/src/{bitwise,framing}.c
+
+mapfile -t files < <(sources /lib-sources/SDL_mixer mixer music music_mod dynamic_mod music_ogg dynamic_ogg load_aiff \
   load_voc load_ogg load_flac wavestream effects_internal effect_position effect_stereoreverse)
-archive mixer -std=gnu89 "${sdl[@]}" -Imikmod -DMOD_MUSIC -DWAV_MUSIC -- "${files[@]}"
+archive mixer -std=gnu89 "${sdl[@]}" -Imikmod "${vorbis[@]}" -DMOD_MUSIC -DWAV_MUSIC -DOGG_MUSIC \
+  -Dov_open_callbacks=recording_open -Dov_info=recording_info -Dov_read=recording_read -- "${files[@]}" /tree/common/recording.c
 
 cp /lib-sources/libpng/scripts/pnglibconf.h.prebuilt png/pnglibconf.h
 mapfile -t files < <(ls /lib-sources/libpng/png*.c | grep -v pngtest)

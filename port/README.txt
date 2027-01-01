@@ -42,6 +42,10 @@ The whole list: https://github.com/007hacky007/uplink-reconnected/blob/master/CH
 Agents from the time when the mod had another name are taken over at the first start.
 Start a new agent to meet everything that version 1.2 adds.
 
+- Music: eight new songs, and your own. Put them into the folder "music" beside your saved
+  agents (see "Starting"), then switch them on in the options for the sound. OGG, XM, IT, S3M
+  and MOD files work.
+
 
 You need Uplink
 ---------------
@@ -83,6 +87,26 @@ Settings and saved agents are in:
     Linux      ~/.uplink-reconnected
     Windows    %APPDATA%\Uplink Reconnected
     macOS      ~/Library/Application Support/Uplink Reconnected
+
+
+Music by others
+---------------
+
+    Outbreak            by Andreas Viklund, CC BY 4.0
+                        https://archive.org/details/andreas-viklund-retrospective-1996-2021
+    Genertater          by OverCoat, CC BY 3.0
+    Laboratorious       by OverCoat, CC BY 3.0
+                        https://archive.org/details/Overcoat-ACyberpunkAdventureEp
+    AmbiPur             by Prop, CC BY 3.0
+    Swimmer Nation      by Prop, CC BY 3.0
+                        https://archive.org/details/jamendo-172745
+    Tira                by Toni Keskitalo, CC BY 3.0
+                        https://archive.org/details/Anno_amini
+
+CC BY 4.0 is https://creativecommons.org/licenses/by/4.0/ and CC BY 3.0 is
+https://creativecommons.org/licenses/by/3.0/. The songs were converted to Ogg Vorbis at
+22050 Hz and made louder or quieter, nothing else was changed. The musicians have nothing to
+do with this mod.
 
 
 Passing it on

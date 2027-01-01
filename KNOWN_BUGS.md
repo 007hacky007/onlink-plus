@@ -88,14 +88,6 @@ source. Whoever repairs one can take it off this list. [CHANGES.md](CHANGES.md) 
   starts with `h` for a button of the HUD and one that starts with a digit for
   an address. Any other program with such a name is looked up in the wrong
   place.
-- **Two folders in the list of songs.** `ListUserSongs` skips `.` and `..` but
-  takes every other file and folder for a song, and loses the memory of those two
-  names.
-- **A very long song name.** `ListUserSongs` copies a file name of the music
-  folder without making sure that it ends, and `SgPlaylist` copies the name of
-  the current song into 256 characters without a check. The names of options
-  hold only 64. A long file name can overwrite memory. Only the player's own
-  music folder is read.
 - **The wrong texture is deleted.** `Image::~Image` and `Image::Release` pass the
   address of a variable that was never set to `glDeleteTextures`. Whatever number
   is on the stack is deleted, which can be the texture of another picture, and the

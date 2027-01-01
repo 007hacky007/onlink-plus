@@ -135,6 +135,7 @@ with versions and prices.
 | **Surprises** | The administrator logs in, the file has moved, or the client did not tell you everything. |
 | **Stories** | Two new ones beside the one you know: a dead agent of Uplink, and a dangerous medicine. Each has two ends, and you decide. |
 | **Desktop** | A list of songs, of your backdoors and of your copied eyes and voices, notes, a mission list, a mail archive, a connection manager and your own keyboard shortcuts. |
+| **Music** | Eight new songs beside those of Uplink, and your own: put OGG, XM, IT, S3M or MOD files into the folder `music` beside your saved agents. |
 | **World** | 120 companies instead of 30, thousands of names, 110 faces instead of 50, spam in your mail, and only addresses that a server could really have. |
 | **Saved games** | A damaged one can still be played, a crash while saving does not destroy the last one, and a busy year stays under 6 MB. |
 
@@ -230,8 +231,8 @@ Introversion Software made Uplink in 2001.
 
 Many of the changes here come from **Onlink**, the mod on which the Ferrous Moon team with Miah and
 Mc2m worked for years. It is the inspiration for this mod and also its base: a good part of the
-code, texts and music was taken over from it, and its missing source was recovered from
-the last program. The pictures are new since version 1.4. Without that work there would be nothing
+code and texts was taken over from it, and its missing source was recovered from
+the last program. The pictures and the music are new since version 1.4. Without that work there would be nothing
 here. Thank you!
 
 Onlink itself has gone stale. Its newest build, 0.2.6-b2, is from January 2020, almost seven years
@@ -246,3 +247,7 @@ This is a mod by fans. It does not belong to Introversion Software and is not su
 The tools in this repository have the [MIT licence](modtools/LICENSE). The code of the game does not:
 [NOTICE](NOTICE) says what is known about the rights to it. [docs/patches.md](docs/patches.md) explains
 the patch format and how a pull request is taken in.
+
+Six of the songs are free music, thanks to **Andreas Viklund** (Outbreak), **OverCoat** (Genertater,
+Laboratorious), **Prop** (AmbiPur, Swimmer Nation) and **Toni Keskitalo** (Tira). NOTICE has the
+licences and where the songs come from. Night Mail and Listening Post were made for this mod.
