@@ -330,9 +330,15 @@ SELECT title FROM data JOIN gateway ON data.sup_ref = gateway.databank || '(data
 WHERE gateway.companyname = 'PLAYER'"""
 
 
+# The event that gives a mission to another agent. The rows of the board below it would move up while a test clicks
+NOBODY_ELSE = "DELETE FROM notification WHERE type = 6"
+
+
 def test_player_uses_the_servers(games):
     """A program is paid and arrives, and a mission changes its owner."""
-    _, home = games[0]["registers"].result()
+    home = shutil.copytree(games[0]["registers"].result()[1], games[1] / "day-before")
+    with sqlite3.connect(home / USERS / "neo.db") as database:
+        database.execute(NOBODY_ELSE)
     offered = rows(home, "neo", OFFERED)
     on_board = range(min(30, len(offered)))  # what is in sight without the scroll bar
     easiest = min(on_board, key=lambda row: offered[row][0])
@@ -547,6 +553,7 @@ def easy_mission(home, folder):
             found for found in database.execute(STEAL).fetchall() if found[0] in board
         )
         database.execute("UPDATE mission SET acceptrating = 1, minuplinkrating = 0, surprise = 1 WHERE id = ?", [number])
+        database.execute(NOBODY_ELSE)
         guards = "DELETE FROM secsystem WHERE type != 4 AND sup_ref = ?"
         database.execute(guards, [f"{security}(security)"])
         # Encrypted files have to be decrypted first, or the employer does not want them
@@ -586,7 +593,7 @@ def test_first_mission(games, easy):
     entries = f"SELECT count(*) FROM accesslog WHERE sup_ref = '{log}(logbank)' AND data1 = "
     for attempt in range(3):
         report, after = play(games[1], f"mission{attempt or ''}", script, home)
-        # Another hacker of the world may have come just then. Then the top entry was not the player's
+        # The game invents visits of strangers to every server. One that ends just then is above the player's entry
         if rows(after, "neo", f"{entries}'Accessed file {title}'") == [(0,)] or strangers(after, log) == strangers(home, log):
             break
     assert texts(report, "sendmail_file") == [f"File: {title}"]
@@ -634,14 +641,16 @@ def test_agent_leaves_during_a_copy(games, easy):
     leaving = games[1] / "leaving-home"
     shutil.copytree(home, leaving)
     with sqlite3.connect(leaving / USERS / "neo.db") as database:
-        database.execute("UPDATE data SET size = 6 WHERE title = ?", [title])  # Time enough to leave
+        # Time enough to leave. The file is alone, because the game moves one that does not fit between two others
+        bank = "sup_ref = (SELECT sup_ref FROM data WHERE title = ?)"
+        database.execute(f"DELETE FROM data WHERE {bank} AND title != ?", [title, title])
+        database.execute("UPDATE data SET size = 6, pos = 0 WHERE title = ?", [title])
     before = rows(home, "neo", PROGRAMS)
-    row = rows(home, "neo", FILES.format(title)).index((title,))
     copy = (
         f"connect {detour(home, address)}\npause 1000\nclick useridscreen_name\ntype admin\n"
         + f"click useridscreen_code\ntype {code}\nclick useridscreen_proceed\n"
         + choose("File Server") + run("File Utilities", "File_Copier")
-        + f"click fileserverscreen_file {row}\nwait filecopier_progress * = Downloading*\n"
+        + "click fileserverscreen_file 0\nwait filecopier_progress * = Downloading*\n"
     )
     _, home = play(games[1], "leaves", ENTER + copy + LEAVE, leaving)
     assert sorted(rows(home, "neo", PROGRAMS)) == sorted(before)
