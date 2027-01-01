@@ -227,8 +227,9 @@ def play(folder, name, script, before=None):
         out, home = folder / f"{name}-out{attempt}", folder / f"{name}-home{attempt}"
         if before:
             shutil.copytree(before, home)
-        # The data file for tests does not have the new faces
-        shutil.copytree(public_root() / "port/data/graphics/records", home / FOLDER / "graphics/records", dirs_exist_ok=True)
+        # The data file for tests does not have the new faces, and the parts for SATA II slots
+        for pictures in ("records", "gateway", "upgrades"):
+            shutil.copytree(public_root() / "port/data/graphics" / pictures, home / FOLDER / "graphics" / pictures, dirs_exist_ok=True)
         (home / MARKER).touch()
         result = run_program(workspace(), program, out, home, seconds=600)  # a tour takes 200, the tutorial 230
         if NO_SCREEN not in result.log:

@@ -439,10 +439,12 @@ graphics/records/retina7.png	own
 graphics/records/retina8.png	own
 graphics/records/retina9.png	own
 graphics/lan/router.png	uplink	graphics/lan/router.tif	5d5ba82d	3
-graphics/upgrades/sata.png	change	graphics/upgrades/memory.tif	da64ecac	4
+graphics/upgrades/sata.png	own
 graphics/gateway/sata.png	own
+graphics/gateway/card.png	own
+graphics/gateway/tower.png	own
 graphics/upgrades/sata_c.png	own
-graphics/upgrades/sata_h.png	change	graphics/upgrades/memory_h.tif	e3e35efb	4
+graphics/upgrades/sata_h.png	own
 graphics/vdpin/sealed.png	own
 graphics/analyser/secure.png	uplink	graphics/analyser/secure.tif	60f70e99	3
 graphics/analyser/secure_c.png	change	graphics/analyser/secure_c.tif	e26aed86	3

@@ -187,3 +187,11 @@ def test_second_gateway_is_lost_with_orders_for_it(run):
     assert said(report, "check lost") == ["gateways 1, address gone"]
     assert said(report, "check delivery") == ["cancelled yes, refund yes"]
     assert said(report, "check trail") == ["leads to 0"]
+
+
+def test_only_a_dish_looks_like_one(run):
+    """Every part for a SATA II slot had the picture of a dish, also the receiver of a faster modem."""
+    report = run("check bug parts\npause 1500\npicture parts\n")
+    assert said(report, "check part") == [
+        "Microwave Receiver: gateway/tower.png", "Tracking Dish: gateway/sata.png", "q-Bit Receiver: gateway/card.png",
+        "Phased Array: gateway/sata.png", "Liquid Nitrogen Manager: gateway/card.png", "Ice Kami: gateway/card.png"]
