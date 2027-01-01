@@ -1739,6 +1739,43 @@ static void BankSteps ( std::string const &step )
 
 }
 
+// A month of an agent who uses everything at once: two gateways, a router, a page, a sniffer and a pass
+
+static void Everything ( std::string const &step )
+{
+
+	static int most = 0, begun = 0;
+	static std::string address;
+	World *world = game->GetWorld ();
+	if ( step == "begin" ) {
+		Stand ( true, true );
+		Plant ( NameServers ( 1 ) [0], 3 );
+		Leave ();
+		CleanLogs ( NameServers ( 1 ) [0], 4 );							// As everybody does who does not want a fine
+		std::vector <Computer *> const servers = NameServers ( 1 );
+		for ( size_t i = 0; i < servers.size () && world->plotgenerator.sniffers.Count () == 0; ++i ) {
+			Computer *comp = Jobs::HarvestTarget ( Relations::Client () );
+			if ( !comp ) continue;
+			Go ( comp->ip );
+			world->plotgenerator.sniffers.Install ( comp, -1, 3.0f );
+			Leave ();
+			CleanLogs ( comp, 4 );
+		}
+		for ( int slot = 0; slot < (int) TheSatellites ().satellites.size () && TheSatellites ().rents.empty (); ++slot )
+			for ( int hours = 2; hours < 48 && TheSatellites ().rents.empty (); ++hours ) TheSatellites ().AddRent ( 0, slot, Seconds ( world->date ) + 3600 * hours, true );
+		address = Outside::Address ();
+		printf ( "Driver: check address all begin: %d gateways, %d pages, %d sniffers, %d rents\n", (int) Me ()->gateways.size (), (int) Pages ().Count (), (int) world->plotgenerator.sniffers.Count (), (int) TheSatellites ().rents.size () );
+	}
+	else if ( step == "day" ) {
+		bool const active = world->plotgenerator.affairs.Active ();
+		begun += active;
+		most = std::max ( most, active + ( world->plotgenerator.breakin.Running () && !active ) );
+	}
+	else printf ( "Driver: check address all end: %s, address %s, %d gateways, router %s, at most %d affair\n", game->GameSpeed () < 0 ? "game over" : "goes on", address == Outside::Address () ? "the same" : "another",
+				  (int) Me ()->gateways.size (), Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->IsHWInstalled ( "Wireless Router" ) ? "there" : "gone", most );
+
+}
+
 static void PartsSteps ( std::string const &step )
 {
 
@@ -1778,6 +1815,7 @@ void AddressCheck ( char const *what, char const *step )
 	else if ( name == "page" )		PageSteps ( step );
 	else if ( name == "bank" )		BankSteps ( step );
 	else if ( name == "parts" )		PartsSteps ( step );
+	else if ( name == "all" )		Everything ( step );
 	else							printf ( "Driver: check address %s is unknown\n", what );
 	fflush ( stdout );
 
