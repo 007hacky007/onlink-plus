@@ -1535,6 +1535,31 @@ static void ControlSteps ( std::string const &step )
 		sats.Update ();
 		printf ( "Driver: check satellite lostkey %s\n", gone && KeyFile ( sats.KeyPlace ( 6 )->databank, sats.Name ( 6 ) ) ? "another one is there a day later" : "it is gone" );
 	}
+	else if ( name == "forgotten" ) {								// Nobody was there for 40 days, and the companies get other files
+		Date old;
+		old.SetDate ( &(game->GetWorld ()->date) );
+		old.AdvanceDay ( -60 );
+		DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size (); ++i ) if ( all->valid (i) ) all->get (i)->databank.lastused.SetDate ( &old );
+		delete all;
+		int files = 0, others = 0, missing = 0;
+		std::vector <int> before;
+		for ( int i = 0; i < (int) sats.satellites.size (); ++i ) before.push_back ( sats.satellites [i].key );
+		for ( int i = 0; i < (int) sats.satellites.size (); ++i )
+			if ( sats.Comp ( i ) && before [i] && !KeyFile ( sats.KeyPlace ( i )->databank, sats.Name ( i ) ) ) sats.NewKey ( i );
+		for ( int i = 0; i < (int) sats.satellites.size (); ++i ) before [i] = sats.satellites [i].key;
+		all = game->GetWorld ()->computers.ConvertToDArray ();
+		for ( size_t i = 0; i < all->size (); ++i ) if ( all->valid (i) ) all->get (i)->databank.lastused.SetDate ( &old );
+		delete all;
+		MissionGenerator::ExpireFiles ();
+		for ( int i = 0; i < (int) sats.satellites.size (); ++i ) {
+			if ( !sats.Comp ( i ) || !before [i] ) continue;
+			++files;
+			if ( sats.satellites [i].key != before [i] ) ++others;
+			if ( !KeyFile ( sats.KeyPlace ( i )->databank, sats.Name ( i ) ) ) ++missing;
+		}
+		printf ( "Driver: check satellite forgotten %d keys, %d new, %d missing\n", files, others, missing );
+	}
 	else if ( name == "crowd" ) {
 		DataBank &bank = sats.KeyPlace ( 6 )->databank;
 		sats.RemoveKeys ( 6 );

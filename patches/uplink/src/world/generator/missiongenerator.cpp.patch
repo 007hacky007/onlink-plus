@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/missiongenerator.cpp
 base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
-result-sha256 7ea86a4472eb1a4a03e17be55930253c36ea36928c45953085f4175d79f6f78b
+result-sha256 9202ccc85227a0f8071f77787e89be0124c766fbb71f3b103672d199e3e2c94e
 @@ 11 0 4 -
 +#include <sstream>
 +#include <set>
@@ -49,7 +49,7 @@ result-sha256 7ea86a4472eb1a4a03e17be55930253c36ea36928c45953085f4175d79f6f78b
 @@ 102 0 2 MissionGenerator::Shutdown
 +
 +	if ( newgenerator ) return;
-@@ 112 0 283 MissionGenerator::GenerateMission
+@@ 112 0 285 MissionGenerator::GenerateMission
 +void MissionGenerator::InitialiseTiering ()
 +{
 +
@@ -288,6 +288,8 @@ result-sha256 7ea86a4472eb1a4a03e17be55930253c36ea36928c45953085f4175d79f6f78b
 +
 +	}
 +	delete computers;
++
++	TheSatellites ().CheckKeys ();							// Their command keys were on some of these servers
 +
 +}
 +

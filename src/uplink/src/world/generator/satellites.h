@@ -118,7 +118,6 @@ protected:
 	void MakeSatellites ();
 	void MakeSatellite ( int slot, std::string const &owner );
 	void NewKey ( int slot );														// Another one, in the place of the old one
-	void CheckKeys ();
 	void RemoveKeys ( int slot );
 	void SetOrbit ( int slot, Orbits::Orbit const &orbit );							// Rented passes move along
 	bool InControl ( int slot ) const;												// The line of the player ends in it
@@ -132,6 +131,8 @@ protected:
 	void Cut ( char const *reason );
 
 public:
+
+	void CheckKeys ();																// Every command key lies where it belongs
 
 	Satellites ();
 

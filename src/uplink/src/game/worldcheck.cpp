@@ -1242,7 +1242,7 @@ static void RivalCheck ( char const *step )
 		printf ( "Driver: check rival took %s;%s\n", rival.TakeJob () ? "yes" : "no", rival.Handle ().c_str () );
 	}
 	else if ( strcmp ( step, "later" ) == 0 ) {						// Is it still there, and after a day?
-		int const before = (int) uplink->missions.size ();
+		int const before = (int) uplink->missions.size () - SatelliteJobs::Offered ();
 		world->date.AdvanceDay ( 1 );
 		world->date.AdvanceHour ( 1 );
 		rival.Update ();
