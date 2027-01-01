@@ -118,13 +118,13 @@ with versions and prices.
 
 | | |
 |---|---|
-| **Software** | 191 entries in the shop instead of 73. Packet Sniffer, Token Cloner, Retina Printer, ARP Poisoner, VSEC Cracker, Trace Jammer, Backdoor, faster password breakers, compressors, and tools against each new kind of security. |
+| **Software** | 194 entries in the shop instead of 73. Packet Sniffer, DNS Poisoner, Token Cloner, Retina Printer, ARP Poisoner, VSEC Cracker, Trace Jammer, Backdoor, faster password breakers, compressors, and tools against each new kind of security. |
 | **Compilers** | Steal source code and turn it into better tools than the shop sells. |
 | **Hardware** | Processors up to 500 GHz, microwave and qBit modems, RAM, liquid nitrogen cooling. Uplink Laboratories sells the rarest things. |
-| **Gateways** | Up to five for one agent. |
+| **Gateways** | Up to five for one agent. Each has an address of its own, and a new one after you had to blow it up. |
 | **Security** | Sentries, bandwidth monitors, active server encryption, VDPIN and VSEC locks, session keys, token locks, retina scanners, route limiters. No lock has to be solved by hand. |
 | **Computers** | A Global Medical Database, an International Freight Database, an International News Database, name servers, personal computers of people, backup and lifting servers. |
-| **Missions** | Listen to a satellite, redirect a consignment, change what is in the news, collect the traffic of a company for some days, plant a file, change a medical record or a DNS record, find or close a bank account, free an agent. |
+| **Missions** | Listen to a satellite, redirect a consignment, change what is in the news, collect the traffic of a company for some days or the passwords of its customers, plant a file, change a medical record or a DNS record, find or close a bank account, free an agent. |
 | **Contracts** | A client writes to you with several jobs against one rival, and pays a bonus at the end. |
 | **Companies that remember** | Every company has an opinion of you, and partners and rivals of its own. Friends pay more and tell you secrets. Enemies warn others about you, or pay somebody to be faster. Your reputation decides who hires you. |
 | **A rival** | Another agent takes jobs from the list, bets that they are faster, and leaves notes on servers. Make them an ally or an enemy. |

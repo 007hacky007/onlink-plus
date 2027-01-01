@@ -4,14 +4,15 @@ Prices are in credits (c). The size of a program is the memory it takes, and a r
 half of that as RAM. The [README](README.md) has the short version.
 
 Version 1.4 brings satellites: they cross the map, some places can only be reached over them, and there are six
-kinds of jobs for them. See "Satellites". Version 1.3 made you the target: others frame you, break into your gateway
+kinds of jobs for them. See "Satellites". Your gateway also has an address of its own now, which changes when you lose it, see "Your address".
+Version 1.3 made you the target: others frame you, break into your gateway
 and set traps, and you can find out who it was. See "You are the target". Version 1.2 added companies that remember you, a rival,
 prototypes and texts in files. Saved games of older versions may load, but start a new agent to be sure
 of everything here.
 
 ## Software
 
-Uplink's shop has 191 entries instead of 73 (an entry is one version of one program). Every software company sells 5 more, and Uplink Laboratories 15. No program of 1.55 costs more or less than before.
+Uplink's shop has 194 entries instead of 73 (an entry is one version of one program). Every software company sells 5 more, and Uplink Laboratories 15. No program of 1.55 costs more or less than before.
 
 ### Sold by Uplink
 
@@ -25,6 +26,7 @@ Uplink's shop has 191 entries instead of 73 (an entry is one version of one prog
 | Token Cloner | v1-3: 4000, 9000, 16000 | 2, 2, 3 | listens to a Token Lock and opens it, see "Security systems" |
 | Retina Printer | v1-3: 12000, 20000, 32000 | 4, 4, 5 | draws a copied eye on a Retina Scanner. v2 is 1.6 and v3 2.4 times as fast, and both keep a print for a week |
 | Packet Sniffer | v1-3: 9000, 19000, 38000 | 3, 3, 4 | stays on a company's server and collects its traffic, 1 GB a day. Newer ones are found later |
+| DNS Poisoner | v1-3: 11000, 22000, 40000 | 3, 3, 4 | on the name server of a company it leads their customers to a page of yours, and collects what they type, see "Missions". Newer ones are found later |
 | ARP Poisoner | v1-3: 18000, 28000, 42000 | 3, 3, 4 | takes over the line between two systems of a local network for 40, 60 or 90 seconds. v2 and v3 work against higher levels |
 | Ping | v1: 1000 | 1 | shows the time of every link of your route |
 | Latency Masker | v1-3: 7000, 14000, 26000 | 2, 3, 3 | hides 100, 200 or 300 ms of your route from a Route Limiter while it runs |
@@ -85,7 +87,7 @@ Uplink's shop has 191 entries instead of 73 (an entry is one version of one prog
 | SYS ChaosLib | 12000 | makes a random route for your connection |
 | PATCH ConnectionAnalysis | 7500 | the connection analyser shows how strong each security system is |
 | LAN Spike | 30000 | on the main server of a local network: the administrator cannot throw you out |
-| File Catalogue | 100 | copies a list of files in one go |
+| File Catalogue | 100 | copies a list of files in one go. Each takes as long as with File Copier v1 |
 
 The laboratories also sell the VDPIN Cracker for the same price as Uplink.
 
@@ -109,6 +111,8 @@ The laboratories also sell the VDPIN Cracker for the same price as Uplink.
 
 ## Hardware and gateways
 
+Sizes are given in GB and MB, modems in Gbit/s and processors in GHz. No number has changed. Lines to satellites are given in MB/s.
+
 Uplink sells 44 pieces instead of 19, and Uplink Laboratories 17 more.
 
 ### Sold by Uplink
@@ -121,7 +125,7 @@ Uplink sells 44 pieces instead of 19, and Uplink Laboratories 17 more.
 - RAM, a new kind of hardware: 1, 2, 4, 6, 8, 16, 24, 32, 64, 96, 128 GB for 300, 600, 1200, 1600, 2400, 4800, 7200, 9600, 19000, 25000, 35000. A new agent has 16 GB.
 - Bigger memory: 48, 64, 96 and 128 GB for 15000, 20000, 27500 and 35000.
 - Tracking Dish, 55000: your own dish for satellites. It needs a SATA II slot and stands in a city of your choice.
-- Wireless Router, 60000: when a trace has found you, only the router is taken and you keep the gateway. It works once and does not help against an unpaid fine.
+- Wireless Router, 60000: when a trace has found you, only the router is taken and you keep the gateway. It works once and does not help against an unpaid fine. It has an address of its own, and it is one more hop for a trace.
 
 ### Sold only by Uplink Laboratories
 
@@ -155,6 +159,15 @@ Uplink sells 44 pieces instead of 19, and Uplink Laboratories 17 more.
 
 - The owner of a VIRTUANET R-Access cannot be found by a trace: you are only disconnected.
 - One agent can own up to five gateways ("Auxiliary Gateways" at Uplink's Internal Services). An extra one is ready at once.
+- When the software runs on an extra gateway, the trace passes it before it finds you, one more hop. But if the police take it, the game is over, as with any gateway. Changing the gateway for the software cuts an open line.
+
+### Your address
+
+- Your gateway has an address on the net like every other computer. The number 127.0.0.1 is gone from the whole game.
+- The top of the screen shows two addresses: the server you are connected to, and the one that this server writes into its logs.
+- When a trace has found you, Uplink writes at once, says how many hours are left, and the clock goes back to normal.
+- If you destroy the gateway in time, the new one gets a new address. Nobody can connect old logs with you any more.
+- Whoever knows your address can have it in a log or in a trail, as before. Typing it into the browser only shows a page that says it is you.
 
 ## Security systems
 
@@ -211,6 +224,8 @@ Bigger companies have more of these. The number is the size of the company from 
 - New: change a medical record. Only in new worlds.
 - New: shipping. Send a consignment to somebody else, change its papers or hold it at the customs before it departs. One in eight clients offers a piece of hardware instead of the credits, if you change the number of units as well.
 - New: harvest. Leave a Packet Sniffer on a company's server or in its local network, come back after some days and send what it has collected. Up to 3 GB more than ordered are paid with 15% each, but the longer it stays, the sooner it is found.
+- New: passwords. Collect 4 or 5 logins of a rival's customers with a DNS Poisoner. Change the address of their public server on their name server and delete the log. Every 20 to 40 minutes somebody falls for it. Take the list from home whenever you like: up to 4 logins more than ordered are paid with 10% each, but every visitor makes the administrator more suspicious. You can have three pages at a time.
+- A list with at least 4 logins sometimes holds one for you, when somebody of that company uses the same code at work.
 - New: news. Withdraw a story, let it accuse somebody else, or plant one that never happened. Some days later the news have a second story about it.
 - The client's long answers are shown in full.
 - The page of a job says how the client stands to you, but not who it is. You learn the name when you accept.
@@ -262,10 +277,10 @@ somebody who can reach them, and Uplink explains it in a mail. None of it is eve
 | Job | From rating | Pays about | What to do |
 |---|---|---|---|
 | Listen in | Intermediate | 6500 | record what a satellite sends |
-| Picture from above | Skilled | 10200 | photograph a place |
+| Picture from above | Skilled | 14100 | photograph a place |
 | Fetch a file | Skilled | 8400 | copy a file from a place without a cable |
 | Falsify measurements | Skilled | 8800 | put another file in the place of the real one |
-| Look away | Experienced | 13300 | one pass of a satellite must not see a place |
+| Look away | Experienced | 18200 | one pass of a satellite must not see a place |
 | Bring it down | Knowledgeable | 27000 | let a satellite burn up |
 
 - There is always one in the list, and three at most. They take no place from other jobs.
@@ -357,7 +372,7 @@ begins in the 10 days after that.
 ## Files with texts
 
 - The File Viewer also shows pictures and recordings from satellites.
-- It shows what is in a file: mails, memos, lists and accounts of the company. The file of a job is about that job.
+- It shows what is in a file: mails, memos, lists and accounts of the company. The file of a job is about that job. So are a file you plant for a client, the files on a server that a client wants as a whole, and those of places without a cable.
 - Encrypted and compressed files show only signs.
 - One file in eight says something useful, for example a login. "Copy to notes" writes it into the Notepad.
 
@@ -396,10 +411,10 @@ The plot of ARC and Arunmor from 1.55 is still there.
 - Links can be marked in a colour of your choice. Links from missions and mails are marked in green.
 - PC Force: for a personal computer or a company's gateway, lifting or access control server it shows the owner, the addresses and four coded passwords. Each cracked password lets you put in the next screen: login, main menu, admin menu, console. All but the first need their own program in your memory. The admin one also shows the owner's bank account.
 - PC Secure and Terminal Server: the last two grey buttons of the bar work, see "You are the target".
-- PC Control: lists the computers with a backdoor, a Packet Sniffer or a Record Monitor of yours, how long they have been there, what has been collected and how high the suspicion is. A click connects you by the route you have saved. The button comes with your first Backdoor, Packet Sniffer or Record Monitor.
+- PC Control: lists the computers with a backdoor, a Packet Sniffer, a false page or a Record Monitor of yours, how long they have been there, what has been collected and how high the suspicion is. A click connects you by the route you have saved. The button comes with your first Backdoor, Packet Sniffer, DNS Poisoner or Record Monitor.
 - Biometrics: lists your copied eyes, printed eyes and recorded voices, with name, face and the days they are still good for. A click gives them to the Retina Printer or the Voice Analyser. The button comes with the first of these two programs.
 - Music List: the songs, previous, next, stop and volume.
-- Administration Panel: shows what uses RAM, switches system and HUD upgrades off and on, chooses the task of each gateway, and opens your own logs and console.
+- Administration Panel: shows what uses RAM, switches system and HUD upgrades off and on, chooses the task of each gateway, and opens your own logs and console. "Counter Measures" lists what protects each gateway.
 - Task manager: buttons for the lowest and highest priority and for stopping a program.
 - The software menu and the shops have more groups, for example disablers and PC tools.
 - Options for each screen size that your system has. 1.55 had a fixed list.

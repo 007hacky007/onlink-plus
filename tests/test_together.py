@@ -16,6 +16,7 @@ GAMES = {
     "careers": "check target affairs careers:0\ncheck target affairs careers:1\n",
     "loss": f"{CHECK}loss\n",
     "ends": f"{CHECK}ends\n{CHECK}signs\n",
+    "month": "check address all begin\n" + 30 * "date 1\npause 700\ncheck address all day\n" + "check address all end\n",
 }
 DAYS, JOBS = 60, 30
 
@@ -23,7 +24,7 @@ DAYS, JOBS = 60, 30
 @pytest.fixture(scope="module")
 def run(tmp_path_factory):
     folder = tmp_path_factory.mktemp("together")
-    with ThreadPoolExecutor(3) as pool:
+    with ThreadPoolExecutor(4) as pool:
         played = {name: pool.submit(play_steps, folder, steps, name=name) for name, steps in GAMES.items()}
     return lambda name, home=False: played[name].result()[home]
 
@@ -62,6 +63,13 @@ def test_no_affair_ends_a_career(run):
     """Each ignored for 40 days by somebody with 100 credits."""
     lines = said(run("ends"), "check all ends")
     assert lines == [f"{kind}: seizures 0, arrests 0, fines 0, no debt, free, gateway there" for kind in KINDS]
+
+
+def test_month_with_everything_at_once(run):
+    """Two gateways, a router, a false page, a sniffer and a rented pass."""
+    begin, end = (said(run("month"), f"check address all {word}:")[0] for word in ("begin", "end"))
+    assert begin == "2 gateways, 1 pages, 1 sniffers, 1 rents"
+    assert end.startswith("goes on, address the same, 2 gateways, router there, at most ") and numbers(end)[-1] <= 1
 
 
 @pytest.mark.parametrize("tools", ["without", "with"])
