@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/irc_interface.h
 base-sha256 95a0c82e67f33f9afea383a67d50dd0d806e604bb83af08fd98134a4d0800dc8
-result-sha256 34de1c82d25b312b0d2d5fbd227585ad31f4d8f64327dc39144f00cdc63ad330
+result-sha256 49b05f55fd916633e8449c57b96883d9cecc0c917ed4edf4a6d0a39adc0fd71f
 @@ 18 1 0 -
 @@ 26 0 2 -
 +class WinsockInit;
@@ -28,16 +28,9 @@ result-sha256 34de1c82d25b312b0d2d5fbd227585ad31f4d8f64327dc39144f00cdc63ad330
 @@ 43 2 2 -
 +    static void ConnectClick        ( EclButton *button );
 +	static void PostClick           ( EclButton *button );
-@@ 46 3 7 -
+@@ 46 9 2 -
 +    static void TextScrollChange    ( char const *name, int newValue );
 +    static void UserScrollChange    ( char const *name, int newValue );
-+
-+	// These two do nothing, no smiley is ever drawn
-+
-+    static void AddEmoticons        ( int row );
-+    static Image *DetectEmoticons   ( char **text, int &width );
-@@ 52 3 1 -
-+	static BTree <Image *> smileys;							// By name
 @@ 62 6 1 -
 +    static char *channelName;
 @@ 74 2 2 -

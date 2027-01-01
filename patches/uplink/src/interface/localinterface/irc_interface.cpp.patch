@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/irc_interface.cpp
 base-sha256 1fafeeaafe2cfea0d33faeb1120719818e08b49215092112b871d04dbe0af98c
-result-sha256 eaf073ecdbaeda1e2a28701f79186dae1f753913723c12f83a0ee7da720f344a
+result-sha256 75b1e723220e1c7be4f3c8c55d3954847ebe98b4f36d8072d049e227415d1976
 @@ 13 0 5 -
 +#include <irc.h>
 +
@@ -12,8 +12,7 @@ result-sha256 eaf073ecdbaeda1e2a28701f79186dae1f753913723c12f83a0ee7da720f344a
 +#include "app/version.h"
 @@ 23 3 0 -
 @@ 34 2 0 -
-@@ 40 1 2 -
-+BTree <Image *> IRCInterface::smileys;
+@@ 40 1 1 -
 +char *IRCInterface::channelName = NULL;
 @@ 42 8 4 -
 +WinsockInit *IRC::winSockInit = NULL;
@@ -38,15 +37,7 @@ result-sha256 eaf073ecdbaeda1e2a28701f79186dae1f753913723c12f83a0ee7da720f344a
 +				xpos += GciTextWidth ( msg->user ) + 10;
 +			}
 @@ 109 7 0 IRCInterface::MainTextDraw
-@@ 125 1 5 IRCInterface::AddEmoticons
-+void IRCInterface::AddEmoticons ( int row )
-+{
-+}
-+
-+Image *IRCInterface::DetectEmoticons ( char **text, int &width )
-@@ 128 39 1 IRCInterface::AddEmoticons
-+    return NULL;
-@@ 170 1 1 IRCInterface::ConnectDraw
+@@ 125 46 1 IRCInterface::AddEmoticons
 +void IRCInterface::ConnectDraw ( EclButton *button, bool highlighted, bool clicked )
 @@ 183 1 1 IRCInterface::BackBlackoutDraw
 +void IRCInterface::BackBlackoutDraw ( EclButton *button, bool highlighted, bool clicked )
@@ -517,38 +508,11 @@ result-sha256 eaf073ecdbaeda1e2a28701f79186dae1f753913723c12f83a0ee7da720f344a
 +		EclRegisterButton ( 130, 190, 300, 15, channel->tooltip, "Enter the channel name here", "irc_channel" );
 +		EclRegisterButton ( 130, 210, 300, 15, nickname->tooltip, "Enter your nickname here", "irc_nickname" );
 +		EclRegisterButton ( 130, 230, 300, 15, fullname->tooltip, "Enter your real name here", "irc_fullname" );
-@@ 760 1 1 IRCInterface::Create
-+		//
-@@ 763 19 14 IRCInterface::Create
-+		if ( smileys.size () == 0 ) {
-+			smileys.insert ( "Happy", LoadTIF ( "irc/smileyhappy.png" ) );
-+			smileys.insert ( "Sad", LoadTIF ( "irc/smileysad.png" ) );
-+			smileys.insert ( "Wink", LoadTIF ( "irc/smileywink.png" ) );
-+			smileys.insert ( "Worried", LoadTIF ( "irc/smileyworried.png" ) );
-+			smileys.insert ( "Winktongue", LoadTIF ( "irc/smileywinktongue.png" ) );
-+			smileys.insert ( "Unknown", LoadTIF ( "irc/smileyunknown.png" ) );
-+			smileys.insert ( "Tongue", LoadTIF ( "irc/smileytongue.png" ) );
-+			smileys.insert ( "Kawaii", LoadTIF ( "irc/smileykawaii.png" ) );
-+			smileys.insert ( "Cat", LoadTIF ( "irc/smileygravy.png" ) );
-+			smileys.insert ( "Rage", LoadTIF ( "irc/smileyrage.png" ) );
-+			smileys.insert ( "Slant", LoadTIF ( "irc/smileyslant.png" ) );
-+			smileys.insert ( "Surprised", LoadTIF ( "irc/smileysurprised.png" ) );
-+		}
+@@ 760 23 0 IRCInterface::Create
 @@ 791 2 0 IRCInterface::Remove
-@@ 816 1 1 IRCInterface::Remove
-+		//
-@@ 819 3 9 IRCInterface::Remove
-+		smileys.empty ();
-+
-+		DArray <Image *> *images = smileys.ConvertToDArray ();
-+		for ( size_t i = 0; i < images->size (); ++i )
-+			if ( images->valid (i) && images->get (i) )
-+				delete images->get (i);
-+		delete images;
-+
-+		smileys.empty ();
-@@ 824 1 1 IRCInterface::Remove
-+
+@@ 816 2 1 IRCInterface::Remove
++	}
+@@ 819 6 0 IRCInterface::Remove
 @@ 834 0 8 IRCInterface::IsVisible
 +void IRCInterface::UpdateMessages ()
 +{
