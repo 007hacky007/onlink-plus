@@ -175,3 +175,11 @@ def test_recordings_of_any_rate_do_not_crackle(converter, rate, channels):
     assert done.returncode == 0, done.stderr
     frames, off = (int(number) for number in re.findall(r"\d+", done.stdout))
     assert abs(frames - 3 * 22050) <= 2 and off <= 20  # of 20000
+
+
+@pytest.mark.inputs
+@pytest.mark.parametrize(("rate", "channels"), [(0, 2), (-5, 2), (192001, 2), (10000000, 1), (2147483647, 2), (44100, 0)])
+def test_recordings_with_impossible_numbers_just_end(converter, rate, channels):
+    """A damaged or hostile file says anything. The song ends, and nothing is read or written outside of the buffers."""
+    done = subprocess.run([converter, str(rate), str(channels)], capture_output=True, text=True, timeout=20)
+    assert (done.returncode, done.stdout) == (0, "0 frames, 0 off\n"), done.stderr[:500]

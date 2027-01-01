@@ -16,6 +16,7 @@ int Mix_QuerySpec ( int *rate, unsigned short *format, int *channels ); /* of SD
 #define PHASES 256
 #define LONGEST 512 /* frames around one that count, enough for 192000 to 11025 Hz */
 #define KEPT 16384
+#define FASTEST 192000
 
 int recording_open ( void *source, OggVorbis_File *file, char const *first, long size, ov_callbacks calls );
 vorbis_info *recording_info ( OggVorbis_File *file, int link );
@@ -76,6 +77,13 @@ vorbis_info *recording_info ( OggVorbis_File *file, int link )
 	return &info;
 }
 
+/* What a damaged file says can be anything. The song is over then: SDL_mixer asks again for ever after an error */
+
+static int possible ( vorbis_info const *real )
+{
+	return real && real->rate > 0 && real->rate <= FASTEST && real->channels > 0;
+}
+
 static short whole ( float value )
 {
 	return (short) ( value > 32767 ? 32767 : value < -32768 ? -32768 : lrintf ( value ) );
@@ -87,7 +95,7 @@ long recording_read ( OggVorbis_File *file, char *buffer, int length, int bigend
 	int const room = length / 4;
 	int made = 0, i;
 	vorbis_info const *real = ov_info ( file, -1 );
-	if ( !real ) return OV_EINVAL;
+	if ( !possible ( real ) ) return 0;
 	if ( real->channels == 2 && real->rate == mixer_rate () ) return ov_read ( file, buffer, length, bigendian, word, sign, link );
 
 	*link = 0;
@@ -111,7 +119,9 @@ long recording_read ( OggVorbis_File *file, char *buffer, int length, int bigend
 
 		/* More of it, behind what is still needed */
 		if ( from && count > KEPT / 2 ) {
-			int const gone = (int) place - half;
+			int gone = (int) place - half;
+			if ( gone < 0 ) gone = 0;
+			if ( gone > count ) gone = count;
 			memmove ( left, left + gone, ( count - gone ) * sizeof ( float ) );
 			memmove ( right, right + gone, ( count - gone ) * sizeof ( float ) );
 			count -= gone;
@@ -130,6 +140,7 @@ long recording_read ( OggVorbis_File *file, char *buffer, int length, int bigend
 				continue;
 			}
 			real = ov_info ( file, part );
+			if ( !possible ( real ) ) return made * 4L;
 			if ( from != real->rate ) { /* the first piece, or another recording behind the first */
 				prepare ( (int) real->rate );
 				memset ( left, 0, half * sizeof ( float ) );

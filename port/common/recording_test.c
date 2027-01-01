@@ -39,7 +39,7 @@ int main ( int number, char **words )
 	if ( number < 3 ) return 2;
 	real.rate = atoi ( words [1] );
 	real.channels = atoi ( words [2] );
-	all = 3 * real.rate;
+	all = real.rate > 0 && real.rate < 1000000 ? 3 * real.rate : 300000;
 	recording_open ( NULL, NULL, NULL, 0, none );
 	if ( recording_info ( NULL, -1 )->rate != 22050 || recording_info ( NULL, -1 )->channels != 2 ) return 3;
 	while ( ( got = recording_read ( NULL, (char *) piece, sizeof ( piece ), 0, 2, 1, &link ) ) > 0 )
@@ -49,6 +49,7 @@ int main ( int number, char **words )
 				if ( left > worst ) worst = left;
 				if ( right > worst ) worst = right;
 			}
+	if ( got < 0 ) return 4;									/* SDL_mixer would ask for ever */
 	printf ( "%ld frames, %.0f off\n", frames, worst );
 	return 0;
 }
