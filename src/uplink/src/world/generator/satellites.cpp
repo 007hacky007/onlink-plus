@@ -20,6 +20,9 @@
 #include "game/data/data.h"
 
 #include "world/world.h"
+#include "world/message.h"
+#include "world/company/mission.h"
+#include "world/generator/missiongenerator.h"
 #include "world/connection.h"
 #include "world/player.h"
 #include "world/vlocation.h"
@@ -334,14 +337,14 @@ std::vector <int> Satellites::CityReaches ( int city ) const
 
 }
 
-void Satellites::PlaceDish ( int city )
+void Satellites::PlaceDish ( int city, long ready )
 {
 
 	{
 		CrissCross::System::MutexHolder lock ( &m );
 		dish = CitySpot ( city );
 		dishcity = CityName ( city );
-		dishready = 0;
+		dishready = ready;
 	}
 	Dirty ();
 	Diary::Write ( "satellite", "dish for " + CityName ( city ) );
@@ -353,9 +356,7 @@ bool Satellites::MoveDish ( int city )
 
 	if ( !DishLevel () || dishcity == CityName ( city ) || Me ()->GetBalance () < DISH_MOVE_PRICE ) return false;
 	Me ()->ChangeBalance ( -DISH_MOVE_PRICE, ( "Move of your dish to " + CityName ( city ) ).c_str () );
-	PlaceDish ( city );
-	CrissCross::System::MutexHolder lock ( &m );
-	dishready = Now () + DISH_MOVE_SECONDS;
+	PlaceDish ( city, Now () + DISH_MOVE_SECONDS );
 	return true;
 
 }
@@ -514,8 +515,15 @@ bool Satellites::AddRent ( int receiver, int slot, long when, bool paid )
 			if ( paid ) { rent.alarm = found->alarm; rent.rung = found->rung; }			// Marked before, so the player knows when they want to begin
 			*found = rent;
 		}
-		else if ( rents.size () < RENT_MOST ) rents.push_back ( rent );
-		else return false;
+		else {
+			for ( size_t i = 0; paid && i < rents.size () && rents.size () >= RENT_MOST; ++i )
+				if ( !rents [i].paid ) {											// What is paid goes before what is only marked
+					rents.erase ( rents.begin () + i );
+					break;
+				}
+			if ( rents.size () >= RENT_MOST ) return false;
+			rents.push_back ( rent );
+		}
 	}
 	Dirty ();
 	return true;
@@ -569,8 +577,11 @@ long Satellites::NextStop () const
 	long stop = 0;
 	for ( size_t i = 0; i < rents.size (); ++i )
 		if ( !rents [i].rung && rents [i].alarm > now && ( !stop || rents [i].alarm < stop ) ) stop = rents [i].alarm;
-	if ( LineSlot () != -1 ) {
-		long const end = now + std::max ( 1, SecondsLeft () );
+
+	// With a signal the fast clock takes small steps, or it would jump over most of the pass
+
+	if ( LineSlot () != -1 || lockslot != -1 ) {
+		long const end = now + std::max ( 1, LineSlot () != -1 ? std::min ( PASS_STEP, SecondsLeft () ) : PASS_STEP );
 		if ( !stop || end < stop ) stop = end;
 	}
 	long const job = SatelliteJobs::NextStop ();
@@ -852,6 +863,7 @@ void Satellites::UpdateLine ()
 	bool const holds = lockslot != -1 && Comp ( lockslot ) && ( lockreceiver != NUM_STATIONS || DishLevel () ) && InReach ( lockslot, ReceiverSpot ( lockreceiver ), Hold () );
 	if ( slot != -1 ) {
 		if ( lockslot != slot )																Cut ( "The receiver has lost the signal." );
+		else if ( lockreceiver == NUM_STATIONS && !DishLevel () )								Cut ( "Your dish is not there any more." );
 		else if ( !holds )																	Cut ( "The satellite has set." );
 		else if ( LinePlace () != -1 && !InReach ( slot, PlaceSpot ( LinePlace (), Now () ), Hold () ) )	Cut ( "The satellite has set at the other end." );
 		else if ( SecondsLeft () <= PASS_WARNING && !warned ) {
@@ -927,7 +939,7 @@ void Satellites::NewKey ( int slot )
 	RemoveKeys ( slot );
 
 	Computer *home = At ( satellite.keyplace );
-	if ( !home || !home->isrunning ) {
+	if ( !home || !home->isrunning || home == own ) {
 		home = own;
 		DArray <Computer *> *all = game->GetWorld ()->computers.ConvertToDArray ();
 		for ( size_t i = 0; i < all->size (); ++i ) {
@@ -1199,6 +1211,40 @@ bool Satellites::CanBurn ( int slot ) const
 
 }
 
+// The police look for a hacker in its logs.  They are gone, and so are all jobs about them
+
+static void RemoveTraces ( std::string const &ip, std::string const &name )
+{
+
+	CompanyUplink *uplink = (CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" );
+	for ( size_t i = uplink->missions.size (); i-- > 0; ) {
+		Mission const *mission = uplink->missions.valid (i) ? uplink->missions.get (i) : NULL;
+		if ( mission && mission->TYPE == MISSION_TRACEUSER && ip == mission->completionA ) uplink->DeleteMission ( (int) i );
+	}
+
+	DArray <Person *> *people = game->GetWorld ()->people.ConvertToDArray ();
+	for ( size_t i = 0; i < people->size (); ++i ) {
+		Person *person = people->valid (i) ? people->get (i) : NULL;
+		if ( !person || ( person->GetOBJECTID () != OID_AGENT && person->GetOBJECTID () != OID_PLAYER ) ) continue;
+		Agent *agent = (Agent *) person;
+		for ( size_t j = agent->missions.size (); j-- > 0; ) {
+			Mission const *mission = agent->missions.get (j);
+			if ( !mission || mission->TYPE != MISSION_TRACEUSER || ip != mission->completionA ) continue;
+			if ( agent == Me () ) {
+				Message *message = new Message ();
+				message->SetFrom ( mission->contact );
+				message->SetTo ( "PLAYER" );
+				message->SetSubject ( "Nothing left to trace" );
+				message->SetBody ( ( name + " has burned up, and its logs with it. Nobody can find out any more who was in there.\n\nYou do not have to go on with this job, and nobody blames you." ).c_str () );
+				message->Send ();
+			}
+			agent->RemoveMission ( j );
+		}
+	}
+	delete people;
+
+}
+
 bool Satellites::BringDown ( int slot )
 {
 
@@ -1241,6 +1287,7 @@ bool Satellites::BringDown ( int slot )
 	Dirty ();
 	Diary::Write ( "satellite", name + " has burned up" );
 	SatelliteJobs::Gone ( ip );
+	RemoveTraces ( ip, name );
 	return true;
 
 }
@@ -1397,6 +1444,7 @@ void Satellites::SetKnown ( int place )
 		places [place].known = true;
 	}
 	game->GetWorld ()->GetVLocation ( places [place].ip.c_str () )->SetDisplayed ( true );
+	Me ()->GiveLink ( places [place].ip.c_str () );
 	Dirty ();
 	Diary::Write ( "satellite", std::string ( "found " ) + At ( places [place].ip )->name );
 
@@ -1543,6 +1591,7 @@ void Satellites::MakeSatellite ( int slot, std::string const &owner )
 	if ( !places.empty () ) Secrets::NewPictures ( slot );							// Else the places come first
 	if ( kind <= SPY ) {
 		NewKey ( slot );
+		CrissCross::System::MutexHolder lock ( &m );
 		satellites [slot].keyuntil = Now () + ( 1 + NumberGenerator::RandomNumber ( COMMANDKEY_DAYS ) ) * 86400L;		// Not all on the same day
 	}
 

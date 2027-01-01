@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/databank.cpp
 base-sha256 742d73e0aaab45d16ce34f8c1d14748ddb6ac3fff2eec0d5d6bdeb4d39ebdffb
-result-sha256 f590560d055a99e1fce9042d7cad5447122201d21da16e09751a2a61d1742f36
+result-sha256 c534277633c58b01050390518ed8982b780523f59eb8c3a89bc59f83e3101966
 @@ 11 0 3 -
 +#include "game/game.h"
 +
@@ -48,7 +48,7 @@ result-sha256 f590560d055a99e1fce9042d7cad5447122201d21da16e09751a2a61d1742f36
 +	Dirty ();
 @@ 122 1 1 DataBank::PutData
 +void DataBank::setUsed ()
-@@ 125 1 58 DataBank::PutData
+@@ 125 1 61 DataBank::PutData
 +	CrissCross::System::MutexHolder lock ( &m );
 +	lastused.SetDate ( &(game->GetWorld ()->date) );
 +	Dirty ();
@@ -72,8 +72,11 @@ result-sha256 f590560d055a99e1fce9042d7cad5447122201d21da16e09751a2a61d1742f36
 +bool DataBank::OnlyOrdinary () const
 +{
 +
-+	for ( size_t i = 0; i < data.size (); ++i )
-+		if ( data.valid (i) && !IsOrdinary ( data.get (i) ) ) return false;
++	for ( size_t i = 0; i < data.size (); ++i ) {
++		if ( !data.valid (i) || IsOrdinary ( data.get (i) ) ) continue;
++		char const *contents = data.get (i)->contents;
++		if ( !contents || strncmp ( contents, "COMMANDKEY;", 11 ) != 0 ) return false;		// The key of a satellite comes back by itself
++	}
 +	return true;
 +
 +}

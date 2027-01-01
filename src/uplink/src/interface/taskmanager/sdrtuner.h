@@ -54,7 +54,7 @@ public:
 	SdrTuner ();
 	~SdrTuner ();
 
-	static bool Replace ( float version );				// False = one that is as good runs already
+	static bool Replace ( float version, bool byitself );	// False = one that is as good runs already, or there is no room for this one
 	static int Seconds ( float version );				// Until it has locked a signal
 
 	void Tick ( int n );

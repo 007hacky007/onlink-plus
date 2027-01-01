@@ -170,7 +170,7 @@ public:
 	static std::string CityName ( int city );
 	static Orbits::Spot CitySpot ( int city );
 	std::vector <int> CityReaches ( int city ) const;								// Known places that have a good pass together with it within a day
-	void PlaceDish ( int city );													// It was bought for there
+	void PlaceDish ( int city, long ready = 0 );									// It was bought for there
 	bool MoveDish ( int city );														// For money, and it takes a day
 	bool HasDish () const;															// Also while it is on its way
 	int DishLevel () const;															// 0 = none, 1 = Tracking Dish, 2 = Phased Array

@@ -147,6 +147,7 @@ void StationScreenInterface::RentClick ( EclButton *button )
 
 	if ( rent && rent->paid )												create_msgbox ( "Ground station", "You have already rented this pass." );
 	else if ( game->GetWorld ()->GetPlayer ()->GetBalance () < RENT_PRICE )	create_msgbox ( "Ground station", "You cannot afford this pass." );
+	else if ( !satellites.Comp ( pass.slot ) )								create_msgbox ( "Ground station", "This satellite is not there any more." );
 	else if ( !satellites.RentPass ( thisint->Station (), pass.slot, when ) )	create_msgbox ( "Ground station", "You have rented enough passes. Use them first." );
 	else create_msgbox ( "Ground station", ( "The dish follows " + satellites.Name ( pass.slot ) + " for you from " + Clock ( pass.start ) + " to " + Clock ( pass.end ) + ".\n\n"
 											 "The clock goes back to normal speed one minute before. Start your SDR_Tuner then." ).c_str () );

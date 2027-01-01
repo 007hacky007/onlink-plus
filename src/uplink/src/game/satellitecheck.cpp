@@ -51,6 +51,8 @@
 #include "interface/taskmanager/downlinkrecorder.h"
 #include "interface/taskmanager/orbitplanner.h"
 #include "interface/remoteinterface/dishcities.h"
+#include "interface/remoteinterface/stationscreen_interface.h"
+#include "interface/taskmanager/tracetracker.h"
 #include "world/company/companyuplink.h"
 #include "world/company/sale.h"
 #include "world/computer/computerscreen/genericscreen.h"
@@ -544,6 +546,7 @@ static Chosen Choose ( bool withplace, int version )
 	for ( int station = 0; station < NUM_STATIONS; ++station )
 		for ( int slot = 0; Satellites::Listed ( slot ); ++slot )
 			for ( int place = 0; place < ( withplace ? (int) sats.places.size () : 1 ); ++place ) {
+				if ( !sats.Comp ( slot ) ) continue;													// Burned up
 				if ( withplace && ( !( Satellites::Controls ( slot ) & Satellites::TRANSPONDER ) || !sats.places [place].known ) ) continue;
 				Orbits::Spot const here = sats.ReceiverSpot ( station ), there = withplace ? sats.PlaceSpot ( place, from ) : here;
 				Orbits::Pass pass;
@@ -3545,6 +3548,287 @@ bool SatelliteDay ( int number )
 }
 
 // ============================================================================
+// What a review has found
+
+static int TracesOf ( LList <Mission *> &list, std::string const &ip )
+{
+
+	int count = 0;
+	for ( size_t i = 0; i < list.size (); ++i ) if ( list.valid (i) && list.get (i)->TYPE == MISSION_TRACEUSER && ip == list.get (i)->completionA ) ++count;
+	return count;
+
+}
+
+static void Settle ()													// Events that a jump of the clock has passed, or the clock would go back to them
+{
+
+	for ( int i = 0; i < 50; ++i ) game->GetWorld ()->Update ();
+
+}
+
+static void TickClock ()													// As fast as the game is set
+{
+
+	Date &date = game->GetWorld ()->date;
+	date.previousupdate = (int) EclGetAccurateTime () - 2000;
+	date.Update ();
+	TheSatellites ().Update ();
+
+}
+
+static std::string PlaceOnceInSight ( bool known )
+{
+
+	Satellites const &sats = TheSatellites ();
+	for ( size_t i = 0; i < sats.places.size (); ++i ) if ( sats.places [i].known == known ) return sats.places [i].ip;
+	return "";
+
+}
+
+static std::string HintOnly ( std::string const &ip, bool places )			// With nothing but a prototype there
+{
+
+	Prototypes &prototypes = game->GetWorld ()->plotgenerator.prototypes;
+	prototypes.places.clear ();
+	prototypes.Put ( Prototypes::Get ( 0 ), At ( ip.c_str () ) );
+	std::string title, where;
+	bool const found = places ? prototypes.Hint ( title, where, true ) : prototypes.Hint ( title, where );
+	return found ? where : "";
+
+}
+
+static void ReviewSteps ( std::string const &step )
+{
+
+	Satellites &sats = TheSatellites ();
+	std::string const name = step.substr ( 0, step.find ( ':' ) ), value = step.find ( ':' ) == std::string::npos ? "" : step.substr ( step.find ( ':' ) + 1 );
+	if ( name != "second" && Me ()->IsConnected () ) Leave ();
+
+	if ( name == "police" ) {
+		int const slot = 4;
+		std::string const ip = sats.satellites [slot].ip;
+		Agent *other = NULL;
+		while ( !other || other == (Agent *) Me () || other->missions.size () > 0 ) other = WorldGenerator::GetRandomAgent ();
+		for ( int i = 0; i < 3; ++i ) {
+			MissionGenerator::Generate_TraceHacker ( sats.Comp ( slot ), other, &(game->GetWorld ()->date), 5 );
+			if ( i == 2 ) break;
+			for ( size_t j = Uplink ()->missions.size (); j-- > 0; )
+				if ( Uplink ()->missions.get (j)->TYPE == MISSION_TRACEUSER && ip == Uplink ()->missions.get (j)->completionA ) {
+					Mission *mission = Uplink ()->RemoveMission ( (int) j );
+					if ( i == 0 )	Me ()->GiveMission ( mission );
+					else			other->GiveMission ( mission );
+				}
+		}
+		int const list = TracesOf ( Uplink ()->missions, ip ), own = TracesOf ( Me ()->missions, ip ), others = TracesOf ( other->missions, ip ), mails = MailsWith ( "Nothing left to trace" );
+		sats.BringDown ( slot );
+		if ( other->missions.size () > 0 ) other->AttemptMission ();
+		ArrestEvent *arrest = new ArrestEvent ();
+		arrest->SetName ( other->name );
+		arrest->SetIP ( ip.c_str () );
+		arrest->SetReason ( "unauthorised systems access" );
+		arrest->Run ();
+		printf ( "Driver: check review police before %d %d %d, after %d %d %d, %d mail, arrest %s\n", list, own, others, TracesOf ( Uplink ()->missions, ip ), TracesOf ( Me ()->missions, ip ), TracesOf ( other->missions, ip ),
+				 MailsWith ( "Nothing left to trace" ) - mails, other->GetStatus () == PERSON_STATUS_INJAIL ? "without it" : "impossible" );
+		arrest->Deleteme ( true );
+	}
+	else if ( name == "fast" ) {
+		double carried [2] = { 0, 0 };
+		Chosen const chosen = AtPlace ();
+		long const begin = Now ();
+		for ( long now = begin; now < chosen.pass.end; ++now ) { carried [0] += sats.Speed (); SetClock ( now + 1 ); sats.MoveAll (); }
+		SetClock ( begin );
+		sats.MoveAll ();
+		Settle ();
+		game->SetGameSpeed ( atoi ( value.c_str () ) );
+		for ( int i = 0; i < 2000 && Me ()->IsConnected (); ++i ) { TickClock (); carried [1] += sats.budget; }
+		game->SetGameSpeed ( GAMESPEED_NORMAL );
+		printf ( "Driver: check review fast %s: %d %d %d\n", value.c_str (), (int) carried [0], (int) carried [1], Me ()->IsConnected () ? 0 : 1 );
+	}
+	else if ( name == "recording" ) {
+		RoomFor ( 4 );
+		GoTo ( 0, -1, false, 0 );
+		Leave ();
+		Settle ();
+		DownlinkRecorder *task = (DownlinkRecorder *) NewProgram ( "Downlink_Recorder", 2 );
+		task->Start ();
+		game->SetGameSpeed ( GAMESPEED_FAST );
+		for ( int i = 0; i < 300 && !Recorded (); ++i ) { TickClock (); task->Tick ( 10 ); }
+		game->SetGameSpeed ( GAMESPEED_NORMAL );
+		printf ( "Driver: check review recording %s\n", Recorded () ? "complete" : task->says.c_str () );
+		if ( !Recorded () ) printf ( "Driver: check recorder %d of %d, lock %d, %d\n", task->done, DownlinkRecorder::Seconds ( 2 ), sats.lockslot, sats.Locked () );
+		SvbRemoveTask ( task );
+	}
+	else if ( name == "pause" ) {
+		UplinkTask *tuner = NewProgram ( "SDR_Tuner", 3 );
+		Visit ( false, 3 );
+		game->SetGameSpeed ( GAMESPEED_PAUSED );
+		SvbRemoveTask ( tuner );
+		game->SetGameSpeed ( GAMESPEED_NORMAL );
+		SetClock ( Now () + 1 );
+		sats.Update ();
+		printf ( "Driver: check review pause %s, %s\n", sats.lockslot == -1 ? "no lock" : "locked", Me ()->IsConnected () ? "line open" : "line cut" );
+	}
+	else if ( name == "saved" ) {
+		Visit ( false, 3 );
+		Leave ();
+		bool const open = Routes::OpenTo ( IP_INTERNIC );
+		printf ( "Driver: check review saved InterNIC is %s, %d places\n", open ? "open" : "closed", (int) Line ()->GetSize () );
+		Leave ();
+		Line ()->Reset ();
+		Me ()->SaveConnection ();
+	}
+	else if ( name == "gone" ) {
+		FromDish ( false );
+		Box ()->RemoveHardware ( TRACKING_DISH );
+		SetClock ( Now () + 1 );
+		sats.Update ();
+		printf ( "Driver: check review gone %s\n", Page ( false ).substr ( 0, Page ( false ).find ( '\n' ) ).c_str () );
+	}
+	else if ( name == "better" ) {
+		for ( size_t i = Files ().GetDataSize (); i-- > 0; ) if ( Files ().GetDataFile (i) && strcmp ( Files ().GetDataFile (i)->title, "SDR_Tuner" ) == 0 ) Files ().RemoveDataFile (i);
+		NewProgram ( "SDR_Tuner", 1 );
+		Visit ( false, 1 );
+		Take ( "SDR_Tuner", 3 );
+		Gateway *gateway = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
+		gateway->AdjustRAM ();
+		int const free = (int) gateway->freeram;
+		gateway->AllocateRAM ( free );
+		game->GetInterface ()->GetTaskManager ()->RunSoftware ( "SDR_Tuner", 3.0f );
+		if ( EclGetButton ( "msgbox_title" ) ) remove_msgbox ();
+		UplinkTask const *running = (UplinkTask *) SvbGetTask ( "SDR_Tuner" );
+		printf ( "Driver: check review better v%d is still running, %s\n", running ? (int) running->version : 0, sats.lockslot != -1 ? "locked" : "no lock" );
+		gateway->AllocateRAM ( -free );
+	}
+	else if ( name == "poor" || name == "second" ) {
+		Box ()->curgatewaydef->SetMaxUpgrades ( 2 );
+		if ( name == "poor" ) {
+			Box ()->GiveHardware ( TRACKING_DISH );
+			sats.PlaceDish ( 0 );
+		}
+		else {
+			Box ()->RemoveHardware ( TRACKING_DISH );
+			Box ()->GiveHardware ( PHASED_ARRAY );
+			sats.dishready = 0;
+		}
+		Me ()->ChangeBalance ( ( name == "poor" ? 3000 : 90000 ) - Me ()->GetBalance (), "Test" );
+		int const before = Me ()->GetBalance ();
+		Shop ( TRACKING_DISH );
+		HWSalesScreenInterface::AcceptClick ( NULL );
+		bool const offered = CityRows () > 0;
+		if ( offered ) ClickCity ( name == "poor" ? 2 : 4 );
+		if ( EclGetButton ( "msgbox_title" ) ) remove_msgbox ();
+		printf ( "Driver: check review %s %s, then %d credits", name.c_str (), offered ? "cities" : "no cities", before - Me ()->GetBalance () );
+		if ( name == "second" ) printf ( ", %d device", (int) Box ()->GetNumUpgrades () );
+		printf ( "\n" );
+		Leave ();
+	}
+	else if ( name == "marks" ) {
+		sats.rents.clear ();
+		GiveMoney ();
+		std::vector <Orbits::Pass> const passes = sats.Timetable ( 0, 30 );
+		for ( size_t i = 1; i < passes.size () && sats.rents.size () < RENT_MOST; ++i ) sats.Mark ( 0, passes [i].slot, ( passes [i].start + passes [i].end ) / 2 );
+		int const marked = (int) sats.rents.size ();
+		bool const rented = sats.RentPass ( 0, passes [0].slot, ( passes [0].start + passes [0].end ) / 2 );
+		int const all = (int) sats.rents.size ();
+
+		// Somebody else was faster with this satellite
+
+		Route ( At ( sats.stations [0].c_str () ), 1 );
+		RemoteInterface *remote = game->GetInterface ()->GetRemoteInterface ();
+		remote->RunScreen ( 2, At ( sats.stations [0].c_str () ) );
+		StationScreenInterface *page = (StationScreenInterface *) remote->GetInterfaceScreen ();
+		int row = 0;
+		while ( row + 1 < (int) page->passes.size () && sats.FindRent ( 0, page->passes [row].slot, ( page->passes [row].start + page->passes [row].end ) / 2 ) ) ++row;
+		sats.BringDown ( page->passes [row].slot );
+		char button [32];
+		UplinkSnprintf ( button, sizeof ( button ), "station_rent %d", row );
+		StationScreenInterface::RentClick ( EclGetButton ( button ) );
+		for ( int i = 0; i < 200; ++i ) { usleep ( 20000 ); EclUpdateAllAnimations (); }			// The text is being typed
+		printf ( "Driver: check review marks %d marked, %s, %d in all, burned: %s\n", marked, rented ? "rented" : "not rented", all, EclGetButton ( "msgbox_text" ) ? EclGetButton ( "msgbox_text" )->caption : "nothing" );
+		if ( EclGetButton ( "msgbox_title" ) ) remove_msgbox ();
+		Leave ();
+	}
+	else if ( name == "tracker" ) {
+		TraceTracker *tracker = (TraceTracker *) NewProgram ( "Trace_Tracker", atoi ( value.c_str () ) );
+		FromDish ( false );
+		Line ()->BeginTrace ();
+		std::string captions [2];
+		char button [64];
+		UplinkSnprintf ( button, sizeof ( button ), "tracetracker_display %d", SvbLookupPID ( tracker ) );
+		for ( int i = 0; i < 52; ++i ) {
+			SetClock ( Now () + 1 );
+			Line ()->Update ();
+			tracker->lastupdate = 0;
+			tracker->Tick ( 10 );
+			if ( i == 20 ) captions [0] = EclGetButton ( button )->caption;
+		}
+		captions [1] = EclGetButton ( button )->caption;
+		printf ( "Driver: check review tracker %s: %s, %s\n", value.c_str (), captions [0].c_str (), captions [1].c_str () );
+		SvbRemoveTask ( tracker );
+	}
+	else if ( name == "known" ) {
+		std::string const ip = PlaceOnceInSight ( false );
+		bool const before = Me ()->HasLink ( ip.c_str () );
+		sats.SetKnown ( sats.PlaceOf ( ip.c_str () ) );
+		printf ( "Driver: check review known %s before, %s after\n", before ? "link" : "no link", Me ()->HasLink ( ip.c_str () ) ? "link" : "no link" );
+	}
+	else if ( name == "joblink" ) {
+		int linked [3];
+		for ( int kind = SatelliteJobs::PICTURE; kind <= SatelliteJobs::FALSIFY; ++kind ) {
+			Mission const *mission = TakeJob ( kind );
+			linked [kind - 1] = mission && Me ()->HasLink ( mission->completionA ) ? 1 : 0;
+			RemoveJobs ();
+		}
+		printf ( "Driver: check review joblink picture %d, fetch %d, falsify %d\n", linked [0], linked [1], linked [2] );
+	}
+	else if ( name == "hint" ) {
+		std::string const known = PlaceOnceInSight ( true );
+		std::string unknown = PlaceOnceInSight ( false );
+		printf ( "Driver: check review hint others %d, known place %d, unknown place %d\n", HintOnly ( known, false ).empty () ? 0 : 1, HintOnly ( known, true ) == At ( known.c_str () )->name ? 1 : 0, HintOnly ( unknown, true ).empty () ? 0 : 1 );
+		game->GetWorld ()->plotgenerator.prototypes.places.clear ();
+	}
+	else if ( name == "expire" || name == "keyhome" ) {
+		int slot = 4;
+		Computer *home = sats.KeyPlace ( slot );
+		if ( name == "expire" ) {
+			bool renewed = false;												// Some of them have a job, or source code.  Those stay
+			for ( int i = 0; i < 7 && !renewed; ++i ) {
+				if ( !sats.Comp ( i ) ) continue;
+				slot = i;
+				home = sats.KeyPlace ( slot );
+				if ( home->databank.generate ) generateRandomData ( home );
+				sats.NewKey ( slot );
+				home->databank.lastused.SetDate ( 0, 0, 0, 1, 1, 2000 );
+				MissionGenerator::ExpireFiles ();
+				renewed = home->databank.generate;
+			}
+			sats.CheckKeys ();
+			printf ( "Driver: check review expire %s, key %s\n", renewed ? "renewed" : "kept", KeyFile ( home->databank, sats.Name ( slot ) ) ? "there" : "gone" );
+		}
+		else {
+			home->SetIsRunning ( false );
+			sats.NewKey ( slot );
+			bool const inside = sats.KeyPlace ( slot ) == sats.Comp ( slot );
+			home->SetIsRunning ( true );
+			sats.NewKey ( slot );
+			printf ( "Driver: check review keyhome %s, then %s\n", inside ? "in the satellite" : "elsewhere", sats.KeyPlace ( slot ) == home ? "at home" : "not at home" );
+		}
+	}
+	else if ( name == "packed" ) {
+		Mission *mission = TakeJob ( SatelliteJobs::FALSIFY );
+		Computer *comp = At ( mission->completionA );
+		DeleteFile ( comp, mission->completionB );
+		Data *file = NewFile ( mission->completionB, 2 );
+		file->SetCompression ( 1 );
+		comp->databank.insert ( file );
+		Report ( mission, NULL );
+		printf ( "Driver: check review packed %s\n", Answer ().c_str () );
+		RemoveJobs ();
+	}
+
+}
+
+// ============================================================================
 // Agents for the owner to play with
 
 static void GiveKey ( int controls )										// Login and key of a satellite that can do this
@@ -3638,6 +3922,7 @@ void SatelliteCheck ( char const *what, char const *step )
 	else if ( name == "job" )		JobSteps ( step );
 	else if ( name == "secret" )		SecretSteps ( step );
 	else if ( name == "tester" )		TesterSteps ( step );
+	else if ( name == "review" )		ReviewSteps ( step );
 	else							printf ( "Driver: check satellite %s is unknown\n", what );
 
 }

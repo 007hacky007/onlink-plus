@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/hwsalesscreen_interface.cpp
 base-sha256 456d2a87823b4d05b8d9d97ba903df535897f5468e676d7cb4da914c434ba612
-result-sha256 5356a3ad7a37266ccdf574d6849e44570c41418e3f7c8f11cea506c9eff09f34
+result-sha256 6d0e9aa9153d004068cecd4eb265a236e7b8dd3b8f47dc621bc9c0c3c8c78852
 @@ 36 0 1 -
 +#include "interface/scrollbox.h"
 @@ 37 0 1 -
@@ -61,6 +61,15 @@ result-sha256 5356a3ad7a37266ccdf574d6849e44570c41418e3f7c8f11cea506c9eff09f34
 +
 +			Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_PURCHASES );
 +	UplinkAssert ( gateway );
+@@ 268 0 8 HWSalesScreenInterface::AcceptClick
++
++		// A dish that is there can be moved, and nobody needs a second one
++
++		int const dish = gateway->IsHWInstalled ( PHASED_ARRAY ) ? 2 : gateway->IsHWInstalled ( TRACKING_DISH ) ? 1 : 0;
++		if ( DishCities::IsDish ( sale->title ) && dish >= ( strcmp ( sale->title, PHASED_ARRAY ) == 0 ? 2 : 1 ) ) {
++			DishCities::Show ( NULL );
++			return;
++		}
 @@ 281 0 46 HWSalesScreenInterface::AcceptClick
 +		// Some processors need a patch of the system
 +		//
@@ -114,7 +123,7 @@ result-sha256 5356a3ad7a37266ccdf574d6849e44570c41418e3f7c8f11cea506c9eff09f34
 +				DataBank *db = &gateway->databank;
 +				size_t alldatasize = 0;
 +				for ( size_t i = 0; i < db->GetDataSize (); i++ ) {
-@@ 330 0 34 HWSalesScreenInterface::AcceptClick
+@@ 330 0 29 HWSalesScreenInterface::AcceptClick
 +		//
 +		// If this is a SATA II device, check he has the space and not the same one
 +		//
@@ -124,14 +133,9 @@ result-sha256 5356a3ad7a37266ccdf574d6849e44570c41418e3f7c8f11cea506c9eff09f34
 +			GatewayDef *gd = gateway->curgatewaydef;
 +			UplinkAssert ( gd );
 +
-+			// A dish can be moved, and an array takes its slot and its place
++			// An array takes the slot of a dish, and its place
 +
 +			bool const replaces = strcmp ( sale->title, PHASED_ARRAY ) == 0 && gateway->IsHWInstalled ( TRACKING_DISH );
-+			if ( DishCities::IsDish ( sale->title ) && gateway->IsHWInstalled ( sale->title ) ) {
-+				DishCities::Show ( NULL );
-+				return;
-+			}
-+
 +			if ( gateway->GetNumUpgrades () + ( replaces ? 0 : 1 ) > gd->maxupgrades ) {
 +				EclRegisterCaptionChange ( "hwsales_details", "You cannot fit this SATA II device in your gateway." );
 +				return;

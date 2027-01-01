@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 ffb4e7947006010350fc7d52610c5df1d4a30645404349635823c7049ff19a76
+result-sha256 ee18e6629766a10a2c3b70e7f25c06c976775c671556e4d75bf3d72c41c745af
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -1063,7 +1063,7 @@ result-sha256 ffb4e7947006010350fc7d52610c5df1d4a30645404349635823c7049ff19a76
 +
 +							"Phased Array",			6,		140000,	0,		0,	"PHASED ARRAY\n\n"
 +                                                                                        "Three times as fast as a ground station, and it follows two satellites at once.\n"
-+                                                                                        "It takes the slot and the place of a Tracking Dish. Without one you choose the city when you buy it."
++                                                                                        "It takes the slot and the place of a Tracking Dish. Without one you choose the city when you buy it. It can be moved for 2000 credits, here or at Uplink."
 +
 +};
 +

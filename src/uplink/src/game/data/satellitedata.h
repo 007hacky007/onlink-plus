@@ -65,6 +65,7 @@ extern StationDef const SATELLITE_STATIONS_DEFCON [NUM_STATIONS];		// On the two
 #define RENT_EARLY				300						// Seconds that the station waits before the satellite rises
 #define RENT_MOST				12						// At once
 #define PASS_WARNING			60						// Seconds: the clock stops so long before, and the warning comes so long before the end
+#define PASS_STEP				5						// Seconds that the fast clock takes at once while a signal is locked
 #define TIMETABLE_LEAST			120						// Shorter passes are not in it
 
 // ============================================================================

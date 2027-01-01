@@ -380,7 +380,7 @@ void Secrets::LastEntry ()
 		if ( other && strcmp ( other->title, LASTENTRY ) == 0 && IsText ( other ) ) file = other;
 	}
 	std::string title, where;
-	if ( !file || !prototypes.Hint ( title, where ) ) return;
+	if ( !file || !prototypes.Hint ( title, where, true ) ) return;
 	file->SetContents ( Contents ( FileTexts::PROTOTYPE, "Prototype\n" + title + "\nat " + where,
 								   "This is where we write down what is worth a visit.\n\n" + where + ": they have a program there that no shop sells. It is called " + title +
 								   ", and it is encrypted.\n\nI am too old for this. Take it, and say hello to the LANTERN." ).c_str () );

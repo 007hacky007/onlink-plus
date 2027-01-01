@@ -349,8 +349,9 @@ bool Prototypes::Hint ( std::string &title, std::string &company, bool places ) 
 	std::vector <std::string> titles, companies;
 	for ( std::map <std::string, Place>::const_iterator i = this->places.begin (); i != this->places.end (); ++i ) {
 		Computer const *comp = At ( i->second.ip );
-		bool const far_ = comp && TheSatellites ().PlaceOf ( comp->ip ) != -1;
-		if ( far_ && !places ) continue;
+		int const place = comp ? TheSatellites ().PlaceOf ( comp->ip ) : -1;
+		bool const far_ = place != -1;
+		if ( far_ && ( !places || !TheSatellites ().GetPlace ( place ).known ) ) continue;
 		if ( !comp || i->second.owned || !Relations::Ordinary ( game->GetWorld ()->GetCompany ( comp->companyname ) ) ) continue;
 		titles.push_back ( i->first );
 		companies.push_back ( far_ ? comp->name : comp->companyname );

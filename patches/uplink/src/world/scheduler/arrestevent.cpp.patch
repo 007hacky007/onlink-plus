@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/scheduler/arrestevent.cpp
 base-sha256 fe243254364a0f95d84d85cc5f2b7dbe06fd53bcaadf9d36509769fcd56eaba5
-result-sha256 95456d5f749ffbcd631697fc46014852a4bd9c634c8891432a9ecd37f2f10257
+result-sha256 351f91ec067382e0ec5ccdb1081679b42818ff89f7fa40e11e8f39a13a311baa
 @@ 35 2 2 ArrestEvent::~ArrestEvent
 +	delete [] reason;
 +	delete [] ip;
@@ -25,7 +25,7 @@ result-sha256 95456d5f749ffbcd631697fc46014852a4bd9c634c8891432a9ecd37f2f10257
 +		person->SetStatus ( PERSON_STATUS_NONE );
 @@ 78 1 1 ArrestEvent::Run
 +	if ( strcmp ( reason, "falsely accused" ) != 0 ) {
-@@ 80 5 22 ArrestEvent::Run
+@@ 80 5 20 ArrestEvent::Run
 +		person->SetStatus ( PERSON_STATUS_INJAIL );
 +
 +		// Look up the computer they messed with
@@ -33,9 +33,7 @@ result-sha256 95456d5f749ffbcd631697fc46014852a4bd9c634c8891432a9ecd37f2f10257
 +		if ( ip ) {
 +
 +			VLocation *vl = game->GetWorld ()->GetVLocation ( ip );
-+			UplinkAssert (vl);
-+			Computer *comp = vl->GetComputer ();
-+			UplinkAssert (comp);
++			Computer *comp = vl ? vl->GetComputer () : NULL;							// A satellite may have burned up since
 +
 +			ConsequenceGenerator::Arrested ( person, comp, reason );
 +

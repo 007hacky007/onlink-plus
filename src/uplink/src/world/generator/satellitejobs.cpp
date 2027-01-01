@@ -407,6 +407,7 @@ Mission *SatelliteJobs::Generate ( Company *employer, int kind )
 	mission->SetWhySoMuchMoney	( reason );
 	mission->SetHowSecure		( secure );
 	mission->SetWhoIsTheTarget	( comp->companyname );
+	if ( atplace ) mission->GiveLink ( comp->ip );
 	MissionGenerator::Publish ( mission, employer, terms );
 	return mission;
 
@@ -587,16 +588,18 @@ bool SatelliteJobs::IsComplete ( Mission *mission, Person *person, Message *mess
 		case FALSIFY : {
 			Computer const *comp = At ( mission->completionA );
 			int const size = atoi ( mission->completionD );
-			bool real = false, ours = false, damaged = false;
+			bool real = false, ours = false, damaged = false, packed = false;
 			for ( size_t i = 0; comp && i < comp->databank.GetDataSize (); ++i ) {
 				Data const *other = comp->databank.GetDataFile (i);
 				if ( !other || strcmp ( other->title, mission->completionB ) != 0 ) continue;
-				if ( other->size != size )				real = true;
+				if ( other->compressed )				packed = true;
+				else if ( other->size != size )			real = true;
 				else if ( other->corrupt )				damaged = true;
 				else									ours = true;
 			}
 			if ( real )					answer = "The real file is still there.";
 			else if ( ours )			break;
+			else if ( packed )			answer = "Our file there is compressed, nobody can read it.";
 			else if ( damaged )			answer = "Our file there is corrupt.";
 			else {
 				answer = "We cannot find our file there.";

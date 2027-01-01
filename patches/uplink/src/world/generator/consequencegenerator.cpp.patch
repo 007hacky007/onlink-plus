@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/generator/consequencegenerator.cpp
 base-sha256 773b8e983b1db270bf87962b76fbeef66824fe5651f05151c37e29b505b8f6b2
-result-sha256 7b24c0e90fc1a250286a7424be13e48fb2c0015b163cca54b455db14823ab4b8
+result-sha256 54fb9cc691c1e417c2aabf8236b520398386cd012571d64d720fb6807e6ea5de
 @@ 2 1 1 -
 +#include <sstream>
 @@ 16 0 1 -
@@ -219,5 +219,8 @@ result-sha256 7b24c0e90fc1a250286a7424be13e48fb2c0015b163cca54b455db14823ab4b8
 +		sscanf ( mission->completionB, "%23s %15s", target_ip, target_accs );
 @@ 640 1 1 ConsequenceGenerator::MissionCompleted_TraceUser
 +	char *hackedip = mission->completionA;
+@@ 642 3 2 ConsequenceGenerator::MissionCompleted_TraceUser
++	Computer *comp = vl ? vl->GetComputer () : NULL;
++	if ( !comp ) return;											// A satellite, and it has burned up
 @@ 650 1 1 ConsequenceGenerator::MissionCompleted_TraceUser
 +	char *personname = mission->completionC;

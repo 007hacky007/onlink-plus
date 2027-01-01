@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/taskmanager.cpp
 base-sha256 3de4d4664de77019e52f34ea9080b2db7b132cc8778e4e553619420117c9ef26
-result-sha256 73cf7c4153ff2996a6a54a2c7fda4d662b2ac25846108d48e69b55f75d0e4868
+result-sha256 b81cec569af68ead0e05a0d133cf75c53d881df2e94829eff8a5b5cc76af0dc0
 @@ 5 0 1 -
 +#include "app/opengl_interface.h"
 @@ 9 0 1 -
@@ -111,7 +111,7 @@ result-sha256 73cf7c4153ff2996a6a54a2c7fda4d662b2ac25846108d48e69b55f75d0e4868
 +	}
 +
 +	if ( strcmp ( name, "Task_Scheduler" ) == 0 && !TaskScheduler::Replace ( version ) ) return;
-+	if ( strcmp ( name, "SDR_Tuner" ) == 0 && !SdrTuner::Replace ( version ) ) return;
++	if ( strcmp ( name, "SDR_Tuner" ) == 0 && !SdrTuner::Replace ( version, byitself ) ) return;
 +
 +	//
 +	// The program needs room in the memory to run

@@ -235,6 +235,13 @@ bool Routes::OpenTo ( char const *ip )
 	player->GetConnection ()->Disconnect ();
 	player->LoadConnection ();
 	player->GetConnection ()->RemoveVLocation ( ip );
+
+	// Nothing can stand behind a satellite, so the route goes on without it
+
+	for ( int i = player->GetConnection ()->GetSize (); i-- > 1; ) {
+		std::string const hop = player->GetConnection ()->vlocations.get ( i );
+		if ( TheSatellites ().SlotOf ( hop.c_str () ) != -1 && TheSatellites ().SlotOf ( ip ) == -1 ) player->GetConnection ()->RemoveVLocation ( hop.c_str () );
+	}
 	player->GetConnection ()->AddVLocation ( ip );
 	return Open ();
 

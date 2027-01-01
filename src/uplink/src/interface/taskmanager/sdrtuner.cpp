@@ -26,6 +26,9 @@
 
 #include "world/world.h"
 #include "world/date.h"
+#include "world/player.h"
+#include "world/computer/databank.h"
+#include "world/computer/gateway.h"
 #include "world/generator/satellites.h"
 
 #include "interface/taskmanager/sdrtuner.h"
@@ -77,17 +80,38 @@ SdrTuner::SdrTuner () : WindowTask ( "sdrtuner", "SDR Tuner", WIDTH )
 SdrTuner::~SdrTuner ()
 {
 
-	if ( game->IsRunning () ) TheSatellites ().Unlock ();
+	TheSatellites ().Unlock ();														// Also during a pause
 
 }
 
-bool SdrTuner::Replace ( float version )
+static int RoomOf ( float version )							// In the RAM
+{
+
+	DataBank const &memory = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
+	for ( size_t i = 0; i < memory.GetDataSize (); ++i ) {
+		Data const *file = memory.GetDataFile (i);
+		if ( file && strcmp ( file->title, NAME ) == 0 && file->version == version ) return file->compressed ? file->size + file->compressed : ( file->size + 1 ) / 2;
+	}
+	return 0;
+
+}
+
+bool SdrTuner::Replace ( float version, bool byitself )
 {
 
 	SdrTuner *running = (SdrTuner *) SvbGetTask ( NAME );
 	if ( !running ) return true;
 	if ( running->version >= version ) {
 		running->ShowInterface ();
+		return false;
+	}
+
+	// The old one holds the line, so it stays when there is no room for the new one
+
+	Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
+	gateway->AdjustRAM ();
+	if ( RoomOf ( version ) > (int) gateway->freeram + RoomOf ( running->version ) ) {
+		if ( !byitself ) create_msgbox ( "Error", "Could not initialise: Out of memory" );
 		return false;
 	}
 	SvbRemoveTask ( running );
