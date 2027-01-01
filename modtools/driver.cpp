@@ -85,13 +85,15 @@ static Step const steps [] = {
 	{ NULL, NULL, 0 }
 };
 
-static unsigned const PATIENCE = 45000;	// Milliseconds a button may take
+static int const PATIENCE = 450;		// Tenths of a second a button may take. Programs in the game do one
+										// tenth of work in a frame at most, so slow frames count as one only
 static int const GRID = 6;
 
 static Step const *step = steps;
 static int phase = 0;
 static int mousex = 0, mousey = 0;
-static unsigned since = 0;
+static unsigned since = 0, tenth = 0;
+static int tenths = 0;					// Since the step began
 static bool started = false, frame = false, stuck = false;
 
 static std::map <std::string, EclButton *> InReach ()
@@ -144,6 +146,7 @@ static int Next ( int result )
 	step++;
 	phase = 0;
 	since = SDL_GetTicks ();
+	tenths = 0;
 	if ( !step->verb ) { printf ( "Driver: done after %u s\n", SDL_GetTicks () / 1000 ); fflush ( stdout ); }
 	return result;
 }
@@ -372,13 +375,14 @@ static int Do ( SDL_Event *event )
 			else Report ();
 			return Next ( 0 );
 		}
-		if ( SDL_GetTicks () - since > PATIENCE )
+		if ( tenths > PATIENCE )
 		{
 			char const *hit = EclGetButtonAtCoord ( mousex, mousey );
 			printf ( "Driver: stuck after %u s at %s %s, mouse at %d %d on [%s], buttons: ",
 			         SDL_GetTicks () / 1000, step->verb, step->word, mousex, mousey, hit ? hit : "" );
 			PrintButtons ();
 			stuck = true;
+			since = SDL_GetTicks ();
 		}
 		if ( verb != "click" || !button ) vain = SDL_GetTicks ();
 		return 0;
@@ -486,7 +490,8 @@ extern "C" int __wrap_SDL_PollEvent ( SDL_Event *event )
 		since = SDL_GetTicks ();
 		started = true;
 	}
-	if ( stuck && SDL_GetTicks () - since > PATIENCE + 10000 )	// Nobody has to wait for the time limit
+	if ( SDL_GetTicks () - tenth >= 100 ) { tenth = SDL_GetTicks (); tenths++; }
+	if ( stuck && SDL_GetTicks () - since > 10000 )	// Nobody has to wait for the time limit
 	{
 		event->type = SDL_QUIT;
 		return 1;
