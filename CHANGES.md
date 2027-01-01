@@ -204,7 +204,7 @@ Bigger companies have more of these. The number is the size of the company from 
 - Backup file servers, company gateway servers, lifting servers and access control servers of bigger companies.
 - 10 software companies with shops on their public servers, and 3 internet providers.
 - Uplink Laboratories (216.215.44.130): the shop for the rarest things, and pages that explain VDPIN, VSEC, gateways, processors and modems.
-- Ferrous Moon: a company of the greatest size with every kind of server, a local network and 12 access terminals.
+- Iron Meridian: a company of the greatest size with every kind of server, a local network and 12 access terminals.
 - Darwin Research Associates: a project server with the Darwinia islands, see "Stories".
 - Banks: an account can be closed.
 - Banks no longer compare accounts with their statements. Until 1.3 they did it four times a month, took money back that no statement explained, and had the owner arrested for more than 10000 credits. What counts now is what counted in Uplink: both entries of the transfer have to be gone within two minutes.
@@ -439,6 +439,7 @@ The plot of ARC and Arunmor from 1.55 is still there.
 - 120 companies instead of 30, and 13 more with software or internet.
 - 100 men and 100 women instead of 50 men, and 50 rival agents instead of 30.
 - 60 more faces of adults, 32 men and 28 women. The same face now belongs to two or three people of a new world instead of four to six, and fits the age.
+- All other faces that are not Uplink's are new too, and so are the icons, locks, logos, fingerprints, eyes and world maps. Computers stand where the real cities are.
 - Companies are bigger: size 50 on average instead of 20.
 - 16 cities for your gateway instead of 8. New: Buenos Aires, Brasilia, Cape Town, Cairo, Kuala Lumpur, Geneva, Lima, Beijing.
 - First names: 1218 for men and 3944 for women, instead of 27 for men.
@@ -456,6 +457,7 @@ The plot of ARC and Arunmor from 1.55 is still there.
 - A saved game stays small. After a busy year it has less than 6 MB: old logs, news and files that nobody needs are removed.
 - Diary: make a folder `diary` beside the folder `users` with the saved agents, and the game writes there what happens: jobs, money, visits, mails, opinions. Notes that you post in the Notepad get in too. Once a week a copy of the saved agent joins them. Everything stays on your computer. Without the folder nothing is written.
 - Agents are saved as databases. Agents of Uplink 1.55 cannot be continued.
+- The company Iron Meridian had another name until 1.3. A saved game gets the new one when you load it. From then on older versions of the mod cannot load it, so a copy stays beside it, with `.bak` at the end.
 - A damaged saved game loses only what is damaged.
 - A game that stops while it saves keeps the last save.
 - Systems: Windows 10 from May 2019 on, macOS 11 or newer on Apple and Intel processors, 64-bit Linux with OpenGL.
