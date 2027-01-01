@@ -28,6 +28,7 @@
 #include "world/generator/plotgenerator.h"
 #include "world/generator/retina.h"
 #include "world/generator/routes.h"
+#include "world/generator/satellites.h"
 #include "world/generator/breakin.h"
 #include "world/generator/worldgenerator.h"
 
@@ -134,13 +135,13 @@ static Computer *Gateway ()
 
 }
 
-static void ShowPage ( char const *subtitle, std::string const &text )
+static void ShowPage ( char const *subtitle, std::string const &text, char const *title = "Failed to establish connection" )
 {
 
 	Computer *gateway = Gateway ();
 	gateway->RemoveComputerScreen ( PAGE_REFUSED );
 	MessageScreen *page = new MessageScreen ();
-	page->SetMainTitle ( "Failed to establish connection" );
+	page->SetMainTitle ( title );
 	page->SetSubTitle ( subtitle );
 	page->SetTextMessage ( text.c_str () );
 	page->SetButtonMessage ( "OK" );
@@ -180,6 +181,13 @@ static void ShowCut ()
 
 }
 
+void Routes::ShowLost ( std::string const &reason )
+{
+
+	ShowPage ( "Connection closed", reason + "\n\nWhat you have received so far is kept.", "Loss of signal" );
+
+}
+
 bool Routes::Open ()
 {
 
@@ -193,6 +201,13 @@ bool Routes::Open ()
 	if ( connection->GetTarget () && strcmp ( connection->GetTarget (), IP_LOCALHOST ) != 0 && game->GetWorld ()->plotgenerator.breakin.Blocked ( until ) ) {
 		remote->RunNewLocation ();
 		ShowPage ( "Line cut", std::string ( "You have cut the line of your gateway. It is open again at\n\n" ) + until.GetLongString () + "\n\nYour mail, your files and your programs work as usual." );
+		return false;
+	}
+
+	std::string const refused = TheSatellites ().Refuses ( connection );
+	if ( !refused.empty () ) {
+		remote->RunNewLocation ();
+		ShowPage ( "Connection Refused", refused );
 		return false;
 	}
 

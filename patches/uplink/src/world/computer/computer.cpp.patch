@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/computer.cpp
 base-sha256 68beb1a819b3f69f1723735b8c292d1bca8b9dc3f76c6c14207811de6664a759
-result-sha256 510942a702a0c36cab94706ee7ca87feb9baf29fb837ba5f8e09d0cb6ce58160
+result-sha256 8ce08cfc6be2b9c2344084bfc63da8f7e348d1858d01984feeba806d265b09dd
 @@ 12 0 3 -
 +#include "world/generator/puzzle.h"
 +#include "world/generator/recordgenerator.h"
@@ -735,7 +735,7 @@ result-sha256 510942a702a0c36cab94706ee7ca87feb9baf29fb837ba5f8e09d0cb6ce58160
 @@ 649 1 1 Computer::Update
 +	        logbank.empty ();
 @@ 658 1 0 Computer::Update
-@@ 670 0 20 Computer::Update
+@@ 670 0 21 Computer::Update
 +	// Open again after a lockdown
 +	//
 +
@@ -752,7 +752,8 @@ result-sha256 510942a702a0c36cab94706ee7ca87feb9baf29fb837ba5f8e09d0cb6ce58160
 +
 +	// Computers that only protect others do no work of their own
 +
-+	if ( TYPE & ( COMPUTER_TYPE_LOCALMACHINE | COMPUTER_TYPE_GATEWAY | COMPUTER_TYPE_EBS | COMPUTER_TYPE_LIFTER | COMPUTER_TYPE_ACCESSCONTROL ) ||
++	if ( TYPE & ( COMPUTER_TYPE_LOCALMACHINE | COMPUTER_TYPE_GATEWAY | COMPUTER_TYPE_EBS | COMPUTER_TYPE_LIFTER | COMPUTER_TYPE_ACCESSCONTROL |
++				  COMPUTER_TYPE_SATELLITE | COMPUTER_TYPE_SATELLITEPLACE | COMPUTER_TYPE_GROUNDSTATION ) ||
 +		 security.IsRunning_SAN () ) return;
 +
 +	//

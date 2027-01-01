@@ -952,6 +952,7 @@ static void Strikes ( char const *step )
 		world->companies.erase ( company->name );
 		Hours ( 1 );
 		printf ( "Driver: check strikes gone %d refuse\n", Refusing () );
+		world->companies.insert ( company->name, company );			// The game itself never removes one, and draws from their computers
 	}
 	else if ( strcmp ( step, "plan" ) == 0 ) {						// To be saved: a list, and somebody else who has written
 		Forget ();

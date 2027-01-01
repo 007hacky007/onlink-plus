@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/connection.h
 base-sha256 7fc817bff6c73a83f2a365a1784cd194f4a3de6559ff08a3ca1ab6bd630be4ff
-result-sha256 0f147be95bbb1d33c3595a176e221ed5fd66a3f5bd8dd58e856fa100c17d2a0f
+result-sha256 54eeb102111114f2aa9251be23ab4832a5eff2788e340508d8108e33a75b8b54
 @@ 24 0 2 -
 +extern char const *SAVE_NAME_CONNECTION;		// Name of the list of addresses in a saved game
 +
@@ -20,8 +20,9 @@ result-sha256 0f147be95bbb1d33c3595a176e221ed5fd66a3f5bd8dd58e856fa100c17d2a0f
 +	void AddVLocation ( char const *ip, size_t position = -1 );	// -1 = at the end
 @@ 48 1 1 -
 +	void AddOrRemoveVLocation ( char const *ip );   // If the ip is not currently in, add it else remove it 
-@@ 50 1 1 -
+@@ 50 1 2 -
 +	bool RemoveVLocation ( char const *ip );
++	void ReplaceVLocation ( size_t position, char const *ip );	// While the line stays open
 @@ 52 1 1 -
 +	bool LocationIncluded ( char const *ip ) const;
 @@ 54 5 6 -

@@ -36,6 +36,7 @@
 #include "world/generator/numbergenerator.h"
 #include "world/generator/relations.h"
 #include "world/generator/rival.h"
+#include "world/generator/satellites.h"
 
 #include "mmgr.h"
 
@@ -146,7 +147,7 @@ bool Affairs::DueSoon ()
 bool Affairs::MustWait ( int kind )
 {
 
-	if ( StoryRuns () || Plot ().rival.Racing () || DueSoon () ) return true;
+	if ( StoryRuns () || Plot ().rival.Racing () || DueSoon () || TheSatellites ().PassNow () ) return true;
 #ifndef MOD_PORT
 	if ( Plot ().affairs.rehearsal ) return false;
 #endif

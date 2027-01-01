@@ -57,5 +57,14 @@ extern StationDef const SATELLITE_STATIONS_DEFCON [NUM_STATIONS];		// On the two
 #define TRACESPEED_BUNKER		8
 #define BUNKER_LEVEL			3						// Of all its systems
 
+// ============================================================================
+// The line
+
+#define RENT_PRICE				500						// One pass of one satellite
+#define RENT_EARLY				300						// Seconds that the station waits before the satellite rises
+#define RENT_MOST				12						// At once
+#define PASS_WARNING			60						// Seconds: the clock stops so long before, and the warning comes so long before the end
+#define TIMETABLE_LEAST			120						// Shorter passes are not in it
+
 
 #endif

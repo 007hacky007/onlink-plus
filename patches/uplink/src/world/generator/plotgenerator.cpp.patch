@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/plotgenerator.cpp
 base-sha256 2acb21d56e819e5b970f153d5948c8b8d6549dc8c416f62fe66992519628ff1f
-result-sha256 c7adeaecee5466ef14fd73ed12b543c4b311650f9d26732307fc05c578356df1
+result-sha256 a71fbaee8a881ddde8f5ec158d8a9fc45ac367f07aab2009026bda49f942d455
 @@ 2 0 1 -
 +#include <sstream>
 @@ 12 0 9 -
@@ -4204,7 +4204,7 @@ result-sha256 c7adeaecee5466ef14fd73ed12b543c4b311650f9d26732307fc05c578356df1
 +	data->insert ( "spamwarned", spamwarned );
 @@ 4896 62 1 PlotGenerator::Save
 +	return data;
-@@ 4963 0 30 -
+@@ 4963 0 29 -
 +
 +	darwinia->Update ();
 +	sidestory.Update ( act != 4 && act != 5 );
@@ -4228,7 +4228,6 @@ result-sha256 c7adeaecee5466ef14fd73ed12b543c4b311650f9d26732307fc05c578356df1
 +	doubles.Update ();
 +	traps.Update ();
 +	alerts.Update ();
-+	satellites.Update ();
 +	jobs.Update ();
 +	Routes::Update ();
 +

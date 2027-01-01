@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/vlocation.cpp
 base-sha256 54d830ec8163cd35db574efa9f98b44d06957cd69fcab77bcd760fb2f7e3b74b
-result-sha256 f8070dd3a77e622335185b9c95b62ce7d5438a10b9aa8d6b4fd37297309987ee
+result-sha256 ea6a9d1d2152e65a7ff9361da4eb035f0e0212091ae29ff23709645370e937ee
 @@ 11 0 3 -
 +#include "options/options.h"
 +
@@ -58,7 +58,7 @@ result-sha256 f8070dd3a77e622335185b9c95b62ce7d5438a10b9aa8d6b4fd37297309987ee
 @@ 143 20 1 VLocation::GetComputer
 +	if ( comp->TYPE & COMPUTER_TYPE_LAN ) return GetOBJECTID () != OID_VLOCATIONSPECIAL;
 @@ 164 1 1 VLocation::GetComputer
-+	return !( comp->TYPE & ( COMPUTER_TYPE_LOCALMACHINE | COMPUTER_TYPE_VOICEPHONESYSTEM ) );
++	return !( comp->TYPE & ( COMPUTER_TYPE_LOCALMACHINE | COMPUTER_TYPE_VOICEPHONESYSTEM | COMPUTER_TYPE_SATELLITE | COMPUTER_TYPE_SATELLITEPLACE ) );
 @@ 168 1 1 VLocation::Load
 +void VLocation::SetColour ()
 @@ 171 1 1 VLocation::Load

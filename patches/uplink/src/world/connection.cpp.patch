@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/connection.cpp
 base-sha256 d0f83b85565181b38294dad57e55d6f33017f4f5e8f885d8b7ddc977b5f342da
-result-sha256 bc1fd848d08c22d66774e8261a17657dc30cccdfe21c29f25cac96e0f43a3bb4
+result-sha256 1ed74dae731f29f4a167040d320eee76647d9a0ebc5850d3a045d40977e87bf9
 @@ 8 0 4 -
 +#include "game/data/data.h"
 +
@@ -9,8 +9,9 @@ result-sha256 bc1fd848d08c22d66774e8261a17657dc30cccdfe21c29f25cac96e0f43a3bb4
 +#include "soundgarden.h"
 @@ 14 0 1 -
 +#include "game/diary.h"
-@@ 16 0 5 -
+@@ 16 0 6 -
 +#include "world/generator/namegenerator.h"
++#include "world/generator/satellites.h"
 +#include "world/generator/sources.h"
 +#include "world/generator/trail.h"
 +#include "vanbakel.h"
@@ -42,7 +43,7 @@ result-sha256 bc1fd848d08c22d66774e8261a17657dc30cccdfe21c29f25cac96e0f43a3bb4
 @@ 60 4 2 Connection::AddVLocation
 +	char *newip = new char [SIZE_VLOCATION_IP];
 +	UplinkStrncpy ( newip, ip, SIZE_VLOCATION_IP );
-@@ 65 1 24 Connection::AddVLocation
+@@ 65 1 35 Connection::AddVLocation
 +	if ( position == (size_t) -1 ) position = vlocations.size ();
 +
 +	InsertItem ( &vlocations, position, newip, this, SAVE_NAME_CONNECTION );
@@ -67,12 +68,31 @@ result-sha256 bc1fd848d08c22d66774e8261a17657dc30cccdfe21c29f25cac96e0f43a3bb4
 +	}
 +
 +	return false;
++
++}
++
++void Connection::ReplaceVLocation ( size_t position, char const *ip )
++{
++
++	UplinkAssert ( position > 0 && position < vlocations.size () );
++	std::string const old = vlocations.get ( position );
++	if ( LocationIncluded ( ip ) ) return;
++	AddVLocation ( ip, position );
++	RemoveVLocation ( old.c_str () );
 @@ 70 1 1 Connection::AddOrRemoveVLocation
 +void Connection::AddOrRemoveVLocation ( char const *ip )
 @@ 73 1 1 Connection::AddOrRemoveVLocation
 +	SgPlaySound ( "sounds/addlink.wav", false );
-@@ 75 4 15 Connection::AddOrRemoveVLocation
+@@ 75 4 23 Connection::AddOrRemoveVLocation
 +	if ( RemoveVLocation ( ip ) ) return;
++
++	Satellites const &satellites = TheSatellites ();
++	std::string const refused = satellites.RefusesOnMap ( this, ip );
++	if ( !refused.empty () ) {
++		EclRegisterCaptionChange ( "worldmap_texthelp", refused.c_str () );
++		return;
++	}
++	if ( satellites.SlotOf ( ip ) != -1 && satellites.SlotOf ( GetTarget () ) != -1 ) RemoveVLocation ( GetTarget () );
 +
 +	Computer *comp = game->GetWorld ()->GetVLocation ( ip )->GetComputer ();
 +

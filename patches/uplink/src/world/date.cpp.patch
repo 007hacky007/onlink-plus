@@ -1,11 +1,12 @@
 uplink-patch 1
 file uplink/src/world/date.cpp
 base-sha256 b5fcedbc9857ddb7473f4bdf3d744d43b2a7b2810ceb35a8fac2f58ea9025345
-result-sha256 6339798f0ffee4dbbeac683c3d0a75faa083cef021ae224d9881d0f7d7dc6fdc
+result-sha256 e8df3f09ce07d55452dfd343ce1e9775b407ef4c83f1b69207a8579cf887a991
 @@ 10 1 0 -
-@@ 21 0 1 -
-+#include "mmgr.h"
-@@ 22 1 0 -
+@@ 20 1 1 -
++#include "world/generator/satellites.h"
+@@ 23 0 1 -
++
 @@ 28 0 4 -
 +
 +static CrissCross::System::Mutex m;
@@ -185,6 +186,12 @@ result-sha256 6339798f0ffee4dbbeac683c3d0a75faa083cef021ae224d9881d0f7d7dc6fdc
 +		int nummilliseconds = (int) EclGetAccurateTime () - previousupdate;
 @@ 359 1 1 Date::Update
 +				previousupdate = (int) EclGetAccurateTime ();
+@@ 399 0 5 Date::Update
++				// Not over the beginning of a pass that the player waits for, or the end of their line
++
++				long const stop = TheSatellites ().NextStop ();
++				if ( stop && stop < Orbits::Seconds ( &newdate ) ) Orbits::SetDate ( newdate, stop );
++
 @@ 409 1 1 Date::Update
 +				previousupdate = (int) EclGetAccurateTime ();
 @@ 432 8 0 -

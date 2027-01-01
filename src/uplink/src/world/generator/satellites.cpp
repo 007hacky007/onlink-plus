@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <sstream>
 
+#include "soundgarden.h"
+
 #include "app/app.h"
 #include "app/globals.h"
 #include "app/miscutils.h"
@@ -13,14 +15,19 @@
 
 #include "options/options.h"
 
+#include "game/diary.h"
 #include "game/game.h"
 #include "game/data/data.h"
 
 #include "world/world.h"
+#include "world/connection.h"
+#include "world/player.h"
 #include "world/vlocation.h"
 #include "world/company/company.h"
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
+#include "world/computer/gateway.h"
+#include "world/computer/logbank.h"
 #include "world/computer/recordbank.h"
 #include "world/computer/securitysystem.h"
 #include "world/computer/computerscreen/genericscreen.h"
@@ -32,10 +39,13 @@
 #include "world/generator/numbergenerator.h"
 #include "world/generator/recordgenerator.h"
 #include "world/generator/relations.h"
+#include "world/generator/routes.h"
 #include "world/generator/satellites.h"
 #include "world/generator/satellitetexts.h"
 #include "world/generator/worldgenerator.h"
 
+#include "interface/interface.h"
+#include "interface/localinterface/hud_interface.h"
 #include "interface/remoteinterface/remoteinterface.h"
 
 #include "mmgr.h"
@@ -47,6 +57,13 @@ Satellites &TheSatellites ()
 {
 
 	return game->GetWorld ()->plotgenerator.satellites;
+
+}
+
+static Player *Me ()
+{
+
+	return game->GetWorld ()->GetPlayer ();
 
 }
 
@@ -231,6 +248,457 @@ double Satellites::LongestWait ( std::vector <Orbits::Pass> const &passes, long 
 		last = std::max ( last, starts [i] );
 	}
 	return longest / 3600.0;
+
+}
+
+// ============================================================================
+// Who can hear them
+
+
+Satellites::Satellites ()
+{
+
+	lockslot = lockreceiver = -1;
+	lockversion = 1;
+	warned = opening = false;
+
+}
+
+int Satellites::DishLevel () const
+{
+
+	return 0;
+
+}
+
+Orbits::Spot Satellites::ReceiverSpot ( int receiver ) const
+{
+
+	return SpotOf ( stations [receiver].c_str () );
+
+}
+
+std::string Satellites::ReceiverName ( int receiver ) const
+{
+
+	Computer const *comp = At ( stations [receiver] );
+	char const *const first = "Ground station ";
+	return !comp ? "" : strncmp ( comp->name, first, strlen ( first ) ) == 0 ? comp->name + strlen ( first ) : comp->name;
+
+}
+
+std::vector <int> Satellites::Receivers () const
+{
+
+	std::vector <int> receivers;
+	long const now = Now ();
+	for ( int i = 0; i < (int) stations.size (); ++i )
+		for ( size_t j = 0; j < rents.size (); ++j )
+			if ( rents [j].receiver == i && rents [j].paid && now >= rents [j].start - RENT_EARLY && now < rents [j].end ) {
+				receivers.push_back ( i );
+				break;
+			}
+	if ( DishLevel () ) receivers.push_back ( NUM_STATIONS );
+	return receivers;
+
+}
+
+int Satellites::TunerVersion ()
+{
+
+	int best = 0;
+	DataBank const &memory = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
+	for ( size_t i = 0; i < memory.GetDataSize (); ++i ) {
+		Data const *file = memory.GetDataFile (i);
+		if ( file && file->TYPE == DATATYPE_PROGRAM && strcmp ( file->title, "SDR_Tuner" ) == 0 ) best = std::max ( best, (int) file->version );
+	}
+	return best;
+
+}
+
+float Satellites::BestHold ()
+{
+
+	return HoldOf ( TunerVersion () );
+
+}
+
+// ============================================================================
+// Passes that were rented or marked
+
+
+static bool Earlier ( Orbits::Pass const &a, Orbits::Pass const &b )
+{
+
+	return a.start < b.start;
+
+}
+
+std::vector <Orbits::Pass> Satellites::Timetable ( int receiver, size_t most ) const
+{
+
+	Orbits::Spot const spot = ReceiverSpot ( receiver );
+	long const now = Now ();
+	std::vector <Orbits::Pass> passes;
+	for ( long until = now; passes.size () < most && until < now + 5 * 86400L; ) {
+		until += 6 * 3600;
+		passes.clear ();
+		for ( int slot = 0; slot < (int) satellites.size (); ++slot ) {
+			if ( !Listed ( slot ) ) continue;
+			std::vector <Orbits::Pass> const some = Passes ( slot, spot, spot, BestHold (), TIMETABLE_LEAST, now, until );
+			passes.insert ( passes.end (), some.begin (), some.end () );
+		}
+	}
+	std::sort ( passes.begin (), passes.end (), Earlier );
+	if ( passes.size () > most ) passes.resize ( most );
+	return passes;
+
+}
+
+std::vector <int> Satellites::Reaches ( int receiver, Orbits::Pass const &pass ) const
+{
+
+	std::vector <int> reached;
+	Orbits::Pass common;
+	for ( int i = 0; i < (int) places.size (); ++i )
+		if ( places [i].known && Orbits::NextPass ( satellites [pass.slot].orbit, ReceiverSpot ( receiver ), PlaceSpot ( i, pass.start ), BestHold (), TIMETABLE_LEAST, pass.start, pass.end, common ) )
+			reached.push_back ( i );
+	return reached;
+
+}
+
+Satellites::Rent const *Satellites::FindRent ( int receiver, int slot, long when ) const
+{
+
+	for ( size_t i = 0; i < rents.size (); ++i )
+		if ( rents [i].receiver == receiver && rents [i].slot == slot && when >= rents [i].start && when < rents [i].end ) return &rents [i];
+	return NULL;
+
+}
+
+bool Satellites::AddRent ( int receiver, int slot, long when, bool paid )
+{
+
+	// It counts for the whole circle, so a better tuner can use more of it.  The clock stops for what the one of today can use
+
+	Orbits::Spot const spot = ReceiverSpot ( receiver );
+	Orbits::Pass whole, held;
+	if ( !Orbits::NextPass ( satellites [slot].orbit, spot, spot, SATELLITE_RADIUS, 0, when, when + 1, whole ) ) return false;
+	if ( !Orbits::NextPass ( satellites [slot].orbit, spot, spot, BestHold (), 0, when, whole.end, held ) ) held = whole;
+
+	Rent rent;
+	rent.slot = slot;
+	rent.receiver = receiver;
+	rent.start = whole.start;
+	rent.end = whole.end;
+	rent.alarm = ( paid ? held.start : when ) - PASS_WARNING;
+	rent.paid = paid;
+	rent.rung = rent.alarm <= Now ();
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		Rent *found = const_cast <Rent *> ( FindRent ( receiver, slot, when ) );
+		if ( found ) {
+			rent.paid = rent.paid || found->paid;
+			if ( paid ) { rent.alarm = found->alarm; rent.rung = found->rung; }			// Marked before, so the player knows when they want to begin
+			*found = rent;
+		}
+		else if ( rents.size () < RENT_MOST ) rents.push_back ( rent );
+		else return false;
+	}
+	Dirty ();
+	return true;
+
+}
+
+bool Satellites::RentPass ( int station, int slot, long when )
+{
+
+	if ( station < 0 || station >= (int) stations.size () || slot < 0 || slot >= (int) satellites.size () || !Listed ( slot ) ) return false;
+	Rent const *found = FindRent ( station, slot, when );
+	if ( ( found && found->paid ) || Me ()->GetBalance () < RENT_PRICE || !AddRent ( station, slot, when, true ) ) return false;
+
+	Me ()->ChangeBalance ( -RENT_PRICE, ( "Rent of ground station " + ReceiverName ( station ) ).c_str () );
+	Diary::Write ( "satellite", "rented " + Name ( slot ) + " at " + ReceiverName ( station ) );
+	return true;
+
+}
+
+bool Satellites::Mark ( int receiver, int slot, long when )
+{
+
+	return AddRent ( receiver, slot, when, false );
+
+}
+
+bool Satellites::Rented ( int receiver, int slot ) const
+{
+
+	if ( receiver == NUM_STATIONS ) return DishLevel () > 0;
+	long const now = Now ();
+	for ( size_t i = 0; i < rents.size (); ++i )
+		if ( rents [i].receiver == receiver && rents [i].slot == slot && rents [i].paid && now >= rents [i].start - RENT_EARLY && now < rents [i].end ) return true;
+	return false;
+
+}
+
+bool Satellites::PassNow () const
+{
+
+	long const now = Now ();
+	for ( size_t i = 0; i < rents.size (); ++i ) if ( now >= rents [i].alarm && now < rents [i].end ) return true;
+	return LineSlot () != -1;
+
+}
+
+long Satellites::NextStop () const
+{
+
+	long const now = Now ();
+	long stop = 0;
+	for ( size_t i = 0; i < rents.size (); ++i )
+		if ( !rents [i].rung && rents [i].alarm > now && ( !stop || rents [i].alarm < stop ) ) stop = rents [i].alarm;
+	if ( LineSlot () != -1 ) {
+		long const end = now + std::max ( 1, SecondsLeft () );
+		if ( !stop || end < stop ) stop = end;
+	}
+	return stop;
+
+}
+
+void Satellites::UpdateRents ()
+{
+
+	long const now = Now ();
+	for ( size_t i = rents.size (); i-- > 0; ) {
+		if ( !rents [i].rung && now >= rents [i].alarm ) {
+			{
+				CrissCross::System::MutexHolder lock ( &m );
+				rents [i].rung = true;
+			}
+			Dirty ();
+			HUDInterface::NormalSpeed ();
+			SgPlaySound ( "sounds/tracebleep.wav", false );
+		}
+		if ( now >= rents [i].end ) {
+			{
+				CrissCross::System::MutexHolder lock ( &m );
+				rents.erase ( rents.begin () + i );
+			}
+			Dirty ();
+		}
+	}
+
+}
+
+// ============================================================================
+// The signal
+
+
+bool Satellites::InReach ( int slot, Orbits::Spot const &spot, float radius ) const
+{
+
+	return Orbits::Distance ( Position ( slot, Now () ), spot ) <= radius;
+
+}
+
+float Satellites::Hold () const
+{
+
+	return HoldOf ( lockversion );
+
+}
+
+bool Satellites::Lock ( int receiver, int slot, int version )
+{
+
+	if ( slot < 0 || slot >= (int) satellites.size () || !Comp ( slot ) || !InReach ( slot, ReceiverSpot ( receiver ), HoldOf ( version ) ) ) return false;
+	lockslot = slot;
+	lockreceiver = receiver;
+	lockversion = version;
+	return true;
+
+}
+
+void Satellites::Unlock ()
+{
+
+	lockslot = lockreceiver = -1;
+
+}
+
+// ============================================================================
+// The line
+
+
+static std::string const NO_CABLE = "No cable. Reached by satellite.";
+static std::string const LAST_PLACE = "A satellite is the last place of a route.";
+
+
+std::string Satellites::Refuses ( Connection const *connection ) const
+{
+
+	int const last = (int) connection->vlocations.size () - 1;
+	int slot = -1;
+	for ( int i = 1; i <= last; ++i ) {
+		char const *ip = connection->vlocations.get (i);
+		if ( PlaceOf ( ip ) != -1 && !( opening && i == last ) ) return NO_CABLE;
+		if ( SlotOf ( ip ) == -1 ) continue;
+		if ( i != last && !( opening && i == last - 1 ) ) return LAST_PLACE;
+		slot = SlotOf ( ip );
+	}
+	if ( slot == -1 ) return "";
+
+	int const before = last - ( opening ? 2 : 1 );
+	int receiver = NUM_STATIONS;
+	if ( before > 0 ) {
+		receiver = StationOf ( connection->vlocations.get ( before ) );
+		if ( receiver == -1 ) return DishLevel () ? "The dish talks to the satellite directly. Take out the places between." : "No receiver. Rent a pass at a ground station, or use your own dish.";
+	}
+	else if ( !DishLevel () ) return "No receiver. Rent a pass at a ground station, or use your own dish.";
+
+	if ( !Rented ( receiver, slot ) ) return "You have not rented this pass.";
+	if ( lockslot != slot || lockreceiver != receiver || !InReach ( slot, ReceiverSpot ( receiver ), Hold () ) ) return "No signal. Lock it with the SDR_Tuner.";
+	return "";
+
+}
+
+std::string Satellites::RefusesOnMap ( Connection const *connection, char const *ip ) const
+{
+
+	if ( PlaceOf ( ip ) != -1 ) return NO_CABLE;
+	bool const behind = connection->GetTarget () && SlotOf ( connection->GetTarget () ) != -1;
+	return behind && SlotOf ( ip ) == -1 ? LAST_PLACE : "";							// Another satellite takes its place
+
+}
+
+int Satellites::LineSlot () const
+{
+
+	Player *player = Me ();
+	if ( !player->IsConnected () ) return -1;
+	LList <char *> const &way = player->GetConnection ()->vlocations;
+	for ( size_t i = way.size (); i-- > 1; ) if ( SlotOf ( way.get (i) ) != -1 ) return SlotOf ( way.get (i) );
+	return -1;
+
+}
+
+int Satellites::LinePlace () const
+{
+
+	return LineSlot () == -1 ? -1 : PlaceOf ( Me ()->GetConnection ()->GetTarget () );
+
+}
+
+bool Satellites::Direct () const
+{
+
+	return LineSlot () != -1 && SlotOf ( Me ()->GetConnection ()->vlocations.get ( 1 ) ) != -1;
+
+}
+
+int Satellites::SecondsLeft () const
+{
+
+	int const slot = LineSlot () != -1 ? LineSlot () : lockslot;
+	if ( slot == -1 || lockreceiver == -1 ) return -1;
+	long const now = Now ();
+	Orbits::Spot const here = ReceiverSpot ( lockreceiver );
+	Orbits::Pass pass;
+	if ( !Orbits::NextPass ( satellites [slot].orbit, here, LinePlace () == -1 ? here : PlaceSpot ( LinePlace (), now ), Hold (), 0, now, now + 1, pass ) ) return 0;
+	return (int) ( pass.end - now );
+
+}
+
+static std::vector <std::string> Way ()
+{
+
+	std::vector <std::string> way;
+	LList <char *> const &ips = Me ()->GetConnection ()->vlocations;
+	for ( size_t i = 1; i < ips.size (); ++i ) way.push_back ( ips.get (i) );
+	return way;
+
+}
+
+bool Satellites::OpenLink ( char const *ip )
+{
+
+	int const slot = LineSlot (), place = PlaceOf ( ip );
+	if ( slot == -1 || LinePlace () != -1 || place == -1 || !( Controls ( slot ) & TRANSPONDER ) || !InReach ( slot, PlaceSpot ( place, Now () ), Hold () ) ) return false;
+
+	// A new line over the same way, so the logs are those of every other server
+
+	std::vector <std::string> const way = Way ();
+	Connection *connection = Me ()->GetConnection ();
+	connection->Disconnect ();
+	for ( size_t i = 0; i < way.size (); ++i ) connection->AddVLocation ( way [i].c_str () );
+	connection->AddVLocation ( ip );
+	opening = true;
+	bool const open = Routes::Open ();
+	opening = false;
+	if ( open ) Diary::Write ( "satellite", "link from " + Name ( slot ) + " to " + At ( ip )->name );
+	return open;
+
+}
+
+bool Satellites::CanHopTo ( int slot ) const
+{
+
+	int const place = LinePlace ();
+	if ( place == -1 || slot == LineSlot () || lockreceiver == -1 || !Comp ( slot ) || !( Controls ( slot ) & TRANSPONDER ) ) return false;
+	if ( lockreceiver == NUM_STATIONS ? DishLevel () < 2 : !Rented ( lockreceiver, slot ) ) return false;
+	return Me ()->HasAccount ( satellites [slot].ip.c_str () ) != -1 && InReach ( slot, ReceiverSpot ( lockreceiver ), Hold () ) && InReach ( slot, PlaceSpot ( place, Now () ), Hold () );
+
+}
+
+bool Satellites::HopTo ( int slot )
+{
+
+	if ( !CanHopTo ( slot ) ) return false;
+
+	Connection *connection = Me ()->GetConnection ();
+	size_t const position = connection->vlocations.size () - 2;
+	connection->ReplaceVLocation ( position, satellites [slot].ip.c_str () );
+	lockslot = slot;
+	warned = false;
+
+	char number [16];
+	UplinkSnprintf ( number, sizeof ( number ), "%lu", connection->bounceid );
+	AccessLog *log = new AccessLog ();
+	log->SetProperties ( &(game->GetWorld ()->date), connection->vlocations.get ( position - 1 ), connection->owner->name, LOG_NOTSUSPICIOUS, LOG_TYPE_BOUNCE );
+	log->SetData1 ( connection->GetTarget () );
+	log->SetData2 ( number );
+	Comp ( slot )->logbank.AddLog ( log );
+	Diary::Write ( "satellite", "hopped to " + Name ( slot ) );
+	return true;
+
+}
+
+void Satellites::Cut ( char const *reason )
+{
+
+	Diary::Write ( "satellite", "line cut, " + Name ( LineSlot () ) + ": " + reason );
+	Me ()->GetConnection ()->Disconnect ();
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+	Routes::ShowLost ( reason );
+
+}
+
+void Satellites::UpdateLine ()
+{
+
+	int const slot = LineSlot ();
+	bool const holds = lockslot != -1 && Comp ( lockslot ) && ( lockreceiver != NUM_STATIONS || DishLevel () ) && InReach ( lockslot, ReceiverSpot ( lockreceiver ), Hold () );
+	if ( slot != -1 ) {
+		if ( lockslot != slot )																Cut ( "The receiver has lost the signal." );
+		else if ( !holds )																	Cut ( "The satellite has set." );
+		else if ( LinePlace () != -1 && !InReach ( slot, PlaceSpot ( LinePlace (), Now () ), Hold () ) )	Cut ( "The satellite has set at the other end." );
+		else if ( SecondsLeft () <= PASS_WARNING && !warned ) {
+			warned = true;
+			SgPlaySound ( "sounds/tracebleep.wav", false );
+		}
+	}
+	else warned = false;
+	if ( !holds ) Unlock ();
 
 }
 
@@ -635,12 +1103,15 @@ void Satellites::MoveAll ()
 void Satellites::Update ()
 {
 
+	if ( satellites.empty () ) return;
 	MoveAll ();
+	UpdateLine ();
+	UpdateRents ();
 
 }
 
 // ============================================================================
-// Lines: station;ip and satellite;ip;changed;minutes and place;kind;ip;x;y;known
+// Lines: station;ip and satellite;ip;changed;minutes and place;kind;ip;x;y;known and rent;slot;receiver;start;end;alarm;paid;rung
 
 
 static std::vector <std::string> Fields ( std::string const &line )
@@ -680,11 +1151,23 @@ void Satellites::Load ( DataFormat *data )
 			place.known = fields [5] == "1";
 			places.push_back ( place );
 		}
+		else if ( fields.size () == 8 && fields [0] == "rent" ) {
+			Rent rent;
+			rent.slot = atoi ( fields [1].c_str () );
+			rent.receiver = atoi ( fields [2].c_str () );
+			rent.start = atol ( fields [3].c_str () );
+			rent.end = atol ( fields [4].c_str () );
+			rent.alarm = atol ( fields [5].c_str () );
+			rent.paid = fields [6] == "1";
+			rent.rung = fields [7] == "1";
+			if ( rent.slot >= 0 && rent.slot < NUM_SATELLITES && rent.receiver >= 0 && rent.receiver <= NUM_STATIONS ) rents.push_back ( rent );
+		}
 	}
 	if ( satellites.size () != NUM_SATELLITES || stations.size () != NUM_STATIONS ) {		// An older world.  It gets them anew
 		satellites.clear ();
 		stations.clear ();
 		places.clear ();
+		rents.clear ();
 	}
 
 }
@@ -697,6 +1180,8 @@ void Satellites::Save ( DataFormat *data ) const
 	for ( size_t i = 0; i < stations.size (); ++i ) text << "station;" << stations [i] << "\n";
 	for ( size_t i = 0; i < satellites.size (); ++i ) text << "satellite;" << satellites [i].ip << ";" << satellites [i].orbit.changed << ";" << satellites [i].orbit.minutes << "\n";
 	for ( size_t i = 0; i < places.size (); ++i ) text << "place;" << places [i].kind << ";" << places [i].ip << ";" << places [i].x << ";" << places [i].y << ";" << ( places [i].known ? 1 : 0 ) << "\n";
+	for ( size_t i = 0; i < rents.size (); ++i )
+		text << "rent;" << rents [i].slot << ";" << rents [i].receiver << ";" << rents [i].start << ";" << rents [i].end << ";" << rents [i].alarm << ";" << rents [i].paid << ";" << rents [i].rung << "\n";
 	data->insert ( "satellites", text.str ().c_str (), DataFormat::TYPE_STRING );
 
 }

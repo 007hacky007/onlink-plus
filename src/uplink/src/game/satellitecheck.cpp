@@ -18,6 +18,7 @@
 #undef protected
 #include "world/generator/orbits.h"
 #include "world/generator/satellitetexts.h"
+#include "world/computer/computerscreen/messagescreen.h"
 
 static long const DAYS60 = 60 * 86400L;
 static long const START = 638323200L;					// 2020-03-24, when a game begins
@@ -311,6 +312,27 @@ static void WorldPasses ()
 
 }
 
+// Nobody fills them: no ordinary files and visitors, however long they wait
+
+static void WorldQuiet ()
+{
+
+	Satellites const &sats = TheSatellites ();
+	std::vector <std::string> all = sats.stations;
+	for ( size_t i = 0; i < sats.satellites.size (); ++i ) all.push_back ( sats.satellites [i].ip );
+	for ( size_t i = 0; i < sats.places.size (); ++i ) all.push_back ( sats.places [i].ip );
+	int files = 0, logs = 0;
+	for ( size_t i = 0; i < all.size (); ++i ) {
+		Computer *comp = Of ( all [i] );
+		int const before = comp->databank.NumDataFiles (), logsbefore = comp->logbank.logs.used ();
+		for ( int j = 0; j < 5000; ++j ) comp->Update ();
+		files += comp->databank.NumDataFiles () - before;
+		logs += comp->logbank.logs.used () - logsbefore;
+	}
+	printf ( "Driver: check satellite quiet %d files, %d logs\n", files, logs );
+
+}
+
 static bool NoticedOne ( Computer *comp )
 {
 
@@ -417,11 +439,383 @@ static void WorldSteps ( std::string const &step )
 	if ( step == "list" )			WorldList ();
 	else if ( step == "passes" )	WorldPasses ();
 	else if ( step == "draws" )		WorldDraws ();
+	else if ( step == "quiet" )		WorldQuiet ();
 	else if ( step == "noticed" )	printf ( "Driver: check satellite noticed satellite %d place %d\n", NoticedOne ( sats.Comp ( 1 ) ), NoticedOne ( Of ( sats.places [0].ip ) ) );
 	else if ( step == "pages" ) {
 		for ( size_t i = 0; i < sats.satellites.size (); ++i ) Pages ( sats.satellites [i].ip );
 		for ( size_t i = 0; i < sats.stations.size (); ++i ) Pages ( sats.stations [i] );
 		for ( size_t i = 0; i < sats.places.size (); ++i ) Pages ( sats.places [i].ip );
+	}
+
+}
+
+// ============================================================================
+// The line
+
+static long Now ()
+{
+
+	return Orbits::Seconds ( &(game->GetWorld ()->date) );
+
+}
+
+static void SetClock ( long seconds )
+{
+
+	Orbits::SetDate ( game->GetWorld ()->date, seconds );
+
+}
+
+static void GiveLogin ( Computer *comp )
+{
+
+	Me ()->GiveOrRemoveCode ( comp->ip, RECORDBANK_ADMIN, ( (LogInRecord *) comp->recordbank.GetRecordFromName ( RECORDBANK_ADMIN ) )->getPassword () );
+
+}
+
+static Connection *Line ()
+{
+
+	return Me ()->GetConnection ();
+
+}
+
+struct Chosen
+{
+	int station, slot, place;
+	Orbits::Pass pass;
+};
+
+// The next pass that fits, station alone or with a place
+
+static Chosen Choose ( bool withplace, int version )
+{
+
+	Satellites const &sats = TheSatellites ();
+	Chosen best;
+	best.station = -1;
+	long const from = Now () + 1000;
+	for ( int station = 0; station < NUM_STATIONS; ++station )
+		for ( int slot = 0; Satellites::Listed ( slot ); ++slot )
+			for ( int place = 0; place < ( withplace ? (int) sats.places.size () : 1 ); ++place ) {
+				if ( withplace && ( !( Satellites::Controls ( slot ) & Satellites::TRANSPONDER ) || !sats.places [place].known ) ) continue;
+				Orbits::Spot const here = sats.ReceiverSpot ( station ), there = withplace ? sats.PlaceSpot ( place, from ) : here;
+				Orbits::Pass pass;
+				if ( !Orbits::NextPass ( sats.satellites [slot].orbit, here, there, Satellites::HoldOf ( version ), SATELLITE_LEAST_PASS, from, from + 86400, pass ) ) continue;
+				if ( pass.start < from || ( best.station != -1 && pass.start >= best.pass.start ) ) continue;
+				best.station = station;
+				best.slot = slot;
+				best.place = withplace ? place : -1;
+				best.pass = pass;
+			}
+	return best;
+
+}
+
+static void GiveMoney ()
+{
+
+	if ( Me ()->GetBalance () < 20000 ) Me ()->ChangeBalance ( 20000, "Test" );
+
+}
+
+static bool OpenTo ( Chosen const &chosen, bool hop = true )
+{
+
+	Satellites const &sats = TheSatellites ();
+	if ( Line ()->Connected () ) Line ()->Disconnect ();
+	Line ()->Reset ();
+	if ( hop ) Line ()->AddVLocation ( IP_INTERNIC );
+	Line ()->AddVLocation ( sats.stations [chosen.station].c_str () );
+	Line ()->AddVLocation ( sats.satellites [chosen.slot].ip.c_str () );
+	Me ()->SaveConnection ();
+	return Routes::Open ();
+
+}
+
+// Rented, locked and connected, twenty seconds after the rise
+
+static Chosen Visit ( bool withplace, int version, bool open = true )
+{
+
+	GiveMoney ();
+	Chosen const chosen = Choose ( withplace, version );
+	SetClock ( chosen.pass.start + 20 );
+	TheSatellites ().RentPass ( chosen.station, chosen.slot, Now () );
+	TheSatellites ().Lock ( chosen.station, chosen.slot, version );
+	if ( open ) OpenTo ( chosen );
+	return chosen;
+
+}
+
+static std::string Page ( bool title )
+{
+
+	MessageScreen const *page = (MessageScreen *) At ( IP_LOCALHOST )->GetComputerScreen ( 23 );
+	return !page ? "" : title ? page->maintitle : page->textmessage;
+
+}
+
+static int LogsIn ( std::string const &ip )
+{
+
+	return Of ( ip )->logbank.logs.used ();
+
+}
+
+static void LinkRefuse ( std::string const &what )
+{
+
+	Satellites &sats = TheSatellites ();
+	GiveMoney ();
+	Chosen const chosen = Choose ( false, 1 );
+	SetClock ( chosen.pass.start + 20 );
+	sats.Unlock ();
+	if ( what == "nolock" ) sats.RentPass ( chosen.station, chosen.slot, Now () );
+	if ( what != "nolock" ) sats.Lock ( chosen.station, chosen.slot, 1 );
+
+	std::string const station = sats.stations [chosen.station], satellite = sats.satellites [chosen.slot].ip, place = sats.places [0].ip;
+	std::vector <std::string> way ( 1, IP_INTERNIC );
+	if ( what == "place" || what == "saved" ) way.push_back ( place );
+	else if ( what == "between" ) way.push_back ( satellite );
+	else { way.push_back ( station ); way.push_back ( satellite ); }
+	if ( what == "hop" ) way.push_back ( IP_ACADEMICDATABASE );
+
+	int const before = LogsIn ( IP_INTERNIC ) + LogsIn ( station ) + LogsIn ( satellite ) + LogsIn ( place );
+	Line ()->Reset ();
+	for ( size_t i = 0; i < way.size (); ++i ) Line ()->AddVLocation ( way [i].c_str () );
+	if ( what == "saved" ) {
+		Me ()->SaveConnection ();
+		Line ()->Reset ();
+		Me ()->LoadConnection ();
+	}
+	Routes::Open ();
+	int const after = LogsIn ( IP_INTERNIC ) + LogsIn ( station ) + LogsIn ( satellite ) + LogsIn ( place );
+	printf ( "Driver: check satellite refused %s: %s;%s;%d new logs;%s\n", what.c_str (), Page ( false ).c_str (), Me ()->IsConnected () ? "open" : "closed", after - before,
+			 Line ()->GetSize () == (int) way.size () + 1 ? "route stays" : "route is gone" );
+	Line ()->Reset ();
+
+}
+
+static void LinkMap ()
+{
+
+	Satellites const &sats = TheSatellites ();
+	Line ()->Reset ();
+	Line ()->AddOrRemoveVLocation ( sats.places [0].ip.c_str () );
+	printf ( "Driver: check satellite map place: %s\n", Line ()->GetSize () == 1 ? sats.RefusesOnMap ( Line (), sats.places [0].ip.c_str () ).c_str () : "added" );
+	Line ()->AddOrRemoveVLocation ( sats.satellites [0].ip.c_str () );
+	Line ()->AddOrRemoveVLocation ( IP_INTERNIC );
+	printf ( "Driver: check satellite map behind: %s\n", Line ()->GetSize () == 2 ? sats.RefusesOnMap ( Line (), IP_INTERNIC ).c_str () : "added" );
+	Line ()->Reset ();
+
+}
+
+static void LinkRent ()
+{
+
+	Satellites &sats = TheSatellites ();
+	GiveMoney ();
+	Chosen const chosen = Choose ( false, 1 );
+	int const before = Me ()->GetBalance ();
+	bool const rented = sats.RentPass ( chosen.station, chosen.slot, chosen.pass.start + 20 ), again = sats.RentPass ( chosen.station, chosen.slot, chosen.pass.start + 20 );
+	int const paid = before - Me ()->GetBalance ();
+	SetClock ( chosen.pass.start + 20 );
+	sats.Lock ( chosen.station, chosen.slot, 1 );
+	std::string const station = sats.stations [chosen.station], satellite = sats.satellites [chosen.slot].ip;
+	int const logs [3] = { LogsIn ( IP_INTERNIC ), LogsIn ( station ), LogsIn ( satellite ) };
+	bool const open = OpenTo ( chosen );
+	printf ( "Driver: check satellite rent %d credits;%s;%s;%s;logs: hop %d station %d satellite %d\n", rented ? paid : -1, again ? "twice" : "twice is not possible", open && Me ()->IsConnected () ? "open" : "closed",
+			 game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetOBJECTID () == OID_USERIDSCREEN ? "login page" : "other page",
+			 LogsIn ( IP_INTERNIC ) - logs [0], LogsIn ( station ) - logs [1], LogsIn ( satellite ) - logs [2] );
+	Leave ();
+
+}
+
+static void LinkCut ( int version )
+{
+
+	Satellites &sats = TheSatellites ();
+	Chosen const chosen = Visit ( false, version );
+	Line ()->traceinprogress = true;
+	int warned = -1;
+	while ( Me ()->IsConnected () && Now () < chosen.pass.end + 600 ) {
+		SetClock ( Now () + 1 );
+		int const left = sats.SecondsLeft ();
+		sats.Update ();
+		if ( sats.warned && warned == -1 ) warned = left;
+	}
+	printf ( "Driver: check satellite cut %d: warned at %d s;%.2f;%s;%s\n", version, warned, Orbits::Distance ( sats.Position ( chosen.slot, Now () ), sats.ReceiverSpot ( chosen.station ) ),
+			 Page ( true ).c_str (), Line ()->TraceInProgress () ? "trace" : "no trace" );
+
+}
+
+static void LinkPlace ()
+{
+
+	Satellites &sats = TheSatellites ();
+	Chosen const chosen = Visit ( true, 1 );
+	std::string const satellite = sats.satellites [chosen.slot].ip, place = sats.places [chosen.place].ip;
+	bool const open = sats.OpenLink ( place.c_str () ) && sats.LinePlace () == chosen.place;
+	bool const login = game->GetInterface ()->GetRemoteInterface ()->GetComputerScreen ()->GetOBJECTID () == OID_USERIDSCREEN;
+	bool bounced = false, from = false;
+	LogBank const &up = Of ( satellite )->logbank, &down = Of ( place )->logbank;
+	for ( size_t i = 0; i < up.logs.size (); ++i ) if ( up.logs.valid (i) && up.logs.get (i)->TYPE == LOG_TYPE_BOUNCE && place == up.logs.get (i)->data1 ) bounced = true;
+	for ( size_t i = 0; i < down.logs.size (); ++i ) if ( down.logs.valid (i) && down.logs.get (i)->TYPE == LOG_TYPE_CONNECTIONOPENED && satellite == down.logs.get (i)->fromip ) from = true;
+	Leave ();
+	Me ()->LoadConnection ();
+	printf ( "Driver: check satellite place %s;%s;%s;%s;%s\n", open ? "open" : "closed", login ? "login page" : "other page", from ? "from the satellite" : "from elsewhere", bounced ? "bounce logged" : "no bounce",
+			 satellite == Line ()->GetTarget () ? "route ends with the satellite" : "other route" );
+	Line ()->Reset ();
+
+}
+
+static void LinkHop ()
+{
+
+	// Two with a transponder over the same two places, for a minute at least
+
+	Satellites &sats = TheSatellites ();
+	GiveMoney ();
+	float const radius = Satellites::HoldOf ( 3 );
+	for ( int station = 0; station < NUM_STATIONS; ++station )
+		for ( int place = 0; place < (int) sats.places.size (); ++place )
+			for ( int one = 0; one < 7; ++one )
+				for ( int two = 0; two < 7; ++two ) {
+					if ( one == two || one == 4 || one == 5 || two == 4 || two == 5 ) continue;
+					Orbits::Spot const here = sats.ReceiverSpot ( station ), there = sats.PlaceSpot ( place, Now () );
+					if ( Orbits::Distance ( here, there ) > 50 ) continue;
+					Orbits::Pass first, second;
+					if ( !Orbits::NextPass ( sats.satellites [one].orbit, here, there, radius, SATELLITE_LEAST_PASS, Now () + 1000, Now () + 86400, first ) ||
+						 !Orbits::NextPass ( sats.satellites [two].orbit, here, there, radius, SATELLITE_LEAST_PASS, first.start, first.end, second ) ) continue;
+					long const both = std::max ( first.start, second.start );
+					if ( std::min ( first.end, second.end ) - both < 60 ) continue;
+
+					SetClock ( both + 10 );
+					Chosen chosen;
+					chosen.station = station;
+					chosen.slot = one;
+					chosen.place = place;
+					sats.RentPass ( station, one, Now () );
+					sats.Lock ( station, one, 3 );
+					OpenTo ( chosen );
+					sats.OpenLink ( sats.places [place].ip.c_str () );
+					Line ()->traceinprogress = true;
+					Line ()->traceprogress = 1;
+
+					sats.RentPass ( station, two, Now () );
+					printf ( "Driver: check satellite hop without login: %s\n", sats.CanHopTo ( two ) ? "yes" : "no" );
+					sats.rents.pop_back ();
+					GiveLogin ( sats.Comp ( two ) );
+					printf ( "Driver: check satellite hop without rent: %s\n", sats.CanHopTo ( two ) ? "yes" : "no" );
+					sats.RentPass ( station, two, Now () );
+					int const logs = LogsIn ( sats.satellites [two].ip ), size = Line ()->GetSize ();
+					bool const hopped = sats.HopTo ( two );
+					sats.Update ();
+					printf ( "Driver: check satellite hop with both: %s;%s;%s;%d log up there;%s\n", hopped ? "yes" : "no", sats.LinePlace () == place ? "same place" : "other place",
+							 Line ()->TraceInProgress () && Line ()->traceprogress == 1 ? "trace goes on" : "trace is gone", LogsIn ( sats.satellites [two].ip ) - logs,
+							 sats.LineSlot () == two && Line ()->GetSize () == size ? "route says the new one" : "route is wrong" );
+					Line ()->traceinprogress = false;
+					Leave ();
+					return;
+				}
+	printf ( "Driver: check satellite hop nowhere\n" );
+
+}
+
+static void LinkSteps ( std::string const &step )
+{
+
+	Satellites &sats = TheSatellites ();
+	std::string const name = step.substr ( 0, step.find ( ':' ) ), value = step.find ( ':' ) == std::string::npos ? "" : step.substr ( step.find ( ':' ) + 1 );
+
+	if ( name == "refuse" )			LinkRefuse ( value );
+	else if ( name == "map" )		LinkMap ();
+	else if ( name == "rent" )		LinkRent ();
+	else if ( name == "cut" )		LinkCut ( atoi ( value.c_str () ) );
+	else if ( name == "place" )		LinkPlace ();
+	else if ( name == "hop" )		LinkHop ();
+	else if ( name == "chaos" ) {
+		int can = 0;
+		for ( size_t i = 0; i < sats.satellites.size (); ++i ) can += game->GetWorld ()->GetVLocation ( sats.satellites [i].ip.c_str () )->canBounceThrough ();
+		for ( size_t i = 0; i < sats.places.size (); ++i ) can += game->GetWorld ()->GetVLocation ( sats.places [i].ip.c_str () )->canBounceThrough ();
+		printf ( "Driver: check satellite chaos %d of %d can be a hop\n", can, (int) ( sats.satellites.size () + sats.places.size () ) );
+	}
+	else if ( name == "unlisted" ) {
+		GiveMoney ();
+		int const before = Me ()->GetBalance ();
+		int rented = 0, tried = 0;
+		for ( int station = 0; station < NUM_STATIONS; ++station )
+			for ( int slot = 7; slot < NUM_SATELLITES; ++slot ) {
+				Orbits::Spot const here = sats.ReceiverSpot ( station );
+				Orbits::Pass pass;
+				if ( !Orbits::NextPass ( sats.satellites [slot].orbit, here, here, 60, 60, Now (), Now () + 3 * 86400, pass ) ) continue;
+				++tried;
+				if ( sats.RentPass ( station, slot, pass.start + 5 ) ) ++rented;
+			}
+		printf ( "Driver: check satellite unlisted %d of %d rented, %d credits\n", rented, tried, before - Me ()->GetBalance () );
+	}
+	else if ( name == "poor" ) {
+		Me ()->ChangeBalance ( 499 - Me ()->GetBalance (), "Test" );
+		Chosen const chosen = Choose ( false, 1 );
+		bool const rented = sats.RentPass ( chosen.station, chosen.slot, chosen.pass.start + 5 );
+		printf ( "Driver: check satellite poor %s, %d credits left\n", rented ? "rented" : "not rented", Me ()->GetBalance () );
+	}
+	else if ( name == "close" ) {
+		Visit ( false, 1 );
+		sats.Unlock ();
+		sats.Update ();
+		printf ( "Driver: check satellite close %s\n", Me ()->IsConnected () ? "still open" : Page ( true ).c_str () );
+	}
+	else if ( name == "affair" ) {
+		sats.rents.clear ();
+		bool const before = Affairs::MustWait ( 0 );
+		Chosen const chosen = Visit ( false, 1, false );
+		bool const during = Affairs::MustWait ( 0 );
+		SetClock ( chosen.pass.end + 300 );
+		sats.Update ();
+		printf ( "Driver: check satellite affair without %d, during the pass %d, after it %d\n", before, during, Affairs::MustWait ( 0 ) );
+	}
+	else if ( name == "without" ) {
+		sats.rents.clear ();
+		bool const before = sats.NextStop () != 0;
+		Chosen const chosen = Choose ( false, 1 );
+		sats.RentPass ( chosen.station, chosen.slot, chosen.pass.start + 5 );
+		bool const rented = sats.NextStop () != 0;
+		SetClock ( chosen.pass.end + 300 );
+		sats.Update ();
+		printf ( "Driver: check satellite without before %d, rented %d, over %d\n", before, rented, sats.NextStop () != 0 );
+	}
+	else if ( name == "timetable" ) {
+		std::vector <Orbits::Pass> const passes = sats.Timetable ( 0, 10 );
+		for ( size_t i = 0; i < passes.size (); ++i ) {
+			std::vector <int> const reached = sats.Reaches ( 0, passes [i] );
+			std::string places;
+			for ( size_t j = 0; j < reached.size (); ++j ) places += Of ( sats.places [reached [j]].ip )->name;
+			printf ( "Driver: check satellite timetable %d;%ld;%ld;%s\n", passes [i].slot, passes [i].start, passes [i].end, places.c_str () );
+		}
+		sats.RentPass ( 0, passes [2].slot, passes [2].start + 5 );
+		Route ( Of ( sats.stations [0] ), 2 );
+		game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 2 );
+	}
+	else if ( name == "clock" ) {
+		if ( Me ()->IsConnected () ) Leave ();
+		sats.rents.clear ();
+		GiveMoney ();
+		SetClock ( Now () + 3600 );
+		Chosen chosen;
+		chosen.station = chosen.slot = 0;
+		Orbits::Spot const here = sats.ReceiverSpot ( 0 );
+		Orbits::NextPass ( sats.satellites [0].orbit, here, here, Satellites::HoldOf ( 1 ), SATELLITE_LEAST_PASS, Now () + 5 * 3600, Now () + 2 * 86400, chosen.pass );
+		SetClock ( chosen.pass.start - 3 * 3600 );
+		for ( int i = 0; i < 50; ++i ) game->GetWorld ()->Update ();
+		sats.RentPass ( chosen.station, chosen.slot, chosen.pass.start + 5 );
+		game->SetGameSpeed ( atoi ( value.c_str () ) );
+	}
+	else if ( name == "time" ) {
+		long const left = sats.rents.empty () ? -1 : sats.rents [0].alarm + PASS_WARNING - Now ();
+		printf ( "Driver: check satellite time %s: %ld %d\n", value.c_str (), left, game->GameSpeed () );
+		game->SetGameSpeed ( 1 );
 	}
 
 }
@@ -435,6 +829,7 @@ void SatelliteCheck ( char const *what, char const *step )
 	std::string const name = what;
 	if ( name == "orbits" )			OrbitCheck ( step );
 	else if ( name == "world" )		WorldSteps ( step );
+	else if ( name == "link" )		LinkSteps ( step );
 	else							printf ( "Driver: check satellite %s is unknown\n", what );
 
 }
