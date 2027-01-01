@@ -41,6 +41,8 @@ public:
 	{
 		std::string ip;
 		Orbits::Orbit orbit;														// And how somebody has changed it
+		bool found;																	// Was locked once.  Only matters for those that are not listed
+		Satellite () : found (false) {}
 	};
 
 	struct Place
@@ -141,6 +143,7 @@ public:
 	int Locked () const { return lockslot; }										// -1 = nothing
 	int LockedReceiver () const { return lockreceiver; }
 	float Hold () const;															// Radius, of the tuner that runs
+	float Speed () const;															// Mq a second that the line carries now
 	bool InReach ( int slot, Orbits::Spot const &spot, float radius ) const;
 
 	// The line of the player

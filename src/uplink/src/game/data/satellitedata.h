@@ -66,5 +66,8 @@ extern StationDef const SATELLITE_STATIONS_DEFCON [NUM_STATIONS];		// On the two
 #define PASS_WARNING			60						// Seconds: the clock stops so long before, and the warning comes so long before the end
 #define TIMETABLE_LEAST			120						// Shorter passes are not in it
 
+extern int const TUNER_LOCK [3];						// Seconds until each version has locked a signal
+extern int const LINK_SPEED [3];						// Mq a second at best: station, Tracking Dish, Phased Array
+
 
 #endif

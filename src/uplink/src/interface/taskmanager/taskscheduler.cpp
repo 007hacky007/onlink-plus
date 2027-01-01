@@ -75,7 +75,7 @@ bool TaskScheduler::NeedsTime ( char const *name )
 	static char const *const others [] = {
 		NAME, "Trace_Tracker", "File_Viewer", "Note_Viewer", "Intruder", "PC_TraceBack", "Ping", "Traceroute", "Latency_Masker", "Night_Shift",
 		"Long_Ear", "Motion_Sensor", "Darwin_Monitor", "Uplink_Agent_List", "Tutorial", "Trace_Jammer", "Deep_Freeze", "Skeleton_Key",
-		"Token_Cloner", "IP_Lookup" };
+		"Token_Cloner", "IP_Lookup", "SDR_Tuner" };
 	for ( size_t i = 0; i < sizeof ( others ) / sizeof ( others [0] ); ++i ) if ( strcmp ( name, others [i] ) == 0 ) return false;
 	return strstr ( name, "_Bypass" ) == NULL;
 

@@ -9,12 +9,32 @@
 
 #ifndef MOD_PORT
 
+#include <math.h>
+
+#include <GL/gl.h>
+
+#include "stdafx.h"
+
+#include "eclipse.h"
+#include "interface/localinterface/localinterfacescreen.h"
+#include "interface/localinterface/worldmap/rectangle.h"
+
+#define protected public
+#include "interface/localinterface/worldmap/worldmap_interface.h"
+#undef protected
+
 #include "game/checktools.h"
+
+#include "interface/localinterface/hud_interface.h"
+#include "interface/localinterface/localinterface.h"
 
 #include "game/data/satellitedata.h"
 #define protected public
 #include "world/generator/satellites.h"
 #include "interface/taskmanager/traceroute.h"
+#include "interface/taskmanager/sdrtuner.h"
+#include "interface/localinterface/worldmap/satellitemap.h"
+#include "interface/localinterface/worldmap/worldmap_layout.h"
 #undef protected
 #include "world/generator/orbits.h"
 #include "world/generator/satellitetexts.h"
@@ -821,6 +841,279 @@ static void LinkSteps ( std::string const &step )
 }
 
 // ============================================================================
+// Tuner and map
+
+static void Take ( char const *title, int version )
+{
+
+	DataBank &memory = Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
+	for ( int i = 0; i < NUM_STARTINGSOFTWAREUPGRADES; ++i ) {
+		ComputerUpgrade const *upgrade = &SOFTWARE_UPGRADES [i];
+		if ( strcmp ( upgrade->name, title ) != 0 || upgrade->data != version ) continue;
+		Data *data = new Data ();
+		data->SetTitle ( title );
+		data->SetDetails ( DATATYPE_PROGRAM, upgrade->size, 0, 0, 0, (float) version, upgrade->TYPE );
+		if ( !memory.insert ( data ) ) { memory.setSize ( memory.GetSize () + upgrade->size + 2 ); memory.insert ( data ); }
+	}
+
+}
+
+static SdrTuner *Tuner ()
+{
+
+	return (SdrTuner *) SvbGetTask ( "SDR_Tuner" );
+
+}
+
+static SdrTuner *NewTuner ( int version )
+{
+
+	if ( Tuner () ) SvbRemoveTask ( Tuner () );
+	game->GetInterface ()->GetTaskManager ()->RunSoftware ( "SDR_Tuner", (float) version );
+	Tuner ()->lastdraw = 0;
+	Tuner ()->Tick ( 1 );
+	return Tuner ();
+
+}
+
+static std::string Says ( char const *part )
+{
+
+	EclButton const *button = EclGetButton ( Tuner ()->PartName ( part ).c_str () );
+	return button ? button->caption : "";
+
+}
+
+static void Seconds ( int count )
+{
+
+	for ( int i = 0; i < count; ++i ) {
+		SetClock ( Now () + 1 );
+		Tuner ()->lastdraw = 0;
+		Tuner ()->Tick ( 1 );
+		TheSatellites ().Update ();
+	}
+
+}
+
+// A station that is rented now, whatever passes there
+
+static void RentNow ( int receiver, int slot, long seconds )
+{
+
+	Satellites::Rent rent;
+	rent.slot = slot;
+	rent.receiver = receiver;
+	rent.start = Now () - 10;
+	rent.end = Now () + seconds;
+	rent.alarm = rent.start;
+	rent.paid = rent.rung = true;
+	TheSatellites ().rents.clear ();
+	TheSatellites ().rents.push_back ( rent );
+
+}
+
+static void PassOf ( int slot, int receiver, float radius, Orbits::Pass &pass )
+{
+
+	Satellites const &sats = TheSatellites ();
+	Orbits::Spot const here = sats.ReceiverSpot ( receiver );
+	Orbits::NextPass ( sats.satellites [slot].orbit, here, here, radius, SATELLITE_LEAST_PASS, Now () + 1000, Now () + 10 * 86400, pass );
+
+}
+
+static WorldMapInterface &Map ()
+{
+
+	return game->GetInterface ()->GetLocalInterface ()->GetHUD ()->wmi;
+
+}
+
+static EclButton *Dot ( int slot )
+{
+
+	char name [32];
+	UplinkSnprintf ( name, sizeof ( name ), "satellitemap %d", slot );
+	return EclGetButton ( name );
+
+}
+
+static int Dots ()
+{
+
+	int count = 0;
+	for ( int slot = 0; slot < NUM_SATELLITES; ++slot ) if ( Dot ( slot ) ) ++count;
+	return count;
+
+}
+
+static int MapTime ()
+{
+
+	double const begin = EclGetAccurateTime ();
+	for ( int i = 0; i < 200; ++i ) {
+		Map ().Update ();
+		WorldMapInterface::DrawWorldMapLarge ( EclGetButton ( "worldmap_largemap" ), false, false );
+		glFinish ();
+	}
+	return (int) ( EclGetAccurateTime () - begin );
+
+}
+
+static int dotx [NUM_SATELLITES], doty [NUM_SATELLITES], timebefore = 0;
+
+static void ScreenSteps ( std::string const &step )
+{
+
+	Satellites &sats = TheSatellites ();
+	std::string const name = step.substr ( 0, step.find ( ':' ) );
+	int const value = step.find ( ':' ) == std::string::npos ? 0 : atoi ( step.substr ( step.find ( ':' ) + 1 ).c_str () );
+
+	if ( name == "none" ) {
+		sats.rents.clear ();
+		NewTuner ( 1 );
+		printf ( "Driver: check satellite none %s\n", Says ( "receiver" ).c_str () );
+	}
+	else if ( name == "tuner" ) {
+		Chosen const chosen = Visit ( false, value, false );
+		sats.Unlock ();
+		SdrTuner *tuner = NewTuner ( value );
+		int const slot = tuner->SignalAt ( SdrTuner::Column ( chosen.slot, tuner->receiver, Now () ) );
+		tuner->Choose ( slot );
+		int seconds = 0;
+		for ( ; seconds < 60 && sats.Locked () == -1; ++seconds ) Seconds ( 1 );
+		printf ( "Driver: check satellite tuner %d: %d s, %s\n", value, seconds, sats.Locked () == chosen.slot && Says ( "signal" ).find ( sats.Name ( chosen.slot ) + "   locked" ) != std::string::npos ? "right one" : "another one" );
+	}
+	else if ( name == "faint" ) {
+		Orbits::Pass pass;
+		PassOf ( 7, 0, 50, pass );
+		SetClock ( ( pass.start + pass.end ) / 2 - 30 );
+		RentNow ( 0, 0, 600 );
+		std::string text;
+		for ( int version = 1; version <= 3; ++version ) {
+			SdrTuner *tuner = NewTuner ( version );
+			bool const seen = tuner->SignalAt ( SdrTuner::Column ( 7, 0, Now () ) ) == 7;
+			text += std::string ( version == 1 ? "v1 " : version == 2 ? ", v2 " : ", v3 " ) + ( seen ? tuner->NameOf ( 7 ) : "no" );
+		}
+		Tuner ()->Choose ( 7 );
+		Seconds ( 8 );
+		printf ( "Driver: check satellite faint %s, then %s\n", text.c_str (), Tuner ()->NameOf ( 7 ).substr ( 0, 5 ).c_str () );
+	}
+	else if ( name == "weak" ) {
+		Orbits::Pass pass;
+		PassOf ( 0, 0, 60, pass );
+		SetClock ( pass.end + 20 );
+		RentNow ( 0, 0, 600 );
+		SdrTuner *tuner = NewTuner ( 1 );
+		bool const seen = SdrTuner::Strength ( 0, 0, 1, Now () ) > 0;
+		tuner->Choose ( 0 );
+		Seconds ( 15 );
+		printf ( "Driver: check satellite weak %s, %s\n", seen ? "seen" : "not seen", sats.Locked () != -1 ? "locked" : Says ( "signal" ) == "> The signal is too weak" ? "too weak" : Says ( "signal" ).c_str () );
+	}
+	else if ( name == "closed" ) {
+		Chosen const chosen = Visit ( false, 1, false );
+		sats.Unlock ();
+		NewTuner ( 1 )->Choose ( chosen.slot );
+		Seconds ( 14 );
+		bool const locked = sats.Locked () != -1;
+		SvbRemoveTask ( Tuner () );
+		printf ( "Driver: check satellite closed %s, then %s\n", locked ? "locked" : "nothing", sats.Locked () != -1 ? "locked" : "nothing" );
+	}
+	else if ( name == "two" ) {
+		TaskManager *tasks = game->GetInterface ()->GetTaskManager ();
+		int versions [3];
+		NewTuner ( 1 );
+		versions [0] = (int) Tuner ()->version;
+		for ( int i = 1; i < 3; ++i ) {
+			tasks->RunSoftware ( "SDR_Tuner", i == 1 ? 3.0f : 1.0f );
+			versions [i] = (int) Tuner ()->version;
+		}
+		int count = 0;
+		LList <TaskWrapper *> *all = SvbGetTaskList ();
+		for ( size_t i = 0; i < all->size (); ++i ) if ( all->valid (i) && strcmp ( all->get (i)->name, "SDR_Tuner" ) == 0 ) ++count;
+		printf ( "Driver: check satellite two v%d, then v%d, then v%d, %d window\n", versions [0], versions [1], versions [2], count );
+	}
+	else if ( name == "show" ) {
+		Chosen const chosen = Visit ( false, 2, false );
+		sats.Unlock ();
+		SetClock ( ( chosen.pass.start + chosen.pass.end ) / 2 - 60 );
+		for ( int i = 0; i < 50; ++i ) game->GetWorld ()->scheduler.Update ();
+		Take ( "SDR_Tuner", 2 );
+		NewTuner ( 2 )->MoveTo ( 500, 250, 0 );
+		Tuner ()->Choose ( chosen.slot );
+	}
+	else if ( name == "open" ) WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_LARGE );
+	else if ( name == "plain" ) {
+		WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_LARGE );
+		for ( int i = 0; i < 3; ++i ) Map ().Update ();
+		timebefore = MapTime ();
+		int shown = 1;
+		for ( size_t i = 0; i < Me ()->links.size (); ++i ) if ( game->GetWorld ()->GetVLocation ( Me ()->links.get (i) )->displayed ) ++shown;
+		printf ( "Driver: check satellite plain %d satellites, %s\n", Dots (), Map ().layout->GetLocations ().used () == (size_t) shown ? "same labels" : "other labels" );
+		WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_SMALL );
+	}
+	else if ( name == "dots" ) {
+		int fixed = 0;
+		for ( int slot = 0; slot < NUM_SATELLITES; ++slot ) {
+			dotx [slot] = Dot ( slot ) ? Dot ( slot )->x : -1;
+			doty [slot] = Dot ( slot ) ? Dot ( slot )->y : -1;
+			if ( EclGetButton ( ( "worldmap " + sats.satellites [slot].ip ).c_str () ) ) ++fixed;
+		}
+		printf ( "Driver: check satellite dots %d satellites, %d of them with a fixed label\n", Dots (), fixed );
+	}
+	else if ( name == "moved" ) {
+		int moved = 0, wrong = 0;
+		Map ().Update ();
+		for ( int slot = 0; slot < NUM_SATELLITES; ++slot ) {
+			if ( !Dot ( slot ) ) continue;
+			if ( Dot ( slot )->x != dotx [slot] || Dot ( slot )->y != doty [slot] ) ++moved;
+			float x, y;
+			Orbits::Spot const spot = sats.Position ( slot, Now () );
+			WorldMapInterface::ToLargeMap ( spot.x, spot.y, x, y );
+			if ( fabsf ( Dot ( slot )->x + 4 - x ) > 1.5f || fabsf ( Dot ( slot )->y + 4 - y ) > 1.5f ) ++wrong;
+		}
+		printf ( "Driver: check satellite moved %d %d\n", moved, wrong );
+	}
+	else if ( name == "click" ) {
+		Line ()->Reset ();
+		Line ()->AddVLocation ( IP_INTERNIC );
+		Dot ( 0 )->MouseUp ();
+		bool const added = Line ()->GetSize () == 3 && sats.satellites [0].ip == Line ()->GetTarget ();
+		Dot ( 1 )->MouseUp ();
+		bool const replaced = Line ()->GetSize () == 3 && sats.satellites [1].ip == Line ()->GetTarget ();
+		Dot ( 1 )->MouseUp ();
+		bool const taken = Line ()->GetSize () == 2;
+		Dot ( 2 )->MouseUp ();
+		Map ().Update ();
+		WorldMapInterfaceLocation *first = Map ().layout->GetLocations ().get ( 0 );
+		Map ().Update ();
+		printf ( "Driver: check satellite click %s, %s, %s, %d labels laid out again\n", added ? "added at the end" : "not added", replaced ? "another one takes its place" : "another one does not", taken ? "again takes it out" : "stays",
+				 first == Map ().layout->GetLocations ().get ( 0 ) ? 0 : 1 );
+	}
+	else if ( name == "zoom" ) {
+		Map ().SetZoom ( 2.5f );
+		Map ().Update ();
+		int outside = 0;
+		EclButton const *map = EclGetButton ( "worldmap_largemap" );
+		for ( int slot = 0; slot < NUM_SATELLITES; ++slot ) {
+			EclButton const *dot = Dot ( slot );
+			if ( dot && ( dot->x < map->x || dot->y < map->y || dot->x + dot->width > map->x + map->width || dot->y + dot->height > map->y + map->height ) ) ++outside;
+		}
+		printf ( "Driver: check satellite zoom %d %d\n", Dots (), outside );
+	}
+	else if ( name == "speed" ) {
+		Map ().SetZoom ( 1.0f );
+		Map ().Update ();
+		printf ( "Driver: check satellite speed %d %d\n", timebefore, MapTime () );
+	}
+	else if ( name == "small" ) {
+		Line ()->Reset ();
+		WorldMapInterface::CreateWorldMapInterface ( WORLDMAP_SMALL );
+	}
+
+}
+
+// ============================================================================
 
 
 void SatelliteCheck ( char const *what, char const *step )
@@ -830,6 +1123,7 @@ void SatelliteCheck ( char const *what, char const *step )
 	if ( name == "orbits" )			OrbitCheck ( step );
 	else if ( name == "world" )		WorldSteps ( step );
 	else if ( name == "link" )		LinkSteps ( step );
+	else if ( name == "screen" )	ScreenSteps ( step );
 	else							printf ( "Driver: check satellite %s is unknown\n", what );
 
 }

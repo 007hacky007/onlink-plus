@@ -37,3 +37,6 @@ StationDef const SATELLITE_STATIONS_DEFCON [NUM_STATIONS] = {
 	{ "Anchorage",	40,		47 },
 	{ "Mumbai",		424,	130 }
 };
+
+int const TUNER_LOCK [3] = { 12, 8, 5 };
+int const LINK_SPEED [3] = { 100, 200, 300 };

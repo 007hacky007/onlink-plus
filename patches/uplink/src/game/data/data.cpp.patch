@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 d881a4fc18def419ffc46a634adb2b38e4e358df0a0dfe0426e24c06e07e2fea
+result-sha256 86a02fc9c2e17a4c59e83a4fde9c2d953bff57c2ff57f999efc87df1ca1afd6f
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -553,7 +553,7 @@ result-sha256 d881a4fc18def419ffc46a634adb2b38e4e358df0a0dfe0426e24c06e07e2fea
 @@ 493 2 2 -
 +							"Proxy_Disable",			6,		10000,	3,		5,	"PROXY DISABLE V5.0\n"
 +                                                                                        "TYPE: software.Disabler\n\n"
-@@ 497 1 133 -
+@@ 497 1 151 -
 +
 +							"Record_Monitor",			15,		12000,	2,		1,	"RECORD MONITOR V1.0\n"
 +                                                                                        "TYPE: software.Other\n\n"
@@ -577,6 +577,24 @@ result-sha256 d881a4fc18def419ffc46a634adb2b38e4e358df0a0dfe0426e24c06e07e2fea
 +                                                                                        "Draws the scan of an eye on a retina scanner. It needs a sample of that eye in your memory\n"
 +                                                                                        "Samples are kept in medical and social records\n"
 +                                                                                        "More than twice as fast as version 1, and a finished print can be used for a week",
++
++							"SDR_Tuner",				15,		9000,	2,		1,	"SDR TUNER V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Listens to satellites over a ground station with a rented pass, or over your own dish\n"
++                                                                                        "Locks a signal in 12 seconds and holds it over 80% of the circle\n"
++                                                                                        "With it the world map shows the satellites and what they reach",
++
++							"SDR_Tuner",				15,		19000,	3,		2,	"SDR TUNER V2.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Listens to satellites over a ground station with a rented pass, or over your own dish\n"
++                                                                                        "Locks a signal in 8 seconds and holds it over 90% of the circle, also faint ones\n"
++                                                                                        "With it the world map shows the satellites and what they reach",
++
++							"SDR_Tuner",				15,		36000,	3,		3,	"SDR TUNER V3.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "Listens to satellites over a ground station with a rented pass, or over your own dish\n"
++                                                                                        "Locks a signal in 5 seconds and holds it over all of the circle, also faint ones\n"
++                                                                                        "With it the world map shows the satellites and what they reach",
 +
 +							"Sentry_Bypass",			5,		5000,	1,		1,	"SENTRY BYPASS V1.0\n"
 +                                                                                        "TYPE: software.Bypasser\n\n"

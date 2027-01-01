@@ -515,7 +515,30 @@ bool Satellites::Lock ( int receiver, int slot, int version )
 	lockslot = slot;
 	lockreceiver = receiver;
 	lockversion = version;
+	if ( !Listed ( slot ) && !satellites [slot].found ) {
+		{
+			CrissCross::System::MutexHolder lock ( &m );
+			satellites [slot].found = true;
+		}
+		Dirty ();
+		Diary::Write ( "satellite", "found " + Name ( slot ) );
+	}
 	return true;
+
+}
+
+float Satellites::Speed () const
+{
+
+	int const slot = LineSlot () != -1 ? LineSlot () : lockslot;
+	if ( slot == -1 || lockreceiver == -1 ) return 0;
+
+	// Best over the middle between both ends, a third at the edge
+
+	Orbits::Spot const here = ReceiverSpot ( lockreceiver ), there = LinePlace () == -1 ? here : PlaceSpot ( LinePlace (), Now () ), spot = Position ( slot, Now () );
+	float const hold = Hold (), least = std::min ( 0.99f, Orbits::Distance ( here, there ) / 2 / hold );
+	float const away = ( std::max ( Orbits::Distance ( here, spot ), Orbits::Distance ( there, spot ) ) / hold - least ) / ( 1 - least );
+	return LINK_SPEED [lockreceiver == NUM_STATIONS ? DishLevel () : 0] * ( 1 - 2 / 3.0f * std::max ( 0.0f, std::min ( 1.0f, away ) ) );
 
 }
 
@@ -1087,7 +1110,7 @@ void Satellites::MoveAll ()
 		VLocation *vl = game->GetWorld ()->GetVLocation ( satellites [i].ip.c_str () );
 		if ( !vl ) continue;
 		Orbits::Spot const spot = Position ( (int) i, now );
-		vl->x = (int) spot.x;
+		vl->x = std::min ( VIRTUAL_WIDTH - 1, (int) spot.x );
 		vl->y = (int) spot.y;
 	}
 	for ( size_t i = 0; i < places.size (); ++i ) {
@@ -1111,7 +1134,7 @@ void Satellites::Update ()
 }
 
 // ============================================================================
-// Lines: station;ip and satellite;ip;changed;minutes and place;kind;ip;x;y;known and rent;slot;receiver;start;end;alarm;paid;rung
+// Lines: station;ip and satellite;ip;changed;minutes;found and place;kind;ip;x;y;known and rent;slot;receiver;start;end;alarm;paid;rung
 
 
 static std::vector <std::string> Fields ( std::string const &line )
@@ -1134,12 +1157,13 @@ void Satellites::Load ( DataFormat *data )
 	while ( std::getline ( lines, line ) ) {
 		std::vector <std::string> const fields = Fields ( line );
 		if ( fields.size () == 2 && fields [0] == "station" ) stations.push_back ( fields [1] );
-		else if ( fields.size () == 4 && fields [0] == "satellite" ) {
+		else if ( fields.size () == 5 && fields [0] == "satellite" ) {
 			Satellite satellite;
 			satellite.ip = fields [1];
 			satellite.orbit = Orbits::Orbit ( (int) satellites.size () );
 			satellite.orbit.changed = atol ( fields [2].c_str () );
 			satellite.orbit.minutes = atoi ( fields [3].c_str () );
+			satellite.found = fields [4] == "1";
 			satellites.push_back ( satellite );
 		}
 		else if ( fields.size () == 6 && fields [0] == "place" ) {
@@ -1178,7 +1202,7 @@ void Satellites::Save ( DataFormat *data ) const
 	CrissCross::System::MutexHolder lock ( &m );
 	std::ostringstream text;
 	for ( size_t i = 0; i < stations.size (); ++i ) text << "station;" << stations [i] << "\n";
-	for ( size_t i = 0; i < satellites.size (); ++i ) text << "satellite;" << satellites [i].ip << ";" << satellites [i].orbit.changed << ";" << satellites [i].orbit.minutes << "\n";
+	for ( size_t i = 0; i < satellites.size (); ++i ) text << "satellite;" << satellites [i].ip << ";" << satellites [i].orbit.changed << ";" << satellites [i].orbit.minutes << ";" << satellites [i].found << "\n";
 	for ( size_t i = 0; i < places.size (); ++i ) text << "place;" << places [i].kind << ";" << places [i].ip << ";" << places [i].x << ";" << places [i].y << ";" << ( places [i].known ? 1 : 0 ) << "\n";
 	for ( size_t i = 0; i < rents.size (); ++i )
 		text << "rent;" << rents [i].slot << ";" << rents [i].receiver << ";" << rents [i].start << ";" << rents [i].end << ";" << rents [i].alarm << ";" << rents [i].paid << ";" << rents [i].rung << "\n";

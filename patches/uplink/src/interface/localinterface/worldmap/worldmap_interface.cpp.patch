@@ -1,11 +1,14 @@
 uplink-patch 2
 file uplink/src/interface/localinterface/worldmap/worldmap_interface.cpp
 base-sha256 820cc063deda547665c99d85c50f4c32a47b743d3e0719562743a619cd589140
-result-sha256 ca35beed3cb76b1b5fe4c8c23983d89825cb02d3c38105d98ef164874e47c9e9
+result-sha256 73cd1f99011a9397ce5e4d398c3841418cefff7cf9a250de77c8a3f172d04712
+@@ 31 0 1 -
++#include "interface/localinterface/worldmap/satellitemap.h"
 @@ 34 1 2 -
 +#include "interface/localinterface/connection_interface.h"
 +#include "interface/localinterface/keymapper_interface.h"
-@@ 38 0 2 -
+@@ 38 0 3 -
++#include "world/generator/satellites.h"
 +#include "world/generator/numbergenerator.h"
 +#include "world/generator/routes.h"
 @@ 41 0 3 -
@@ -53,7 +56,7 @@ result-sha256 ca35beed3cb76b1b5fe4c8c23983d89825cb02d3c38105d98ef164874e47c9e9
 +            ConnectionInterface::DialNumber ( 100, 100, game->GetWorld ()->GetPlayer ()->GetConnection ()->GetTarget (), 96, NULL );
 @@ 159 1 1 WorldMapInterface::AfterPhoneDialler
 +void WorldMapInterface::RandomClick ( EclButton *button )
-@@ 162 2 30 WorldMapInterface::AfterPhoneDialler
+@@ 162 2 31 WorldMapInterface::AfterPhoneDialler
 +	if ( !game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->SYSActive ( SYSUPGRADE_CHAOSLIB ) ) return;
 +
 +	if ( game->GetWorld ()->GetPlayer ()->IsConnected () ) {
@@ -78,7 +81,8 @@ result-sha256 ca35beed3cb76b1b5fe4c8c23983d89825cb02d3c38105d98ef164874e47c9e9
 +		size_t index = NumberGenerator::RandomNumber ( (int) left->size () );
 +		char *ip = left->get (index);
 +
-+		if ( !strchr ( ip, '-' ) && game->GetWorld ()->GetVLocation ( ip )->GetComputer ()->isrunning )
++		if ( !strchr ( ip, '-' ) && game->GetWorld ()->GetVLocation ( ip )->GetComputer ()->isrunning &&
++			 TheSatellites ().SlotOf ( ip ) == -1 && TheSatellites ().PlaceOf ( ip ) == -1 )
 +			game->GetWorld ()->GetPlayer ()->connection.AddVLocation ( ip );
 +
 +		left->remove (index);
@@ -100,7 +104,7 @@ result-sha256 ca35beed3cb76b1b5fe4c8c23983d89825cb02d3c38105d98ef164874e47c9e9
 +void WorldMapInterface::SaveConnectionClick ( EclButton *button )
 @@ 266 1 1 WorldMapInterface::LoadConnectionClick
 +void WorldMapInterface::LoadConnectionClick ( EclButton *button )
-@@ 275 0 44 WorldMapInterface::DrawAllObjects
+@@ 275 0 52 WorldMapInterface::DrawAllObjects
 +// Red when the target will refuse the route
 +
 +static bool TooSlow ()
@@ -142,6 +146,14 @@ result-sha256 ca35beed3cb76b1b5fe4c8c23983d89825cb02d3c38105d98ef164874e47c9e9
 +    }
 +    if ( strcmp ( button->caption, caption ) != 0 ) button->SetCaption ( caption );
 +    EclDirtyButton ( "worldmap_delay" );
++
++}
++
++void WorldMapInterface::ToLargeMap ( float x, float y, float &screenx, float &screeny )
++{
++
++    screenx = GetLargeMapX1() + ( x / VIRTUAL_WIDTH - scrollX ) * GetLargeMapWidth() * zoom;
++    screeny = GetLargeMapY1() + ( y / VIRTUAL_HEIGHT - scrollY ) * GetLargeMapHeight() * zoom;
 +
 +}
 +
@@ -231,6 +243,9 @@ result-sha256 ca35beed3cb76b1b5fe4c8c23983d89825cb02d3c38105d98ef164874e47c9e9
 +        for ( size_t i = 0; i < game->GetWorld ()->plotgenerator.infected.size (); ++i ) {
 @@ 405 1 1 WorldMapInterface::DrawWorldMapSmall
 +            char *ip = game->GetWorld ()->plotgenerator.infected.get (i);
+@@ 426 0 2 WorldMapInterface::DrawWorldMapSmall
++
++    SatelliteMap::DrawSmall ( button );
 @@ 463 1 1 WorldMapInterface::DrawWorldMapLarge
 +void WorldMapInterface::DrawWorldMapLarge ( EclButton *button, bool highlighted, bool clicked )
 @@ 491 0 1 WorldMapInterface::DrawWorldMapLarge
@@ -240,6 +255,8 @@ result-sha256 ca35beed3cb76b1b5fe4c8c23983d89825cb02d3c38105d98ef164874e47c9e9
 @@ 499 2 0 WorldMapInterface::DrawWorldMapLarge
 @@ 506 0 1 WorldMapInterface::DrawWorldMapLarge
 +		mapindex = wantedmap;
+@@ 551 0 1 WorldMapInterface::DrawWorldMapLarge
++    SatelliteMap::DrawLarge ();
 @@ 558 1 1 WorldMapInterface::DrawWorldMapLarge
 +        for ( size_t j = 0; j < game->GetWorld ()->plotgenerator.infected.size (); ++j ) {
 @@ 560 1 1 WorldMapInterface::DrawWorldMapLarge
@@ -348,6 +365,8 @@ result-sha256 ca35beed3cb76b1b5fe4c8c23983d89825cb02d3c38105d98ef164874e47c9e9
 +    for ( size_t i = 0; i < conn.size(); ++i) {
 @@ 933 1 1 WorldMapInterface::ProgramLayoutEngine
 +        VLocation *vl = game->GetWorld ()->GetVLocation ( conn.get (i) );
+@@ 935 0 1 WorldMapInterface::ProgramLayoutEngine
++        if ( TheSatellites ().SlotOf ( vl->ip ) != -1 ) continue;			// Those move, see SatelliteMap
 @@ 939 7 0 WorldMapInterface::ProgramLayoutEngine
 @@ 951 1 1 WorldMapInterface::ProgramLayoutEngine
 +        			    	      vl->computer, vl->ip, notDisplayed, false );
@@ -362,6 +381,8 @@ result-sha256 ca35beed3cb76b1b5fe4c8c23983d89825cb02d3c38105d98ef164874e47c9e9
 +    for ( size_t i = 0; i < conn.size(); ++i) {
 @@ 1033 1 1 WorldMapInterface::ProgramLayoutEnginePartial
 +        VLocation *vl = game->GetWorld ()->GetVLocation ( conn.get (i) );
+@@ 1036 1 1 WorldMapInterface::ProgramLayoutEnginePartial
++        if ( i != 0 && ( !vl->displayed || !player->HasLink ( vl->ip ) ) && TheSatellites ().SlotOf ( vl->ip ) == -1 ) {
 @@ 1038 7 0 WorldMapInterface::ProgramLayoutEnginePartial
 @@ 1048 1 1 WorldMapInterface::ProgramLayoutEnginePartial
 +        			    	      vl->computer, vl->ip, true, false );
@@ -413,6 +434,9 @@ result-sha256 ca35beed3cb76b1b5fe4c8c23983d89825cb02d3c38105d98ef164874e47c9e9
 +    for ( size_t i = 0; i < links->size (); ++i ) {
 @@ 1213 1 1 WorldMapInterface::CreateWorldMapInterface_Large
 +        VLocation *vl = game->GetWorld ()->GetVLocation ( links->get (i) );
+@@ 1216 2 2 WorldMapInterface::CreateWorldMapInterface_Large
++        if ( ( vl->displayed || 
++             game->GetWorld ()->GetPlayer ()->connection.LocationIncluded (vl->ip) ) && TheSatellites ().SlotOf ( vl->ip ) == -1 ) {
 @@ 1234 1 0 WorldMapInterface::CreateWorldMapInterface_Large
 @@ 1285 0 2 WorldMapInterface::RemoveWorldMapInterface
 +            EclRemoveButton ( "worldmap_random" );
@@ -451,12 +475,17 @@ result-sha256 ca35beed3cb76b1b5fe4c8c23983d89825cb02d3c38105d98ef164874e47c9e9
 +	EclButton *button = NULL;
 @@ 1621 2 0 WorldMapInterface::CheckLinksChanged
 @@ 1626 1 1 WorldMapInterface::CheckLinksChanged
-+	long count = connection->GetSize ();
++	long count = 0;
 @@ 1628 0 1 WorldMapInterface::CheckLinksChanged
 +	long countTemp = 0;
-@@ 1629 2 2 WorldMapInterface::CheckLinksChanged
+@@ 1629 2 5 WorldMapInterface::CheckLinksChanged
++	for ( size_t i = 0; i < connection->vlocations.size (); ++i )
++		if ( TheSatellites ().SlotOf ( connection->vlocations.get (i) ) == -1 ) ++count;
++
 +    for ( size_t i = 0; i < links.size (); ++i ) {
 +        char *link = links.get (i);
+@@ 1635 0 1 WorldMapInterface::CheckLinksChanged
++        if ( TheSatellites ().SlotOf ( link ) != -1 ) continue;
 @@ 1636 1 1 WorldMapInterface::CheckLinksChanged
 +		if ( !connection->LocationIncluded (link) ) {
 @@ 1639 0 3 WorldMapInterface::CheckLinksChanged
@@ -485,6 +514,8 @@ result-sha256 ca35beed3cb76b1b5fe4c8c23983d89825cb02d3c38105d98ef164874e47c9e9
 +	EclButton *button = NULL;
 @@ 1716 1 1 WorldMapInterface::UpdateAccessLevel
 +				button->nameend = game->GetWorld ()->GetPlayer ()->HasAccount ( vl->ip );
+@@ 1733 0 1 WorldMapInterface::Update
++    SatelliteMap::Update ();
 @@ 1757 0 1 WorldMapInterface::Update
 +                UpdateDelay ();
 @@ 1782 1 1 WorldMapInterface::Update

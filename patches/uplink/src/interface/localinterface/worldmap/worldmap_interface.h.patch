@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/worldmap/worldmap_interface.h
 base-sha256 1af398d9867811f33ae423a0eb7e2a070f566d693a08fdf089afc24b2e2d812c
-result-sha256 19b63f6b8ac561d5f9846010e701aae9ec3f1917b3a959787339079b631d71b3
+result-sha256 3b44e14ecb56a2c1619b03dda63f4d3c2f422c7d28fbf3f6a50639ec6bd35eb8
 @@ 37 2 2 -
 +    static void FullScreenClick ( EclButton *button );	
 +    static void LocationClick   ( EclButton *button );
@@ -28,7 +28,7 @@ result-sha256 19b63f6b8ac561d5f9846010e701aae9ec3f1917b3a959787339079b631d71b3
 +    static void DrawWorldMapLarge ( EclButton *button, bool highlighted, bool clicked );
 +    static void DrawLocation ( EclButton *button, bool highlighted, bool clicked );
 @@ 64 1 0 -
-@@ 71 0 7 -
+@@ 71 0 8 -
 +
 +public:
 +
@@ -36,6 +36,7 @@ result-sha256 19b63f6b8ac561d5f9846010e701aae9ec3f1917b3a959787339079b631d71b3
 +
 +
 +    static MapRectangle GetLargeMapRect();			// Where the large map is on the screen
++    static void ToLargeMap ( float x, float y, float &screenx, float &screeny );		// Also for places beyond its edge
 @@ 87 0 2 -
 +public:
 +
