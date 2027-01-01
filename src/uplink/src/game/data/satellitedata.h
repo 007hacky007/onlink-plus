@@ -42,5 +42,20 @@ extern int const SATELLITE_HOLD [3];					// Percent of the circle that each vers
 extern StationDef const SATELLITE_STATIONS [NUM_STATIONS];				// On the first map
 extern StationDef const SATELLITE_STATIONS_DEFCON [NUM_STATIONS];		// On the two others
 
+// ============================================================================
+// Satellites, stations and places
+
+#define STATION_COMPANY			"Meridian Ground Stations"
+#define PLACE_NEAREST			28						// Between a station and its place, in units of the map
+#define PLACE_FARTHEST			42						// From 45 on there are not enough passes
+#define PLACE_APART				20						// Between two places
+#define SHIP_WAY				6						// That a ship moves around its home
+#define PLACE_MEMORY			40						// GQ
+#define SATELLITE_MEMORY		24
+#define TRACESPEED_SATELLITE	12
+#define TRACESPEED_PLACE		12
+#define TRACESPEED_BUNKER		8
+#define BUNKER_LEVEL			3						// Of all its systems
+
 
 #endif

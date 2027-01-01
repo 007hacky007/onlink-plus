@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/computer.cpp
 base-sha256 68beb1a819b3f69f1723735b8c292d1bca8b9dc3f76c6c14207811de6664a759
-result-sha256 8d75cd7bc795ac29112ded9f352b76e029909df1f70473dd0484ffc511f05492
+result-sha256 510942a702a0c36cab94706ee7ca87feb9baf29fb837ba5f8e09d0cb6ce58160
 @@ 12 0 3 -
 +#include "world/generator/puzzle.h"
 +#include "world/generator/recordgenerator.h"
@@ -429,9 +429,12 @@ result-sha256 8d75cd7bc795ac29112ded9f352b76e029909df1f70473dd0484ffc511f05492
 @@ 324 2 0 Computer::ChangeSecurityCodes
 @@ 328 1 1 Computer::ChangeSecurityCodes
 +	switch ( TYPE ) {
-@@ 330 1 2 Computer::ChangeSecurityCodes
+@@ 330 1 5 Computer::ChangeSecurityCodes
 +		case COMPUTER_TYPE_INTERNALSERVICESMACHINE:
 +		case COMPUTER_TYPE_CENTRALMAINFRAME:
++		case COMPUTER_TYPE_SATELLITE:
++		case COMPUTER_TYPE_SATELLITEPLACE:
++		case COMPUTER_TYPE_GROUNDSTATION:
 @@ 332 1 1 Computer::ChangeSecurityCodes
 +			LogInRecord *admin = (LogInRecord *) recordbank.GetRecordFromName ( "admin" );
 @@ 334 2 3 Computer::ChangeSecurityCodes

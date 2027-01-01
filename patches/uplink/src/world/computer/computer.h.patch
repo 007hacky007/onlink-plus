@@ -1,8 +1,8 @@
 uplink-patch 1
 file uplink/src/world/computer/computer.h
 base-sha256 4e43c32ef5a81fdd6c567ac68153a32eaa5e5429f2eda1ef4177f6839ecf71ea
-result-sha256 d2ecb4483582b2da664cc46604cbe9450e644220af9ace55468a9ad222258d63
-@@ 32 8 17 -
+result-sha256 9c64d5ceb288bbe31e2f87d812d6479a980c66f0931319b1a89a0ebd4ba9ebf3
+@@ 32 8 20 -
 +#define COMPUTER_TYPE_PUBLICACCESSSERVER       0x1
 +#define COMPUTER_TYPE_PUBLICSALESSERVER        0x2
 +#define COMPUTER_TYPE_PUBLICNETWORKACCESS      0x4
@@ -20,6 +20,9 @@ result-sha256 d2ecb4483582b2da664cc46604cbe9450e644220af9ace55468a9ad222258d63
 +#define COMPUTER_TYPE_PROJECTSERVER            0x4000
 +#define COMPUTER_TYPE_LIFTER                   0x8000
 +#define COMPUTER_TYPE_ACCESSCONTROL            0x10000
++#define COMPUTER_TYPE_SATELLITE                0x20000			// These three are never the target of ordinary jobs
++#define COMPUTER_TYPE_SATELLITEPLACE           0x40000
++#define COMPUTER_TYPE_GROUNDSTATION            0x80000
 @@ 71 0 2 -
 +	Date lastaudit;									// When old logs were last removed
 +

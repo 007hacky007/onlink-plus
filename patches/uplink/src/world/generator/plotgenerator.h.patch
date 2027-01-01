@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/generator/plotgenerator.h
 base-sha256 de662b151b629af25fc6c43ea0e408c7297bc5484f5f776a9d1c7301f9e321c4
-result-sha256 75077552f24689657805a099ff72c26140712ff33e641ae19934c19b5191f8de
+result-sha256 697e37c42a8e5f1ef48c26f81052a2155ee61d23d156400a1578d9166f162eed
 @@ 27 0 14 -
 +#include "world/generator/backdoors.h"
 +#include "world/generator/filetexts.h"
@@ -19,10 +19,11 @@ result-sha256 75077552f24689657805a099ff72c26140712ff33e641ae19934c19b5191f8de
 +#include "world/generator/tokens.h"
 @@ 28 0 1 -
 +class Computer;
-@@ 29 0 8 -
+@@ 29 0 9 -
 +class Darwinia;
 +class Affairs;
 +class Alerts;
++class Satellites;
 +class BreakIn;
 +class Doubles;
 +class Framing;
@@ -56,7 +57,7 @@ result-sha256 75077552f24689657805a099ff72c26140712ff33e641ae19934c19b5191f8de
 +	bool asideonewarningexpire;
 +	bool asideonefailed;
 +
-@@ 85 0 28 -
+@@ 85 0 30 -
 +	Darwinia *darwinia;
 +	SideStory sidestory;
 +	NagiStory nagi;
@@ -82,6 +83,8 @@ result-sha256 75077552f24689657805a099ff72c26140712ff33e641ae19934c19b5191f8de
 +	Doubles &doubles;
 +	Traps &traps;
 +	Alerts &alerts;
++
++	Satellites &satellites;
 +
 +	bool spamwarned;												// Uplink has told the player about viruses
 +

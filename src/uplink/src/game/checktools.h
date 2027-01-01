@@ -164,7 +164,7 @@ static inline void Route ( Computer *target, int hops )
 	DArray <VLocation *> *all = game->GetWorld ()->locations.ConvertToDArray ();
 	for ( size_t i = 0; i < all->size (); ++i )
 		if ( all->valid (i) && all->get (i)->listed && !strchr ( all->get (i)->ip, '-' ) && all->get (i)->GetComputer () &&
-			 all->get (i)->GetComputer () != target && !( all->get (i)->GetComputer ()->TYPE & COMPUTER_TYPE_LOCALMACHINE ) ) others.push_back ( all->get (i) );
+			 all->get (i)->GetComputer () != target && !( all->get (i)->GetComputer ()->TYPE & ( COMPUTER_TYPE_LOCALMACHINE | COMPUTER_TYPE_SATELLITEPLACE ) ) ) others.push_back ( all->get (i) );
 	delete all;
 
 	for ( int i = 0; i < hops && !others.empty (); ++i ) {

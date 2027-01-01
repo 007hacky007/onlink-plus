@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/generator/worldgenerator.h
 base-sha256 f973352ecc4aff25b04738d25b34dc547b3ceb88f638bafe2291041b27023a7c
-result-sha256 24fbb779adb3d3cbfca61672572d4838b00f079e0c843b7afa9a146f68ba5d7b
+result-sha256 c1feef006768ef364a382c12fe15983e9831c8718b5e74c76a35baf4b14121f4
 @@ 16 0 1 -
 +class Gateway;
 @@ 21 1 1 -
@@ -31,6 +31,8 @@ result-sha256 24fbb779adb3d3cbfca61672572d4838b00f079e0c843b7afa9a146f68ba5d7b
 +										  int maxsize = -1, int minsize = -1 );			// TYPE is a bitfield, the sizes are those of the company
 +	static Company   *GetISP ( Person *person );					// NULL if it has none
 @@ 111 1 0 -
+@@ 116 0 1 -
++	static bool IsLand ( int x, int y );								// On the map that is shown
 @@ 118 0 1 -
 +	static void GenerateBankAccount ( Person *person );
 @@ 120 1 0 -

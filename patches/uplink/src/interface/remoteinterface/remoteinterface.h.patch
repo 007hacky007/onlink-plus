@@ -1,8 +1,8 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/remoteinterface.h
 base-sha256 70be6c3058d78dbc3fd57a4078453fef7cb20735de977d4f2f17dfcc05b08f26
-result-sha256 701b93a95bf5619483fd544a8059f0905650f9b5f80539c384f977223743b52e
-@@ 58 5 16 -
+result-sha256 d537d1ce10408f6cba0ef5ea7d35b804409d78c337b20ed24d30559814b2932b
+@@ 58 5 18 -
 +#define  SCREEN_DISCONNECTEDSCREEN      33
 +#define  SCREEN_PROTOVISION             34
 +#define  SCREEN_NUCLEARWAR              35
@@ -19,6 +19,8 @@ result-sha256 701b93a95bf5619483fd544a8059f0905650f9b5f80539c384f977223743b52e
 +#define  SCREEN_NEWSEDITSCREEN          49
 +#define  SCREEN_TOKENSCREEN             50
 +#define  SCREEN_RETINASCREEN            51
++#define  SCREEN_STATIONSCREEN           52
++#define  SCREEN_SATELLITESCREEN         53
 @@ 92 1 0 -
 @@ 94 1 1 -
 +	void SetSecurity ( char const *newname, int newvalue );

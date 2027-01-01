@@ -1,0 +1,113 @@
+/*
+
+  Satellites
+
+	Ten satellites cross the map, and seven places have no cable: whoever
+	wants to go there needs one of them overhead.  The line to it comes from
+	a rented ground station or from a dish of the player.
+	Where they are follows from the date, see orbits.h
+
+  */
+
+#ifndef _included_satellites_h
+#define _included_satellites_h
+
+#include <string>
+#include <vector>
+
+#include <crisscross/mutex.h>
+
+#include "game/data/satellitedata.h"
+
+#include "world/date.h"
+#include "world/generator/orbits.h"
+
+class Company;
+class Computer;
+class DataFormat;
+
+
+class Satellites
+{
+
+public:
+
+	enum { RELAY, WEATHER, COMMUNICATION, SPY, LANTERN, NUMBERS };					// Kinds of satellites
+	enum { PLATFORM, POLAR, SHIP, BUNKER };											// Kinds of places
+	enum { TRANSPONDER = 1, CAMERA = 2, ORBIT = 4, POWER = 8, MEMORY = 16, LOG = 32 };	// What can be done in one
+
+	struct Satellite
+	{
+		std::string ip;
+		Orbits::Orbit orbit;														// And how somebody has changed it
+	};
+
+	struct Place
+	{
+		int kind;
+		std::string ip;
+		float x, y;																	// The home of a ship, which moves around it
+		bool known;																	// To the player, or to everybody
+	};
+
+protected:
+
+	std::vector <Satellite> satellites;												// NUM_SATELLITES, one for each orbit
+	std::vector <std::string> stations;												// Addresses, NUM_STATIONS
+	std::vector <Place> places;
+	mutable CrissCross::System::Mutex m;											// All this is saved by another thread
+
+protected:
+
+	static void Dirty ();
+	void MakeStations ();
+	void MakeSatellites ();
+	void MakePlaces ();
+	void MoveAll ();																// The dots on the map
+
+public:
+
+	// What is what
+
+	static int Kind ( int slot );
+	static bool Listed ( int slot );												// Everybody may use it, for a rent
+	static int Controls ( int slot );												// A sum
+	int SlotOf ( char const *ip ) const;											// -1 = is no satellite
+	int StationOf ( char const *ip ) const;
+	int PlaceOf ( char const *ip ) const;
+	bool Any ( char const *ip ) const;												// Nothing that does not know about them may use these
+	bool Secret ( char const *ip ) const;											// The player has not found it yet
+
+	Satellite const &Get ( int slot ) const { return satellites [slot]; }
+	Place const &GetPlace ( int place ) const { return places [place]; }
+	std::string const &Station ( int station ) const { return stations [station]; }
+	Computer *Comp ( int slot ) const;
+	std::string Name ( int slot ) const;
+
+	// Where and when
+
+	static Orbits::Spot SpotOf ( char const *ip );									// On the map, of anything that does not move
+	Orbits::Spot Position ( int slot, long seconds ) const;
+	Orbits::Spot PlaceSpot ( int place, long seconds ) const;
+	std::vector <Orbits::Pass> Passes ( int slot, Orbits::Spot const &a, Orbits::Spot const &b, float radius, int least, long from, long until ) const;
+	static float HoldOf ( int version );											// Radius that the SDR_Tuner v1 to v3 holds
+	static double LongestWait ( std::vector <Orbits::Pass> const &passes, long from, long until );		// Hours
+
+	void Ensure ();																	// Makes them, if this world has none
+	void Update ();
+
+	void Load ( DataFormat *data );
+	void Save ( DataFormat *data ) const;											// Field "satellites"
+
+};
+
+// Pages of these computers, which are not saved
+
+void GenerateSatelliteScreens ( Computer *comp );
+void GenerateStationScreens ( Computer *comp );
+void GeneratePlaceScreens ( Computer *comp );
+
+Satellites &TheSatellites ();
+
+
+#endif

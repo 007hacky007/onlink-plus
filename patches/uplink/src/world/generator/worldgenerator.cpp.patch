@@ -1,16 +1,17 @@
 uplink-patch 2
 file uplink/src/world/generator/worldgenerator.cpp
 base-sha256 fcfc653cdcfd169b248a8c5d3fd561eb2582f36857e491bea5b768bc063d844e
-result-sha256 6d13eb8e6a0bbded157ddc3d56b53f0d9bde8a67080873548ece520dec453ea8
+result-sha256 3db7666235185507e31c9fc224a7d14f52b17d7f44043a07701736e896dea74a
 @@ 8 0 1 -
 +#include <sstream>
 @@ 16 0 2 -
 +#include "unrar.h"
 +#include "app/resource.h"
 @@ 27 1 0 -
-@@ 34 0 6 -
+@@ 34 0 7 -
 +#include "world/generator/medical.h"
 +#include "world/generator/freight.h"
++#include "world/generator/satellites.h"
 +#include "world/generator/newsdatabase.h"
 +#include "world/generator/relations.h"
 +#include "world/generator/routes.h"
@@ -35,11 +36,20 @@ result-sha256 6d13eb8e6a0bbded157ddc3d56b53f0d9bde8a67080873548ece520dec453ea8
 +	Person::ShufflePhotos ();
 +	GenerateSpecifics ();								// The player as well
 +	GenerateRandomWorld ();
-@@ 102 0 4 WorldGenerator::GenerateAll
+@@ 102 0 13 WorldGenerator::GenerateAll
 +	Freight::Ensure ();
 +	NewsDatabase::Ensure ();
 +	Routes::PlaceLimits ();
 +	Relations::Draw ();
++	TheSatellites ().Ensure ();
++
++}
++
++bool WorldGenerator::IsLand ( int x, int y )
++{
++
++	UplinkAssert (worldmapmask);
++	return x >= 0 && x < VIRTUAL_WIDTH && y >= 0 && y < VIRTUAL_HEIGHT && worldmapmask->GetPixelR ( x, y ) != 0;
 @@ 127 3 3 WorldGenerator::GenerateValidMapPos
 +			for ( int i = vls->size () - 1; i >= 0; i-- ) {
 +				if ( vls->valid (i) ) {
@@ -539,7 +549,7 @@ result-sha256 6d13eb8e6a0bbded157ddc3d56b53f0d9bde8a67080873548ece520dec453ea8
 @@ 3792 1 1 WorldGenerator::UpdateSoftwareUpgrades
 +			Computer *comp = game->GetWorld ()->GetVLocation ( vls->get ( i ) )->GetComputer ();
 @@ 3794 10 2 WorldGenerator::UpdateSoftwareUpgrades
-+			if ( comp && !game->GetWorld ()->plotgenerator.doubles.Is ( comp->ip ) && !comp->istargetable && strcmp ( comp->companyname, "Player" ) != 0 )
++			if ( comp && !game->GetWorld ()->plotgenerator.doubles.Is ( comp->ip ) && !TheSatellites ().Any ( comp->ip ) && !comp->istargetable && strcmp ( comp->companyname, "Player" ) != 0 )
 +				indexes.insert ( i );
 @@ 3806 1 0 WorldGenerator::UpdateSoftwareUpgrades
 @@ 3808 1 1 WorldGenerator::UpdateSoftwareUpgrades

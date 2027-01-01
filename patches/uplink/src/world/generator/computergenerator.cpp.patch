@@ -1,8 +1,8 @@
 uplink-patch 3
 file uplink/src/world/generator/computergenerator.cpp
 base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-result-sha256 60bc9d984bcae5de7415280d0318a4511ebbc5edcbbed58ff3cd6bb83e2af25d
-@@ 1 0 3031 -
+result-sha256 56afcf4b8ab06f9d897d03c01492dce2bdb16285970402cda3d2f49e35707676
+@@ 1 0 3041 -
 +// ComputerGenerator.cpp: builds the computers of the world and their screens
 +
 +#include <strstream>
@@ -37,6 +37,7 @@ result-sha256 60bc9d984bcae5de7415280d0318a4511ebbc5edcbbed58ff3cd6bb83e2af25d
 +#include "world/generator/worldgenerator.h"
 +#include "world/generator/medical.h"
 +#include "world/generator/freight.h"
++#include "world/generator/satellites.h"
 +#include "world/generator/newsdatabase.h"
 +#include "world/generator/computergenerator.h"
 +#include "world/generator/missiongenerator.h"
@@ -3017,6 +3018,15 @@ result-sha256 60bc9d984bcae5de7415280d0318a4511ebbc5edcbbed58ff3cd6bb83e2af25d
 +
 +	else if ( comp->TYPE & COMPUTER_TYPE_EBS )
 +	generateEbsServerScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_SATELLITE )
++	GenerateSatelliteScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_SATELLITEPLACE )
++	GeneratePlaceScreens ( comp );
++
++	else if ( comp->TYPE & COMPUTER_TYPE_GROUNDSTATION )
++	GenerateStationScreens ( comp );
 +
 +	else if ( comp->TYPE & COMPUTER_TYPE_EMPTYFILESERVER )
 +	generateEmptyFileServerScreens ( comp );

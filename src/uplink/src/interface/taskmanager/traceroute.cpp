@@ -34,6 +34,7 @@
 #include "world/computer/computer.h"
 #include "world/generator/doubles.h"
 #include "world/generator/routes.h"
+#include "world/generator/satellites.h"
 
 #include "interface/taskmanager/traceroute.h"
 
@@ -142,7 +143,7 @@ std::vector <std::string> Traceroute::WayTo ( std::string const &ip )
 		int best = 0;
 		for ( size_t i = 0; i < all->size (); ++i ) {
 			VLocation const *vl = all->valid (i) ? all->get (i) : NULL;
-			if ( !vl || !vl->listed || vl == to || !strchr ( vl->ip, '.' ) || std::find ( way.begin (), way.end (), vl->ip ) != way.end () ) continue;
+			if ( !vl || !vl->listed || vl == to || !strchr ( vl->ip, '.' ) || TheSatellites ().PlaceOf ( vl->ip ) != -1 || std::find ( way.begin (), way.end (), vl->ip ) != way.end () ) continue;
 			int const distance = ( vl->x - x ) * ( vl->x - x ) + ( vl->y - y ) * ( vl->y - y );
 			if ( nearest && distance >= best ) continue;
 			nearest = vl;
