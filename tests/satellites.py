@@ -1,5 +1,6 @@
 """The same arithmetic as in the game, read from its own numbers: where a satellite is, and when it passes."""
 
+import functools
 import math
 import re
 
@@ -16,6 +17,7 @@ def number(name):
     return float(re.search(rf"#define\s+{name}\s+(-?[\d.]+)", text).group(1))
 
 
+@functools.cache
 def table(name):
     """The rows of a table of the game, as texts and numbers."""
     text = (SRC / "game/data/satellitedata.cpp").read_text("latin-1")
@@ -30,3 +32,9 @@ def position(slot, seconds):
     u = seconds / period + offset
     x = WIDTH * (u % 1)
     return (x if direction > 0 else (WIDTH - x) % WIDTH), middle + height * math.sin(2 * math.pi * (GOLDEN * u + 3 * offset))
+
+
+def distance(a, b):
+    """The left edge of the map lies next to the right one."""
+    across = abs(a[0] - b[0])
+    return math.hypot(min(across, WIDTH - across), a[1] - b[1])
