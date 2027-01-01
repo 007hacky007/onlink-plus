@@ -5,7 +5,8 @@ set -eu
 driver=()
 if [ -f /objects/driver.cpp ]; then
   g++-7 -w -c /objects/driver.cpp -o /tmp/driver.o
-  driver=(-Wl,--wrap=SDL_PollEvent -Wl,--wrap=SDL_GetMouseState -Wl,--wrap=SDL_GL_SwapBuffers -Wl,--wrap=SDL_ListModes /tmp/driver.o)
+  driver=(-Wl,--wrap=SDL_PollEvent -Wl,--wrap=SDL_GetMouseState -Wl,--wrap=SDL_GL_SwapBuffers -Wl,--wrap=SDL_ListModes
+    -Wl,--wrap=_Z11GciDrawTextiiPKci /tmp/driver.o)
 fi
 g++-7 -Wl,--no-demangle "${driver[@]}" /objects/game/*.o /objects/libraries/*.o -o /out/linked \
   "${@/#/-l}"

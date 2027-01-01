@@ -86,5 +86,5 @@ def test_console_on_own_gateway(run):
 
 
 def test_old_log_after_self_destruct(run):
-    # THE ONE LINE THAT CHANGES: with an address of its own, a gateway that is gone leads to nobody
-    assert run("nuked", "nuked, then the log leads to:") == ["the player"]
+    """The one thing that has changed since: a gateway had no address of its own, and the log led to the player."""
+    assert run("nuked", "nuked, then the log leads to:") == ["nobody"]

@@ -90,6 +90,14 @@ class Cache:
                         break
             return hashes[inside]
 
+        def changed(inside: str, since: float) -> bool:
+            """Nobody knows then whether the object has the old or the new text."""
+            for place in sorted(places, key=len, reverse=True):
+                if inside.startswith(place + "/"):
+                    path = places[place] / inside[len(place) + 1 :]
+                    return path.is_file() and path.stat().st_mtime >= since
+            return False
+
         # A new header can hide one of the same name, so the list of names counts.
         headers = [
             f"{place}/{p.relative_to(root).as_posix()}"
@@ -123,12 +131,16 @@ class Cache:
                 source = name.removeprefix(GAME + "/")
                 out = Path(scratch) / f"{n}.o"
                 jobs.append(Job(source, (*flags, *found), out, top, compiler or "g++-7"))
+            begun = time.time()
             results = compile_batch(tree, jobs, [], mounts) if jobs else []
             for name, job, error in zip(missing, jobs, results):
                 if error:
                     errors[name] = error
                     continue
                 used = _used_files(job.out.with_suffix(".d").read_text(), f"/tree/{job.directory}")
+                if late := [f for f in used if changed(f, begun)]:
+                    errors[name] = f"error: {late[0]} changed while it was compiled, build again\n"
+                    continue
                 files = {f: content(f) for f in used}
                 stored = _digest(base, name, json.dumps(files, sort_keys=True)) + ".o"
                 job.out.rename(self.directory / stored)

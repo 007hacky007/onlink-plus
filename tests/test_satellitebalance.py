@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from tests.jobs import numbers, play_steps, said
-from tests.test_balance import DATA
+from tests.test_balance import DATA, phishing
 
 KINDS = ("listen", "picture", "fetch", "falsify", "lookaway", "burn")
 TIER = {"listen": 4, "picture": 5, "fetch": 6, "falsify": 6, "lookaway": 7, "burn": 9}
@@ -30,6 +30,7 @@ OLD = {
 RENT = 0.7  # find a pass in the timetable and pay for it
 PASS = 1.3  # the fast clock, and the last minute before it rises
 SKY = 0.4 + 0.4 + 0.5  # lock and connect, the login, the logs
+WAIT = 0.4  # four to nine customers, half an hour each, with the fast clock
 KEY = SERVER + 0.3  # from the internal server of the operator, and to decrypt it
 
 
@@ -72,6 +73,19 @@ def test_income_for_each_minute(number, jobs, kind, dish):
     print(f"{kind} {income:.0f} of {best:.0f}")
     least = 0.60 if kind == "listen" else 0.65  # nobody can ever notice that one
     assert least * best <= income <= 1.10 * best
+
+
+@pytest.mark.parametrize(("name", "tier", "level"), [("PHISHING", 4, 1), ("PHISHING_BIG", 6, 2)])
+def test_income_of_false_pages(number, name, tier, level):
+    """One visit as for the other servers, ten seconds for the record, and a fast clock for the customers."""
+    difficulty = OLD[tier][0][1]
+    best = max(number(f"PAYMENT_MISSION_{old}") * hard / time for old, hard, time in OLD[tier])
+    for ordered in (4, 5):
+        for leave_at in (None, 70):
+            part, lost = phishing(number, level, level, ordered, leave_at)
+            income = part * number(f"PAYMENT_MISSION_{name}") * difficulty / (SERVER + 0.2 + WAIT + MAIL)
+            print(f"{name} {ordered} {leave_at} {income:.0f} of {best:.0f}, lost {lost:.2f}")
+            assert 0.65 * best <= income <= 1.10 * best and lost < 0.1
 
 
 PROGRAMS = {  # the rating at which somebody needs it, and the least of the jobs there

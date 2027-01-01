@@ -139,6 +139,7 @@ def test_other_numbers_are_those_of_the_design(number):
 SHOP = [
     ("Token_Cloner", 4, [4000, 9000, 16000], [2, 2, 3]),
     ("Packet_Sniffer", 4, [9000, 19000, 38000], [3, 3, 4]),
+    ("DNS_Poisoner", 4, [11000, 22000, 40000], [3, 3, 4]),
     ("ARP_Poisoner", 9, [18000, 28000, 42000], [3, 3, 4]),
     ("Retina_Printer", 15, [12000, 20000, 32000], [4, 4, 5]),
     ("Ping", 15, [1000], [1]),
@@ -193,6 +194,8 @@ def price(tool, version, owned=0):
     ("SHIPPING", 3, [("Token_Cloner", 1)], 3),
     ("HARVEST", 4, [("Packet_Sniffer", 1)], 3),
     ("NEWS", 5, [("Retina_Printer", 1)], 3),
+    ("PHISHING", 4, [("DNS_Poisoner", 1)], 4),
+    ("PHISHING_BIG", 6, [("DNS_Poisoner", 2, 1)], 4),
     ("HARVEST_LAN", 6, [("ARP_Poisoner", 2), ("Packet_Sniffer", 2, 1)], 4),
     ("HARVEST_LAN", 8, [("ARP_Poisoner", 3, 2), ("Packet_Sniffer", 3, 2)], 4),
 ])
@@ -228,3 +231,26 @@ def test_retina_print_is_ready_before_the_trace(number):
     assert printing(number, 200) <= 60 < trace(number, "NEWSDATABASE", 10, True)
     assert printing(number, 200, 3) <= 25  # without a single account on the way
     assert printing(number, 400, 3) < trace(number, "NEWSDATABASE", 10, False)
+
+
+def phishing(number, level, version, ordered, leave_at=None):
+    """Part of the agreed payment that a list brings on average, and how often the page is found first."""
+    chance = random.Random(7)
+    visit = max(
+        number("FALSEPAGE_LEAST"),
+        number("FALSEPAGE_BASE") + number("FALSEPAGE_PERLEVEL") * level - number("FALSEPAGE_PERVERSION") * (version - 1),
+    )
+    paid, lost = 0.0, 0
+    for _ in range(JOBS):
+        suspicion, logins = 0.0, 0
+        while True:
+            logins += 1
+            suspicion += visit * chance.uniform(number("SNIFFER_LOW"), number("SNIFFER_HIGH"))
+            if suspicion >= 100:
+                lost += 1
+                break
+            extra = logins - ordered
+            if extra >= 0 and (leave_at is None or suspicion >= leave_at or extra == number("FALSEPAGE_MAXEXTRA")):
+                paid += 1 + number("FALSEPAGE_EXTRAPAY") * extra
+                break
+    return paid / JOBS, lost / JOBS

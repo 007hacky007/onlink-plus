@@ -347,6 +347,19 @@ extern "C" void __wrap_SDL_GL_SwapBuffers ()
 	__real_SDL_GL_SwapBuffers ();
 }
 
+// The inner name of the own gateway is never shown to the player. Everything that is drawn comes by here
+extern "C" void __real__Z11GciDrawTextiiPKci ( int x, int y, char const *text, int STYLE );
+extern "C" void __wrap__Z11GciDrawTextiiPKci ( int x, int y, char const *text, int STYLE )
+{
+	static int told = 0;
+	if ( text && told < 5 && strstr ( text, "127.0.0.1" ) )
+	{
+		printf ( "Driver: shows 127.0.0.1: %s\n", text );
+		told++;
+	}
+	__real__Z11GciDrawTextiiPKci ( x, y, text, STYLE );
+}
+
 static int Do ( SDL_Event *event )
 {
 	std::string verb = step->verb;

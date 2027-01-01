@@ -240,6 +240,7 @@ def play(folder, name, script, before=None):
     assert "Not recovered yet" not in log and "Assertion failed" not in log
     assert "ERROR Screen" not in log  # from the check of the networks
     assert "has encountered an issue" not in log and "Driver: stuck" not in log
+    assert "Driver: shows 127.0.0.1" not in log
     assert "Driver: done" in log and result.exit_code == 0
     return [line[8:] for line in log.splitlines() if line.startswith("Driver: ")], home
 

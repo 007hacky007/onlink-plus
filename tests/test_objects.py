@@ -182,3 +182,22 @@ def test_object_that_another_build_deletes_meanwhile_is_built_again(tree, cache,
     monkeypatch.setattr(cache, "_used", lambda *paths: (first.unlink(missing_ok=True), mark(*paths)))
     objects, errors = cache.build(tree, names, FLAGS, [], {})
     assert not errors and objects[names[0]].read_bytes() == b"object"
+
+
+@pytest.mark.container
+@pytest.mark.parametrize("changed", ["uplink/src/a.cpp", "uplink/src/a.h"])
+def test_file_that_changes_while_it_is_compiled_is_not_kept(tree, cache, monkeypatch, changed):
+    """Otherwise the object of the old text would pass for that of the new one from then on."""
+    from modtools.objects import compile_batch
+
+    def compiled(*args):
+        results = compile_batch(*args)
+        (tree / changed).write_text((tree / changed).read_text() + "// more\n")
+        return results
+
+    monkeypatch.setattr("modtools.objects.compile_batch", compiled)
+    objects, errors = build(cache, tree)
+    assert set(errors) == {"uplink/src/a.cpp"} and "changed while" in errors["uplink/src/a.cpp"]
+    monkeypatch.undo()
+    objects, errors = build(cache, tree)
+    assert errors == {} and "uplink/src/a.cpp" in objects
