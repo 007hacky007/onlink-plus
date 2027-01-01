@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/generator/consequencegenerator.cpp
 base-sha256 773b8e983b1db270bf87962b76fbeef66824fe5651f05151c37e29b505b8f6b2
-result-sha256 54fb9cc691c1e417c2aabf8236b520398386cd012571d64d720fb6807e6ea5de
+result-sha256 45c16974581c64afb896409257982f757199c14b04c6ad36736fff4e25b5e745
 @@ 2 1 1 -
 +#include <sstream>
 @@ 16 0 1 -
@@ -10,8 +10,10 @@ result-sha256 54fb9cc691c1e417c2aabf8236b520398386cd012571d64d720fb6807e6ea5de
 +#include "world/computer/gateway.h"
 +#include "world/computer/recordbank.h"
 +#include "world/darwinia.h"
-@@ 24 0 1 -
+@@ 24 0 3 -
 +#include "world/generator/satellites.h"
++#include "world/generator/affairs.h"
++#include "interface/localinterface/hud_interface.h"
 @@ 28 0 2 -
 +#include "world/generator/relations.h"
 +#include "interface/taskmanager/mimic.h"
@@ -20,11 +22,28 @@ result-sha256 54fb9cc691c1e417c2aabf8236b520398386cd012571d64d720fb6807e6ea5de
 @@ 34 0 2 -
 +
 +#include "world/generator/doubles.h"
-@@ 53 0 4 ConsequenceGenerator::CaughtHacking
+@@ 42 1 16 ConsequenceGenerator::CaughtHacking
++// The player has to know it at once, there is not much time
++
++static void TellWhoComes ( Computer const *comp, bool tactical )
++{
++
++	Affairs::Write ( "internal@uplinkcorp.net", "They have traced you",
++					 std::string ( comp->companyname ) + " has traced your connection to " + comp->name + " back to your gateway, and has called the police.\n\n"
++					 "They will be there in " + ( tactical ? "5 minutes" : "3 hours" ) + ".\n\n"
++					 "If they find your gateway, we have to disavow you. Only two things help: a Gateway Self Destruct, used before they arrive, "
++					 "or a Wireless Router, which they usually take instead. Both have to be in the gateway that runs your software.\n\n"
++					 "After a Self Destruct you have a new gateway with a new address, and the old one leads nowhere.\n\nUplink Corporation" );
++	HUDInterface::NormalSpeed ();
++
++}
++
++void ConsequenceGenerator::CaughtHacking ( Person *person, Computer *comp, bool live )
+@@ 52 0 4 ConsequenceGenerator::CaughtHacking
++
 +	if ( strcmp ( person->name, "PLAYER" ) == 0 && game->GetWorld ()->plotgenerator.doubles.Caught ( comp ) ) return;
 +	if ( strcmp ( person->name, "PLAYER" ) == 0 ) Diary::Write ( "caught", comp->name );
 +	if ( strcmp ( person->name, "PLAYER" ) == 0 ) game->GetWorld ()->plotgenerator.satellites.Noticed ( comp->ip );
-+
 @@ 64 5 1 ConsequenceGenerator::CaughtHacking
 +	int traceaction = comp->traceaction;
 @@ 70 2 1 ConsequenceGenerator::CaughtHacking
@@ -102,10 +121,14 @@ result-sha256 54fb9cc691c1e417c2aabf8236b520398386cd012571d64d720fb6807e6ea5de
 @@ 320 2 2 ConsequenceGenerator::CaughtHacking
 +			event->SetGatewayID ( game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->gwid );
 +			event->SetReason ( reason.str ().c_str (), false );
-@@ 327 2 23 ConsequenceGenerator::CaughtHacking
+@@ 327 2 27 ConsequenceGenerator::CaughtHacking
 +		}
 +
 +	}
++
++	if ( live && strcmp ( person->name, "PLAYER" ) == 0 && !game->GetWorld ()->plotgenerator.darwinia->deleted &&
++		 ( traceaction & ( COMPUTER_TRACEACTION_LEGAL | COMPUTER_TRACEACTION_TACTICAL ) ) )
++		TellWhoComes ( comp, ( traceaction & COMPUTER_TRACEACTION_TACTICAL ) != 0 );
 +
 +	// Whoever has destroyed Darwinia is not warned
 +
@@ -224,3 +247,5 @@ result-sha256 54fb9cc691c1e417c2aabf8236b520398386cd012571d64d720fb6807e6ea5de
 +	if ( !comp ) return;											// A satellite, and it has burned up
 @@ 650 1 1 ConsequenceGenerator::MissionCompleted_TraceUser
 +	char *personname = mission->completionC;
+@@ 658 1 1 ConsequenceGenerator::MissionCompleted_TraceUser
++	if ( guiltyperson->GetStatus () == PERSON_STATUS_NONE ) CaughtHacking ( guiltyperson, comp, false );

@@ -1,8 +1,8 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/nameserverscreen_interface.cpp
 base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-result-sha256 4720fba2616867aea9a5628074a1132007ab17c79fd49af53c06b2dd45644639
-@@ 1 0 389 -
+result-sha256 f405ab01582c69a991d3de18e16a8e21d836a6d7391d53f883fcfe07a7b2e074
+@@ 1 0 397 -
 +
 +#include <stdio.h>
 +#include <string.h>
@@ -24,6 +24,7 @@ result-sha256 4720fba2616867aea9a5628074a1132007ab17c79fd49af53c06b2dd45644639
 +#include "world/computer/logbank.h"
 +#include "world/computer/recordbank.h"
 +#include "world/computer/computerscreen/genericscreen.h"
++#include "world/generator/namegenerator.h"
 +
 +#include "interface/interface.h"
 +#include "interface/remoteinterface/remoteinterface.h"
@@ -154,11 +155,18 @@ result-sha256 4720fba2616867aea9a5628074a1132007ab17c79fd49af53c06b2dd45644639
 +{
 +
 +	DNSRecord *record = GetShown ();
++	Computer const *comp = GetComputerScreen ()->GetComputer ();
++	FalsePages::Page const *page = record ? game->GetWorld ()->plotgenerator.falsepages.Find ( comp->companyname ) : NULL;
++	if ( page && ( page->server != comp->ip || SmallLetters ( record->getName () ) != SmallLetters ( NameGenerator::GeneratePublicAccessServerName ( comp->companyname ) ) ) ) page = NULL;
 +
 +	for ( int i = 0; i < NUM_LINES; ++i ) {
 +		char name [64];
 +		LineName ( name, sizeof ( name ), "value", i );
 +		char const *value = record ? record->getFieldValue ( LINES [i].field ) : NULL;
++
++		// Where the player has led the customers
++
++		if ( page && strcmp ( LINES [i].field, "IP" ) == 0 ) value = page->address.c_str ();
 +
 +		// At once, not letter by letter: a click on Commit takes what stands there
 +

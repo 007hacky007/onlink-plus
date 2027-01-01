@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/gateway.h
 base-sha256 26c1229fd0308adef9c95f5bd1d773e9fc72cda49a8233756e1e8d18bd81bf89
-result-sha256 143c9e3c52da7d76cf6b4406ac1018d34faad4ec88fd19e09d2129620d79d1ff
+result-sha256 96cb9da97cfcdaec384d802a0f74d503bbddd0e479b5054e3d9c62ef336c60dd
 @@ 18 0 2 -
 +#include "world/computer/computer.h"
 +#include "world/computer/computerhardware.h"
@@ -58,7 +58,10 @@ result-sha256 143c9e3c52da7d76cf6b4406ac1018d34faad4ec88fd19e09d2129620d79d1ff
 @@ 59 2 2 -
 +	size_t freeram;
 +	size_t usedram;							// By running software
-@@ 62 1 7 -
+@@ 62 1 10 -
++	char outsideip [SIZE_VLOCATION_IP];		// How the world knows it.  Only the first one, the others have just one address
++	char routerip [SIZE_VLOCATION_IP];		// Of its Wireless Router, or empty
++
 +	size_t modemspeed;
 +	size_t memorysize;
 +
@@ -68,7 +71,10 @@ result-sha256 143c9e3c52da7d76cf6b4406ac1018d34faad4ec88fd19e09d2129620d79d1ff
 +	int expertise;							// How good they are
 @@ 66 1 1 -
 +	Gateway ( bool dirtychildren = true );
-@@ 70 2 4 -
+@@ 70 2 7 -
++	void NewAddress ();						// The same for the first one.  The old address leads nowhere then
++	char const *OutsideIP () const;
++	void CheckRouter ();					// Gives a Wireless Router its address, or takes it away
 +
 +	void setNuked ( bool newnuked );
 +	void SetStatus ( int newstatus );

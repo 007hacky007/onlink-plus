@@ -188,6 +188,14 @@ void Routes::ShowLost ( std::string const &reason )
 
 }
 
+void Routes::ShowOwn ()
+{
+
+	game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
+	ShowPage ( "This is you", "This address belongs to your own gateway.\n\nIt is what other computers write into their logs when nothing stands between you and them." );
+
+}
+
 bool Routes::Open ()
 {
 

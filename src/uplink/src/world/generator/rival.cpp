@@ -323,7 +323,7 @@ Mission *Rival::TakeJob ()
 	Mission *best = NULL;
 	for ( size_t i = 0; i < uplink->missions.size (); ++i ) {
 		Mission *mission = uplink->missions.get (i);
-		if ( mission->TYPE == MISSION_SPECIAL || mission->TYPE == MISSION_FREEAGENT || mission->TYPE == MISSION_SATELLITE || mission->trap || mission->npcpriority || !mission->takenby.empty () ||
+		if ( mission->TYPE == MISSION_SPECIAL || mission->TYPE == MISSION_FREEAGENT || mission->TYPE == MISSION_SATELLITE || mission->TYPE == MISSION_PHISHING || mission->trap || mission->npcpriority || !mission->takenby.empty () ||
 			 agent->rating.uplinkrating < mission->minuplinkrating || game->GetWorld ()->date.DaysSince ( mission->createdate ) < RIVAL_JOB_AGE ) continue;
 		if ( !best || mission->difficulty > best->difficulty ) best = mission;			// They are proud
 	}

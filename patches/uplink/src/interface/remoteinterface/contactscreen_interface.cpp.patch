@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/contactscreen_interface.cpp
 base-sha256 277049a4dccd91aab785aa20b9295ddd16ae83a084d60cb6c059c2e4be75a0a0
-result-sha256 54bf1f6bafd84eb9cc502b862b4902aa2839ee508a9540f4971c68765e2b40ab
+result-sha256 ee845458f5b9ac09415285c5c72b3e6409196afc65313f1fa71a4af6a2e0b7da
 @@ 6 1 1 -
 +#include <sstream>
 @@ 11 0 2 -
@@ -78,7 +78,7 @@ result-sha256 54bf1f6bafd84eb9cc502b862b4902aa2839ee508a9540f4971c68765e2b40ab
 +	}
 +	else if ( game->GetWorld ()->GetPlayer ()->rating.uplinkrating == mission->minuplinkrating &&
 @@ 226 4 6 ContactScreenInterface::SetMission
-+		if ( mission->TYPE != MISSION_HARVEST ) {				// Payment in advance would leave no time to collect anything
++		if ( mission->TYPE != MISSION_HARVEST && mission->TYPE != MISSION_PHISHING ) {				// Payment in advance would leave no time to collect anything
 +			AddQuestion ( "I want half the money now" );
 +			AddQuestion ( "I want all the money now" );
 +		}

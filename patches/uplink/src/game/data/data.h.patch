@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/data/data.h
 base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
-result-sha256 8d2c268349debe1a79b3ca90c48ada4c26aaeec95aeec9f23a08b7aaab22d2d6
+result-sha256 a667851f9483118ec39fa5ef8e453e3668dbcf9c37f9e7f727b023f2ed23b882
 @@ 26 2 2 -
 +#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
 +#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
@@ -64,7 +64,7 @@ result-sha256 8d2c268349debe1a79b3ca90c48ada4c26aaeec95aeec9f23a08b7aaab22d2d6
 @@ 258 0 2 -
 +#define		PAYMENT_MISSION_FINDDATA_PERSONALCOMPUTER	700
 +#define		PAYMENT_MISSION_FINDDATA_BANKACCOUNT		1500
-@@ 263 0 7 -
+@@ 263 0 9 -
 +#define		PAYMENT_MISSION_CHANGEDATA_DNS				700
 +#define		PAYMENT_MISSION_CHANGEDATA_MEDICAL			1300
 +#define		PAYMENT_MISSION_PLANTFILE					1100
@@ -72,6 +72,8 @@ result-sha256 8d2c268349debe1a79b3ca90c48ada4c26aaeec95aeec9f23a08b7aaab22d2d6
 +#define		PAYMENT_MISSION_NEWS						1700
 +#define		PAYMENT_MISSION_HARVEST						1500
 +#define		PAYMENT_MISSION_HARVEST_LAN					1600
++#define		PAYMENT_MISSION_PHISHING					1400
++#define		PAYMENT_MISSION_PHISHING_BIG				1150
 @@ 266 0 1 -
 +#define		PAYMENT_MISSION_FREEAGENT					2000
 @@ 267 0 1 -
@@ -79,19 +81,20 @@ result-sha256 8d2c268349debe1a79b3ca90c48ada4c26aaeec95aeec9f23a08b7aaab22d2d6
 @@ 310 0 2 -
 +#define		MINDIFFICULTY_MISSION_FINDDATA_PERSONALCOMPUTER	3
 +#define		MINDIFFICULTY_MISSION_FINDDATA_BANKACCOUNT		10
-@@ 315 0 6 -
+@@ 315 0 7 -
 +#define		MINDIFFICULTY_MISSION_CHANGEDATA_DNS			3
 +#define		MINDIFFICULTY_MISSION_CHANGEDATA_MEDICAL		4
 +#define		MINDIFFICULTY_MISSION_PLANTFILE					4
 +#define		MINDIFFICULTY_MISSION_SHIPPING					4
 +#define		MINDIFFICULTY_MISSION_NEWS						6
 +#define		MINDIFFICULTY_MISSION_HARVEST					5
++#define		MINDIFFICULTY_MISSION_PHISHING					5
 @@ 318 2 4 -
 +#define		MINDIFFICULTY_MISSION_FREEAGENT					6
 +#define		MINDIFFICULTY_MISSION_TRACEUSER_BANKFRAUD		7
 +#define		MINDIFFICULTY_MISSION_CHANGEACCOUNT				8
 +#define		MINDIFFICULTY_MISSION_CLOSEACCOUNT				8
-@@ 322 1 52 -
+@@ 322 1 76 -
 +#define		MINDIFFICULTY_MISSION_REMOVEUSER				5
 +
 +#define		MAXDIFFICULTY_VSEC								75				// Not more than five clicks
@@ -119,6 +122,30 @@ result-sha256 8d2c268349debe1a79b3ca90c48ada4c26aaeec95aeec9f23a08b7aaab22d2d6
 +#define		SNIFFER_MAXEXTRA								3				// GigaQuads that are paid on top
 +#define		SNIFFER_EXTRAPAY								0.15f			// For each of them
 +#define		DAYS_HARVEST									14
++
++
++/*  ===========================================================================
++	False pages
++
++	Each visitor raises the suspicion of the administrator as a day does for a
++	sniffer, with these numbers and the same factor
++
++	*/
++
++#define		FALSEPAGE_SOONEST								20				// Minutes until the next visitor
++#define		FALSEPAGE_LATEST								40
++#define		FALSEPAGE_BASE									9
++#define		FALSEPAGE_PERLEVEL								3
++#define		FALSEPAGE_PERVERSION							3
++#define		FALSEPAGE_LEAST									5
++#define		FALSEPAGE_SIZE2									60				// Companies of this size have level 2
++#define		FALSEPAGE_SIZE3									75
++#define		FALSEPAGE_NOTICED								25
++#define		FALSEPAGE_MOST									3				// At the same time
++#define		FALSEPAGE_LOGINFROM								4				// With so many there can be one for the player
++#define		FALSEPAGE_MAXEXTRA								4				// Logins that are paid on top
++#define		FALSEPAGE_EXTRAPAY								0.1f			// For each of them
++#define		DAYS_PHISHING									7
 +
 +#define		ARP_PASSWORDSECONDS								15
 +#define		ARP_INSTALLSECONDS								5

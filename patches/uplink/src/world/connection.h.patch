@@ -1,10 +1,13 @@
 uplink-patch 1
 file uplink/src/world/connection.h
 base-sha256 7fc817bff6c73a83f2a365a1784cd194f4a3de6559ff08a3ca1ab6bd630be4ff
-result-sha256 9fea1579177938e322cb5f58534cf34fa19b7fe6ef41e623e27c4f6cabd515b8
-@@ 24 0 2 -
-+extern char const *SAVE_NAME_CONNECTION;		// Name of the list of addresses in a saved game
+result-sha256 bbc89bcd2decd4fcb4f862ee3d6e9fa9bf62cf021c19f9f0d488c5910f1f068f
+@@ 18 0 2 -
++#include <string>
 +
+@@ 23 0 2 -
++
++extern char const *SAVE_NAME_CONNECTION;		// Name of the list of addresses in a saved game
 @@ 32 1 1 -
 +	Person *owner;
 @@ 34 0 1 -
@@ -25,11 +28,14 @@ result-sha256 9fea1579177938e322cb5f58534cf34fa19b7fe6ef41e623e27c4f6cabd515b8
 +	void ReplaceVLocation ( size_t position, char const *ip );	// While the line stays open
 @@ 52 1 1 -
 +	bool LocationIncluded ( char const *ip ) const;
-@@ 54 5 6 -
+@@ 54 5 9 -
 +	Person *GetOwner () const;
 +	char *GetSource () const;						// Returns first ip (source machine) or NULL
 +	char *GetTarget () const;						// Returns final ip (target machine) or NULL
-+	char *GetGhost () const;						// Returns final - 1 ip (apparent source machine) or NULL
++	char const *SeenFrom ( size_t position ) const;	// The address that the place there writes down.  That is the one before, with its address in the world
++	char const *GetGhost () const;					// The same for the target, or NULL
++	int TraceSize () const;							// Number of places that a trace has to pass, also the fixed ones of the player
++	std::string TracePlace ( int index ) const;		// 0 = where the connection starts
 +	int GetSize () const;							// Returns number of nodes in connection
 +	int connectionTraceDifficulty () const;			// Of the servers on the way
 @@ 61 1 0 -

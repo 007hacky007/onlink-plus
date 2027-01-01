@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/player.cpp
 base-sha256 21ed324c0831fb7124a2d132eda1afd593bfe85d23b99f972f882b3d320a527d
-result-sha256 05a1eed451cc18cbc158431ea92a3f9ca4224a86e0d1057b19cd1a6e333e83ac
+result-sha256 d78f4306d2fe4e0be4e95bee7c3240b34fb39618d6bb91e95481b837f7b0c4de
 @@ 4 0 1 -
 +#include "eclipse.h"
 @@ 5 0 1 -
@@ -12,10 +12,11 @@ result-sha256 05a1eed451cc18cbc158431ea92a3f9ca4224a86e0d1057b19cd1a6e333e83ac
 +#include "game/diary.h"
 @@ 20 0 1 -
 +#include "world/note.h"
-@@ 23 0 3 -
+@@ 23 0 4 -
 +#include <algorithm>
 +#include "world/generator/satellites.h"
 +#include "world/generator/orbits.h"
++#include "world/generator/outside.h"
 @@ 26 0 3 -
 +#include <string>
 +#include <vector>
@@ -277,10 +278,19 @@ result-sha256 05a1eed451cc18cbc158431ea92a3f9ca4224a86e0d1057b19cd1a6e333e83ac
 +    }
 +
 @@ 258 1 1 Player::TimeRemaining
-+    int numlocations = GetConnection ()->GetSize () - GetConnection ()->traceprogress;
++    int numlocations = GetConnection ()->TraceSize () - GetConnection ()->traceprogress;
 @@ 260 1 1 Player::TimeRemaining
 +    for ( int i = numlocations - 1; i >= 0; --i ) {
-@@ 307 0 12 Player::TimeToTrace
+@@ 262 3 1 Player::TimeRemaining
++        timeremaining += TimeToTrace ( GetRemoteHost ()->ip, GetConnection ()->TracePlace ( i ).c_str () );
+@@ 272 1 1 Player::TimeToTrace
++int Player::TimeToTrace ( char const *tracerIP, char const *routerIP )
+@@ 285 1 3 Player::TimeToTrace
++    // The own machines on the way out count as a place without an account
++
++    int playeraccesslevel = Outside::Mine ( routerIP ) ? -1 : game->GetWorld ()->GetPlayer ()->HasAccount ( routerIP );
+@@ 306 0 12 Player::TimeToTrace
++
 +	// A fifth more.  Whole seconds only, so some places on the way get one more and others none
 +
 +	if ( game->GetWorld ()->plotgenerator.nagi.HelpsPlayer () ) {
@@ -292,11 +302,16 @@ result-sha256 05a1eed451cc18cbc158431ea92a3f9ca4224a86e0d1057b19cd1a6e333e83ac
 +		timetonexttrace = fifths / 5 + ( place % 5 < fifths % 5 ? 1 : 0 );
 +
 +	}
-+
-@@ 343 1 1 Player::Update
-+                char *thisip = GetConnection ()->vlocations.get ( GetConnection ()->GetSize () - GetConnection ()->traceprogress - 1 );
+@@ 333 1 1 Player::Update
++        if ( GetConnection ()->traceprogress < GetConnection ()->TraceSize () - 1 ) {
+@@ 343 2 1 Player::Update
++                std::string const place = GetConnection ()->TracePlace ( GetConnection ()->TraceSize () - GetConnection ()->traceprogress - 1 );
+@@ 346 1 1 Player::Update
++                int timetonexttrace = TimeToTrace ( GetRemoteHost ()->ip, place.c_str () );
 @@ 348 0 1 Player::Update
 +                if ( TheSatellites ().Direct () ) timetonexttrace = TheSatellites ().TraceStep ();
+@@ 359 1 1 Player::Update
++		if ( GetConnection ()->traceprogress >= GetConnection ()->TraceSize () - 1 ) {
 @@ 364 1 0 Player::Update
 @@ 374 7 1 -
 +int Player::GetOBJECTID () const

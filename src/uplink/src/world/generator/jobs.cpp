@@ -46,6 +46,7 @@
 #include "world/generator/retina.h"
 #include "world/generator/satellitejobs.h"
 #include "world/generator/sniffers.h"
+#include "world/generator/falsepages.h"
 #include "world/generator/worldgenerator.h"
 #include "world/scheduler/installhardwareevent.h"
 
@@ -156,6 +157,14 @@ void Jobs::Update ()
 		MissionGenerator::MissionFailed ( mission, player, "The computer with this traffic is gone.", false );
 		player->RemoveMission ( (int) i-- );
 	}
+	for ( size_t i = 0; i < player->missions.size (); ++i ) {
+		Mission *mission = player->missions.get (i);
+		if ( !mission || mission->TYPE != MISSION_PHISHING ) continue;
+		VLocation *vl = game->GetWorld ()->GetVLocation ( mission->completionA );
+		if ( ( vl && vl->GetComputer () && vl->GetComputer ()->isrunning ) || HasList ( mission ) ) continue;
+		MissionGenerator::MissionFailed ( mission, player, "The name server of this company is gone.", false );
+		player->RemoveMission ( (int) i-- );
+	}
 
 	for ( size_t i = 0; i < stories.size (); ) {
 
@@ -226,6 +235,7 @@ bool Jobs::IsComplete ( Mission *mission, Person *person, Message *message )
 
 		case MISSION_SHIPPING :		return IsComplete_Shipping ( mission, person, message );
 		case MISSION_HARVEST :		return IsComplete_Harvest ( mission, person, message );
+		case MISSION_PHISHING :		return IsComplete_Phishing ( mission, person, message );
 		case MISSION_NEWS :			return IsComplete_News ( mission, person, message );
 
 		default :					UplinkAbort ( "Unknown kind of job" );
@@ -442,6 +452,18 @@ void Jobs::Accepted ( Mission *mission )
 		Date duedate;
 		duedate.SetDate ( &(game->GetWorld ()->date) );
 		duedate.AdvanceDay ( DAYS_HARVEST );
+		mission->SetDueDate ( &duedate );
+		return;
+
+	}
+
+	if ( mission->TYPE == MISSION_PHISHING ) {
+
+		// The customers come when they like
+
+		Date duedate;
+		duedate.SetDate ( &(game->GetWorld ()->date) );
+		duedate.AdvanceDay ( DAYS_PHISHING );
 		mission->SetDueDate ( &duedate );
 		return;
 
@@ -831,6 +853,156 @@ void Jobs::SnifferFound ( std::string const &ip, int system )
 		MissionGenerator::MissionFailed ( mission, player, "They have found your Packet Sniffer and everything it had captured." );
 		player->RemoveMission ( (int) i-- );
 
+	}
+
+}
+
+
+// ============================================================================
+// Phishing
+//
+// completionA: address of the name server, B: number of logins, C: company
+
+Computer *Jobs::PhishingTarget ( Company *employer, bool big )
+{
+
+	FalsePages const &pages = game->GetWorld ()->plotgenerator.falsepages;
+	std::vector <std::string> const partners = Relations::Partners ( employer );
+
+	for ( int i = 0; i < 40; ++i ) {
+
+		Computer *target = big ? Relations::Target ( COMPUTER_TYPE_NAMESERVER, employer, -1, FALSEPAGE_SIZE2 ) : Relations::Target ( COMPUTER_TYPE_NAMESERVER, employer, FALSEPAGE_SIZE2, 45 );
+		if ( !target ) return NULL;
+		if ( FalsePages::Level ( target ) == 0 || pages.Find ( target->companyname ) || InUse ( MISSION_PHISHING, target->ip, NULL ) ||
+			 PlotGenerator::IsPlotCompany ( target->companyname ) || std::find ( partners.begin (), partners.end (), target->companyname ) != partners.end () ) continue;
+		return target;
+
+	}
+
+	return NULL;
+
+}
+
+Mission *Jobs::Phishing ( Company *employer, Computer *nameserver, int mindifficulty )
+{
+
+	UplinkAssert ( employer );
+	UplinkAssert ( nameserver );
+	int const level = FalsePages::Level ( nameserver );
+	if ( level == 0 ) return NULL;
+
+	int const amount = 4 + NumberGenerator::RandomNumber ( 2 );
+	int const extra = (int) ( FALSEPAGE_EXTRAPAY * 100 + 0.5f );
+	MissionTerms const terms = MissionGenerator::MakeTerms ( employer, mindifficulty, mindifficulty > MINDIFFICULTY_MISSION_PHISHING ? PAYMENT_MISSION_PHISHING_BIG : PAYMENT_MISSION_PHISHING );
+
+	std::ostringstream fulldetails;
+	fulldetails << "Thank you for working for " << employer->name << "." << std::endl
+				<< std::endl
+				<< "The customers of " << nameserver->companyname << " should type their names and codes on a page of ours. Change the address of their "
+				   "public server here, a DNS Poisoner does it and puts up the page as well:" << std::endl
+				<< "TARGET COMPUTER DATA :" << std::endl
+				<< "   LOCATION: " << nameserver->name << std::endl
+				<< "   IP      : " << nameserver->ip << std::endl
+				<< "   LOGINS  : " << amount << std::endl
+				<< std::endl
+				<< "Somebody falls for it every " << FALSEPAGE_SOONEST << " to " << FALSEPAGE_LATEST << " minutes. Take the list from home, whenever you think it is time. "
+				   "That closes the page. For every login more than we have ordered you get another " << extra << " percent, up to " << FALSEPAGE_MAXEXTRA
+				<< " logins. But every customer makes their administrator more suspicious, and when they find the page, the list is lost." << std::endl
+				<< std::endl
+				<< "Whoever changes the record leaves a log. You had better not leave it there." << std::endl
+				<< std::endl
+				<< "Send the list in one file to" << std::endl
+				<< terms.contact << std::endl
+				<< std::endl
+				<< "END";
+
+	char ordered [16], secure [256];
+	UplinkSnprintf ( ordered, sizeof ( ordered ), "%d", amount );
+	UplinkSnprintf ( secure, sizeof ( secure ), "Their name server has a Monitor, a Proxy and an elliptic curve cypher. The Intrusion Detector has level %d, you will need a DNS Poisoner that suits it.", level );
+	std::string const who = std::string ( "The " ) + nameserver->name + ". Their customers will be ours soon.";
+
+	Mission *mission = new Mission ();
+	mission->SetTYPE			( MISSION_PHISHING );
+	mission->SetCompletion		( nameserver->ip, ordered, nameserver->companyname, NULL, NULL );
+	mission->SetDescription		( "Collect passwords of a rival's customers" );
+	mission->SetFullDetails		( fulldetails.str ().c_str () );
+	mission->SetWhySoMuchMoney	( "It takes some hours, and nobody knows when their administrator wakes up." );
+	mission->SetHowSecure		( secure );
+	mission->SetWhoIsTheTarget	( who.c_str () );
+	mission->GiveLink			( nameserver->ip );
+	MissionGenerator::Publish ( mission, employer, terms );
+
+	return mission;
+
+}
+
+bool Jobs::IsList ( Mission const *mission, Data const *file )
+{
+
+	return FalsePages::Source ( file ) == mission->completionA && FalsePages::Collected ( file ) >= Sniffers::Stamp ( &(mission->createdate) );
+
+}
+
+bool Jobs::HasList ( Mission const *mission )
+{
+
+	DataBank const &memory = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->databank;
+	for ( size_t i = 0; i < memory.GetDataSize (); ++i )
+		if ( memory.GetDataFile (i) && IsList ( mission, memory.GetDataFile (i) ) && FalsePages::NumLogins ( memory.GetDataFile (i) ) >= atoi ( mission->completionB ) ) return true;
+	return false;
+
+}
+
+bool Jobs::IsComplete_Phishing ( Mission *mission, Person *person, Message *message )
+{
+
+	Data *file = message->get ();
+	if ( !file ) {
+		MissionGenerator::MissionNotCompleted ( mission, person, message, "You don't appear to have attached the file." );
+		return false;
+	}
+	if ( !IsList ( mission, file ) ) {
+		MissionGenerator::MissionNotCompleted ( mission, person, message, "These are not the logins that we have ordered." );
+		return false;
+	}
+	if ( file->encrypted > 0 || file->corrupt > 0 ) {
+		MissionGenerator::MissionNotCompleted ( mission, person, message, "We are unable to read this file." );
+		return false;
+	}
+
+	int const more = FalsePages::NumLogins ( file ) - atoi ( mission->completionB );
+	if ( more < 0 ) {
+		char reason [128];
+		UplinkSnprintf ( reason, sizeof ( reason ), "We have ordered %s logins in one file, and %d %s missing.", mission->completionB, -more, more == -1 ? "is" : "are" );
+		MissionGenerator::MissionNotCompleted ( mission, person, message, reason );
+		return false;
+	}
+
+	mission->SetPayment ( (int) ( mission->payment * ( 1 + FALSEPAGE_EXTRAPAY * std::min ( more, FALSEPAGE_MAXEXTRA ) ) + 0.5f ) );
+	MissionGenerator::MissionCompleted ( mission, person, message );
+	return true;
+
+}
+
+int Jobs::LoginsOrdered ( std::string const &server )
+{
+
+	LList <Mission *> const &missions = game->GetWorld ()->GetPlayer ()->missions;
+	for ( size_t i = 0; i < missions.size (); ++i )
+		if ( missions.valid (i) && Matches ( missions.get (i), MISSION_PHISHING, server.c_str (), NULL ) && !HasList ( missions.get (i) ) ) return atoi ( missions.get (i)->completionB );
+	return 0;
+
+}
+
+void Jobs::PageFound ( std::string const &server )
+{
+
+	Player *player = game->GetWorld ()->GetPlayer ();
+	for ( size_t i = 0; i < player->missions.size (); ++i ) {
+		Mission *mission = player->missions.get (i);
+		if ( !Matches ( mission, MISSION_PHISHING, server.c_str (), NULL ) || HasList ( mission ) ) continue;
+		MissionGenerator::MissionFailed ( mission, player, "They have found your page, and the list is gone." );
+		player->RemoveMission ( (int) i-- );
 	}
 
 }

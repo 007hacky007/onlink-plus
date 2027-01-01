@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/interface/localinterface/worldmap/worldmap_interface.cpp
 base-sha256 820cc063deda547665c99d85c50f4c32a47b743d3e0719562743a619cd589140
-result-sha256 73cd1f99011a9397ce5e4d398c3841418cefff7cf9a250de77c8a3f172d04712
+result-sha256 bb9b0a84f011027a8871b5d831977084038d0984b2eb310729860178dbda93c3
 @@ 31 0 1 -
 +#include "interface/localinterface/worldmap/satellitemap.h"
 @@ 34 1 2 -
@@ -208,19 +208,19 @@ result-sha256 73cd1f99011a9397ce5e4d398c3841418cefff7cf9a250de77c8a3f172d04712
 @@ 343 1 1 WorldMapInterface::DrawWorldMapSmall
 +        glLineWidth ( 1.0 );        
 @@ 349 1 1 WorldMapInterface::DrawWorldMapSmall
-+            for ( size_t li = 0; li < connection->vlocations.size (); ++li ) {
++            for ( int li = 0; li < connection->TraceSize (); ++li ) {
 @@ 351 1 1 WorldMapInterface::DrawWorldMapSmall
-+                VLocation *vl = game->GetWorld ()->GetVLocation ( connection->vlocations.get (li) );
++                VLocation *vl = game->GetWorld ()->GetVLocation ( connection->TracePlace ( li ).c_str () );
 @@ 355 3 3 WorldMapInterface::DrawWorldMapSmall
 +                if ( connection->TraceInProgress () && !Doubles::Silent ( connection ) &&
-+                     connection->traceprogress == (int) (connection->vlocations.size () - li - 1) &&
++                     connection->traceprogress == connection->TraceSize () - li - 1 &&
 +                     game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->SYSActive ( SYSUPGRADE_MAPSHOWTRACE ) ) {
 @@ 374 1 1 WorldMapInterface::DrawWorldMapSmall
-+            for ( size_t di = 0; di < connection->vlocations.size (); ++di ) {
++            for ( int di = 0; di < connection->TraceSize (); ++di ) {
 @@ 376 1 1 WorldMapInterface::DrawWorldMapSmall
-+                VLocation *vl = game->GetWorld ()->GetVLocation ( connection->vlocations.get (di) );
++                VLocation *vl = game->GetWorld ()->GetVLocation ( connection->TracePlace ( di ).c_str () );
 @@ 387 2 2 WorldMapInterface::DrawWorldMapSmall
-+                if ( connection->traceprogress == (int) (connection->vlocations.size () - di - 1) && !Doubles::Silent ( connection ) &&
++                if ( connection->traceprogress == connection->TraceSize () - di - 1 && !Doubles::Silent ( connection ) &&
 +                     game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->SYSActive ( SYSUPGRADE_MAPSHOWTRACE ) )
 @@ 394 0 16 WorldMapInterface::DrawWorldMapSmall
 +
@@ -262,12 +262,12 @@ result-sha256 73cd1f99011a9397ce5e4d398c3841418cefff7cf9a250de77c8a3f172d04712
 @@ 560 1 1 WorldMapInterface::DrawWorldMapLarge
 +            char *ip = game->GetWorld ()->plotgenerator.infected.get (j);
 @@ 597 1 1 WorldMapInterface::DrawWorldMapLarge
-+        for ( size_t i = 0; i < connection->vlocations.size (); ++i ) {
++        for ( int i = 0; i < connection->TraceSize (); ++i ) {					// Also over the fixed ones
 @@ 599 1 1 WorldMapInterface::DrawWorldMapLarge
-+            VLocation *vl = game->GetWorld ()->GetVLocation ( connection->vlocations.get (i) );
++            VLocation *vl = game->GetWorld ()->GetVLocation ( connection->TracePlace ( i ).c_str () );
 @@ 607 3 3 WorldMapInterface::DrawWorldMapLarge
 +            if ( connection->TraceInProgress () && !Doubles::Silent ( connection ) &&
-+                 connection->traceprogress == (int) (connection->vlocations.size () - i - 1) &&
++                 connection->traceprogress == connection->TraceSize () - i - 1 &&
 +                 game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE )->SYSActive ( SYSUPGRADE_MAPSHOWTRACE ) ) {
 @@ 621 0 20 WorldMapInterface::DrawWorldMapLarge
 +

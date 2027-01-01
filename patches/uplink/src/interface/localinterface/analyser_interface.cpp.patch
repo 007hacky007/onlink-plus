@@ -1,9 +1,11 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/analyser_interface.cpp
 base-sha256 d3c00dad5248922a3f174800963fae8e4b65ec6c63cb1226355e65c5a5daf2d8
-result-sha256 76b04701fbc9b6809cda8b012b9483d0d90d0d14d7c72056d4a2224fd9763c8e
-@@ 34 0 1 -
+result-sha256 d9b0aaf09d24aea8470f63616da5235d90581afe72dd825f17915d3174486f38
+@@ 34 0 3 -
 +#include "world/generator/sniffers.h"
++#include <algorithm>
++#include "world/generator/falsepages.h"
 @@ 65 1 1 AnalyserInterface::TitleClick
 +void AnalyserInterface::TitleClick ( EclButton *button )
 @@ 72 1 1 AnalyserInterface::SystemClick
@@ -225,7 +227,7 @@ result-sha256 76b04701fbc9b6809cda8b012b9483d0d90d0d14d7c72056d4a2224fd9763c8e
 +		// No system of its own, so that nobody can aim at it
 +
 +		EclButton *title = EclGetButton ( "analyser_remotehost_title" );
-+		int const detector = Sniffers::Detector ( comp );
++		int const detector = std::max ( Sniffers::Detector ( comp ), FalsePages::Level ( comp ) );
 +		if ( detector && title && !strstr ( title->caption, "Intrusion Detector" ) ) {
 +			char caption [256];
 +			UplinkSnprintf ( caption, sizeof ( caption ), "%s\n\nIntrusion Detector", title->caption );

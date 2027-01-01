@@ -837,7 +837,7 @@ bool Satellites::HopTo ( int slot )
 	char number [16];
 	UplinkSnprintf ( number, sizeof ( number ), "%lu", connection->bounceid );
 	AccessLog *log = new AccessLog ();
-	log->SetProperties ( &(game->GetWorld ()->date), connection->vlocations.get ( position - 1 ), connection->owner->name, LOG_NOTSUSPICIOUS, LOG_TYPE_BOUNCE );
+	log->SetProperties ( &(game->GetWorld ()->date), connection->SeenFrom ( position ), connection->owner->name, LOG_NOTSUSPICIOUS, LOG_TYPE_BOUNCE );
 	log->SetData1 ( connection->GetTarget () );
 	log->SetData2 ( number );
 	Comp ( slot )->logbank.AddLog ( log );

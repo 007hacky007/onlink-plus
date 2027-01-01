@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/interface/taskmanager/tutorial.cpp
 base-sha256 ea99a09c0cff788143179dcdb53847465c37177cdf28f157ca857766a74f9abe
-result-sha256 965e5bf2f0dd5ec202f0d25528592da1f70ece3876c5924f5fea33b9bdb901f4
+result-sha256 0dc00cd8f35da186f8dff67271e256fd514d6433f744c81fb157c1875730b79b
 @@ 19 0 1 -
 +#include "game/scriptlibrary.h"
 @@ 55 1 1 Tutorial::CloseClick
@@ -207,11 +207,18 @@ result-sha256 965e5bf2f0dd5ec202f0d25528592da1f70ece3876c5924f5fea33b9bdb901f4
 +		EclSuperHighlight ( "hud_software", 0 );
 @@ 767 1 1 Tutorial::RunTutorial1
 +	else if ( part == 30 ) {			// Step 30
-@@ 773 2 2 Tutorial::RunTutorial1
+@@ 769 2 3 Tutorial::RunTutorial1
++		EclRegisterCaptionChange ( text, "These boxes show the date and time, the server\n"
++										 "you are connected to, and the address that\n"
++										 "it writes into its logs about you.", time_ms*2/3 );
+@@ 773 2 3 Tutorial::RunTutorial1
 +		EclSuperHighlight ( "hud_date", 0 );
 +		EclSuperHighlight ( "hud_location", 0 );
++		EclSuperHighlight ( "hud_seenas", 0 );
 @@ 779 1 1 Tutorial::RunTutorial1
 +	else if ( part == 31 ) {			// Step 31
+@@ 787 0 1 Tutorial::RunTutorial1
++		EclSuperUnHighlight ( "hud_seenas" );
 @@ 788 4 4 Tutorial::RunTutorial1
 +        EclSuperHighlight ( "hud_speed 0", 0 );
 +		EclSuperHighlight ( "hud_speed 1", 0 );

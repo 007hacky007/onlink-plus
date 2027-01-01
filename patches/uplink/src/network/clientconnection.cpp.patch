@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/network/clientconnection.cpp
 base-sha256 719728178bf4e60abe740cf041af52051585021d37bd29f51f1bfd4a8ffb76e7
-result-sha256 37a266011c422ec2932536e8110b198155015155918cfd3604a5a8f436a73815
+result-sha256 985ea5c4bee377086b2da6575ed6d60ecf22e561fbf234cc40af9cca459bf576
 @@ 5 1 1 -
 +#include <sstream>
 @@ 32 0 2 -
@@ -24,6 +24,8 @@ result-sha256 37a266011c422ec2932536e8110b198155015155918cfd3604a5a8f436a73815
 +		traceprogress = progress;
 @@ 136 1 1 ClientConnection::Handle_ClientCommsInterface
 +	    std::ostringstream msgstream;
+@@ 140 1 1 ClientConnection::Handle_ClientCommsInterface
++	    msgstream << "CLIENTCOMMS-IPNAME " << game->GetWorld ()->GetPlayer ()->gateways.get (0)->OutsideIP ()
 @@ 142 1 2 ClientConnection::Handle_ClientCommsInterface
 +	    msgstream << (char) 10 << (char) 13 << '#';
 +		msgstream.flush ();
@@ -56,10 +58,17 @@ result-sha256 37a266011c422ec2932536e8110b198155015155918cfd3604a5a8f436a73815
 +	else if ( links->size () < numlinks ) {
 @@ 195 1 1 ClientConnection::Handle_ClientCommsInterface
 +	    numlinks = links->size ();
-@@ 205 1 1 ClientConnection::Handle_ClientCommsInterface
+@@ 203 1 1 ClientConnection::Handle_ClientCommsInterface
++	if ( conn->TraceSize () != connectionsize ) {
+@@ 205 2 2 ClientConnection::Handle_ClientCommsInterface
 +		std::ostringstream msgstream;
-@@ 209 1 1 ClientConnection::Handle_ClientCommsInterface
-+			VLocation *vl = game->GetWorld ()->GetVLocation ( conn->vlocations.get (i) );
++		msgstream << "CLIENTCOMMS " << conn->TraceSize () << " ";
+@@ 208 2 3 ClientConnection::Handle_ClientCommsInterface
++		for ( int i = 0; i < conn->TraceSize (); ++i ) {
++			std::string const ip = i == 0 ? game->GetWorld ()->GetPlayer ()->gateways.get (0)->OutsideIP () : conn->TracePlace (i);
++			VLocation *vl = game->GetWorld ()->GetVLocation ( ip.c_str () );
+@@ 211 1 1 ClientConnection::Handle_ClientCommsInterface
++			msgstream << vl->x << " " << vl->y << " " << ip << " ";
 @@ 214 1 1 ClientConnection::Handle_ClientCommsInterface
 +		msgstream << (char) 10 << (char) 13 << '#';
 @@ 216 1 1 ClientConnection::Handle_ClientCommsInterface
@@ -67,6 +76,8 @@ result-sha256 37a266011c422ec2932536e8110b198155015155918cfd3604a5a8f436a73815
 @@ 218 5 2 ClientConnection::Handle_ClientCommsInterface
 +		int result = TcpSend ( socket, message.c_str (), strlen ( message.c_str () ) + 1, false, HFILE_ERROR );
 +		if ( result != TCP4U_SUCCESS ) 	app->GetNetwork ()->GetServer ()->clients.remove (index);
+@@ 225 1 1 ClientConnection::Handle_ClientCommsInterface
++		connectionsize = conn->TraceSize ();
 @@ 244 1 1 ClientConnection::Handle_ClientStatusInterface
 +		std::ostringstream msgstream;
 @@ 246 2 2 ClientConnection::Handle_ClientStatusInterface

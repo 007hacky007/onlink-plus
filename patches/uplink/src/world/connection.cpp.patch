@@ -1,7 +1,11 @@
 uplink-patch 1
 file uplink/src/world/connection.cpp
 base-sha256 d0f83b85565181b38294dad57e55d6f33017f4f5e8f885d8b7ddc977b5f342da
-result-sha256 b1b32364d81d10f49ea7f263bc7d11956a5e676ec5f990be9b50d2e8592c0308
+result-sha256 6218de06a2db70e9d3282673a1869b4d83e54b3fc8f4c69ef91b4aa3f2d9cb42
+@@ 5 0 3 -
++#include <algorithm>
++#include <vector>
++
 @@ 8 0 4 -
 +#include "game/data/data.h"
 +
@@ -9,20 +13,23 @@ result-sha256 b1b32364d81d10f49ea7f263bc7d11956a5e676ec5f990be9b50d2e8592c0308
 +#include "soundgarden.h"
 @@ 14 0 1 -
 +#include "game/diary.h"
-@@ 16 0 8 -
+@@ 16 0 9 -
 +#include "world/generator/satellites.h"
 +#include "world/generator/orbits.h"
++#include "world/generator/outside.h"
 +#include "world/generator/namegenerator.h"
 +#include "world/generator/satellites.h"
 +#include "world/generator/sources.h"
 +#include "world/generator/trail.h"
 +#include "vanbakel.h"
 +#include "interface/taskmanager/uplinktask.h"
-@@ 25 0 4 -
+@@ 19 0 1 -
++#include "world/computer/gateway.h"
+@@ 24 0 4 -
++
 +char const *SAVE_NAME_CONNECTION = "connections";
 +
 +static CrissCross::System::Mutex m;
-+
 @@ 32 1 1 Connection::Connection
 +	owner = NULL;
 @@ 35 0 3 Connection::Connection
@@ -40,7 +47,12 @@ result-sha256 b1b32364d81d10f49ea7f263bc7d11956a5e676ec5f990be9b50d2e8592c0308
 +	owner = _owner;
 @@ 53 1 1 Connection::AddVLocation
 +void Connection::AddVLocation ( char const *ip, size_t position )
-@@ 55 1 1 Connection::AddVLocation
+@@ 55 1 6 Connection::AddVLocation
++
++	// The own gateway is in there already, whatever it is called
++
++	VLocation const *known = game->GetWorld ()->GetVLocation ( ip );
++	if ( known ) ip = known->ip;
 +
 @@ 60 4 2 Connection::AddVLocation
 +	char *newip = new char [SIZE_VLOCATION_IP];
@@ -133,20 +145,42 @@ result-sha256 b1b32364d81d10f49ea7f263bc7d11956a5e676ec5f990be9b50d2e8592c0308
 @@ 110 5 1 Connection::GetSource
 +	return vlocations.size () > 0 ? vlocations.get ( vlocations.size () - 1 ) : NULL;
 @@ 118 1 1 Connection::GetTarget
-+char *Connection::GetGhost () const
-@@ 121 2 1 Connection::GetTarget
-+	// Must be at least 1 entry
-@@ 124 2 1 Connection::GetTarget
-+	return vlocations.size () > 1 ? vlocations.get ( vlocations.size () - 2 ) : NULL;
++char const *Connection::SeenFrom ( size_t position ) const
+@@ 121 5 2 Connection::GetTarget
++	UplinkAssert ( position > 0 && position < vlocations.size () );
++	return position == 1 && strcmp ( owner->name, "PLAYER" ) == 0 ? Outside::Address () : vlocations.get ( position - 1 );
 @@ 129 1 1 Connection::GetGhost
-+Person *Connection::GetOwner () const
-@@ 132 6 1 Connection::GetGhost
-+	return owner;
++char const *Connection::GetGhost () const
+@@ 132 2 1 Connection::GetGhost
++	// Must be at least 1 entry
+@@ 135 3 1 Connection::GetGhost
++	return vlocations.size () > 1 ? SeenFrom ( vlocations.size () - 1 ) : NULL;
 @@ 141 1 1 Connection::GetOwner
++int Connection::TraceSize () const
+@@ 144 4 1 Connection::GetOwner
++	return GetSize () + ( strcmp ( owner->name, "PLAYER" ) == 0 ? (int) Outside::Hops ().size () : 0 );
+@@ 151 1 1 Connection::GetSize
++std::string Connection::TracePlace ( int index ) const
+@@ 154 1 45 Connection::GetSize
++	UplinkAssert ( index >= 0 && index < TraceSize () );
++	if ( index == 0 ) return vlocations.get (0);
++	std::vector <std::string> const hops = strcmp ( owner->name, "PLAYER" ) == 0 ? Outside::Hops () : std::vector <std::string> ();
++	return index <= (int) hops.size () ? hops [index - 1] : vlocations.get ( index - hops.size () );
++
++}
++
++Person *Connection::GetOwner () const
++{
++
++	return owner;
++
++}
++
 +int Connection::connectionTraceDifficulty () const
-@@ 144 2 1 Connection::GetOwner
++{
++
 +	if ( vlocations.size () < 2 ) return 6;
-@@ 147 1 19 Connection::GetOwner
++
 +	int biggest = 0;
 +	bool lan = false;
 +
@@ -166,9 +200,12 @@ result-sha256 b1b32364d81d10f49ea7f263bc7d11956a5e676ec5f990be9b50d2e8592c0308
 +	if ( biggest > 71 ) return 11;
 +	if ( lan ) return 7;
 +	return 6;
-@@ 151 1 1 Connection::GetSize
++
++}
++
 +int Connection::GetSize () const
-@@ 154 1 1 Connection::GetSize
++{
++
 +	return vlocations.size ();
 @@ 161 0 3 Connection::BeginTrace
 +	if ( strstr ( game->GetWorld ()->GetVLocation ( GetTarget () )->GetComputer ()->companyname, "Miah" ) )
@@ -264,7 +301,7 @@ result-sha256 b1b32364d81d10f49ea7f263bc7d11956a5e676ec5f990be9b50d2e8592c0308
 +
 @@ 227 1 1 Connection::Connect
 +	if ( vlocations.size () < 2 ) return;
-@@ 229 1 23 Connection::Connect
+@@ 229 1 24 Connection::Connect
 +	// The first one, where the connection starts
 +
 +	VLocation *vl = game->GetWorld ()->GetVLocation ( vlocations.get ( 0 ) );
@@ -275,7 +312,8 @@ result-sha256 b1b32364d81d10f49ea7f263bc7d11956a5e676ec5f990be9b50d2e8592c0308
 +	if ( bouncecomp ) {
 +
 +		AccessLog *log = new AccessLog ();
-+		log->SetProperties ( &(game->GetWorld ()->date), vlocations.get ( 0 ), owner->name,
++		Gateway const *home = Outside::Owner ( vlocations.get ( 0 ) );
++		log->SetProperties ( &(game->GetWorld ()->date), home ? home->OutsideIP () : vlocations.get ( 0 ), owner->name,
 +							 LOG_NOTSUSPICIOUS, LOG_TYPE_BOUNCEBEGIN );
 +		log->SetData1 ( vlocations.get ( 1 ) );
 +		log->SetData2 ( bouncetext );
@@ -290,7 +328,7 @@ result-sha256 b1b32364d81d10f49ea7f263bc7d11956a5e676ec5f990be9b50d2e8592c0308
 +		VLocation *vl = game->GetWorld ()->GetVLocation ( vlocations.get ( i ) );
 @@ 236 24 6 Connection::Connect
 +			AccessLog *log = new AccessLog ();
-+			log->SetProperties ( &(game->GetWorld ()->date), vlocations.get ( i - 1 ), owner->name,
++			log->SetProperties ( &(game->GetWorld ()->date), SeenFrom ( i ), owner->name,
 +								 LOG_NOTSUSPICIOUS, LOG_TYPE_BOUNCE );
 +			log->SetData1 ( vlocations.get ( i + 1 ) );
 +			log->SetData2 ( bouncetext );
@@ -309,7 +347,7 @@ result-sha256 b1b32364d81d10f49ea7f263bc7d11956a5e676ec5f990be9b50d2e8592c0308
 +	if ( bouncecomp ) {
 +
 +		AccessLog *log = new AccessLog ();
-+		log->SetProperties ( &(game->GetWorld ()->date), vlocations.get ( vlocations.size () - 2 ), owner->name,
++		log->SetProperties ( &(game->GetWorld ()->date), GetGhost (), owner->name,
 +							 LOG_NOTSUSPICIOUS, LOG_TYPE_CONNECTIONOPENED );
 +		log->SetData2 ( bouncetext );
 +		bouncecomp->logbank.AddLog ( log );
@@ -325,7 +363,7 @@ result-sha256 b1b32364d81d10f49ea7f263bc7d11956a5e676ec5f990be9b50d2e8592c0308
 +
 +	int suspicious = ( TraceInProgress () && !Traced () ) ? LOG_SUSPICIOUS : LOG_NOTSUSPICIOUS;
 @@ 288 2 1 Connection::Disconnect
-+	log1->SetProperties ( &(game->GetWorld ()->date), vlocations.get ( vlocations.size () - 2 ), owner->name,
++	log1->SetProperties ( &(game->GetWorld ()->date), GetGhost (), owner->name,
 @@ 291 0 1 Connection::Disconnect
 +	log1->SetData2 ( bouncetext );
 @@ 292 6 1 Connection::Disconnect
@@ -360,8 +398,11 @@ result-sha256 b1b32364d81d10f49ea7f263bc7d11956a5e676ec5f990be9b50d2e8592c0308
 +	if ( strcmp ( owner->name, "PLAYER" ) == 0 ) {
 @@ 361 0 1 Connection::Disconnect
 +		Diary::VisitEnds ( this );
-@@ 368 0 1 Connection::Disconnect
+@@ 367 1 2 Connection::Disconnect
++        int rumbledindex = traceprogress - (TraceSize () - 1) / 2;
 +        if ( TheSatellites ().Direct () ) rumbledindex = TraceInProgress () && GetOwner () == game->GetWorld ()->GetPlayer () && 2 * game->GetWorld ()->GetPlayer ()->TimeRemaining () < TheSatellites ().TraceTime () ? 0 : -1;
+@@ 371 1 1 Connection::Disconnect
++            for ( int i = std::min ( rumbledindex, GetSize () - 2 ); i >= 0; --i ) {
 @@ 373 1 1 Connection::Disconnect
 +                char *rumbledIP = vlocations.get (GetSize () - i - 1);
 @@ 396 2 7 Connection::Disconnect
@@ -388,7 +429,7 @@ result-sha256 b1b32364d81d10f49ea7f263bc7d11956a5e676ec5f990be9b50d2e8592c0308
 @@ 421 1 1 Connection::Traced
 +bool Connection::Traced () const
 @@ 425 1 1 Connection::Traced
-+			 traceprogress == (int) GetSize () - 1 );
++			 traceprogress >= TraceSize () - 1 );
 @@ 429 1 1 Connection::Connected
 +bool Connection::Connected () const
 @@ 432 1 1 Connection::Connected

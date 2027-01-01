@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/plotgenerator.cpp
 base-sha256 2acb21d56e819e5b970f153d5948c8b8d6549dc8c416f62fe66992519628ff1f
-result-sha256 23745ae134578b11dfe7010008ca5410451872d1e709e497cf49610a92d59fb2
+result-sha256 d95edceff05d62169325af0422475f627b0fe2350d10325654eb08eb6d144ea2
 @@ 2 0 1 -
 +#include <sstream>
 @@ 12 0 10 -
@@ -4029,13 +4029,14 @@ result-sha256 23745ae134578b11dfe7010008ca5410451872d1e709e497cf49610a92d59fb2
 +void PlotGenerator::Load ( DataFormat *data )
 @@ 4800 1 1 PlotGenerator::Load
 +	saveid = data->getID ();
-@@ 4802 2 22 PlotGenerator::Load
+@@ 4802 2 23 PlotGenerator::Load
 +	sidestory.Load ( data );
 +	nagi.Load ( data );
 +	backdoors.Load ( data );
 +	tokens.Load ( data );
 +	jobs.Load ( data );
 +	sniffers.Load ( data );
++	falsepages.Load ( data );
 +	retina.Load ( data );
 +	filetexts.Load ( data );
 +	affairs.Load ( data );
@@ -4144,7 +4145,7 @@ result-sha256 23745ae134578b11dfe7010008ca5410451872d1e709e497cf49610a92d59fb2
 +	DataFormat *data = new DataFormat ( "plotgenerator", saveid );
 @@ 4888 3 1 PlotGenerator::Save
 +	CrissCross::System::MutexHolder lock ( &plotmu );
-@@ 4892 3 61 PlotGenerator::Save
+@@ 4892 3 62 PlotGenerator::Save
 +	data->insert ( "act", act );
 +	data->insert ( "scene", scene );
 +	data->insert ( "act1scene3agent", act1scene3agent, DataFormat::TYPE_STRING );
@@ -4190,6 +4191,7 @@ result-sha256 23745ae134578b11dfe7010008ca5410451872d1e709e497cf49610a92d59fb2
 +	tokens.Save ( data );
 +	jobs.Save ( data );
 +	sniffers.Save ( data );
++	falsepages.Save ( data );
 +	retina.Save ( data );
 +	filetexts.Save ( data );
 +	affairs.Save ( data );
@@ -4208,7 +4210,7 @@ result-sha256 23745ae134578b11dfe7010008ca5410451872d1e709e497cf49610a92d59fb2
 +	data->insert ( "spamwarned", spamwarned );
 @@ 4896 62 1 PlotGenerator::Save
 +	return data;
-@@ 4963 0 29 -
+@@ 4963 0 30 -
 +
 +	darwinia->Update ();
 +	sidestory.Update ( act != 4 && act != 5 );
@@ -4221,6 +4223,7 @@ result-sha256 23745ae134578b11dfe7010008ca5410451872d1e709e497cf49610a92d59fb2
 +		Freight::Update ();
 +	}
 +	sniffers.Update ();
++	falsepages.Update ();
 +	relations.Update ();
 +	offers.Update ();
 +	rival.Update ();

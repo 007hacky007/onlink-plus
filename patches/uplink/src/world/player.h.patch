@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/player.h
 base-sha256 cb2e3657cc4fbb67a5f7ae30566e8e46f8be9760f313e24748913d898b483c3f
-result-sha256 3429e71d7c6dc6e28d519dda68d6e0c71fc66e3e9af8c2eec7b0a8af88a22362
+result-sha256 797ea72dfc54ea1db728f5ca5ca323a631bd28e54a1ff043451d5c3133b614ba
 @@ 22 0 2 -
 +class Note;
 +
@@ -39,6 +39,8 @@ result-sha256 3429e71d7c6dc6e28d519dda68d6e0c71fc66e3e9af8c2eec7b0a8af88a22362
 @@ 47 2 2 -
 +	int NumSharesOwned	( char *companyname ) const;
 +	int SharesPricePaid ( char *companyname ) const;
+@@ 51 1 1 -
++    static int TimeToTrace ( char const *tracerIP, char const *routerIP );                     // How long for the people at tracerIP to trace through routerIP
 @@ 56 3 2 -
 +	void Load ( DataFormat *data );
 +	DataFormat *Save ( bool &children, bool &removed );

@@ -34,6 +34,7 @@
 #include "world/generator/framing.h"
 #include "world/generator/namegenerator.h"
 #include "world/generator/numbergenerator.h"
+#include "world/generator/outside.h"
 #include "world/generator/prototypes.h"
 #include "world/generator/recordgenerator.h"
 #include "world/generator/relations.h"
@@ -218,7 +219,7 @@ bool Framing::MakeLog ( std::string const &by, ::Agent *agent )
 
 	if ( comp->logbank.generate ) generateRandomLogs ( &(comp->logbank) );
 	AccessLog *log = new AccessLog ();
-	log->SetProperties ( &(game->GetWorld ()->date), Me ()->localhost, " ", LOG_NOTSUSPICIOUS, LOG_TYPE_CONNECTIONOPENED );
+	log->SetProperties ( &(game->GetWorld ()->date), Outside::Address (), " ", LOG_NOTSUSPICIOUS, LOG_TYPE_CONNECTIONOPENED );
 	comp->logbank.AddLog ( log );
 	{
 		CrissCross::System::MutexHolder lock ( &m );
@@ -257,7 +258,7 @@ AccessLog *Framing::TheLog ( size_t *index ) const
 	std::string blamed;
 	for ( size_t i = 0; comp && i < comp->logbank.logs.size (); ++i ) {
 		AccessLog *log = comp->logbank.logs.valid (i) ? comp->logbank.logs.get (i) : NULL;
-		if ( !log || log->TYPE != LOG_TYPE_CONNECTIONOPENED || strcmp ( log->fromname, " " ) != 0 || strcmp ( log->fromip, Me ()->localhost ) != 0 ||
+		if ( !log || log->TYPE != LOG_TYPE_CONNECTIONOPENED || strcmp ( log->fromname, " " ) != 0 || !Outside::Mine ( log->fromip ) ||
 			 !log->date.Equal ( &made ) || Mimic::Blamed ( log, blamed ) ) continue;
 		if ( index ) *index = i;
 		return log;

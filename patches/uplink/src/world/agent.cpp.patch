@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/agent.cpp
 base-sha256 d924feed419042b760088b25fee5ea1f6af99f76c79f5e69f4f34a6b25be8e60
-result-sha256 bbf0c7e00f430fe66c6b60c2aa644a1d2f56aa93b90ee7e7fd3d34c77abaa9a5
+result-sha256 a58f2f96da6a5a0a58750239a3e2263cd9ef2941a938ca3688989e0cb09b420a
 @@ 19 0 1 -
 +#include "eclipse.h"
 @@ 20 0 1 -
@@ -17,8 +17,9 @@ result-sha256 bbf0c7e00f430fe66c6b60c2aa644a1d2f56aa93b90ee7e7fd3d34c77abaa9a5
 @@ 43 0 2 -
 +#include "world/generator/relations.h"
 +#include "world/generator/jobs.h"
-@@ 49 0 2 -
+@@ 49 0 3 -
 +#include "world/generator/doubles.h"
++#include "world/generator/outside.h"
 +
 @@ 50 0 4 -
 +
@@ -126,7 +127,7 @@ result-sha256 bbf0c7e00f430fe66c6b60c2aa644a1d2f56aa93b90ee7e7fd3d34c77abaa9a5
 @@ 114 3 2 Agent::GiveMission
 +	if ( mission->TYPE == MISSION_PLANTFILE ) MissionGenerator::SendFileToPlant ( mission, this );
 +	Jobs::Accepted ( mission );
-@@ 120 1 90 Agent::ParseAccessCode
+@@ 120 1 94 Agent::ParseAccessCode
 +void Agent::RemoveMission ( size_t index )
 +{
 +
@@ -198,6 +199,10 @@ result-sha256 bbf0c7e00f430fe66c6b60c2aa644a1d2f56aa93b90ee7e7fd3d34c77abaa9a5
 +
 +	UplinkAssert ( togateway >= 0 && togateway < 5 );
 +
++	// The line of the player leaves from the gateway that runs the software
++
++	if ( ( mask & GATEWAYSTATUS_SOFTWARE ) && strcmp ( name, "PLAYER" ) == 0 && !( gateways.get (togateway)->status & GATEWAYSTATUS_SOFTWARE ) ) Outside::Changes ();
++
 +	CrissCross::System::MutexHolder lock ( &m );
 +
 +	for ( size_t i = 0; i < 5; ++i ) {
@@ -224,8 +229,13 @@ result-sha256 bbf0c7e00f430fe66c6b60c2aa644a1d2f56aa93b90ee7e7fd3d34c77abaa9a5
 @@ 192 1 1 Agent::GiveLink
 +void Agent::GiveLink ( char const *newip )
 @@ 195 1 1 Agent::GiveLink
++	// The own gateway is no link, whatever it is called
+@@ 197 5 8 Agent::GiveLink
++	VLocation const *place = game->GetWorld ()->GetVLocation ( newip );
++	if ( place && strcmp ( place->ip, IP_LOCALHOST ) == 0 && strcmp ( newip, IP_LOCALHOST ) != 0 ) return;
++
 +	if ( !HasLink ( newip ) && strcmp ( newip, IP_LOCALHOST ) != 0 ) {
-@@ 197 5 3 Agent::GiveLink
++
 +		UplinkAssert ( strlen(newip) < 24 );
 +
 +		InsertItem ( &links, links.size (), cc_newstr ( newip ), this, "links" );
@@ -457,6 +467,8 @@ result-sha256 bbf0c7e00f430fe66c6b60c2aa644a1d2f56aa93b90ee7e7fd3d34c77abaa9a5
 +void Agent::Connect ( char const *ip )
 @@ 881 1 1 Agent::EstablishConnection
 +	// Cover our tracks on 1 system (not the target). The new log keeps the old one, as with a Log Deleter
+@@ 885 1 1 Agent::EstablishConnection
++	char const *fromip = connection.SeenFrom (coverindex);
 @@ 893 2 1 Agent::EstablishConnection
 +	if ( comp->logbank.generate ) generateRandomLogs ( &comp->logbank );
 @@ 896 2 6 Agent::EstablishConnection

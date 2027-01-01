@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/scriptlibrary.cpp
 base-sha256 ccbd94c34fcbcb8cb3291174f9ce191a990d0c4407453f1f79b7e468747aea2f
-result-sha256 1590d09bc662930d085fd7266076906e4f804ca636bb61dbee0c370b84fce8fa
+result-sha256 d1c95c7a311173bc762afe5b79806b68be9df9e9ec5291b18c35516d7c4b865a
 @@ 6 0 4 -
 +
 +#include <sstream>
@@ -24,7 +24,8 @@ result-sha256 1590d09bc662930d085fd7266076906e4f804ca636bb61dbee0c370b84fce8fa
 +#include "world/computer/securitysystem.h"
 @@ 56 0 1 -
 +#include "world/generator/computergenerator.h"
-@@ 58 0 1 -
+@@ 58 0 2 -
++#include "world/generator/outside.h"
 +#include "world/scheduler/runplotsceneevent.h"
 @@ 80 0 1 ScriptLibrary::RunScript
 +		case 14			:			Script14 ();		break;
@@ -471,7 +472,7 @@ result-sha256 1590d09bc662930d085fd7266076906e4f804ca636bb61dbee0c370b84fce8fa
 @@ 924 1 1 ScriptLibrary::Script35
 +        SgPlaySound ( "sounds/newmail.wav", true );
 @@ 933 2 1 ScriptLibrary::Script35
-+		ConnectionInterface::DialNumber ( 400, 170, IP_LOCALHOST, 93 );    
++		ConnectionInterface::DialNumber ( 400, 170, Outside::Address (), 93 );    
 @@ 962 1 0 ScriptLibrary::Script36
 @@ 967 3 2 ScriptLibrary::Script36
 +	GciShowCursor ( false );

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/world.cpp
 base-sha256 e1962905c792663a03a5610f59a0c9e0c2021c3da1387c8980a13783a0d5e482
-result-sha256 a3bf4b2694f5178f631cc95aba2099d4bbb49c9a1a820b195902957b2b34b83f
+result-sha256 186b05cc6c3ccb5cf39a80b764bbbb9465304564313b94faac2f2ce1fa09d981
 @@ 8 1 5 -
 +#include <sstream>
 +
@@ -19,9 +19,10 @@ result-sha256 a3bf4b2694f5178f631cc95aba2099d4bbb49c9a1a820b195902957b2b34b83f
 @@ 28 0 2 -
 +#include "world/company/sale.h"
 +#include "world/computer/securitysystem.h"
-@@ 32 0 3 -
+@@ 32 0 4 -
 +#include "world/generator/freight.h"
 +#include "world/generator/newsdatabase.h"
++#include "world/generator/outside.h"
 +#include "world/generator/satellites.h"
 @@ 40 1 0 -
 @@ 44 1 5 -
@@ -199,7 +200,7 @@ result-sha256 a3bf4b2694f5178f631cc95aba2099d4bbb49c9a1a820b195902957b2b34b83f
 +	InsertItem ( (BTree <UplinkObject *> *) &computers, computer->name, computer, this );
 @@ 246 1 1 World::CreateComputer
 +	UplinkAssert ( GetVLocation(computer->ip) );
-@@ 248 0 36 World::CreateComputer
+@@ 248 0 37 World::CreateComputer
 +
 +	UpdateComputerIndex ( computer );
 +
@@ -227,6 +228,7 @@ result-sha256 a3bf4b2694f5178f631cc95aba2099d4bbb49c9a1a820b195902957b2b34b83f
 +	player->ForgetPlace ( ip.c_str () );
 +	plotgenerator.backdoors.Forget ( ip.c_str () );
 +	plotgenerator.sniffers.Forget ( ip.c_str () );
++	plotgenerator.falsepages.Forget ( ip.c_str () );
 +
 +	for ( size_t i = 0; i < computerindex.size (); ++i )
 +		if ( computerindex.valid (i) && computerindex.get (i)->exists ( comp ) ) computerindex.get (i)->erase ( comp );
@@ -251,8 +253,11 @@ result-sha256 a3bf4b2694f5178f631cc95aba2099d4bbb49c9a1a820b195902957b2b34b83f
 +	delete sorter;
 @@ 284 1 1 World::GetVLocation
 +VLocation *World::GetVLocation  ( char const *ip ) const
-@@ 287 4 1 World::GetVLocation
-+	return locations.find ( ip );
+@@ 287 1 1 World::GetVLocation
++	// The addresses of the player are in no list
+@@ 289 2 2 World::GetVLocation
++	VLocation *place = locations.find ( ip );
++	return place ? place : Outside::Place ( ip );
 @@ 294 1 1 World::GetCompany
 +Company *World::GetCompany ( char const *name ) const
 @@ 297 4 1 World::GetCompany
@@ -583,7 +588,7 @@ result-sha256 a3bf4b2694f5178f631cc95aba2099d4bbb49c9a1a820b195902957b2b34b83f
 +	g_console->WriteLine ( "Loading people... done" );
 @@ 410 1 1 World::Load
 +	scheduler.Load ();
-@@ 412 1 44 World::Load
+@@ 412 1 45 World::Load
 +	DataFormat *object = app->sync.loadObject ( app->savegameid, "plotgenerator", 1 );
 +	UplinkAssert ( object );
 +	plotgenerator.Load ( object );
@@ -628,6 +633,7 @@ result-sha256 a3bf4b2694f5178f631cc95aba2099d4bbb49c9a1a820b195902957b2b34b83f
 +	Freight::Ensure ();						// An older world does not have them
 +	NewsDatabase::Ensure ();
 +	TheSatellites ().Ensure ();
++	Outside::Ensure ();
 @@ 416 1 1 World::Save
 +DataFormat *World::Save ( bool &children, bool &removed )
 @@ 419 1 1 World::Save

@@ -295,7 +295,7 @@ void Doubles::PlayerConnects ( char const *ip )
 bool Doubles::Silent ( Connection const *connection )
 {
 
-	return connection->TraceInProgress () && connection->traceprogress * 2 < (int) connection->GetSize () - 1 &&
+	return connection->TraceInProgress () && connection->traceprogress * 2 < connection->TraceSize () - 1 &&
 		   game->GetWorld ()->plotgenerator.doubles.Is ( const_cast <Connection *> ( connection )->GetTarget () );
 
 }

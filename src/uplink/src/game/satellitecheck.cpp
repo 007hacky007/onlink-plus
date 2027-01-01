@@ -2037,6 +2037,13 @@ static void DishSteps ( std::string const &step )
 	std::string const name = step.substr ( 0, step.find ( ':' ) ), value = step.find ( ':' ) == std::string::npos ? "" : step.substr ( step.find ( ':' ) + 1 );
 	static int chosencity = 1;
 
+	if ( name == "seenas" ) {
+		bool const open = FromDish ( false );
+		game->GetInterface ()->GetLocalInterface ()->GetHUD ()->Update ();
+		printf ( "Driver: check satellite seenas %s, %s, %d places\n", open ? "open" : "closed", EclGetButton ( "hud_seenas" )->caption, Line ()->TraceSize () );
+		Leave ();
+		return;
+	}
 	if ( name == "noslot" || name == "buy" ) {
 		Me ()->ChangeBalance ( 500000 - Me ()->GetBalance (), "Test" );
 		Box ()->curgatewaydef->SetMaxUpgrades ( name == "buy" ? 1 : 0 );

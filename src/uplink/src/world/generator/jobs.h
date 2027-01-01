@@ -66,6 +66,10 @@ protected:
 	static bool Fits ( Mission const *mission, Data const *file );		// Traffic that this client has ordered
 	static bool HasEnough ( Mission const *mission );					// In the memory of the gateway
 
+	bool IsComplete_Phishing ( Mission *mission, Person *person, Message *message );
+	static bool IsList ( Mission const *mission, Data const *file );	// Logins that this client has ordered
+	static bool HasList ( Mission const *mission );						// In the memory of the gateway
+
 public:
 
 	static Mission *Shipping ( Company *employer, int mindifficulty );
@@ -83,6 +87,11 @@ public:
 	static bool IsOffered ( int TYPE, char const *completionB );		// On the list, and not accepted yet
 
 	static void SnifferFound ( std::string const &ip, int system );
+
+	static Computer *PhishingTarget ( Company *employer, bool big );	// A name server.  For tier 4, or a big company for tier 6
+	static Mission *Phishing ( Company *employer, Computer *nameserver, int mindifficulty );
+	static int LoginsOrdered ( std::string const &server );				// By a job of the player, 0 = none
+	static void PageFound ( std::string const &server );
 
 	void Update ();
 

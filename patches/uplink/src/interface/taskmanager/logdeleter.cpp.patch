@@ -1,7 +1,9 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/logdeleter.cpp
 base-sha256 8e97725b95d8ce3eaab4503c1346b96661b53c3ecc5d181fbda09b4176f5a7a1
-result-sha256 ee4a7ccbc3d9a11060ce8e77ef7b0a43d528c76dd41c8ef03ae07d6a77275422
+result-sha256 a5515be6c8f1156f667a99127c5b9e6706beee228a3435ddcf271f9e3ec8a828
+@@ 35 0 1 -
++#include "world/generator/outside.h"
 @@ 44 3 1 LogDeleter::LogDeleter
 +	remotefile = false;
 @@ 83 1 1 LogDeleter::SetTarget
@@ -76,7 +78,7 @@ result-sha256 ee4a7ccbc3d9a11060ce8e77ef7b0a43d528c76dd41c8ef03ae07d6a77275422
 +							// A copy of the first log that someone else made
 +
 +							for ( size_t i = 0; i < source->logs.size (); ++i ) {
-+								if ( source->logs.valid (i) && strcmp ( source->logs.get (i)->fromip, IP_LOCALHOST ) != 0 ) {
++								if ( source->logs.valid (i) && !Outside::Mine ( source->logs.get (i)->fromip ) ) {
 +
 +									al->SetProperties ( source->logs.get (i) );
 @@ 421 1 0 LogDeleter::Tick

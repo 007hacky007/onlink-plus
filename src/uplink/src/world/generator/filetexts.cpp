@@ -31,6 +31,7 @@
 #include "world/generator/numbergenerator.h"
 #include "world/generator/relations.h"
 #include "world/generator/sniffers.h"
+#include "world/generator/falsepages.h"
 #include "world/generator/trail.h"
 
 #include "mmgr.h"
@@ -657,7 +658,7 @@ std::string FileTexts::Read ( Data const *data )
 		return Readable ( data ) ? text : Noise ( text, (int) text.size () );
 	}
 
-	std::string const story = NewsDatabase::IsStory ( data ) ? data->contents : Sniffers::Describe ( data );
+	std::string const story = NewsDatabase::IsStory ( data ) ? data->contents : Sniffers::Describe ( data ) + FalsePages::Describe ( data );
 	if ( !story.empty () ) return Wrap ( story );
 
 	if ( !SatelliteTexts::PlaceText ( data ).empty () ) {

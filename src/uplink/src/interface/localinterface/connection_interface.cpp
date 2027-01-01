@@ -318,10 +318,28 @@ void ConnectionInterface::DialConnect ()
 
 }
 
+// Also by its address in the world
+
+static bool OwnGateway ( char const *number )
+{
+
+	VLocation const *place = game->GetWorld ()->GetVLocation ( number );
+	return place && strcmp ( place->ip, IP_LOCALHOST ) == 0;
+
+}
+
+static void ShowOwnGateway ()
+{
+
+	game->GetWorld ()->GetPlayer ()->GetConnection ()->Disconnect ();
+	Routes::ShowOwn ();
+
+}
+
 void ConnectionInterface::DialReconnect ()
 {
 
-	if ( strcmp ( ip, "127.0.0.1" ) != 0 ) {
+	if ( !OwnGateway ( ip ) ) {
 
 		game->GetWorld ()->GetPlayer ()->GetConnection ()->Disconnect ();
 		game->GetWorld ()->GetPlayer ()->GetConnection ()->AddVLocation ( ip );
@@ -575,11 +593,9 @@ void ConnectionInterface::DirectClick ( EclButton *button )
 
 	game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ();
 
-	if ( strcmp ( ip, IP_LOCALHOST ) == 0 ) {
+	if ( OwnGateway ( ip ) ) {
 
-		game->GetWorld ()->GetPlayer ()->GetConnection ()->Disconnect ();
-		game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
-		game->GetInterface ()->GetRemoteInterface ()->RunScreen ( SCREEN_UNKNOWN );
+		ShowOwnGateway ();
 		ResetIP ();
 		return;
 
@@ -608,11 +624,9 @@ void ConnectionInterface::BounceClick ( EclButton *button )
 
 	game->GetInterface ()->GetLocalInterface ()->GetInterfaceScreen ();
 
-	if ( strcmp ( ip, IP_LOCALHOST ) == 0 ) {
+	if ( OwnGateway ( ip ) ) {
 
-		game->GetWorld ()->GetPlayer ()->GetConnection ()->Disconnect ();
-		game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
-		game->GetInterface ()->GetRemoteInterface ()->RunScreen ( SCREEN_UNKNOWN );
+		ShowOwnGateway ();
 		ResetIP ();
 		return;
 

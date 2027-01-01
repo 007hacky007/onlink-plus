@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/interface/remoteinterface/consolescreen_interface.cpp
 base-sha256 2f0135ffc145e2aaf8bdbcba0962730843da76ed3bb9c81064b4fbfd0410cd0d
-result-sha256 6e9d338facb8b89eeb5909cf8f13fedeedf5f3bc35716f9d86dd1d01d75dba37
+result-sha256 697e027ebab3e3c53c8852ae28977c7b031316d7e6fe346c450d00c2b9f2b77b
 @@ 5 2 0 -
 @@ 23 0 1 -
 +#include "world/darwinia.h"
@@ -742,7 +742,7 @@ result-sha256 6e9d338facb8b89eeb5909cf8f13fedeedf5f3bc35716f9d86dd1d01d75dba37
 +
 +		AccessLog *log = new AccessLog ();
 +		if ( strcmp ( comp->ip, IP_LOCALHOST ) == 0 )
-+			log->SetProperties ( &(game->GetWorld ()->date), IP_LOCALHOST, "PLAYER", LOG_NOTSUSPICIOUS, LOG_TYPE_TEXT );
++			log->SetProperties ( &(game->GetWorld ()->date), game->GetWorld ()->GetPlayer ()->gateways.get (0)->OutsideIP (), "PLAYER", LOG_NOTSUSPICIOUS, LOG_TYPE_TEXT );
 +		else
 +			log->SetProperties ( &(game->GetWorld ()->date), game->GetWorld ()->GetPlayer ()->GetConnection ()->GetGhost (), "PLAYER", LOG_NOTSUSPICIOUS, LOG_TYPE_TEXT );
 +

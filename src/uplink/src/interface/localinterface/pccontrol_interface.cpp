@@ -31,7 +31,7 @@
 PcControlInterface::PcControlInterface ()
 	: RowsInterface ( "pccontrol", "PC CONTROL",
 					  "You control no other computer.\n\n"
-					  "What a Backdoor or a Packet\nSniffer opens for you is\nlisted here.",
+					  "What a Backdoor, a Packet\nSniffer or a DNS Poisoner\nopens for you is listed here.",
 					  "Connect to this computer through your saved connection" )
 {
 }
@@ -90,6 +90,15 @@ void PcControlInterface::Read ()
 		char details [96];
 		UplinkSnprintf ( details, sizeof ( details ), "Sniffer, %d %s, %d GQ, suspicion %d%%", days, days == 1 ? "day" : "days", post->days, (int) post->suspicion );
 		Add ( Running ( post->ip ), details );
+	}
+
+	FalsePages const &pages = game->GetWorld ()->plotgenerator.falsepages;
+	for ( size_t i = 0; i < pages.Count (); ++i ) {
+		FalsePages::Page const *page = pages.Get (i);
+		if ( !Running ( page->server ) ) continue;
+		char details [96];
+		UplinkSnprintf ( details, sizeof ( details ), "False page, %d %s, suspicion %d%%", page->logins, page->logins == 1 ? "login" : "logins", (int) page->suspicion );
+		Add ( Running ( page->server ), details );
 	}
 
 }

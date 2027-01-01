@@ -172,7 +172,7 @@ void Diary::VisitEnds ( Connection const *connection )
 	std::ostringstream text;
 	text << ( comp ? comp->name : connection->GetTarget () ) << ", " << connection->GetSize () - 2 << " hops, "
 		 << (int) ( ( EclGetAccurateTime () - entered ) / 1000 ) << " s, ";
-	if ( connection->TraceInProgress () ) text << "trace " << 100 * connection->traceprogress / ( connection->GetSize () - 1 ) << "%";
+	if ( connection->TraceInProgress () ) text << "trace " << 100 * connection->traceprogress / ( connection->TraceSize () - 1 ) << "%";
 	else text << "no trace";
 	Write ( "visit", text.str () );
 

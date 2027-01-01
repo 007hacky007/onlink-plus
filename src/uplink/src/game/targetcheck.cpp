@@ -29,6 +29,7 @@
 #include "world/world.h"
 #include "world/generator/affairs.h"
 #include "world/generator/trail.h"
+#include "world/generator/outside.h"
 #include "world/generator/framing.h"
 #include "world/generator/breakin.h"
 #include "world/generator/doubles.h"
@@ -803,7 +804,7 @@ static size_t FalseLog ( Computer *comp )
 
 	for ( size_t i = comp->logbank.logs.size (); i-- > 0; ) {
 		AccessLog const *log = comp->logbank.logs.valid (i) ? comp->logbank.logs.get (i) : NULL;
-		if ( log && log->TYPE == LOG_TYPE_CONNECTIONOPENED && strcmp ( log->fromip, Me ()->localhost ) == 0 ) return i;
+		if ( log && log->TYPE == LOG_TYPE_CONNECTIONOPENED && Outside::Mine ( log->fromip ) ) return i;
 	}
 	return 0;
 
@@ -1001,7 +1002,7 @@ static void FramingStory ()											// A story begins in the middle of it
 		Drop ();
 		if ( victim ) {
 			AccessLog const *log = comp->logbank.logs.valid ( FalseLog ( comp ) ) ? comp->logbank.logs.get ( FalseLog ( comp ) ) : NULL;
-			printf ( "Driver: check framing story log %s, opinion %d\n", log && strcmp ( log->fromip, Me ()->localhost ) == 0 ? "stays" : "gone", victim->opinion );
+			printf ( "Driver: check framing story log %s, opinion %d\n", log && Outside::Mine ( log->fromip ) ? "stays" : "gone", victim->opinion );
 		}
 		else printf ( "Driver: check framing story entry %s, %d credits\n", Has ( Framing::Lines ( MyRecord ()->getConviction () ), entry.c_str () ) ? "stays" : "gone", balance - Me ()->GetBalance () );
 	}

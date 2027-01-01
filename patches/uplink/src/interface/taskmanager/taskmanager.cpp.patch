@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/taskmanager.cpp
 base-sha256 3de4d4664de77019e52f34ea9080b2db7b132cc8778e4e553619420117c9ef26
-result-sha256 b81cec569af68ead0e05a0d133cf75c53d881df2e94829eff8a5b5cc76af0dc0
+result-sha256 8ea3de3e031cc2a809dc44cfbe5b25f3a71c471cdacf7c25c105130185691cb9
 @@ 5 0 1 -
 +#include "app/opengl_interface.h"
 @@ 9 0 1 -
@@ -30,7 +30,7 @@ result-sha256 b81cec569af68ead0e05a0d133cf75c53d881df2e94829eff8a5b5cc76af0dc0
 +#include "interface/taskmanager/tracejammer.h"
 +#include "interface/taskmanager/darwinmonitor.h"
 +#include "interface/taskmanager/compiler.h"
-@@ 42 0 27 -
+@@ 42 0 28 -
 +#include "interface/taskmanager/lanagent.h"
 +#include "interface/taskmanager/lanspike.h"
 +#include "interface/taskmanager/backdoor.h"
@@ -49,6 +49,7 @@ result-sha256 b81cec569af68ead0e05a0d133cf75c53d881df2e94829eff8a5b5cc76af0dc0
 +#include "world/generator/breakin.h"
 +#include "interface/taskmanager/arppoisoner.h"
 +#include "interface/taskmanager/packetsniffer.h"
++#include "interface/taskmanager/dnspoisoner.h"
 +#include "interface/taskmanager/taskscheduler.h"
 +#include "interface/taskmanager/tokencloner.h"
 +#include "interface/taskmanager/retinaprinter.h"
@@ -156,7 +157,7 @@ result-sha256 b81cec569af68ead0e05a0d133cf75c53d881df2e94829eff8a5b5cc76af0dc0
 @@ 122 0 2 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Agent" ) == 0 ) {	task = new LanAgent ();
 +																task->SetFollowMouse ( true ); }
-@@ 124 0 64 TaskManager::RunSoftware
+@@ 124 0 65 TaskManager::RunSoftware
 +	else if ( strcmp ( name, "LAN_Spike" ) == 0 ) {	task = new LanSpike ();
 +																task->SetFollowMouse ( true ); }
 +	else if ( strcmp ( name, "Decompressor" ) == 0 ) {	task = new Decompressor ();
@@ -187,6 +188,7 @@ result-sha256 b81cec569af68ead0e05a0d133cf75c53d881df2e94829eff8a5b5cc76af0dc0
 +	else if ( strcmp ( name, "Backdoor" ) == 0 ) {	task = new BackdoorTask (); }
 +	else if ( strcmp ( name, "ARP_Poisoner" ) == 0 ) {	task = new ArpPoisoner (); }
 +	else if ( strcmp ( name, "Packet_Sniffer" ) == 0 ) {	task = new PacketSniffer (); }
++	else if ( strcmp ( name, "DNS_Poisoner" ) == 0 ) {		task = new DnsPoisoner (); }
 +	else if ( strcmp ( name, "Token_Cloner" ) == 0 ) {	task = new TokenCloner (); }
 +	else if ( strcmp ( name, "Retina_Printer" ) == 0 ) {	task = new RetinaPrinter (); }
 +	else if ( strcmp ( name, "Latency_Masker" ) == 0 ) {	task = new LatencyMasker (); }

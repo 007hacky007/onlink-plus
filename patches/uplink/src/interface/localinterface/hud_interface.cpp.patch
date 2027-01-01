@@ -1,14 +1,15 @@
 uplink-patch 1
 file uplink/src/interface/localinterface/hud_interface.cpp
 base-sha256 4f664cc7c2f0035a173f89be6af962da5cd8c1ffd25b5f06cbb7cdcd3120acae
-result-sha256 34db3a1631f7614c7d1a15b517f137c3fc4a8a19db6da81f36745d83c0ff082c
+result-sha256 c6e21ad268c122118bbe5f688fa9268d72c10ce9471dbafc9a389997f0f66f41
 @@ 31 0 1 -
 +#include "interface/localinterface/keymapper_interface.h"
 @@ 41 0 1 -
 +#include "world/note.h"
-@@ 42 0 3 -
+@@ 42 0 4 -
 +#include "world/computer/gateway.h"
 +#include "world/generator/framing.h"
++#include "world/generator/outside.h"
 +#include "world/generator/prototypes.h"
 @@ 46 1 1 -
 +HUDInterfaceUpgrade HUDInterface::hudUpgrades [NUMHUDBUTTONS] = {
@@ -41,8 +42,8 @@ result-sha256 34db3a1631f7614c7d1a15b517f137c3fc4a8a19db6da81f36745d83c0ff082c
 +{
 +
 +	if ( button == HUDBUTTON_PCCONTROL )
-+		return Prototypes::Owned ( "Backdoor" ) || Prototypes::Owned ( "Packet_Sniffer" ) || Prototypes::Owned ( "Record_Monitor" ) ||
-+			   game->GetWorld ()->plotgenerator.backdoors.Count () > 0 || game->GetWorld ()->plotgenerator.sniffers.Count () > 0 ||
++		return Prototypes::Owned ( "Backdoor" ) || Prototypes::Owned ( "Packet_Sniffer" ) || Prototypes::Owned ( "Record_Monitor" ) || Prototypes::Owned ( "DNS_Poisoner" ) ||
++			   game->GetWorld ()->plotgenerator.backdoors.Count () > 0 || game->GetWorld ()->plotgenerator.sniffers.Count () > 0 || game->GetWorld ()->plotgenerator.falsepages.Count () > 0 ||
 +			   game->GetWorld ()->plotgenerator.framing.Watching ();
 +	return Prototypes::Owned ( "Retina_Printer" ) || Prototypes::Owned ( "Voice_Analyser" );
 +
@@ -561,15 +562,25 @@ result-sha256 34db3a1631f7614c7d1a15b517f137c3fc4a8a19db6da81f36745d83c0ff082c
 +
 @@ 547 1 1 HUDInterface::Create
 +		button_assignbitmaps ( "hud_mainmenu","close.png", "close_h.png", "close_c.png" );
-@@ 562 1 1 HUDInterface::Create
+@@ 554 1 2 HUDInterface::Create
++		EclRegisterButton ( 170, 3, 140, 15, "", "Shows the server that you are connected to", "hud_location" );
++		EclRegisterButton ( 313, 3, 140, 15, "", "Shows the address that this server writes into its logs", "hud_seenas" );
+@@ 558 0 1 HUDInterface::Create
++		EclRegisterButtonCallbacks ( "hud_seenas", button_draw, NULL, NULL, NULL );
+@@ 561 2 2 HUDInterface::Create
++		EclRegisterButton ( 456, 3, 15, 15, "", "Run at PAUSED speed", "hud_speed 0" );
 +		button_assignbitmaps ( "hud_speed 0", "hud/speed0.png", "hud/speed0_h.png", "hud/speed0_c.png" );
-@@ 566 1 1 HUDInterface::Create
+@@ 565 2 2 HUDInterface::Create
++		EclRegisterButton ( 473, 3, 15, 15, "", "Run at NORMAL speed", "hud_speed 1" );
 +		button_assignbitmaps ( "hud_speed 1", "hud/speed1.png", "hud/speed1_h.png", "hud/speed1_c.png" );
-@@ 570 1 1 HUDInterface::Create
+@@ 569 2 2 HUDInterface::Create
++		EclRegisterButton ( 490, 3, 15, 15, "", "Run at FAST speed", "hud_speed 2" );
 +		button_assignbitmaps ( "hud_speed 2", "hud/speed2.png", "hud/speed2_h.png", "hud/speed2_c.png" );
-@@ 574 1 1 HUDInterface::Create
+@@ 573 2 2 HUDInterface::Create
++		EclRegisterButton ( 507, 3, 15, 15, "", "Run at VERYFAST speed", "hud_speed 3" );
 +		button_assignbitmaps ( "hud_speed 3", "hud/speed3.png", "hud/speed3_h.png", "hud/speed3_c.png" );
-@@ 579 1 1 HUDInterface::Create
+@@ 578 2 2 HUDInterface::Create
++		EclRegisterButton ( 524, 3, 15, 15, "", "Run at OH-MY-GOD speed (DEBUG ONLY)", "hud_speed 4" );
 +		button_assignbitmaps ( "hud_speed 4", "hud/speed3.png", "hud/speed3_h.png", "hud/speed3_c.png" );
 @@ 583 0 2 HUDInterface::Create
 +		UpgradeCheck ();
@@ -624,10 +635,12 @@ result-sha256 34db3a1631f7614c7d1a15b517f137c3fc4a8a19db6da81f36745d83c0ff082c
 +HUDInterfaceUpgrade *HUDInterface::GetUpgrade ( int upgrade )
 @@ 657 1 1 HUDInterface::GetUpgrade
 +    for ( int i = 0; i < NUMHUDBUTTONS; ++i ) {
-@@ 679 1 1 HUDInterface::Update
-+		char *place = game->GetWorld ()->GetPlayer ()->remotehost;
-@@ 682 1 2 HUDInterface::Update
-+		EclGetButton ( "hud_location" )->SetCaption ( place );
+@@ 679 1 2 HUDInterface::Update
++		Player *player = game->GetWorld ()->GetPlayer ();
++		std::string const place = player->IsConnected () ? std::string ( "Server " ) + player->remotehost : "not connected";
+@@ 682 1 3 HUDInterface::Update
++		EclGetButton ( "hud_location" )->SetCaption ( place.c_str () );
++		EclGetButton ( "hud_seenas" )->SetCaption ( ( "Seen as " + Outside::ServerSees () ).c_str () );
 +		EclGetButton ( "hud_date" )->SetCaption ( date );
 @@ 684 4 1 HUDInterface::Update
 +		// One button for each note, from the right to the left

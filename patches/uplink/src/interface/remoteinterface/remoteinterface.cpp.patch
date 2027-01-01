@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/remoteinterface.cpp
 base-sha256 629896857bb58a01b3a4cc55f2bf3eae0be44a36d1a7aef43c479217f952e1cf
-result-sha256 45d5af4ce4b2fe2180a0d2ba21f75c512dec3ef910fa02491e8bd838373c437f
+result-sha256 3729c2039c47804634a1767d0f7e99ac024845a5f819dd890a6b9909a5544458
 @@ 25 0 1 -
 +#include "world/computer/securitysystem.h"
 @@ 70 2 0 -
@@ -115,7 +115,7 @@ result-sha256 45d5af4ce4b2fe2180a0d2ba21f75c512dec3ef910fa02491e8bd838373c437f
 +
 +		// Only from another computer of the same company
 +
-+		char *ghost = game->GetWorld ()->GetPlayer ()->GetConnection ()->GetGhost ();
++		char const *ghost = game->GetWorld ()->GetPlayer ()->GetConnection ()->GetGhost ();
 +		VLocation *vlfrom = game->GetWorld ()->GetVLocation ( ghost );
 @@ 178 1 1 RemoteInterface::RunNewLocation
 +		if ( strcmp ( compfrom->companyname, remotecomp->companyname ) != 0 ) {
@@ -130,7 +130,7 @@ result-sha256 45d5af4ce4b2fe2180a0d2ba21f75c512dec3ef910fa02491e8bd838373c437f
 +
 +	if ( remotecomp->security.IsRunning_SessionKey () ) {
 +
-+		char *ghost = game->GetWorld ()->GetPlayer ()->GetConnection ()->GetGhost ();
++		char const *ghost = game->GetWorld ()->GetPlayer ()->GetConnection ()->GetGhost ();
 +		VLocation *vlfrom = game->GetWorld ()->GetVLocation ( ghost );
 +		UplinkAssert (vlfrom);
 +		Computer *compfrom = vlfrom->GetComputer ();

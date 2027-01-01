@@ -1,8 +1,8 @@
 uplink-patch 1
 file uplink/src/world/generator/plotgenerator.h
 base-sha256 de662b151b629af25fc6c43ea0e408c7297bc5484f5f776a9d1c7301f9e321c4
-result-sha256 65f3bfdb09c8b537a83aec837ee47922fc0879096b4598507931a0d9c77e5411
-@@ 27 0 14 -
+result-sha256 f7195cae8990eef1d281b58a11eb43dba0a953c2277c4fc664da80b2978315c6
+@@ 27 0 15 -
 +#include "world/generator/backdoors.h"
 +#include "world/generator/filetexts.h"
 +#include "world/generator/offers.h"
@@ -12,6 +12,7 @@ result-sha256 65f3bfdb09c8b537a83aec837ee47922fc0879096b4598507931a0d9c77e5411
 +#include "world/generator/nagistory.h"
 +#include "world/generator/sidestory.h"
 +#include "world/generator/sniffers.h"
++#include "world/generator/falsepages.h"
 +#include "world/generator/sources.h"
 +#include "world/generator/jobs.h"
 +#include "world/generator/retina.h"
@@ -58,7 +59,7 @@ result-sha256 65f3bfdb09c8b537a83aec837ee47922fc0879096b4598507931a0d9c77e5411
 +	bool asideonewarningexpire;
 +	bool asideonefailed;
 +
-@@ 85 0 31 -
+@@ 85 0 32 -
 +	Darwinia *darwinia;
 +	SideStory sidestory;
 +	NagiStory nagi;
@@ -68,6 +69,7 @@ result-sha256 65f3bfdb09c8b537a83aec837ee47922fc0879096b4598507931a0d9c77e5411
 +	Tokens tokens;
 +	Jobs jobs;
 +	Sniffers sniffers;
++	FalsePages falsepages;
 +	Retina retina;
 +	FileTexts filetexts;
 +	Relations relations;

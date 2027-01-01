@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/scheduler/seizegatewayevent.cpp
 base-sha256 4f174bf34f015b4060ed24d65f488d034a3cdc9bbb969aec475298da0fe53493
-result-sha256 f9ed67629069c72a2d3cd2c04f6c7590a0b6030fc80010e2d4fbfd74976397da
+result-sha256 07bfa13f3580e428770ba2600f4fc681fd0d9ee10704317988d1548c918288cc
 @@ 2 1 1 -
 +#include <sstream>
 @@ 13 0 4 -
@@ -36,7 +36,7 @@ result-sha256 f9ed67629069c72a2d3cd2c04f6c7590a0b6030fc80010e2d4fbfd74976397da
 +			if ( !certain && game->GetWorld ()->GetPlayer ()->gateways.get ( gatewayFound )->IsHWInstalled ( "Wireless Router" ) ) {
 @@ 92 1 1 SeizeGatewayEvent::Run
 +				// They take the router and leave the gateway where it is
-@@ 94 2 23 SeizeGatewayEvent::Run
+@@ 94 2 26 SeizeGatewayEvent::Run
 +			Message *m = new Message ();
 +			m->SetTo ( "PLAYER" );
 +			m->SetFrom ( "Uplink Corporation" );
@@ -46,8 +46,6 @@ result-sha256 f9ed67629069c72a2d3cd2c04f6c7590a0b6030fc80010e2d4fbfd74976397da
 +						 "A very lucky escape, if you ask us.\n" );
 +			m->Send ();
 +
-+				game->GetWorld ()->GetPlayer ()->gateways.get ( gatewayFound )->RemoveHardware ( "Wireless Router" );
-+				game->GetWorld ()->GetPlayer ()->gateways.get ( gatewayFound )->DecrementProximity ( 2 );
 +
 +			game->GetWorld ()->GetPlayer ()->rating.ChangeNeuromancerScore ( NEUROMANCERCHANGE_GATEWAYNEARMISS );
 +			game->GetWorld ()->GetPlayer ()->rating.ChangeUplinkScore ( UPLINKCHANGE_GATEWAYNEARMISS );
@@ -57,6 +55,11 @@ result-sha256 f9ed67629069c72a2d3cd2c04f6c7590a0b6030fc80010e2d4fbfd74976397da
 +					game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
 +					game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 12 );
 +				}
++
++				// The last logs still have its address
++
++				game->GetWorld ()->GetPlayer ()->gateways.get ( gatewayFound )->RemoveHardware ( "Wireless Router" );
++				game->GetWorld ()->GetPlayer ()->gateways.get ( gatewayFound )->DecrementProximity ( 2 );
 +				return;
 +
 +			}

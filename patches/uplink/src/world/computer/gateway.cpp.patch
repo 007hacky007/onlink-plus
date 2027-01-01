@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/gateway.cpp
 base-sha256 4a0f543f59f6e1b31716a284d3a0aed9a9beea5f40a76bfaa2f8a396d0ce88c6
-result-sha256 cbc0312d3840ec9bf6e2d58ced4fb58405350b0c77815fd3c68285c8a2e572cd
+result-sha256 39242bbada078f532f6912441320d56a38177304726ac1436c2e7958291452d8
 @@ 3 1 2 -
 +#include <string>
 +#include <sstream>
@@ -21,8 +21,9 @@ result-sha256 cbc0312d3840ec9bf6e2d58ced4fb58405350b0c77815fd3c68285c8a2e572cd
 +#include "interface/remoteinterface/remoteinterface.h"
 @@ 15 0 1 -
 +#include "world/player.h"
-@@ 18 0 2 -
+@@ 18 0 3 -
 +#include "world/generator/numbergenerator.h"
++#include "world/generator/worldgenerator.h"
 +#include "world/generator/breakin.h"
 @@ 21 0 1 -
 +static CrissCross::System::Mutex m;
@@ -34,6 +35,8 @@ result-sha256 cbc0312d3840ec9bf6e2d58ced4fb58405350b0c77815fd3c68285c8a2e572cd
 +	status = 0;
 +	freeram = 0;
 +	usedram = 0;
+@@ 33 0 1 Gateway::Gateway
++	outsideip [0] = routerip [0] = 0;
 @@ 35 1 2 Gateway::Gateway
 +	os = 0;
 +	oldos = 0;
@@ -51,17 +54,51 @@ result-sha256 cbc0312d3840ec9bf6e2d58ced4fb58405350b0c77815fd3c68285c8a2e572cd
 +	gwid = game->GetWorld ()->numMachines++;
 +	Dirty ();
 @@ 58 1 1 Gateway::Nuke
-+void Gateway::setNuked ( bool newnuked )
++void Gateway::NewAddress ()
 @@ 61 3 3 Gateway::Nuke
++	if ( strcmp ( ip, IP_LOCALHOST ) != 0 ) return;
++	char address [SIZE_VLOCATION_IP];
++	WorldGenerator::GenerateIP ( address, sizeof ( address ) );
+@@ 65 2 3 Gateway::Nuke
++	CrissCross::System::MutexHolder lock ( &m );
++	UplinkStrncpy ( outsideip, address, sizeof ( outsideip ) );
++	Dirty ();
+@@ 68 1 1 Gateway::Nuke
++}
+@@ 70 1 2 Gateway::Nuke
++char const *Gateway::OutsideIP () const
++{
+@@ 72 3 1 Gateway::Nuke
++	return outsideip [0] ? outsideip : ip;
+@@ 76 1 1 Gateway::Nuke
++}
+@@ 78 2 2 Gateway::Nuke
++void Gateway::CheckRouter ()
++{
+@@ 81 1 4 Gateway::Nuke
++	bool const there = IsHWInstalled ( "Wireless Router" );
++	if ( there == ( routerip [0] != 0 ) ) return;
++	char address [SIZE_VLOCATION_IP] = "";
++	if ( there ) WorldGenerator::GenerateIP ( address, sizeof ( address ) );
+@@ 83 3 3 Gateway::Nuke
++	CrissCross::System::MutexHolder lock ( &m );
++	UplinkStrncpy ( routerip, address, sizeof ( routerip ) );
++	Dirty ();
+@@ 87 1 1 Gateway::Nuke
++}
+@@ 89 3 2 Gateway::Nuke
++void Gateway::setNuked ( bool newnuked )
++{
+@@ 93 2 12 Gateway::Nuke
 +	CrissCross::System::MutexHolder lock ( &m );
 +	nuked = newnuked;
 +	Dirty ();
-@@ 65 2 1 Gateway::Nuke
++
 +}
-@@ 68 1 2 Gateway::Nuke
++
 +void Gateway::SetStatus ( int newstatus )
 +{
-@@ 70 25 3 Gateway::Nuke
++
 +	CrissCross::System::MutexHolder lock ( &m );
 +	status = newstatus;
 +	Dirty ();
@@ -106,6 +143,8 @@ result-sha256 cbc0312d3840ec9bf6e2d58ced4fb58405350b0c77815fd3c68285c8a2e572cd
 +
 +		CrissCross::System::MutexHolder lock ( &m );
 +
+@@ 169 0 1 Gateway::ExchangeGatewayComplete
++	NewAddress ();
 @@ 170 1 0 Gateway::ExchangeGatewayComplete
 @@ 173 0 3 Gateway::ExchangeGatewayComplete
 +		//
@@ -272,13 +311,14 @@ result-sha256 cbc0312d3840ec9bf6e2d58ced4fb58405350b0c77815fd3c68285c8a2e572cd
 +			}
 @@ 286 1 1 Gateway::ExchangeGatewayComplete
 +			msg->SetBody ( removedText.str ().c_str () );
-@@ 289 2 9 Gateway::ExchangeGatewayComplete
+@@ 289 2 10 Gateway::ExchangeGatewayComplete
 +		}
 +
 +		// The places in the saved list have no gaps, the next item would share one with another
 +
 +		UpdateLListIndexes ( (LList <UplinkObject *> *) &hardware, this, 0 );
 +
++		CheckRouter ();
 +		SetGateway ( newgatewaydef );
 +		newgatewaydef = NULL;
 +		Dirty ();
@@ -622,7 +662,7 @@ result-sha256 cbc0312d3840ec9bf6e2d58ced4fb58405350b0c77815fd3c68285c8a2e572cd
 +		if ( indexSlowest == -1 ) {
 +			delete newhardware;
 +			return false;
-@@ 398 2 147 Gateway::GiveCPU
+@@ 398 2 149 Gateway::GiveCPU
 +
 +		upgradeSlowest->Deleteme ( true );
 +		hardware.remove ( indexSlowest );
@@ -738,6 +778,7 @@ result-sha256 cbc0312d3840ec9bf6e2d58ced4fb58405350b0c77815fd3c68285c8a2e572cd
 +
 +	CrissCross::System::MutexHolder lock ( &m );
 +	InsertItem ( (LList <UplinkObject *> *) &hardware, hardware.size (), hw, this );
++	if ( strcmp ( newhardware, "Wireless Router" ) == 0 ) CheckRouter ();
 +	Dirty ();
 +
 +}
@@ -768,6 +809,7 @@ result-sha256 cbc0312d3840ec9bf6e2d58ced4fb58405350b0c77815fd3c68285c8a2e572cd
 +			hardware.remove (i);
 +			up->Deleteme ( true );
 +			UpdateLListIndexes ( (LList <UplinkObject *> *) &hardware, this, i );
++			CheckRouter ();
 +			break;
 +
 @@ 406 55 1 Gateway::GetNumCPUs
@@ -968,7 +1010,7 @@ result-sha256 cbc0312d3840ec9bf6e2d58ced4fb58405350b0c77815fd3c68285c8a2e572cd
 +	}
 +
 +	return list;
-@@ 773 0 227 -
+@@ 773 0 240 -
 +LList <char const *> *Gateway::GetUpgrades () const
 +{
 +
@@ -1028,13 +1070,19 @@ result-sha256 cbc0312d3840ec9bf6e2d58ced4fb58405350b0c77815fd3c68285c8a2e572cd
 +		// unless there is evidence left
 +		//
 +
-+		if ( !newid || ( databank.formatted && logbank.formatted ) ) GenerateNewID ();
++		bool const fresh = !newid || ( databank.formatted && logbank.formatted );
++		if ( fresh ) GenerateNewID ();
 +
 +	SetGatewayStart ();
 +	GiveStartingHardware ();
 +	GiveStartingSoftware ();
 +
 +		game->GetWorld ()->GetPlayer ()->GetConnection ()->Disconnect ();
++
++		// The last logs still have the old address
++
++		if ( fresh ) NewAddress ();
++		CheckRouter ();
 +		game->GetInterface ()->GetRemoteInterface ()->RunNewLocation ();
 +		game->GetInterface ()->GetRemoteInterface ()->RunScreen ( 0 );
 +
@@ -1144,6 +1192,11 @@ result-sha256 cbc0312d3840ec9bf6e2d58ced4fb58405350b0c77815fd3c68285c8a2e572cd
 +	if ( !text ) modemtype [0] = '\0';
 +	else UplinkStrncpy ( modemtype, text, sizeof ( modemtype ) );
 +
++	text = data->getData ( "outsideip" );
++	if ( text ) UplinkStrncpy ( outsideip, text, sizeof ( outsideip ) );
++	text = data->getData ( "routerip" );
++	if ( text ) UplinkStrncpy ( routerip, text, sizeof ( routerip ) );
++
 +	hudupgrades = data->getInt ( "hudupgrades" );
 +	hudactive = data->getInt ( "hudactive" );
 +	sysupgrades = data->getInt ( "sysupgrades" );
@@ -1185,6 +1238,8 @@ result-sha256 cbc0312d3840ec9bf6e2d58ced4fb58405350b0c77815fd3c68285c8a2e572cd
 +	data->insert ( "modemspeed", modemspeed );
 +	data->insert ( "memorysize", memorysize );
 +	data->insert ( "modemtype", modemtype, DataFormat::TYPE_STRING );
++	data->insert ( "outsideip", outsideip, DataFormat::TYPE_STRING );
++	data->insert ( "routerip", routerip, DataFormat::TYPE_STRING );
 +	data->insert ( "hudupgrades", hudupgrades );
 +	data->insert ( "hudactive", hudactive );
 +	data->insert ( "sysupgrades", sysupgrades );

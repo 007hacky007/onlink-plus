@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/tracetracker.cpp
 base-sha256 cfc4565433b99be6a9d40d34e4d700021aa8e1337f27bda2c7b0e55b31c003c9
-result-sha256 ff939a381e7e72dfd6686d3e01e503fc10da5828d26cede41f678211aa789f3a
+result-sha256 a028f8c7007740f241c409bb6a143616e3397cbd6babd0543d8dc96b8589d326
 @@ 7 0 1 -
 +#include <algorithm>
 @@ 28 0 2 -
@@ -109,9 +109,9 @@ result-sha256 ff939a381e7e72dfd6686d3e01e503fc10da5828d26cede41f678211aa789f3a
 +		else if ( Shown () &&
 +				  ( connection->traceprogress > 0 || TheSatellites ().Direct () ) ) {				// Too few places to count them
 @@ 279 1 1 TraceTracker::Tick
-+					if ( TheSatellites ().Direct () ? game->GetWorld ()->GetPlayer ()->TimeRemaining () < 15 : connection->traceprogress >= connection->GetSize () - 2 ) 
++					if ( TheSatellites ().Direct () ? game->GetWorld ()->GetPlayer ()->TimeRemaining () < 15 : connection->traceprogress >= connection->TraceSize () - 2 ) 
 @@ 288 1 2 TraceTracker::Tick
-+					int percent = (int) ( 100 * (float) connection->traceprogress / (float) (connection->GetSize () - 1) );
++					int percent = (int) ( 100 * (float) connection->traceprogress / (float) (connection->TraceSize () - 1) );
 +					if ( TheSatellites ().Direct () ) percent = std::max ( 0, 100 - 100 * game->GetWorld ()->GetPlayer ()->TimeRemaining () / TheSatellites ().TraceTime () );
 @@ 316 1 1 TraceTracker::Tick
 +					app->Output ( "TraceTracker WARNING : Unrecognised version number\n ");
