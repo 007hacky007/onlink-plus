@@ -1981,6 +1981,7 @@ static bool FromDish ( bool toplace, int device = 1 )
 static int TraceSeconds ( UplinkTask *helper )				// Until it has arrived, by the loop of the game
 {
 
+	Me ()->GetRemoteHost ()->GetComputer ()->SetTraceAction ( COMPUTER_TRACEACTION_DISCONNECT );		// The police would take the gateway and end the game
 	Line ()->BeginTrace ();
 	int seconds = 0;
 	for ( ; seconds < 400 && Me ()->IsConnected () && !Line ()->Traced (); ++seconds ) {
