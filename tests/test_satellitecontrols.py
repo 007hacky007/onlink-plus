@@ -17,7 +17,7 @@ def steps(*names):
 
 GAMES = {
     "use": steps("tabs", "key", "picture", "full", "viewer", "detail", "power", "signal"),
-    "orbit": steps("shift", "twice", "burn", "secret", "noticed", "lostkey", "crowd"),
+    "orbit": steps("shift", "twice", "burn", "secret", "noticed", "lostkey", "crowd", "forgotten"),
     "look": "".join(f"{steps('show:' + what)}pause 1500\npicture control-{what}\n" for what in LOOK)
     + steps("show:viewer")
     + "pause 1500\npicture control-viewer\n",
@@ -116,6 +116,12 @@ def test_noticed_hack_turns_everything_back(run):
 
 def test_deleted_key_comes_back(run):
     assert said(run("orbit"), "check satellite lostkey") == ["another one is there a day later"]
+
+
+def test_server_with_other_files_has_a_key_at_once(run):
+    """After 40 days without a visit a company gets other files. The key was gone for up to six hours."""
+    keys, new, missing = numbers(said(run("orbit"), "check satellite forgotten")[0])
+    assert keys >= 5 and new >= 1 and missing == 0
 
 
 def test_key_finds_room_on_a_full_server(run):
