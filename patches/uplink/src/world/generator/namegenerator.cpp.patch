@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/namegenerator.cpp
 base-sha256 ee3d8c788e1afa67a9787a23eaf26104f06e8177b0b8745969e0f5508533316a
-result-sha256 e04289f0f916bea4fbb6528363abd74266e17367d140e0f7e091e9146aa7e443
+result-sha256 79259f89a414e31df19b8161e5de17b74dd86552580285f02dfe4816d1db21f2
 @@ 4 1 2 -
 +#include <sstream>
 +#include <string>
@@ -439,7 +439,7 @@ result-sha256 e04289f0f916bea4fbb6528363abd74266e17367d140e0f7e091e9146aa7e443
 @@ 421 1 2 NameGenerator::GenerateVoicePhoneSystemName
 +    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Gateway System", companyname );
 +    tempname [sizeof ( tempname ) - 1] = '\0';
-@@ 425 0 209 -
+@@ 425 0 213 -
 +char *NameGenerator::GenerateLiftingServerName ( char const *companyname )
 +{
 +    UplinkSnprintf ( tempname, sizeof ( tempname ), "%s Lifting Server", companyname );
@@ -593,7 +593,11 @@ result-sha256 e04289f0f916bea4fbb6528363abd74266e17367d140e0f7e091e9146aa7e443
 +	char *lowercase = LowerCaseString ( companyname );
 +	char *domain = StripSpaces ( lowercase );
 +
-+	strcpy ( tempname, domain );
++	// Without dots: "Tech." would end with two
++
++	size_t length = 0;
++	for ( char const *c = domain; *c && length + 1 < sizeof ( tempname ); ++c ) if ( *c != '.' ) tempname [length++] = *c;
++	tempname [length] = '\0';
 +
 +	delete [] domain;
 +	delete [] lowercase;

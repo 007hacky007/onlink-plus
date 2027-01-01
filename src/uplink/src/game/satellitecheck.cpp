@@ -3417,7 +3417,9 @@ static void SecretSteps ( std::string const &name )
 	}
 	else if ( name == "prototypes" ) {
 		Prototypes &prototypes = game->GetWorld ()->plotgenerator.prototypes;
-		Prototype const &one = Prototypes::Get ( 0 );
+		int free = 0;
+		while ( Prototypes::Owned ( Prototypes::Get ( free ).title ) ) ++free;								// From the step before
+		Prototype const &one = Prototypes::Get ( free );
 		int count [2] = { 0, 0 };
 		Computer *remote = NULL;
 		for ( int i = 0; i < 2; ++i ) {
