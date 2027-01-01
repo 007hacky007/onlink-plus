@@ -557,6 +557,13 @@ def easy_mission(home, folder):
     return copy, board.index(number), log, known
 
 
+def strangers(home, log):
+    """How many deleted entries in this log were not the player's."""
+    return rows(home, "neo", f"""
+        SELECT count(*) FROM accesslog AS mark JOIN accesslog AS old ON old.id = mark.original
+        WHERE mark.sup_ref = '{log}(logbank)' AND mark.type = -1 AND old.fromname != 'PLAYER'""")
+
+
 def test_first_mission(games, easy):
     """A file is copied from a company, the last entry in its log deleted and the job is paid."""
     home, mission, log, (payment, address, title, code) = easy
@@ -576,14 +583,18 @@ def test_first_mission(games, easy):
         + "click hud_todo\npause 1000\nclick todo_message 0\npause 1000\nclick mission_reply\npause 2000\ntext sendmail_file\n"
         + "click sendmail_send\npause 3000\n" + LEAVE
     )
-    report, after = play(games[1], "mission", script, home)
+    entries = f"SELECT count(*) FROM accesslog WHERE sup_ref = '{log}(logbank)' AND data1 = "
+    for attempt in range(3):
+        report, after = play(games[1], f"mission{attempt or ''}", script, home)
+        # Another hacker of the world may have come just then. Then the top entry was not the player's
+        if rows(after, "neo", f"{entries}'Accessed file {title}'") == [(0,)] or strangers(after, log) == strangers(home, log):
+            break
     assert texts(report, "sendmail_file") == [f"File: {title}"]
     assert (title,) in rows(after, "neo", PROGRAMS)
     assert rows(after, "neo", TAKEN) == []
     assert rows(after, "neo", "SELECT count(*) FROM message WHERE subject = 'Mission completed'") == [(1,)]
     balance = "SELECT balance FROM bankaccount WHERE name = 'neo'"
     assert rows(after, "neo", balance) == [(3000 - 1500 - 500 + payment,)]
-    entries = f"SELECT count(*) FROM accesslog WHERE sup_ref = '{log}(logbank)' AND data1 = "
     assert rows(after, "neo", f"{entries}'User [admin] logged on (level 1)'") == [(1,)]
     assert rows(after, "neo", f"{entries}'Accessed file {title}'") == [(0,)]
 
