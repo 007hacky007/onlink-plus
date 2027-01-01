@@ -1,6 +1,7 @@
 """The address that the world sees of the player, and what stands in between."""
 
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
@@ -17,8 +18,14 @@ def own(*steps):
     return "".join(f"check address own {step}\n" for step in steps)
 
 
+def review(*steps):
+    return "".join(f"check address review {step}\n" for step in steps)
+
+
 WALK = own("stand") + "".join(own(f"show{i}") + "pause 400\n" for i in range(42))
-LASTING = {"first": own("is", "logs", "typed", "nobody", "sees", "counts") + "check satellite dish seenas\n", "second": own("is", "steps", "mail"), "walk": own("stand") + "picture top\n" + WALK[len(own("stand")):], "saved": own("save")}
+LASTING = {"first": own("is", "logs", "typed", "nobody", "sees", "counts") + "check satellite dish seenas\n", "second": own("is", "steps", "mail"), "walk": own("stand") + "picture top\n" + WALK[len(own("stand")):], "saved": own("save"),
+           "probe": review("probe", "thief", "closed"), "dead": review("lookup", "dead"),
+           "hover": own("show7") + "pause 500\n" + review("hover") + "pause 500\npicture hover\n", "force": review("force") + "pause 500\npicture force\n"}
 ENDING = {"fresh": own("fresh"), "switching": own("switching"), "taken": own("taken"), "connected": own("connected")}
 
 
@@ -26,7 +33,10 @@ ENDING = {"fresh": own("fresh"), "switching": own("switching"), "taken": own("ta
 def run(tmp_path_factory):
     folder = tmp_path_factory.mktemp("address")
     with ThreadPoolExecutor(5) as pool:
-        played = {name: pool.submit(play_steps, folder, steps, name=name) for name, steps in LASTING.items()}
+        played = {}
+        for name, steps in LASTING.items():
+            played[name] = pool.submit(play_steps, folder, steps, name=name)
+            time.sleep(1.1)  # games that begin in the same second get the same world
         played |= {name: pool.submit(play, folder, name, NEW_GAME + steps + OVER) for name, steps in ENDING.items()}
     return lambda name, home=False: played[name].result()[home]
 
@@ -143,3 +153,31 @@ def test_saved_inside_a_fixed_hop(run, tmp_path):
     loaded = said(log, "check address saved")[0]
     assert line.startswith("3 of 5, ")
     assert loaded.split(", ")[1:4] == line.split(", ")[1:4]  # the addresses, and the line is closed when a game begins
+
+
+def test_address_of_a_lost_router_is_no_link(run):
+    """A link that leads nowhere would end the game at every login."""
+    assert told(run, "dead", "lookup") == ["0 dead links"]
+
+
+def test_save_with_a_dead_link_is_healed(run, tmp_path):
+    report, _ = play_steps(tmp_path, review("healed") + own("show7") + "pause 500\n", before=run("dead", home=True), name="healed")
+    assert said(report, "check address healed") == ["0 dead links of many"]
+
+
+@pytest.mark.parametrize("game", ["hover", "force", "probe"])
+def test_127_is_not_in_the_corners(run, game):
+    """Under the mouse on the map, in PC Force at home, and in mails."""
+    assert not said(run(game), "shows 127.0.0.1:")
+
+
+def test_probe_of_the_own_address(run):
+    assert told(run, "probe", "probe") == ["gateway: as typed", "router: as typed"]
+
+
+def test_logs_of_a_thief_name_the_address(run):
+    assert told(run, "probe", "thief") == ["gateway: as the world sees it", "router: as the world sees it"]
+
+
+def test_page_without_a_job_ends_with_a_mail(run):
+    assert told(run, "probe", "closed:") == ["0 pages, a mail"]

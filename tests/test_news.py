@@ -229,6 +229,7 @@ GAMES = {
     "state": "check new press state\ncheck new press noticed\ncheck new press week\n",
     "duty": "check new agent 5\ncheck new retina duty\ncheck new retina gone\ncheck new retina time\ncheck new retina again\n",
     "sample": SAMPLE,
+    "moved": "check new retina moved\n",
     "social": f"check new retina nomedical\n{SOCIAL}click retina_download\nwait msgbox_text = Copied*\nclick msgbox_close\n",
     "right": "check new agent 5\n" + PRINT.format(who="right", version=1, end="Finished", by="retinaprinter_print *") + "check new retina prints\n",
     "wrong": "check new agent 5\n" + PRINT.format(who="wrong", version=2, end="Access denied", by="retinaprinter_title *\nclick retinascreen_strip")
@@ -264,6 +265,11 @@ def test_time_of_the_printer(games):
 
 def test_sample_comes_from_the_medical_database_only(games):
     assert said(games["sample"].result()[0], "check record") == ["medical, right person yes, sample yes", "social, right person yes, sample no"]
+
+
+def test_record_on_the_screen_stays_the_same(games):
+    """Medical, social security, criminal and academic database, and a page of InterNIC, while somebody comes and goes there."""
+    assert said(games["moved"].result()[0], "check moved") == [f"{i} same, same, gone" for i in range(5)]
 
 
 def test_no_room_for_the_sample(games):

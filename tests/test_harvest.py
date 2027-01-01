@@ -100,7 +100,7 @@ GAMES = {
     "days": "check new sniff all\n",
     "keep": "check new sniff place 1\ncheck new sniff install\ncheck new sniff leave\ncheck new sniff state\n"
             "date 3\npause 3000\ncheck new sniff state\n",
-    "rest": "check new sniff levels\ncheck new sniff six\ncheck new sniff gone\ncheck new sniff full\ncheck new sniff sentry\n"
+    "rest": "check new sniff levels\ncheck new sniff six\ncheck new sniff gone\ncheck new sniff full\ncheck new sniff merged\ncheck new sniff sentry\n"
             "check new sniff found\ncheck new sniff noticed\ncheck new sniff warned\ncheck new sniff logins\ncheck new sniff others\n",
 }
 
@@ -174,6 +174,11 @@ def test_computer_that_is_gone_takes_its_sniffer_along(games):
 
 def test_capture_waits_when_the_memory_is_full(games):
     assert said(games["rest"].result()[0], "check full") == ["Not enough free memory, days 3"]
+
+
+def test_parts_become_one_file(games):
+    """Only traffic from after the order belongs to it, so an older part stays apart.  Without room for one file there are two."""
+    assert said(games["rest"].result()[0], "check merged") == ["0: 6 GB", "1: 6 GB for the job", "2: 1 GB and 5 GB for the job", "3: 1 GB and 2 GB"]
 
 
 def test_sentry_does_not_bring_it_back(games):

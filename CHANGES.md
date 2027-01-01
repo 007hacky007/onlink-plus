@@ -187,7 +187,7 @@ Bigger companies have more of these. The number is the size of the company from 
 - Token Lock, on the freight database: six digits that change every 5 seconds. The Token Cloner has to hear 5 codes (v1), 4 (v2) or 3 (v3) and then knows the next one. Codes stay good for a day, so two short visits work too. "Use now" tries it with one code less, and fits half of the time.
 - Retina Scanner, on the news database: names the editor on duty and wants to see that person's eye. Copy the sample from the medical or social security record into your memory and use the Retina Printer. Another editor is on duty every week, and after a noticed hack.
 - Route Limiter, on the news database (600 ms), and in new worlds on two banks (600 ms) and a third of the mainframes of companies between size 60 and 71 (400 ms): refuses a connection that takes too long. Nothing is logged and no trace starts. Every link of a route takes 12 ms and more for a long way, so choose servers that are close to each other. The sum stands beside "Connect" on the world map. IP Probe and the client name the limit.
-- Intrusion Detector, on internal servers, local networks and mainframes: finds a Packet Sniffer after some days. The suspicion grows faster on level 2 and 3, and with every hack that is noticed there. Shortly before that, the administrator may log in while you are there.
+- Intrusion Detector, on internal servers, local networks and mainframes: finds a Packet Sniffer after some days. The suspicion grows faster on level 2 and 3, and by 25% with every hack that is noticed there. The visit that installs the sniffer does not count, and neither does one whose logs you have deleted there before you leave. Shortly before that, the administrator may log in while you are there.
 - ARP Guard, on local networks of companies from size 65: the ARP Poisoner has only half of the time.
 - A backdoor account is a login of your own with full rights. They do not help against proxies, firewalls, monitors or locks. They are found after 3 to 7 days (v1), 6 to 14 (v2) or 12 to 28 (v3), sooner when a hack is noticed.
 
@@ -223,7 +223,7 @@ Bigger companies have more of these. The number is the size of the company from 
 - New: plant a file on somebody else's file server. The file comes by mail.
 - New: change a medical record. Only in new worlds.
 - New: shipping. Send a consignment to somebody else, change its papers or hold it at the customs before it departs. One in eight clients offers a piece of hardware instead of the credits, if you change the number of units as well.
-- New: harvest. Leave a Packet Sniffer on a company's server or in its local network, come back after some days and send what it has collected. Up to 3 GB more than ordered are paid with 15% each, but the longer it stays, the sooner it is found.
+- New: harvest. Leave a Packet Sniffer on a company's server or in its local network, come back after some days and send what it has collected. Up to 3 GB more than ordered are paid with 15% each, but the longer it stays, the sooner it is found. You can collect it in parts: the traffic of one place becomes one file in your memory, and a sniffer that you remove and install again starts at 0%.
 - New: passwords. Collect 4 or 5 logins of a rival's customers with a DNS Poisoner. Change the address of their public server on their name server and delete the log. Every 20 to 40 minutes somebody falls for it. Take the list from home whenever you like: up to 4 logins more than ordered are paid with 10% each, but every visitor makes the administrator more suspicious. You can have three pages at a time.
 - A list with at least 4 logins sometimes holds one for you, when somebody of that company uses the same code at work.
 - New: news. Withdraw a story, let it accuse somebody else, or plant one that never happened. Some days later the news have a second story about it.
@@ -408,6 +408,7 @@ The plot of ARC and Arunmor from 1.55 is still there.
 - Mission List: sort by arrival, computer or due date.
 - Mail Archive: a list of all mails, with a scroll bar.
 - Connection Manager: all links on one side, the route on the other, a filter for each, save and load, and a phone keypad.
+- Saved route: a switch above your list of links. When it is on, one click on a link connects you over the route that you have saved on the world map or in the Connection Manager. It shows how many computers of that route are running.
 - Links can be marked in a colour of your choice. Links from missions and mails are marked in green.
 - PC Force: for a personal computer or a company's gateway, lifting or access control server it shows the owner, the addresses and four coded passwords. Each cracked password lets you put in the next screen: login, main menu, admin menu, console. All but the first need their own program in your memory. The admin one also shows the owner's bank account.
 - PC Secure and Terminal Server: the last two grey buttons of the bar work, see "You are the target".
@@ -471,4 +472,5 @@ The plot of ARC and Arunmor from 1.55 is still there.
 - The mail with a file to plant tells you about the firewall, which is what stops you. It used to name the proxy.
 - The window of a mission shows the name of the job on Linux too.
 - The game no longer ends when the computer of one of your jobs is gone, or when you quit while the phone is dialling.
+- A record that you have on the screen stays the same person. When somebody new came into that database meanwhile, a change or a copy could hit the next one in the list.
 - Other agents who cover their tracks no longer leave a damaged log behind.
