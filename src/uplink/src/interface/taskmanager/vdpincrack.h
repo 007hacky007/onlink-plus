@@ -14,6 +14,8 @@
 
 #include "interface/taskmanager/uplinktask.h"
 
+class VdpinScreenInterface;
+
 
 class VdpinCrack : public UplinkTask
 {
@@ -30,6 +32,10 @@ protected:
 protected:
 
 	static void GoClick ( EclButton *button );
+
+	static VdpinScreenInterface *GetLock ();	// NULL when no VDPIN is on the screen
+
+	void Stop ( char const *text );				// Ready for another try
 
 public:
 

@@ -1,6 +1,7 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <algorithm>
 #include <time.h>
 
 #include "vanbakel.h"
@@ -39,13 +40,35 @@ VdpinCrack::VdpinCrack () : UplinkTask ()
 VdpinCrack::~VdpinCrack ()
 {
 
-	if ( game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ()->ScreenID () == SCREEN_VDPINSCREEN ) {
+	VdpinScreenInterface *lock = GetLock ();
+	if ( lock ) lock->Enable ();
 
-		VdpinScreenInterface *vsi = (VdpinScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
-		UplinkAssert (vsi);
-		vsi->Enable ();
+}
 
-	}
+VdpinScreenInterface *VdpinCrack::GetLock ()
+{
+
+	RemoteInterfaceScreen *screen = game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
+	if ( !screen || screen->ScreenID () != SCREEN_VDPINSCREEN ) return NULL;
+	return (VdpinScreenInterface *) screen;
+
+}
+
+void VdpinCrack::Stop ( char const *text )
+{
+
+	char bprogress [64];
+	UplinkSnprintf ( bprogress, sizeof ( bprogress ), "vdpincrack_progress %d", SvbLookupPID ( this ) );
+	EclRegisterCaptionChange ( bprogress, text );
+	EclGetButton ( bprogress )->width = 0;
+	EclDirtyButton ( bprogress );
+
+	ticksdone = 0.0f;
+	progress = 0.0f;
+	status = 0;
+
+	VdpinScreenInterface *lock = GetLock ();
+	if ( lock ) lock->Enable ();
 
 }
 
@@ -86,7 +109,7 @@ void VdpinCrack::GoClick ( EclButton *button )
 			Computer *comp = vl->GetComputer ();
 			UplinkAssert (comp);
 
-			thistask->numticksrequired = comp->security.NumSystems () * 50.0f;
+			thistask->numticksrequired = std::max ( 1, comp->security.NumSystems () ) * 50.0f;
 
 		}
 		else {
@@ -104,148 +127,103 @@ void VdpinCrack::GoClick ( EclButton *button )
 void VdpinCrack::Tick ( int n )
 {
 
-	if ( !IsInterfaceVisible () ) return;
+	if ( !IsInterfaceVisible () || progress == 0.0f ) return;
 
 	// Stop when the player leaves the computer
 
-	if ( progress == 0.0f || strcmp ( game->GetWorld ()->GetPlayer ()->remotehost, ip ) == 0 ) {
+	if ( strcmp ( game->GetWorld ()->GetPlayer ()->remotehost, ip ) != 0 ) {
+		SvbRemoveTask ( SvbLookupPID ( this ) );
+		return;
+	}
 
-		int pid = SvbLookupPID ( this );
-		char bprogress [128];
-		UplinkSnprintf ( bprogress, sizeof ( bprogress ), "vdpincrack_progress %d", pid );
+	if ( progress == 3.0f ) {
+		if ( time (NULL) > removetime ) SvbRemoveTask ( SvbLookupPID ( this ) );
+		return;
+	}
 
-		if ( progress == 0.0f ) return;
+	// The lights may be gone already, when somebody else has put them out
 
-		if ( progress == 1.0f ) {
+	VdpinScreenInterface *lock = GetLock ();
 
-			// Look at the lock
+	if ( !lock ) {
+		Stop ( "Connection to VDPIN lost" );
+		return;
+	}
 
-			ticksdone += 1.0f;
-			EclGetButton ( bprogress )->width = (int) ( ticksdone / numticksrequired * 40.0f );
-			EclDirtyButton ( bprogress );
+	char bprogress [64];
+	UplinkSnprintf ( bprogress, sizeof ( bprogress ), "vdpincrack_progress %d", SvbLookupPID ( this ) );
 
-			if ( ticksdone >= numticksrequired ) {
+	ticksdone += 1.0f;
 
-				VdpinScreenInterface *vsi = (VdpinScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
-				UplinkAssert (vsi);
+	if ( progress == 1.0f ) {
 
-				if ( vsi->Hacked ) {
+		// Look at the lock
 
-					progress = 2.0f;
+		EclGetButton ( bprogress )->width = (int) ( ticksdone / numticksrequired * 40.0f );
+		EclDirtyButton ( bprogress );
 
-					VLocation *vl = game->GetWorld ()->GetVLocation ( ip );
-					UplinkAssert (vl);
-					Computer *comp = vl->GetComputer ();
-					UplinkAssert (comp);
+		if ( ticksdone < numticksrequired ) return;
 
-					if ( vsi->HackDiff >= 500 ) {
-
-						if ( version >= 3.0f ) {
-							EclRegisterCaptionChange ( bprogress, "Cracking...(Level 3)" );
-							vsi->Disable ();
-						}
-						else {
-							EclRegisterCaptionChange ( bprogress, "Error: Too complex" );
-							ticksdone = 0.0f;
-							progress = 0.0f;
-							status = 0;
-						}
-
-					}
-					else if ( vsi->HackDiff >= 250 ) {
-
-						if ( version >= 2.0f ) {
-							EclRegisterCaptionChange ( bprogress, "Cracking...(Level 2)" );
-							vsi->Disable ();
-						}
-						else {
-							EclRegisterCaptionChange ( bprogress, "Error: Too complex" );
-							ticksdone = 0.0f;
-							progress = 0.0f;
-							status = 0;
-						}
-
-					}
-					else {
-
-						EclRegisterCaptionChange ( bprogress, "Cracking...(Level 1)" );
-						vsi->Disable ();
-
-					}
-
-					numticksrequired = comp->security.NumSystems () * 100.0f;
-					ticksdone = 0.0f;
-
-					if ( comp->security.IsRunning_Monitor () )
-						game->GetWorld ()->GetPlayer ()->GetConnection ()->BeginTrace ();
-
-				}
-				else {
-
-					ticksdone = 0.0f;
-					progress = 0.0f;
-					status = 0;
-					EclRegisterCaptionChange ( bprogress, "Error: Unable to analyse" );
-
-				}
-
-			}
-
+		if ( !lock->Hacked ) {
+			Stop ( "Error: Unable to analyse" );
+			return;
 		}
-		else if ( progress == 2.0f ) {
 
-			// Flicker, then switch all lights off
-
-			ticksdone += 1.0f;
-			EclGetButton ( bprogress )->width = (int) ( ticksdone / numticksrequired * 80.0f + 40.0f );
-			EclDirtyButton ( bprogress );
-
-			if ( (int) ticksdone % 4 == 0 ) {
-
-				VLocation *vl = game->GetWorld ()->GetVLocation ( ip );
-				UplinkAssert (vl);
-				Computer *comp = vl->GetComputer ();
-				UplinkAssert (comp);
-				VdpinScreenInterface *vsi = (VdpinScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
-				UplinkAssert (vsi);
-
-				vsi->StartForce ();
-				vsi->UpdateGrid ();
-
-			}
-
-			if ( ticksdone >= numticksrequired ) {
-
-				VLocation *vl = game->GetWorld ()->GetVLocation ( ip );
-				UplinkAssert (vl);
-				Computer *comp = vl->GetComputer ();
-				UplinkAssert (comp);
-				VdpinScreenInterface *vsi = (VdpinScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
-				UplinkAssert (vsi);
-
-				vsi->Force ();
-
-				EclRegisterCaptionChange ( bprogress, "Finished." );
-				progress = 3.0f;
-				removetime = time (NULL) + 2;
-
-			}
-
+		if ( lock->GridLocked ) {
+			Stop ( "Already open" );
+			return;
 		}
-		else if ( progress == 3.0f ) {
 
-			VdpinScreenInterface *vsi = (VdpinScreenInterface *) game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
-			UplinkAssert (vsi);
-			vsi->Enable ();
+		// More states of the lights need a later version
 
-			if ( time (NULL) > removetime )
-				SvbRemoveTask ( SvbLookupPID ( this ) );
+		int const level = lock->HackDiff >= 500 ? 3 : lock->HackDiff >= 250 ? 2 : 1;
 
+		if ( version < level ) {
+			Stop ( "Error: Too complex" );
+			return;
 		}
+
+		char text [32];
+		UplinkSnprintf ( text, sizeof ( text ), "Cracking...(Level %d)", level );
+		EclRegisterCaptionChange ( bprogress, text );
+		lock->Disable ();
+
+		VLocation *vl = game->GetWorld ()->GetVLocation ( ip );
+		UplinkAssert (vl);
+		Computer *comp = vl->GetComputer ();
+		UplinkAssert (comp);
+
+		progress = 2.0f;
+		ticksdone = 0.0f;
+		numticksrequired = std::max ( 1, comp->security.NumSystems () ) * 100.0f;
+
+		if ( comp->security.IsRunning_Monitor () )
+			game->GetWorld ()->GetPlayer ()->GetConnection ()->BeginTrace ();
 
 	}
-	else
-		SvbRemoveTask ( SvbLookupPID ( this ) );
+	else {
+
+		// Flicker, then switch all lights off
+
+		EclGetButton ( bprogress )->width = (int) ( ticksdone / numticksrequired * 80.0f + 40.0f );
+		EclDirtyButton ( bprogress );
+
+		if ( ticksdone < numticksrequired ) {
+			if ( (int) ticksdone % 4 == 0 && !lock->GridLocked ) {
+				lock->StartForce ();
+				lock->UpdateGrid ();
+			}
+			return;
+		}
+
+		lock->Force ();
+		lock->Enable ();
+
+		EclRegisterCaptionChange ( bprogress, "Finished." );
+		progress = 3.0f;
+		removetime = time (NULL) + 2;
+
+	}
 
 }
 

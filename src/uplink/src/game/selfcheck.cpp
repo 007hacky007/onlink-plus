@@ -32,11 +32,14 @@
 #include "world/company/companyuplink.h"
 #include "world/company/mission.h"
 #include "world/company/news.h"
+#include "world/company/sale.h"
 #include "world/vlocation.h"
 #include "world/computer/computer.h"
 #include "world/computer/databank.h"
 #include "world/computer/gateway.h"
 #include "world/computer/recordbank.h"
+#include "world/computer/securitysystem.h"
+#include "world/computer/computerscreen/vdpinscreen.h"
 #include "world/computer/computerscreen/vsecscreen.h"
 #include "world/generator/contracts.h"
 #include "world/generator/medical.h"
@@ -47,6 +50,7 @@
 
 #include "interface/interface.h"
 #include "interface/remoteinterface/remoteinterface.h"
+#include "interface/remoteinterface/vdpinscreen_interface.h"
 #include "interface/remoteinterface/vsecscreen_interface.h"
 #include "interface/taskmanager/taskmanager.h"
 
@@ -148,9 +152,9 @@ static void Give ( char const *name, int version )
 
 }
 
-// Puts the player before a lock of this version
+// Puts the player before a VSEC lock of this version, or a VDPIN lock of this difficulty
 
-static void ShowLock ( int type )
+static void ShowLock ( int kind, int value )
 {
 
 	Player *player = game->GetWorld ()->GetPlayer ();
@@ -162,7 +166,7 @@ static void ShowLock ( int type )
 	for ( size_t i = 0; i < all->size () && !found; ++i )
 		if ( all->valid (i) )
 			for ( int s = 0; s < all->get (i)->screens.size (); ++s )
-				if ( all->get (i)->screens.valid (s) && all->get (i)->screens.get (s)->GetOBJECTID () == OID_VSECSCREEN ) {
+				if ( all->get (i)->screens.valid (s) && all->get (i)->screens.get (s)->GetOBJECTID () == kind ) {
 					found = all->get (i);
 					index = s;
 				}
@@ -195,13 +199,25 @@ static void ShowLock ( int type )
 	connection->Connect ();
 	remote->RunNewLocation ();
 
-	VsecScreen *screen = (VsecScreen *) found->screens.get ( index );
-	screen->SetDifficulty ( type == 1 ? 60 : 450, type );
+	if ( kind == OID_VSECSCREEN )
+		( (VsecScreen *) found->screens.get ( index ) )->SetDifficulty ( value == 1 ? 60 : 450, value );
+	else {
+		( (VdpinScreen *) found->screens.get ( index ) )->SetDifficulty ( value );
+		found->Generate ();
+		VDPIN::generateRecord ( found );
+	}
 	found->SetGenerateSecurity ( true );
 	player->GetGateway ( GATEWAYSTATUS_SOFTWARE )->GiveSYSUpgrade ( SYSUPGRADE_VDPINVIEW );
 	remote->RunScreen ( index );
 
-	printf ( "Driver: check shows lock v%d of %s\n", type, found->name );
+	// The VDPIN Cracker needs 150 pictures for each system
+
+	if ( kind == OID_VDPINSCREEN ) {
+		found->security.RemoveAllSystems ();
+		found->security.AddSystem ( SECURITY_TYPE_MONITOR, 1 );
+	}
+
+	printf ( "Driver: check shows %s %d of %s\n", kind == OID_VSECSCREEN ? "lock v" : "lights", value, found->name );
 
 }
 
@@ -239,12 +255,28 @@ static void CheckShop ()
 
 }
 
+// The versions of a program that the shop of Uplink sells in this world
+
+static void TellSale ( char const *name )
+{
+
+	LList <Sale *> &sales = ((CompanyUplink *) game->GetWorld ()->GetCompany ( "Uplink" ))->sw_sales;
+	std::string versions;
+	for ( size_t i = 0; i < sales.size (); ++i )
+		if ( sales.valid (i) && strcmp ( sales.get (i)->title, name ) == 0 )
+			for ( size_t v = 0; v < sales.get (i)->versions.size (); ++v )
+				if ( sales.get (i)->versions.valid (v) && sales.get (i)->versions.get (v)->data > 0 ) versions += " " + std::to_string ( (int) sales.get (i)->versions.get (v)->data );
+	printf ( "Driver: check sale %s%s\n", name, versions.c_str () );
+
+}
+
 static void TellLock ()
 {
 
 	RemoteInterfaceScreen *screen = game->GetInterface ()->GetRemoteInterface ()->GetInterfaceScreen ();
-	bool lock = screen->ScreenID () == SCREEN_VSECSCREEN;
-	printf ( "Driver: check lock is %s\n", !lock ? "not there" : VsecScreenInterface::AllowedLock ? "open" : "closed" );
+	bool lock = screen->ScreenID () == SCREEN_VSECSCREEN, lights = screen->ScreenID () == SCREEN_VDPINSCREEN;
+	bool open = lock ? VsecScreenInterface::AllowedLock : VdpinScreenInterface::GridLocked;
+	printf ( "Driver: check lock is %s\n", !lock && !lights ? "not there" : open ? "open" : "closed" );
 
 }
 
@@ -615,7 +647,9 @@ void SelfCheck ( char const *what )
 	else if ( strcmp ( name, "locks" ) == 0 )		CheckLocks ();
 	else if ( strcmp ( name, "give" ) == 0 )		Give ( word, number );
 	else if ( strcmp ( name, "run" ) == 0 )			game->GetInterface ()->GetTaskManager ()->RunSoftware ( word, (float) number );
-	else if ( strcmp ( name, "lock" ) == 0 )		ShowLock ( atoi ( word ) );
+	else if ( strcmp ( name, "lock" ) == 0 )		ShowLock ( OID_VSECSCREEN, atoi ( word ) );
+	else if ( strcmp ( name, "lights" ) == 0 )		ShowLock ( OID_VDPINSCREEN, atoi ( word ) );
+	else if ( strcmp ( name, "sale" ) == 0 )		TellSale ( word );
 	else if ( strcmp ( name, "job" ) == 0 )			DoJob ( word );
 	else if ( strcmp ( name, "offer" ) == 0 )		OfferContract ( atoi ( word ) );
 	else if ( strcmp ( name, "contract" ) == 0 )	DoContract ();
