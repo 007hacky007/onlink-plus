@@ -654,6 +654,7 @@ void BugCheck ( char const *bug )
 		// What the loss of a gateway does
 
 		player->GetConnection ()->RemoveVLocation ( place );
+		if ( player->HasLink ( place ) ) player->RemoveLink ( place );
 		game->GetWorld ()->locations.erase ( place );
 
 	}
@@ -670,6 +671,7 @@ void BugCheck ( char const *bug )
 		player->GetConnection ()->AddVLocation ( place );
 		player->SaveConnection ();
 		player->GetConnection ()->RemoveVLocation ( place );
+		if ( player->HasLink ( place ) ) player->RemoveLink ( place );
 		game->GetWorld ()->locations.erase ( place );
 		player->LoadConnection ();
 	}

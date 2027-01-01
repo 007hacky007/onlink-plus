@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/taskmanager/ipprobe.cpp
 base-sha256 c8ecd60996d7d0cecf0c122f15c0ddd020e6d6fbbd15b02a07d4f24a7aef7940
-result-sha256 b2653f34741012eecc4df462940b5e584296dc8451e6b7feda4996547a3be8a4
+result-sha256 065b1604a3b0b5880a55eea815d78a35bb512404d0b8ed231edf4653c4bc7bc3
 @@ 6 1 1 -
 +#include <sstream>
 @@ 31 0 4 -
@@ -13,7 +13,9 @@ result-sha256 b2653f34741012eecc4df462940b5e584296dc8451e6b7feda4996547a3be8a4
 +void IPProbe::GoClick ( EclButton *button )
 @@ 60 11 1 IPProbe::CloseClick
 +	sscanf ( button->name, "%*s %d", &pid );
-@@ 99 4 0 IPProbe::Initialise
+@@ 92 0 1 IPProbe::IPProbe
++	timeout = 0;
+@@ 96 4 0 IPProbe::~IPProbe
 @@ 110 1 23 IPProbe::Tick
 +				int pid = SvbLookupPID ( this );
 +	char name_display [64];

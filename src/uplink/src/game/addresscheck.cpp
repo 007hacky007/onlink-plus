@@ -1549,6 +1549,27 @@ static void PagesMine ()
 
 }
 
+static void PagesCrowd ()														// More visitors than there are first names
+{
+
+	Computer *comp = NameServers ( 3 ) [0];
+	int visitors = 0;
+	for ( int i = 0; i < 400 && visitors < 6000; ++i ) {
+		Plant ( comp, 1 );
+		Leave ();
+		Calm ();
+		Visitors ( 30 );
+		if ( !Pages ().Count () ) continue;
+		int const logins = Pages ().pages [0].logins;
+		std::string login;
+		if ( !Pages ().Fetch ( comp->companyname, login ) ) visitors += logins;
+		if ( TheList () ) DeleteFile ( Me ()->GetGateway ( GATEWAYSTATUS_SOFTWARE ), std::string ( TheList ()->title ).c_str () );
+	}
+	printf ( "Driver: check address page crowd of %d\n", visitors );
+	NoPages ();
+
+}
+
 static void PagesGone ()
 {
 
@@ -1671,6 +1692,7 @@ static void PageSteps ( std::string const &step )
 	else if ( step == "full" )		PagesFull ();
 	else if ( step == "clock" )		PagesClock ();
 	else if ( step == "mine" )		PagesMine ();
+	else if ( step == "crowd" )		PagesCrowd ();
 	else if ( step == "gone" )		PagesGone ();
 	else if ( step == "drawn" )		PagesDrawn ();
 	else if ( step == "save" || step == "loaded" ) {

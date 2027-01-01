@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/namegenerator.cpp
 base-sha256 ee3d8c788e1afa67a9787a23eaf26104f06e8177b0b8745969e0f5508533316a
-result-sha256 79259f89a414e31df19b8161e5de17b74dd86552580285f02dfe4816d1db21f2
+result-sha256 0b57b584572e39504c22dfbb10129b66280763925bce726d5a2d6f615df24ed4
 @@ 4 1 2 -
 +#include <sstream>
 +#include <string>
@@ -334,10 +334,21 @@ result-sha256 79259f89a414e31df19b8161e5de17b74dd86552580285f02dfe4816d1db21f2
 +    delete [] forname;
 +	names->RemoveData (index_f);
 +
-@@ 241 0 33 NameGenerator::GeneratePersonName
+@@ 241 0 44 NameGenerator::GeneratePersonName
 +
 +    UplinkStrncpy ( tempname, name, sizeof ( tempname ) );
 +	return tempname;
++
++}
++
++std::string NameGenerator::AnyPersonName ( bool female )
++{
++
++	LoadNames ();
++
++	LList <char *> &names = female ? fornames_f : fornames;
++	std::string const forname = names.get ( NumberGenerator::RandomNumber ( names.size () ) );
++	return forname + " " + surnames.get ( NumberGenerator::RandomNumber ( surnames.size () ) );
 +
 +}
 +

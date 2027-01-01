@@ -245,7 +245,7 @@ std::string FalsePages::Describe ( Data const *data )
 static std::string Visitor ()
 {
 
-	std::string name = NameGenerator::GeneratePersonName ( NumberGenerator::RandomNumber ( 2 ) == 0 );
+	std::string name = NameGenerator::AnyPersonName ( NumberGenerator::RandomNumber ( 2 ) == 0 );
 	size_t const space = name.find ( ' ' );
 	switch ( NumberGenerator::RandomNumber ( 3 ) ) {
 		case 0:		name = name.substr ( 0, 1 ) + "." + name.substr ( space + 1 );		break;
