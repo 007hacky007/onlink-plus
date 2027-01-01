@@ -44,6 +44,7 @@
 #include "world/generator/numbergenerator.h"
 #include "world/generator/relations.h"
 #include "world/generator/retina.h"
+#include "world/generator/satellitejobs.h"
 #include "world/generator/sniffers.h"
 #include "world/generator/worldgenerator.h"
 #include "world/scheduler/installhardwareevent.h"
@@ -432,6 +433,7 @@ void Jobs::Accepted ( Mission *mission )
 {
 
 	UplinkAssert ( mission );
+	SatelliteJobs::Accepted ( mission );
 
 	if ( mission->TYPE == MISSION_HARVEST ) {
 

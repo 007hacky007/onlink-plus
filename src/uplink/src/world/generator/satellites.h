@@ -108,6 +108,7 @@ protected:
 	std::string camerasays;
 
 	long nextcheck;
+	int explained;																	// One bit for each kind of job
 
 protected:
 
@@ -233,6 +234,8 @@ public:
 	void Noticed ( char const *ip );												// The operator turns everything back
 	float Take ( bool camera );														// Mq that have come since the last time.  One budget for everybody who copies
 	void SetKnown ( int place );
+	bool Explain ( int kind );														// True only once for each
+	bool Sees ( int slot, int place, long when ) const;								// If nobody does anything until then
 
 	// Everything that copies over the line.  Anywhere else files take their usual time
 

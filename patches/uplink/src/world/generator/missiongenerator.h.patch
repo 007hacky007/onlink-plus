@@ -1,16 +1,17 @@
 uplink-patch 1
 file uplink/src/world/generator/missiongenerator.h
 base-sha256 d61e9cb7945cd99ae6147f1d9287b8666422bb4e026201ad7320f4f64277b0ab
-result-sha256 b7e8d54a2438b0b10c1ab37b1ca82dbbadb40699b6221cdc2067269bb721eb78
+result-sha256 3bade12e476c46728e77d286a3e2867e52bfb0d8a01adcf6316402bfc9aeff70
 @@ 7 0 2 -
 +
 +#include <string>
-@@ 35 0 5 -
+@@ 35 0 6 -
 +#define		MISSION_CLOSEACCOUNT		11
 +#define		MISSION_PLANTFILE			12
 +#define		MISSION_HARVEST				13
 +#define		MISSION_SHIPPING			14
 +#define		MISSION_NEWS				15
++#define		MISSION_SATELLITE			16			// See satellitejobs.h
 @@ 37 0 2 -
 +#define		MISSION_CHANGEDNS			21
 +#define		MISSION_FREEAGENT			22

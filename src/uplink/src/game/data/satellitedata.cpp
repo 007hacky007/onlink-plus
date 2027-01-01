@@ -43,3 +43,14 @@ int const LINK_SPEED [3] = { 100, 200, 300 };
 float const LINK_BOOST [3] = { 1.25f, 1.5f, 1.8f };
 int const SCRAMBLER_SECONDS [2] = { 40, 80 };
 int const RECORDING_SECONDS [2] = { 240, 120 };
+
+SatelliteJobDef const SATELLITE_JOBS [6] = {
+
+	{ 5, 5, 1300 },										// Listen in
+	{ 6, 6, 1700 },										// Picture from above
+	{ 6, 6, 1600 },										// Fetch a file
+	{ 6, 7, 1500 },										// Falsify measurements
+	{ 7, 7, 1900 },										// Look away
+	{ 8, 9, 3000 }										// Bring it down
+
+};

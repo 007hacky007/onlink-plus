@@ -33,6 +33,9 @@
 #include "game/data/satellitedata.h"
 #define protected public
 #include "world/generator/satellites.h"
+#include "world/generator/satellitejobs.h"
+#include "world/scheduler/notificationevent.h"
+#include "world/generator/doubles.h"
 #include "interface/taskmanager/traceroute.h"
 #include "interface/taskmanager/sdrtuner.h"
 #include "interface/taskmanager/fileviewer.h"
@@ -2438,6 +2441,709 @@ static void ToolSteps ( std::string const &step )
 }
 
 // ============================================================================
+// Jobs
+
+static char const *const JOBNAMES [] = { "listen", "picture", "fetch", "falsify", "lookaway", "burn" };
+
+static Company *AnyCompany ()
+{
+
+	std::vector <Company *> const all = Companies ();
+	return all [NumberGenerator::RandomNumber ( (int) all.size () )];
+
+}
+
+static void TakeOff ( Mission *mission )									// The list
+{
+
+	Uplink ()->RemoveMission ( Uplink ()->missions.find ( mission ) );
+
+}
+
+static void RemoveJobs ()
+{
+
+	for ( size_t i = Uplink ()->missions.size (); i-- > 0; ) {
+		Mission *mission = Uplink ()->missions.get (i);
+		if ( mission->TYPE != MISSION_SATELLITE ) continue;
+		Uplink ()->RemoveMission (i);
+		mission->Deleteme ( true );
+	}
+	for ( size_t i = Me ()->missions.size (); i-- > 0; ) if ( Me ()->missions.get (i)->TYPE == MISSION_SATELLITE ) Me ()->RemoveMission (i);
+
+}
+
+static Mission *Offer ( int kind )
+{
+
+	Mission *mission = NULL;
+	for ( int i = 0; !mission && i < 50; ++i ) mission = SatelliteJobs::Generate ( AnyCompany (), kind );
+	return mission;
+
+}
+
+static Mission *TakeJob ( int kind )
+{
+
+	Mission *mission = Offer ( kind );
+	if ( !mission ) return NULL;
+	TakeOff ( mission );
+	Me ()->GiveMission ( mission, 14 );
+	return mission;
+
+}
+
+static bool Running ( Mission const *mission )
+{
+
+	for ( size_t i = 0; i < Me ()->missions.size (); ++i ) if ( Me ()->missions.get (i) == mission ) return true;
+	return false;
+
+}
+
+static bool Report ( Mission *mission, Data *file )							// As the mail program does it
+{
+
+	Message *message = new Message ();
+	message->SetTo ( mission->contact );
+	message->SetFrom ( "PLAYER" );
+	message->SetSubject ( mission->description );
+	message->SetBody ( mission->description );
+	if ( file ) message->AttachData ( file );
+	bool const done = MissionGenerator::IsMissionComplete ( mission, Me (), message );
+	message->Deleteme ( true );
+	if ( done ) for ( size_t i = Me ()->missions.size (); i-- > 0; ) if ( Me ()->missions.get (i) == mission ) Me ()->RemoveMission (i);
+	return done;
+
+}
+
+static std::string Answer ()												// The first line of the last mail
+{
+
+	std::string const text = LastMail ()->GetBody ();
+	return text.substr ( 0, text.find ( '\n' ) );
+
+}
+
+static int MailsWith ( char const *subject )
+{
+
+	int count = 0;
+	for ( size_t i = 0; i < Me ()->messages.size (); ++i ) if ( strcmp ( Me ()->messages.get (i)->GetSubject (), subject ) == 0 ) ++count;
+	return count;
+
+}
+
+// A line over the next pass of a satellite, any one with these controls for -1.  With a place the pass is over both
+
+static int GoTo ( int wanted, int place, bool dish, int controls )
+{
+
+	Satellites &sats = TheSatellites ();
+	if ( Me ()->IsConnected () ) Leave ();
+	sats.Unlock ();
+	sats.rents.clear ();
+	Orbits::Pass best;
+	best.slot = -1;
+	int from = -1;
+	for ( int station = 0; station < NUM_STATIONS; ++station )
+		for ( int slot = 0; slot < NUM_SATELLITES; ++slot ) {
+			if ( !sats.Comp ( slot ) || ( wanted == -1 ? !Satellites::Listed ( slot ) || !( Satellites::Controls ( slot ) & controls ) : slot != wanted ) ) continue;
+			Orbits::Spot const here = sats.ReceiverSpot ( station ), there = place == -1 ? here : sats.PlaceSpot ( place, Now () );
+			Orbits::Pass pass;
+			if ( Orbits::NextPass ( sats.satellites [slot].orbit, here, there, Satellites::HoldOf ( 3 ), 330, Now () + 1000, Now () + 86400, pass ) && pass.start > Now () && ( best.slot == -1 || pass.start < best.start ) ) {
+				best = pass;
+				best.slot = slot;
+				from = station;
+			}
+		}
+	if ( best.slot == -1 ) return -1;
+	SetClock ( best.start + 10 );
+	sats.Update ();
+	if ( dish ) {
+		if ( !Box ()->IsHWInstalled ( TRACKING_DISH ) ) Box ()->GiveHardware ( TRACKING_DISH );
+		sats.dish = sats.ReceiverSpot ( from );
+		sats.dishcity = "Test";
+		sats.dishready = 0;
+		sats.Lock ( NUM_STATIONS, best.slot, 3 );
+		Line ()->Reset ();
+		Line ()->AddVLocation ( sats.satellites [best.slot].ip.c_str () );
+		Routes::Open ();
+	}
+	else {
+		RentNow ( from, best.slot, best.end - Now () + 100 );
+		sats.Lock ( from, best.slot, 3 );
+		Chosen chosen;
+		chosen.station = from;
+		chosen.slot = best.slot;
+		OpenTo ( chosen );
+	}
+	if ( place != -1 && controls == Satellites::TRANSPONDER ) sats.OpenLink ( sats.places [place].ip.c_str () );
+	return best.slot;
+
+}
+
+static void PassOfJob ( Mission const *mission, long &middle, long &start, long &end )
+{
+
+	middle = start = end = 0;
+	sscanf ( mission->completionD, "%ld %ld %ld", &middle, &start, &end );
+
+}
+
+static void Until ( long when )
+{
+
+	SetClock ( when );
+	TheSatellites ().Update ();
+
+}
+
+static void Blindfold ( Mission const *mission )							// Its camera looks elsewhere during the pass
+{
+
+	Satellites &sats = TheSatellites ();
+	long middle, start, end;
+	PassOfJob ( mission, middle, start, end );
+	Satellites::Satellite &satellite = sats.satellites [sats.SlotOf ( mission->completionA )];
+	Orbits::Spot const spot = sats.PlaceSpot ( sats.PlaceOf ( mission->completionB ), middle );
+	satellite.aim = Orbits::Spot ( spot.x < 300 ? spot.x + 40 : spot.x - 40, spot.y );
+	satellite.aimuntil = middle + 3600;
+
+}
+
+static void ThroughPass ( Mission const *mission )
+{
+
+	long middle, start, end;
+	PassOfJob ( mission, middle, start, end );
+	Until ( middle );
+	Until ( end );
+
+}
+
+static void Restore ()														// All are up there again
+{
+
+	RemoveJobs ();
+	Until ( Now () + 46 * 86400L );
+
+}
+
+static Data *CopyOfFile ( Data const *file )
+{
+
+	return new Data ( (Data *) file );
+
+}
+
+// Everything by the programs and the pages of the game
+
+static Data *DoJob ( Mission *mission, int kind, bool dish )
+{
+
+	Satellites &sats = TheSatellites ();
+	int const slot = sats.SlotOf ( mission->completionA ), place = sats.PlaceOf ( mission->completionA );
+	RoomFor ( 12 );
+
+	if ( kind == SatelliteJobs::LISTEN ) {
+		GoTo ( slot, -1, dish, 0 );
+		Leave ();
+		DownlinkRecorder *task = (DownlinkRecorder *) NewProgram ( "Downlink_Recorder", 2 );
+		task->Start ();
+		Record ( task, 300 );
+		for ( size_t i = 0; i < Files ().GetDataSize (); ++i ) {
+			Data const *file = Files ().GetDataFile (i);
+			if ( file && SatelliteTexts::RecordedFrom ( file ) == mission->completionA ) return CopyOfFile ( file );
+		}
+	}
+	else if ( kind == SatelliteJobs::PICTURE ) {
+		int const camera = GoTo ( -1, place, dish, Satellites::CAMERA );
+		if ( camera == -1 ) return NULL;
+		TakeKey ( camera );
+		Orbits::Spot const spot = sats.PlaceSpot ( place, Now () );
+		sats.Aim ( camera, spot.x, spot.y );
+		sats.TakePicture ( camera );
+		for ( int i = 0; i < 300 && sats.Shooting (); ++i ) Until ( Now () + 1 );
+		Data const *file = NewestPicture ();
+		return file ? CopyOfFile ( file ) : NULL;
+	}
+	else if ( kind == SatelliteJobs::FETCH ) {
+		GoTo ( -1, place, dish, Satellites::TRANSPONDER );
+		Computer *comp = Me ()->GetRemoteHost ()->GetComputer ();
+		UplinkTask *task = Begin ( "File_Copier", 3, comp->databank, comp->databank.get ( mission->completionB ) );
+		double carried = 0;
+		int took;
+		CopyLoop ( task, 300, mission->completionB, 1, Files (), carried, took );
+		Data *file = Files ().get ( mission->completionB );
+		if ( file ) file->SetEncryption ( 0 );
+		return file ? CopyOfFile ( file ) : NULL;
+	}
+	else if ( kind == SatelliteJobs::FALSIFY ) {
+		for ( size_t i = 0; i < Me ()->messages.size (); ++i ) {
+			Data const *file = Me ()->messages.get (i)->get ();
+			if ( file && strcmp ( file->title, mission->completionB ) == 0 ) Files ().insert ( CopyOfFile ( file ) );
+		}
+		UplinkTask *task = Begin ( "File_Copier", 3, Files (), Files ().get ( mission->completionB ) );
+		for ( int j = 0; j < 500 && ( (FileCopier *) task )->GetState () != FILECOPIER_WAITINGFORTARGET; ++j ) task->Tick ( 10 );
+		GoTo ( -1, place, dish, Satellites::TRANSPONDER );
+		Computer *comp = Me ()->GetRemoteHost ()->GetComputer ();
+		DeleteFile ( comp, mission->completionB );
+		comp->security.RemoveAllSystems ();
+		task->SetTarget ( &comp->databank, BUTTON, (int) comp->databank.FindValidPlacement ( atoi ( mission->completionD ) ) );
+		double carried = 0;
+		int took;
+		CopyLoop ( task, 300, mission->completionB, 1, comp->databank, carried, took );
+	}
+	else if ( kind == SatelliteJobs::LOOKAWAY ) {
+		long middle, start, end;
+		PassOfJob ( mission, middle, start, end );
+		SetClock ( start - 9 * 3600 );
+		GoTo ( slot, -1, dish, 0 );
+		TakeKey ( slot );
+		Orbits::Spot const now = sats.Position ( slot, Now () ), spot = sats.PlaceSpot ( sats.PlaceOf ( mission->completionB ), middle );
+		sats.Aim ( slot, Orbits::Distance ( now, spot ) > 2 * PICTURE_WIDTH ? now.x : now.x + 2.5f * PICTURE_WIDTH, now.y );
+		Leave ();
+		ThroughPass ( mission );
+	}
+	else {
+		GoTo ( slot, -1, dish, 0 );
+		TakeKey ( slot );
+		sats.BringDown ( slot );
+	}
+	return NULL;
+
+}
+
+static int PlaceFiles ()
+{
+
+	int count = 0;
+	for ( size_t i = 0; i < TheSatellites ().places.size (); ++i ) count += (int) At ( TheSatellites ().places [i].ip.c_str () )->databank.NumDataFiles ();
+	return count;
+
+}
+
+static void OfferSteps ( std::string const &name )
+{
+
+	Satellites &sats = TheSatellites ();
+
+	if ( name == "offer" ) {
+		for ( int kind = 0; kind < SatelliteJobs::NUM_KINDS; ++kind ) {
+			std::vector <int> shares;
+			int tier = 0, rating = 99, difficulty = 99, passes = 99;
+			for ( int i = 0; i < 300; ++i ) {
+				Mission *mission = SatelliteJobs::Generate ( AnyCompany (), kind );
+				if ( !mission ) continue;
+				tier = std::max ( tier, mission->tier );
+				rating = std::min ( rating, mission->minuplinkrating );
+				difficulty = std::min ( difficulty, mission->difficulty );
+				shares.push_back ( mission->payment * 100 / ( SATELLITE_JOBS [kind].payment * mission->difficulty ) );
+
+				// Counted in another way, one after the other
+
+				if ( i % 20 == 0 ) {
+					int const slot = sats.SlotOf ( mission->completionA ), place = sats.PlaceOf ( mission->completionA );
+					int best = 0;
+					for ( int station = 0; station < NUM_STATIONS; ++station ) {
+						Orbits::Spot const here = sats.ReceiverSpot ( station ), there = place == -1 ? here : sats.PlaceSpot ( place, Now () );
+						int count = 0;
+						for ( int j = 0; j < 7; ++j ) {
+							if ( slot != -1 ? j != slot : !( Satellites::Controls ( j ) & ( kind == SatelliteJobs::PICTURE ? Satellites::CAMERA : Satellites::TRANSPONDER ) ) ) continue;
+							Orbits::Pass pass;
+							long const until = Now () + ( kind == SatelliteJobs::LOOKAWAY ? 2 : 5 ) * 86400L;
+							for ( long at = Now (); Orbits::NextPass ( sats.satellites [j].orbit, here, there, Satellites::HoldOf ( 1 ), 240, at, until, pass ); at = pass.end + 1 ) ++count;
+						}
+						best = std::max ( best, count );
+					}
+					passes = std::min ( passes, best );
+				}
+				if ( *mission->completionB && kind != SatelliteJobs::LOOKAWAY ) DeleteFile ( At ( mission->completionA ), mission->completionB );
+				TakeOff ( mission );
+				mission->Deleteme ( true );
+			}
+			std::sort ( shares.begin (), shares.end () );
+			Mission const *mission = TakeJob ( kind );
+			printf ( "Driver: check satellite offer %s: %d %d %d %d %d %d %d %d %d\n", JOBNAMES [kind], (int) shares.size (), tier, rating, difficulty, shares.front (), shares.back (), shares [shares.size () / 2],
+					 HoursLeft ( mission ) / 24, passes );
+			RemoveJobs ();
+		}
+	}
+	else if ( name == "mix" ) {
+		static int const RATINGS [] = { 4, 5, 6, 8 };
+		for ( int i = 0; i < 4; ++i ) {
+			int count [SatelliteJobs::NUM_KINDS] = { 0, 0, 0, 0, 0, 0 };
+			for ( int j = 0; j < 1000; ++j ) {
+				int const kind = SatelliteJobs::Draw ( RATINGS [i] );
+				if ( kind != -1 ) ++count [kind];
+			}
+			printf ( "Driver: check satellite mix rating %d", RATINGS [i] );
+			for ( int j = 0; j < SatelliteJobs::NUM_KINDS; ++j ) printf ( " %d", count [j] / 10 );
+			printf ( "\n" );
+		}
+	}
+	else if ( name == "most" || name == "tiers" ) {
+		RemoveJobs ();
+		Me ()->rating.uplinkrating = 9;
+		int before [11], after [11], most = 0;
+		for ( int i = 0; i < 11; ++i ) before [i] = after [i] = 0;
+		for ( size_t i = 0; i < Uplink ()->missions.size (); ++i ) ++before [Uplink ()->missions.get (i)->tier];
+		for ( int i = 0; i < 300; ++i ) {
+			SatelliteJobs::MaybeGenerate ();
+			most = std::max ( most, SatelliteJobs::Offered () );
+		}
+		for ( size_t i = 0; i < Uplink ()->missions.size (); ++i ) ++after [Uplink ()->missions.get (i)->tier];
+		bool same = true;
+		for ( int i = 1; i < 11; ++i ) if ( before [i] != after [i] ) same = false;
+		if ( name == "most" )	printf ( "Driver: check satellite most %d offered, %d reached\n", SatelliteJobs::Offered (), most );
+		else					printf ( "Driver: check satellite tiers %s\n", same && after [0] == before [0] + 3 ? "the same" : "others" );
+	}
+	else if ( name == "expire" ) {
+		int const before = SatelliteJobs::Offered ();
+		SetClock ( Now () + 8 * 86400 );
+		Uplink ()->ExpireOldStuff ();
+		printf ( "Driver: check satellite expire %d before, %d after\n", before, SatelliteJobs::Offered () );
+	}
+	else if ( name == "others" ) {
+		for ( size_t i = Uplink ()->missions.size (); i-- > 0; ) {
+			Mission *mission = Uplink ()->missions.get (i);
+			Uplink ()->RemoveMission (i);
+			mission->Deleteme ( true );
+		}
+		for ( int i = 0; i < 3; ++i ) {
+			Mission *mission = Offer ( i );
+			mission->SetMinRating ( 1 );
+			Date old;
+			old.SetDate ( &(game->GetWorld ()->date) );
+			old.AdvanceDay ( -8 );
+			mission->SetCreateDate ( &old );
+		}
+		for ( int i = 0; i < 100; ++i ) {
+			NotificationEvent event;
+			event.SetRunDate ( &(game->GetWorld ()->date) );
+			event.GiveMissionToNPC ();
+		}
+		printf ( "Driver: check satellite others %d taken of 3, rival: %s\n", 3 - SatelliteJobs::Offered (), TheRival ().TakeJob () ? "one" : "none" );
+		RemoveJobs ();
+	}
+	else if ( name == "extras" ) {
+		int races = 0, surprises = 0, fakes = 0, traps = 0;
+		for ( int i = 0; i < 60; ++i ) {
+			Mission const *mission = TakeJob ( i % SatelliteJobs::NUM_KINDS );
+			if ( mission->race != Mission::RACE_NONE ) ++races;
+			if ( Surprises::Possible ( mission ) ) ++surprises;
+			if ( game->GetWorld ()->plotgenerator.doubles.Is ( mission->completionA ) ) ++fakes;
+			if ( mission->trap ) ++traps;
+			RemoveJobs ();
+		}
+		printf ( "Driver: check satellite extras 60 jobs: %d races, %d surprises, %d fake servers, %d traps\n", races, surprises, fakes, traps );
+	}
+	else if ( name == "mails" ) {
+		sats.explained = 0;
+		int count [3];
+		static int const RATINGS [] = { 4, 5, 8 };
+		int const old = MailsWith ( "Satellites" );
+		for ( int i = 0; i < 3; ++i ) {
+			Me ()->rating.uplinkrating = RATINGS [i];
+			SatelliteJobs::Introduce ();
+			count [i] = MailsWith ( "Satellites" ) - old;
+		}
+		printf ( "Driver: check satellite mail uplink %d before, %d at Intermediate, %d later\n", count [0], count [1], count [2] );
+		for ( int kind = 0; kind < SatelliteJobs::NUM_KINDS; ++kind ) {
+			int const before = MailsWith ( "How this works" );
+			TakeJob ( kind );
+			int const first = MailsWith ( "How this works" ) - before;
+			std::string const text = LastMail ()->GetBody ();
+			int sentences = 1;
+			for ( size_t i = 0; i + 1 < text.size (); ++i ) if ( text [i] == '.' && text [i + 1] == ' ' ) ++sentences;
+			RemoveJobs ();
+			TakeJob ( kind );
+			printf ( "Driver: check satellite mail kind %d: %d %d %d\n", kind, first, MailsWith ( "How this works" ) - before, sentences );
+			RemoveJobs ();
+		}
+	}
+
+}
+
+static void JobSteps ( std::string const &step )
+{
+
+	Satellites &sats = TheSatellites ();
+	std::string const name = step.substr ( 0, step.find ( ':' ) ), value = step.find ( ':' ) == std::string::npos ? "" : step.substr ( step.find ( ':' ) + 1 );
+
+	OfferSteps ( name );
+	if ( name == "end" ) {
+		std::string const which = value.substr ( 0, value.find ( ':' ) ), way = value.substr ( value.find ( ':' ) + 1 );
+		int const kind = (int) ( std::find ( JOBNAMES, JOBNAMES + 6, which ) - JOBNAMES );
+		if ( way == "station" && Box ()->IsHWInstalled ( TRACKING_DISH ) ) Box ()->RemoveHardware ( TRACKING_DISH );
+		Mission *mission = TakeJob ( kind );
+		if ( !mission ) {
+			printf ( "Driver: check satellite end %s %s: not offered\n", which.c_str (), way.c_str () );
+			return;
+		}
+		int const payment = mission->payment;
+		GiveMoney ();
+		bool const before = Report ( mission, NULL );
+		int balance = Me ()->GetBalance ();
+		Data *file = DoJob ( mission, kind, way == "dish" );
+		if ( Me ()->IsConnected () ) Leave ();
+		bool done = !Running ( mission );
+		if ( !done ) {
+			balance = Me ()->GetBalance ();
+			done = Report ( mission, file );
+		}
+		printf ( "Driver: check satellite end %s %s: %s, %s, %s, %s\n", which.c_str (), way.c_str (), before ? "before" : "not before", done ? "done" : ( "not done: " + Answer () ).c_str (),
+				 Me ()->GetBalance () - balance == payment ? "paid" : "not paid", Running ( mission ) ? "still there" : "off the list" );
+		RemoveJobs ();
+		if ( kind == SatelliteJobs::BURN ) Restore ();
+	}
+	else if ( name == "wrong" ) {
+		Mission *mission = TakeJob ( SatelliteJobs::LISTEN );
+		int const slot = sats.SlotOf ( mission->completionA );
+		Report ( mission, NULL );
+		printf ( "Driver: check satellite wrong listen nothing: %s\n", Answer ().c_str () );
+		for ( int i = 0; i < 2; ++i ) {
+			Data *file = NewFile ( "downlink.rec", 1 );
+			file->SetContents ( SatelliteTexts::Recording ( i ? slot : ( slot + 1 ) % 7 ).c_str () );
+			if ( i ) UplinkSnprintf ( mission->completionD, sizeof ( mission->completionD ), "%ld", Now () + 5 );
+			Report ( mission, file );
+			printf ( "Driver: check satellite wrong listen %s: %s\n", i ? "old" : "other", Answer ().c_str () );
+		}
+		RemoveJobs ();
+		mission = TakeJob ( SatelliteJobs::PICTURE );
+		Report ( mission, NULL );
+		printf ( "Driver: check satellite wrong picture nothing: %s\n", Answer ().c_str () );
+		Data *file = NewFile ( "picture", 2 );
+		Orbits::Spot const spot = sats.PlaceSpot ( sats.PlaceOf ( mission->completionA ), Now () );
+		file->SetContents ( sats.PictureOf ( 4, Orbits::Spot ( spot.x < 300 ? spot.x + 100 : spot.x - 100, 130 ) ).c_str () );
+		Report ( mission, file );
+		printf ( "Driver: check satellite wrong picture other: %s\n", Answer ().c_str () );
+		RemoveJobs ();
+		mission = TakeJob ( SatelliteJobs::FETCH );
+		Report ( mission, NULL );
+		printf ( "Driver: check satellite wrong fetch nothing: %s\n", Answer ().c_str () );
+		RemoveJobs ();
+		mission = TakeJob ( SatelliteJobs::FALSIFY );
+		Report ( mission, NULL );
+		printf ( "Driver: check satellite wrong falsify real: %s\n", Answer ().c_str () );
+		DeleteFile ( At ( mission->completionA ), mission->completionB );
+		Report ( mission, NULL );
+		printf ( "Driver: check satellite wrong falsify nothing: %s\n", Answer ().c_str () );
+		RemoveJobs ();
+	}
+	else if ( name == "early" ) {
+		Mission *mission = TakeJob ( SatelliteJobs::LOOKAWAY );
+		long middle, start, end;
+		PassOfJob ( mission, middle, start, end );
+		int const hours = (int) ( ( start - Now () ) / 3600 );
+		Blindfold ( mission );
+		Until ( middle );
+		Report ( mission, NULL );
+		printf ( "Driver: check satellite early %s;%d\n", Answer ().c_str (), hours );
+		RemoveJobs ();
+	}
+	else if ( name == "missed" ) {
+		Mission *mission = TakeJob ( SatelliteJobs::LOOKAWAY );
+		int const mails = MailsWith ( "It has seen us" ), failed = MailsWith ( "Mission FAILED" );
+		ThroughPass ( mission );
+		bool const second = Running ( mission ) && mission->completionE == std::string ( "2" );
+		int const more = MailsWith ( "It has seen us" ) - mails;
+		if ( second ) ThroughPass ( mission );
+		printf ( "Driver: check satellite missed %s, %d mail, %s\n", second ? "second pass" : "no second pass", more, !Running ( mission ) && MailsWith ( "Mission FAILED" ) == failed + 1 ? "then failed" : "then not failed" );
+		RemoveJobs ();
+	}
+	else if ( name == "noticed" ) {
+		std::string text [3];
+		for ( int i = 0; i < 3; ++i ) {
+			Mission *mission = TakeJob ( SatelliteJobs::LOOKAWAY );
+			long middle, start, end;
+			PassOfJob ( mission, middle, start, end );
+			std::string const ip = mission->completionA;
+			int const before = Me ()->GetBalance (), payment = mission->payment;
+			Blindfold ( mission );
+			if ( i == 0 ) sats.Noticed ( ip.c_str () );
+			Until ( middle );
+			if ( i == 1 ) sats.Noticed ( ip.c_str () );
+			Until ( end );
+			if ( i == 2 ) sats.Noticed ( ip.c_str () );
+			text [i] = Running ( mission ) && mission->completionE [0] == '2' ? "second pass" : Me ()->GetBalance () == before + payment ? "paid" : "nothing";
+			RemoveJobs ();
+		}
+		printf ( "Driver: check satellite noticed %s, %s, after the pass: %s\n", text [0].c_str (), text [1].c_str (), text [2].c_str () );
+	}
+	else if ( name == "shifted" ) {
+		Mission *mission = TakeJob ( SatelliteJobs::LOOKAWAY );
+		long middle, start, end;
+		PassOfJob ( mission, middle, start, end );
+		Until ( start - 5 * 3600 );
+		Orbits::Orbit orbit = sats.satellites [sats.SlotOf ( mission->completionA )].orbit;
+		orbit.changed = Now ();
+		orbit.minutes = 10;
+		sats.SetOrbit ( orbit.slot, orbit );
+		int const before = Me ()->GetBalance (), payment = mission->payment;
+		ThroughPass ( mission );
+		printf ( "Driver: check satellite shifted 10 minutes: %s\n", !Running ( mission ) && Me ()->GetBalance () == before + payment ? "paid" : "not paid" );
+		Until ( Now () + 5 * 86400 );
+		RemoveJobs ();
+	}
+	else if ( name == "late" ) {
+		int seconds = 0, right = 0;
+		for ( int i = 0; i < 30; ++i ) {
+			Mission *mission = TakeJob ( SatelliteJobs::LOOKAWAY );
+			ThroughPass ( mission );
+			long middle, start, end;
+			PassOfJob ( mission, middle, start, end );
+			if ( mission->completionE == std::string ( "2" ) && start > Now () ) ++seconds;
+			if ( end < Orbits::Seconds ( mission->GetDueDate () ) ) ++right;
+			RemoveJobs ();
+		}
+		printf ( "Driver: check satellite late %d second passes, %s\n", seconds, right == 30 ? "all before the due date" : "some too late" );
+	}
+	else if ( name == "gone" ) {
+		Mission *mission = TakeJob ( SatelliteJobs::LISTEN );
+		std::string const old = mission->completionA;
+		int const mails = MailsWith ( "Another satellite" );
+		sats.BringDown ( sats.SlotOf ( old.c_str () ) );
+		printf ( "Driver: check satellite gone listen: %s, %d mail\n", Running ( mission ) && old != mission->completionA && sats.SlotOf ( mission->completionA ) != -1 ? "another satellite" : "the old one", MailsWith ( "Another satellite" ) - mails );
+		Restore ();
+		mission = TakeJob ( SatelliteJobs::LOOKAWAY );
+		int before = Me ()->GetBalance (), payment = mission->payment;
+		sats.BringDown ( sats.SlotOf ( mission->completionA ) );
+		printf ( "Driver: check satellite gone lookaway: %s\n", !Running ( mission ) && Me ()->GetBalance () == before + payment ? "paid" : "not paid" );
+		Restore ();
+		mission = TakeJob ( SatelliteJobs::BURN );
+		before = Me ()->GetBalance ();
+		payment = mission->payment;
+		sats.BringDown ( sats.SlotOf ( mission->completionA ) );
+		printf ( "Driver: check satellite gone burn: %s\n", Report ( mission, NULL ) && Me ()->GetBalance () == before + payment ? "paid" : "not paid" );
+		Restore ();
+		mission = Offer ( SatelliteJobs::LISTEN );
+		sats.BringDown ( sats.SlotOf ( mission->completionA ) );
+		printf ( "Driver: check satellite gone offered: %s\n", SatelliteJobs::Offered () == 0 ? "gone from the list" : "still in the list" );
+		Restore ();
+	}
+	else if ( name == "route" ) {
+		Chosen const chosen = Visit ( false, 3 );
+		Leave ();
+		sats.BringDown ( chosen.slot );
+		Me ()->LoadConnection ();
+		Routes::Open ();
+		printf ( "Driver: check satellite route %s, still running\n", Me ()->GetRemoteHost ()->GetComputer ()->ip == sats.stations [chosen.station] ? "ends at the station" : "ends elsewhere" );
+		if ( Me ()->IsConnected () ) Leave ();
+		Line ()->Reset ();
+		Restore ();
+	}
+	else if ( name == "operator" ) {
+		Mission *mission = Offer ( SatelliteJobs::BURN );
+		int const slot = sats.SlotOf ( mission->completionA );
+		RemoveJobs ();
+		sats.KeyPlace ( slot )->SetIsRunning ( false );
+		sats.CheckKeys ();
+		mission = NULL;
+		for ( int i = 0; i < 200 && !mission; ++i ) {
+			mission = TakeJob ( SatelliteJobs::BURN );
+			if ( sats.SlotOf ( mission->completionA ) != slot ) { RemoveJobs (); mission = NULL; }
+		}
+		bool const key = sats.KeyPlace ( slot ) == sats.Comp ( slot ) && KeyFile ( sats.Comp ( slot )->databank, sats.Name ( slot ) );
+		GoTo ( slot, -1, false, 0 );
+		TakeKey ( slot );
+		bool const works = sats.HasKey ( slot );
+		sats.BringDown ( slot );
+		printf ( "Driver: check satellite operator %s, %s, %s\n", mission ? "offered" : "not offered", key && works ? "key in the satellite" : "no key", mission && Report ( mission, NULL ) ? "paid" : "not paid" );
+		Restore ();
+	}
+	else if ( name == "targets" ) {
+		bool listed = true, own = false, needed = false;
+		int made = 0;
+		for ( int i = 0; i < 200; ++i ) {
+			if ( i % 10 == 0 ) { RemoveJobs (); Offer ( SatelliteJobs::LISTEN ); TakeJob ( SatelliteJobs::LOOKAWAY ); }
+			Mission *mission = Offer ( SatelliteJobs::BURN );
+			if ( !mission ) continue;
+			++made;
+			int const slot = sats.SlotOf ( mission->completionA );
+			if ( !Satellites::Listed ( slot ) ) listed = false;
+			if ( strcmp ( sats.Comp ( slot )->companyname, mission->employer ) == 0 ) own = true;
+			TakeOff ( mission );
+			mission->Deleteme ( true );
+			for ( size_t j = 0; j < Uplink ()->missions.size (); ++j ) if ( SatelliteJobs::Needs ( Uplink ()->missions.get (j), slot ) ) needed = true;
+			for ( size_t j = 0; j < Me ()->missions.size (); ++j ) if ( SatelliteJobs::Needs ( Me ()->missions.get (j), slot ) ) needed = true;
+		}
+		printf ( "Driver: check satellite targets %d draws: %s, %s of the client, %s needed by another\n", made, listed ? "listed" : "secret ones", own ? "sometimes" : "never", needed ? "sometimes" : "never" );
+		RemoveJobs ();
+		Offer ( SatelliteJobs::BURN );
+		printf ( "Driver: check satellite targets 2 at once: %s\n", Offer ( SatelliteJobs::BURN ) ? "yes" : "no" );
+		for ( int i = 0; i < 2; ++i ) {
+			Restore ();
+			sats.BringDown ( i ? 4 : 0 );
+			bool wrong = false;
+			for ( int j = 0; j < 100; ++j ) {
+				Mission *mission = SatelliteJobs::Generate ( AnyCompany (), SatelliteJobs::BURN );
+				if ( !mission ) continue;
+				int const slot = sats.SlotOf ( mission->completionA );
+				if ( i ? ( Satellites::Controls ( slot ) & Satellites::CAMERA ) != 0 : Satellites::Kind ( slot ) == Satellites::RELAY ) wrong = true;
+				RemoveJobs ();
+			}
+			printf ( "Driver: check satellite targets %s: %s\n", i ? "2 cameras left" : "3 relays left", wrong ? "one of them" : i ? "no camera" : "no relay" );
+		}
+		Restore ();
+	}
+	else if ( name == "ship" ) {
+		Mission *mission = NULL;
+		for ( int i = 0; i < 300 && !mission; ++i ) {
+			mission = TakeJob ( SatelliteJobs::PICTURE );
+			if ( sats.places [sats.PlaceOf ( mission->completionA )].kind != Satellites::SHIP ) { RemoveJobs (); mission = NULL; }
+		}
+		int const place = sats.PlaceOf ( mission->completionA );
+		Orbits::Spot const then = sats.PlaceSpot ( place, Now () );
+		std::ostringstream contents;
+		contents << sats.PictureOf ( 4, then ) << ";@" << Now ();
+		Data *file = NewFile ( "picture", 2 );
+		file->SetContents ( contents.str ().c_str () );
+		for ( int i = 0; i < 100 && Orbits::Distance ( then, sats.PlaceSpot ( place, Now () ) ) < 5; ++i ) SetClock ( Now () + 3600 );
+		bool const moved = Orbits::Distance ( then, sats.PlaceSpot ( place, Now () ) ) >= 5;
+		printf ( "Driver: check satellite ship %s\n", !moved ? "it does not move" : Report ( mission, file ) ? "paid" : Answer ().c_str () );
+		RemoveJobs ();
+	}
+	else if ( name == "keep" ) {
+		int const before = PlaceFiles ();
+		SetClock ( Now () + 60 * 86400L );
+		MissionGenerator::ExpireFiles ();
+		printf ( "Driver: check satellite keep %d %d\n", before, PlaceFiles () );
+	}
+	else if ( name == "tidy" ) {
+		Mission *mission = TakeJob ( SatelliteJobs::FETCH );
+		Computer *comp = At ( mission->completionA );
+		comp->databank.setSize ( 200 );
+		for ( int i = 0; i < 30; ++i ) {
+			char title [32];
+			UplinkSnprintf ( title, sizeof ( title ), "old-%d.log", i );
+			comp->databank.insert ( NewFile ( title, 2 ) );
+		}
+		SatelliteJobs::Daily ();
+		printf ( "Driver: check satellite tidy %d files, %s\n", (int) comp->databank.NumDataFiles (), comp->databank.ContainsData ( mission->completionB ) ? "the one of the job too" : "without the one of the job" );
+		RemoveJobs ();
+	}
+	else if ( name == "kept" ) {														// After loading the game
+		for ( size_t i = 0; i < Me ()->missions.size (); ++i )
+			if ( Me ()->missions.get (i)->TYPE == MISSION_SATELLITE ) printf ( "Driver: check satellite kept pass %s\n", Me ()->missions.get (i)->completionD );
+	}
+	else if ( name == "loaded" ) {
+		sats.explained = 37;
+		DataFormat data;
+		sats.Save ( &data );
+		Satellites other;
+		other.Load ( &data );
+		Mission *mission = TakeJob ( SatelliteJobs::LOOKAWAY );
+		SaveNow ();
+		printf ( "Driver: check satellite loaded %s, pass %s\n", other.explained == 37 ? "same kinds explained" : "others explained", mission->completionD );
+		if ( value == "keep" ) return;													// It is in the saved game then
+		RemoveJobs ();
+	}
+
+}
+
+// ============================================================================
 
 
 void SatelliteCheck ( char const *what, char const *step )
@@ -2452,6 +3158,7 @@ void SatelliteCheck ( char const *what, char const *step )
 	else if ( name == "copy" )		CopySteps ( step );
 	else if ( name == "dish" )		DishSteps ( step );
 	else if ( name == "tools" )		ToolSteps ( step );
+	else if ( name == "job" )		JobSteps ( step );
 	else							printf ( "Driver: check satellite %s is unknown\n", what );
 
 }

@@ -21,6 +21,7 @@
 
 #include "world/vlocation.h"
 #include "world/computer/databank.h"
+#include "world/generator/orbits.h"
 #include "world/generator/pictures.h"
 #include "world/generator/worldgenerator.h"
 
@@ -92,6 +93,25 @@ int Pictures::Subject ( Data const *file )
 
 	View view;
 	return file && Parse ( file->contents, view ) ? view.subject : NOTHING;
+
+}
+
+bool Pictures::ShowsSubject ( Data const *file, int subject, float x, float y, float within )
+{
+
+	View view;
+	return file && Parse ( file->contents, view ) && view.subject == subject && Shows ( file, view.subjectx, view.subjecty ) &&
+		   Orbits::Distance ( Orbits::Spot ( view.subjectx, view.subjecty ), Orbits::Spot ( x, y ) ) <= within;
+
+}
+
+// Behind everything else, so the same place still looks the same
+
+long Pictures::TakenAt ( Data const *file )
+{
+
+	char const *at = file && file->contents ? strstr ( file->contents, ";@" ) : NULL;
+	return at ? atol ( at + 2 ) : 0;
 
 }
 

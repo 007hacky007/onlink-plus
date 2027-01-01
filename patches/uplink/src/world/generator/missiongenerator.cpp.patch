@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/missiongenerator.cpp
 base-sha256 8fcddd8079c71328f253c0469ee0583f1ae1c9ada02fdcdd48809307e8a2660d
-result-sha256 6f927e6fb7333ece9b24cec880da2492b9df0a75aaf07ad338a4f6a2df6929cb
+result-sha256 7ea86a4472eb1a4a03e17be55930253c36ea36928c45953085f4175d79f6f78b
 @@ 11 0 4 -
 +#include <sstream>
 +#include <set>
@@ -11,11 +11,13 @@ result-sha256 6f927e6fb7333ece9b24cec880da2492b9df0a75aaf07ad338a4f6a2df6929cb
 +#include "options/options.h"
 @@ 26 0 1 -
 +#include "game/diary.h"
-@@ 38 0 4 -
+@@ 38 0 6 -
 +#include "interface/interface.h"
 +#include "interface/localinterface/localinterface.h"
 +#include "interface/localinterface/hud_interface.h"
 +
++#include "world/generator/satellites.h"
++#include "world/generator/satellitejobs.h"
 @@ 39 0 2 -
 +#include "world/generator/computergenerator.h"
 +#include "world/generator/jobs.h"
@@ -47,7 +49,7 @@ result-sha256 6f927e6fb7333ece9b24cec880da2492b9df0a75aaf07ad338a4f6a2df6929cb
 @@ 102 0 2 MissionGenerator::Shutdown
 +
 +	if ( newgenerator ) return;
-@@ 112 0 282 MissionGenerator::GenerateMission
+@@ 112 0 283 MissionGenerator::GenerateMission
 +void MissionGenerator::InitialiseTiering ()
 +{
 +
@@ -261,6 +263,7 @@ result-sha256 6f927e6fb7333ece9b24cec880da2492b9df0a75aaf07ad338a4f6a2df6929cb
 +		}
 +
 +		if ( comp->TYPE & ( COMPUTER_TYPE_LOCALMACHINE | COMPUTER_TYPE_PERSONALCOMPUTER | COMPUTER_TYPE_GATEWAY | COMPUTER_TYPE_EBS ) ) continue;
++		if ( TheSatellites ().Any ( comp->ip ) ) continue;						// They have their own files
 +
 +		// The same files lie on its gateway and on its server, all of them change together
 +
@@ -2582,10 +2585,11 @@ result-sha256 6f927e6fb7333ece9b24cec880da2492b9df0a75aaf07ad338a4f6a2df6929cb
 +		case MISSION_FINDDATA:				return IsMissionComplete_FindData		 ( mission, person, message );		break;
 @@ 2839 0 1 MissionGenerator::IsMissionComplete
 +		case MISSION_CLOSEACCOUNT:			return IsMissionComplete_CloseAccount	( mission, person, message );		break;
-@@ 2840 0 6 MissionGenerator::IsMissionComplete
+@@ 2840 0 7 MissionGenerator::IsMissionComplete
 +		case MISSION_CHANGEDNS:				return IsMissionComplete_ChangeDNS		( mission, person, message );		break;
 +		case MISSION_FREEAGENT:				return IsMissionComplete_FreeAgent		( mission, person, message );		break;
 +		case MISSION_PLANTFILE:				return IsMissionComplete_PlantFile		( mission, person, message );		break;
++		case MISSION_SATELLITE:				return SatelliteJobs::IsComplete ( mission, person, message );							break;
 +		case MISSION_HARVEST:
 +		case MISSION_NEWS:
 +		case MISSION_SHIPPING:				return game->GetWorld ()->plotgenerator.jobs.IsComplete ( mission, person, message );	break;

@@ -51,6 +51,7 @@ extern StationDef const SATELLITE_STATIONS_DEFCON [NUM_STATIONS];		// On the two
 #define PLACE_APART				20						// Between two places
 #define SHIP_WAY				6						// That a ship moves around its home
 #define PLACE_MEMORY			40						// GQ
+#define PLACE_FILES				12						// Then the oldest go
 #define SATELLITE_MEMORY		24
 #define TRACESPEED_SATELLITE	12
 #define TRACESPEED_PLACE		12
@@ -83,6 +84,27 @@ extern StationDef const SATELLITE_STATIONS_DEFCON [NUM_STATIONS];		// On the two
 #define LEAST_RELAYS			3
 #define LEAST_CAMERAS			2
 #define BURN_SHARE				15						// Percent that its owner loses
+
+// ============================================================================
+// Jobs
+
+struct SatelliteJobDef
+{
+	int rating, difficulty;
+	int payment;										// Times the difficulty
+};
+
+extern SatelliteJobDef const SATELLITE_JOBS [6];		// In the order of SatelliteJobs
+
+#define SATELLITE_JOB_CHANCE	12						// Percent, with every other new mission
+#define SATELLITE_JOB_MOST		3						// In the list at once
+#define SATELLITE_JOB_DAYS		7						// After it was accepted
+#define SATELLITE_JOB_LEAST_DAYS	5					// In this time there must be so many good passes:
+#define SATELLITE_JOB_PASSES	6
+#define SATELLITE_PASS_FROM		48						// Hours until the one that must see nothing
+#define SATELLITE_PASS_UNTIL	96
+#define SATELLITE_SECOND_FROM	20						// And until the second one
+#define SATELLITE_SECOND_UNTIL	60
 
 // ============================================================================
 // The dish of the player

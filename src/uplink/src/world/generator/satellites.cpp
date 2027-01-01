@@ -45,6 +45,7 @@
 #include "world/generator/relations.h"
 #include "world/generator/routes.h"
 #include "world/generator/satellites.h"
+#include "world/generator/satellitejobs.h"
 #include "world/generator/satellitetexts.h"
 #include "world/generator/worldgenerator.h"
 
@@ -276,6 +277,7 @@ Satellites::Satellites ()
 	warned = opening = shooting = false;
 	budget = 0;
 	lastsecond = nextcheck = dishready = 0;
+	explained = 0;
 
 }
 
@@ -570,6 +572,8 @@ long Satellites::NextStop () const
 		long const end = now + std::max ( 1, SecondsLeft () );
 		if ( !stop || end < stop ) stop = end;
 	}
+	long const job = SatelliteJobs::NextStop ();
+	if ( job && ( !stop || job < stop ) ) stop = job;
 	return stop;
 
 }
@@ -1111,7 +1115,9 @@ void Satellites::UpdateCamera ()
 	Data *file = new Data ();
 	file->SetTitle ( PictureTitle ( Name ( slot ), Now () ).c_str () );
 	file->SetDetails ( DATATYPE_DATA, PICTURE_SIZE );
-	file->SetContents ( PictureOf ( slot, satellite.shotat ).c_str () );
+	std::ostringstream contents;
+	contents << PictureOf ( slot, satellite.shotat ) << ";@" << Now ();
+	file->SetContents ( contents.str ().c_str () );
 	if ( !Me ()->GetGateway ( GATEWAYSTATUS_FILES )->databank.insert ( file ) ) {
 		file->Deleteme ( true );
 		camerasays = "Your memory is full. The picture waits here.";
@@ -1199,7 +1205,7 @@ bool Satellites::BringDown ( int slot )
 	if ( lockslot == slot ) Unlock ();
 
 	Computer *comp = Comp ( slot );
-	std::string const name = comp->name, owner = comp->companyname;
+	std::string const name = comp->name, owner = comp->companyname, ip = comp->ip;
 	Company *company = game->GetWorld ()->GetCompany ( owner.c_str () );
 	if ( company && strcmp ( owner.c_str (), "Government" ) != 0 ) company->Fall ( BURN_SHARE );
 
@@ -1232,6 +1238,7 @@ bool Satellites::BringDown ( int slot )
 	}
 	Dirty ();
 	Diary::Write ( "satellite", name + " has burned up" );
+	SatelliteJobs::Gone ( ip );
 	return true;
 
 }
@@ -1283,6 +1290,7 @@ void Satellites::Noticed ( char const *ip )
 		satellites [slot].poweruntil = 0;
 	}
 	Dirty ();
+	SatelliteJobs::Noticed ( satellites [slot].ip );
 	Diary::Write ( "satellite", "the operator of " + Name ( slot ) + " has noticed it" );
 
 }
@@ -1349,6 +1357,32 @@ void Satellites::Received ( Data const *file, bool up )
 		parts.erase ( parts.begin () + index );
 	}
 	Dirty ();
+
+}
+
+bool Satellites::Explain ( int kind )
+{
+
+	if ( explained & 1 << kind ) return false;
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		explained |= 1 << kind;
+	}
+	Dirty ();
+	return true;
+
+}
+
+// Its camera looks straight down, until somebody turns it
+
+bool Satellites::Sees ( int slot, int place, long when ) const
+{
+
+	Orbits::Spot const spot = PlaceSpot ( place, when );
+	if ( Orbits::Distance ( Position ( slot, when ), spot ) > SATELLITE_RADIUS ) return false;
+	Satellite const &satellite = satellites [slot];
+	bool const turned = when < satellite.aimuntil && when >= satellite.aimuntil - CAMERA_HOURS * 3600L;
+	return !turned || Orbits::Distance ( satellite.aim, spot ) <= PICTURE_WIDTH;
 
 }
 
@@ -1819,6 +1853,7 @@ void Satellites::Update ()
 	if ( now >= nextcheck ) {
 		nextcheck = now + 6 * 3600;
 		CheckKeys ();
+		SatelliteJobs::Daily ();
 		CrissCross::System::MutexHolder lock ( &m );
 		for ( size_t i = parts.size (); i-- > 0; ) if ( now >= parts [i].until ) parts.erase ( parts.begin () + i );
 	}
@@ -1828,6 +1863,7 @@ void Satellites::Update ()
 	UpdateRents ();
 
 	if ( now != lastsecond ) {
+		SatelliteJobs::Update ();
 		budget = LineSlot () == -1 ? 0 : Speed () * std::max ( 0L, std::min ( 60L, now - lastsecond ) );
 		lastsecond = now;
 		UpdateCamera ();
@@ -1836,7 +1872,7 @@ void Satellites::Update ()
 }
 
 // ============================================================================
-// Lines: station;ip and satellite;ip;changed;minutes;found;keyplace;key;keyuntil;aimx;aimy;aimuntil;shotx;shoty;shot;shotuntil;launch and place;kind;ip;x;y;known and rent;slot;receiver;start;end;alarm;paid;rung and part;ip;size;up;mq;until;title and dish;x;y;ready;city
+// Lines: station;ip and satellite;ip;changed;minutes;found;keyplace;key;keyuntil;aimx;aimy;aimuntil;shotx;shoty;shot;shotuntil;launch and place;kind;ip;x;y;known and rent;slot;receiver;start;end;alarm;paid;rung and part;ip;size;up;mq;until;title and dish;x;y;ready;city and told;explained
 
 
 static std::vector <std::string> Fields ( std::string const &line )
@@ -1896,6 +1932,7 @@ void Satellites::Load ( DataFormat *data )
 			part.title = fields [6];
 			if ( parts.size () < PART_MOST ) parts.push_back ( part );
 		}
+		else if ( fields.size () == 2 && fields [0] == "told" ) explained = atoi ( fields [1].c_str () );
 		else if ( fields.size () == 5 && fields [0] == "dish" ) {
 			dish = Orbits::Spot ( (float) atof ( fields [1].c_str () ), (float) atof ( fields [2].c_str () ) );
 			dishready = atol ( fields [3].c_str () );
@@ -1939,6 +1976,7 @@ void Satellites::Save ( DataFormat *data ) const
 		text << "rent;" << rents [i].slot << ";" << rents [i].receiver << ";" << rents [i].start << ";" << rents [i].end << ";" << rents [i].alarm << ";" << rents [i].paid << ";" << rents [i].rung << "\n";
 	for ( size_t i = 0; i < parts.size (); ++i )
 		if ( parts [i].title.find_first_of ( ";\n" ) == std::string::npos ) text << "part;" << parts [i].ip << ";" << parts [i].size << ";" << parts [i].up << ";" << parts [i].mq << ";" << parts [i].until << ";" << parts [i].title << "\n";
+	if ( explained ) text << "told;" << explained << "\n";
 	if ( !dishcity.empty () ) text << "dish;" << dish.x << ";" << dish.y << ";" << dishready << ";" << dishcity << "\n";
 	data->insert ( "satellites", text.str ().c_str (), DataFormat::TYPE_STRING );
 
