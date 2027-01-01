@@ -64,6 +64,8 @@ public:
 	void copyFile ( size_t index, char const *copyname );					// Soon, between two saves
 	size_t patch ( size_t index, TextReader *file, size_t version );
 	char const *getExtension ( plugin_t type );
+	bool hasCompany ( size_t index, char const *name );
+	void replaceText ( size_t index, char const *from, char const *to );	// See Plugin
 
 	void addObject ( size_t index, UplinkObject *object );
 	bool removeObject ( size_t index, UplinkObject *object );				// False if it was not waiting

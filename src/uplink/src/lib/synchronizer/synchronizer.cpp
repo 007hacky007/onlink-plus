@@ -135,6 +135,16 @@ char const *Synchronizer::getExtension ( plugin_t type )
 	return Plugin::getExtension ( type );
 }
 
+bool Synchronizer::hasCompany ( size_t index, char const *name )
+{
+	return files.get ( index )->plugin->hasCompany ( name );
+}
+
+void Synchronizer::replaceText ( size_t index, char const *from, char const *to )
+{
+	files.get ( index )->plugin->replaceText ( from, to );
+}
+
 void Synchronizer::addObject ( size_t index, UplinkObject *object )
 {
 

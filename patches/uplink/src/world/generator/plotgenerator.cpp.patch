@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/world/generator/plotgenerator.cpp
 base-sha256 2acb21d56e819e5b970f153d5948c8b8d6549dc8c416f62fe66992519628ff1f
-result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
+result-sha256 f846f720a9e5aa931538119b3d0010135e24a02c3dbb2f6df3319ea688c439af
 @@ 2 0 1 -
 +#include <sstream>
 @@ 12 0 10 -
@@ -79,7 +79,7 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +	delete &satellites;
 +	delete &secrets;
 @@ 128 0 3 PlotGenerator::Initialise
-+	Initialise_FERROUSMOON ();
++	Initialise_IRONMERIDIAN ();
 +	Initialise_Others ();
 +	SideStory::Initialise ();
 @@ 131 15 0 PlotGenerator::Initialise
@@ -377,7 +377,7 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +
 +}
 +
-+void PlotGenerator::GenerateFerrousMoonScreens ( Computer *comp )
++void PlotGenerator::GenerateIronMeridianScreens ( Computer *comp )
 +{
 +
 +	HighSecurityScreen *hs = (HighSecurityScreen *) comp->GetComputerScreen ( 0 );
@@ -385,14 +385,14 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +	hs->AddSystem ( "VDPIN", 10 );
 +
 +	CypherScreen *cs = new CypherScreen ();
-+	cs->SetMainTitle ( "Ferrous Moon" );
++	cs->SetMainTitle ( "Iron Meridian" );
 +	cs->SetSubTitle ( "Enter elliptic-curve encryption cypher" );
 +	cs->SetDifficulty ( 2000 );
 +	cs->SetNextPage ( 0 );
 +	comp->AddComputerScreen ( cs, 7 );
 +
 +	VdpinScreen *vdpin = new VdpinScreen ();
-+	vdpin->SetMainTitle ( "Ferrous Moon" );
++	vdpin->SetMainTitle ( "Iron Meridian" );
 +	vdpin->SetSubTitle ( "Virtual Dynamic Person Identification Number" );
 +	vdpin->SetDifficulty ( 2000 );
 +	vdpin->SetNextPage ( 0 );
@@ -767,9 +767,9 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +			GenerateDARWINScreens ( comp );
 +            return true;
 +		}
-+		else if ( strcmp ( comp->companyname, "Ferrous Moon" ) == 0 ) {
++		else if ( strcmp ( comp->companyname, "Iron Meridian" ) == 0 ) {
 +			generateCentralMainframeScreens ( comp );
-+			GenerateFerrousMoonScreens ( comp );
++			GenerateIronMeridianScreens ( comp );
 +            return true;
 +		}
 +		else if ( strcmp ( comp->companyname, "Uplink Laboratories" ) == 0 ) {
@@ -793,9 +793,9 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +	}
 +	else if ( comp->TYPE == COMPUTER_TYPE_PROJECTSERVER ) {
 +
-+		if ( strcmp ( comp->companyname, "Ferrous Moon" ) == 0 ) {
++		if ( strcmp ( comp->companyname, "Iron Meridian" ) == 0 ) {
 +			generateProjectServerScreens ( comp );
-+			GenerateFerrousMoonScreens ( comp );
++			GenerateIronMeridianScreens ( comp );
 +            return true;
 +		}
 +
@@ -983,7 +983,7 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +		comp->databank.insert ( source );
 +
 +		game->GetWorld ()->CreateComputer ( comp );
-+		RecordGenerator::GenerateNameServerRecord ( comp, "Ferrous Moon", false );
++		RecordGenerator::GenerateNameServerRecord ( comp, "Iron Meridian", false );
 +
 +		Computer *phone = generateVoicePhoneSystem ( name );
 +		UplinkAssert (phone);
@@ -1069,7 +1069,7 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +		comp->databank.setSize ( 30 );
 +
 +		game->GetWorld ()->CreateComputer ( comp );
-+		RecordGenerator::GenerateNameServerRecord ( comp, "Ferrous Moon", false );
++		RecordGenerator::GenerateNameServerRecord ( comp, "Iron Meridian", false );
 +
 +		Computer *phone = generateVoicePhoneSystem ( name );
 +		UplinkAssert (phone);
@@ -1596,10 +1596,10 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +
 +}
 +
-+void PlotGenerator::Initialise_FERROUSMOON ()
++void PlotGenerator::Initialise_IRONMERIDIAN ()
 +{
 +
-+	char const *companyname = "Ferrous Moon";
++	char const *companyname = "Iron Meridian";
 +
 +	Company *company = new Company ();
 +	company->SetName ( companyname );
@@ -1609,7 +1609,7 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +	company->SetAlignment ( 0 );
 +	game->GetWorld ()->CreateCompany ( company );
 +
-+	company->logo = "logos/ferrousmoon.png";
++	company->logo = "logos/ironmeridian.png";
 +
 +	Computer *pas = generatePublicAccessServer ( companyname );
 +	Computer *ism = generateInternalServicesMachine ( companyname );
@@ -1626,8 +1626,8 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +	for ( size_t i = 0; i < 12; ++i )
 +		generateAccessTerminal ( companyname );
 +
-+	GenerateFerrousMoonScreens ( cm );
-+	GenerateFerrousMoonScreens ( ps );
++	GenerateIronMeridianScreens ( cm );
++	GenerateIronMeridianScreens ( ps );
 +
 +	pas->SetIsTargetable ( false );
 +	ism->SetIsTargetable ( false );
@@ -1710,7 +1710,7 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +
 +	game->GetWorld ()->CreateComputer ( comp );
 +	comp->databank.setGenerate ( false );
-+	RecordGenerator::GenerateNameServerRecord ( comp, "Ferrous Moon", false );
++	RecordGenerator::GenerateNameServerRecord ( comp, "Iron Meridian", false );
 +
 +	Computer *phone = generateVoicePhoneSystem ( name );
 +	UplinkAssert (phone);
@@ -1789,7 +1789,7 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +	comp2->security.AddSystem ( SECURITY_TYPE_BANDWIDTHMONITOR, 5.0 );
 +
 +	game->GetWorld ()->CreateComputer ( comp2 );
-+	RecordGenerator::GenerateNameServerRecord ( comp2, "Ferrous Moon", false );
++	RecordGenerator::GenerateNameServerRecord ( comp2, "Iron Meridian", false );
 +
 +	Computer *phone2 = generateVoicePhoneSystem ( name );
 +
@@ -2632,9 +2632,9 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +					   "Miah Clayton, who it is believed worked closely with Wilson both during and after his tenure with "
 +					   "Uplink Corporation, has stated that he will be holding a private funeral for close friends and family "
 +					   "of Mr. Wilson.\n\n"
-+					   "The Wilson family has been unavailable for comment at this time. However, a spokesperson of Ferrous "
-+					   "Moon issued a press release from the eastern Europe headquarter located in Athens:\n\n"
-+					   "\"Jesse Wilson was a fine person, and we here at Ferrous Moon mourn the passing of such an intelligent, "
++					   "The Wilson family has been unavailable for comment at this time. However, a spokesperson of Iron "
++					   "Meridian issued a press release from the eastern Europe headquarter located in Athens:\n\n"
++					   "\"Jesse Wilson was a fine person, and we here at Iron Meridian mourn the passing of such an intelligent, "
 +					   "personable man. We don't know why he would do such a thing; he did good work as a private contractor "
 +					   "with us and never gave indication to any sort of problems. Our hearts and prayers go out to Jesse's "
 +					   "family.\"\n\n"
@@ -2676,7 +2676,7 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +					   "As you've undoubtedly seen, shortly after your arrival at Uplink, one of our very best former agents "
 +					   "took his own life for reasons that we cannot explain. To put it simply, we're not entirely satisfied "
 +					   "with the federal investigation's conclusion citing financial problems. Wilson was employed through "
-+					   "Ferrous Moon, which has a history of looking after their own in situations like this, and we're certain "
++					   "Iron Meridian, which has a history of looking after their own in situations like this, and we're certain "
 +					   "that they would have looked after Wilson given his expertise and background with their directing "
 +					   "staff.\n\n"
 +					   "What we are about to ask you to do will put both you and ourselves at risk. While you are not the "
@@ -2684,16 +2684,16 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +					   "reason to inform our target. Simply put, you do not have the personal ties that most of our "
 +					   "otherwise-qualified agents have.\n\n"
 +					   "As you are probably aware, Miah Clayton was the Vice Director of Uplink before resigning to found and "
-+					   "manage his company Ferrous Moon. Many of our agents that choose to transfer to the safer public sector "
-+					   "find themselves working with Ferrous Moon, either permanently or until other employment makes itself "
++					   "manage his company Iron Meridian. Many of our agents that choose to transfer to the safer public sector "
++					   "find themselves working with Iron Meridian, either permanently or until other employment makes itself "
 +					   "available. Wilson was no exception; At the height of his career, he was receiving missions directly "
 +					   "from Clayton on behalf of our board of directors.\n\n"
-+					   "Shortly after Wilson's death, federal agents sought to obtain a warrant to search the Ferrous Moon "
-+					   "corporate headquarters. They were unsuccessful after one of Ferrous Moon's legal team was, as we "
++					   "Shortly after Wilson's death, federal agents sought to obtain a warrant to search the Iron Meridian "
++					   "corporate headquarters. They were unsuccessful after one of Iron Meridian's legal team was, as we "
 +					   "understand, \"very persuasive\" with the presiding judge. The warrant request was subsequently "
 +					   "denied.\n\n"
 +					   "This strikes us as peculiar. While the denial of the warrant was not exactly unexpected, the fact that "
-+					   "one of the Ferrous Moon legal team showed up was. Throughout countless such requests, even those "
++					   "one of the Iron Meridian legal team showed up was. Throughout countless such requests, even those "
 +					   "potentially more damning, they have never bothered to send their legal team to stop it in this force "
 +					   "before.\n\n"
 +					   "What we ask of you is no small task. We want you to break into the former Vice Director's personal "
@@ -2872,7 +2872,7 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +	msg->SetSubject ( "Mission Update" );
 +	msg->SetTo ( "PLAYER" );
 +	msg->SetBody ( "Our consultant informs us that the file \"nagicore.cpp\", in Clayton's databank, does not match any "
-+				   "projects Ferrous Moon is doing. It's a bit of a long shot, but it's possible that the file might be "
++				   "projects Iron Meridian is doing. It's a bit of a long shot, but it's possible that the file might be "
 +				   "worth investigating. Copy it over to your databank and email it to us when we're done here.\n\n"
 +				   "We don't think you're going to find anything else here without alerting him to your presence. Go ahead "
 +				   "and send nagicore.cpp to us, and we'll credit your account with the remainder of your commission." );
@@ -2893,9 +2893,9 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +					   "we'd like to know what the two were actually conversing about.\n\n"
 +					   "We think this \"Usagi\" is an ex-Agent of ours - the alias is a little too familiar. If so, her real "
 +					   "name is Marie Gunsolus, and she left Uplink for unspecified reasons in 2019. It's very likely she went "
-+					   "to work for Ferrous Moon - the many emails between her and Clayton indicate some level of familiarity "
++					   "to work for Iron Meridian - the many emails between her and Clayton indicate some level of familiarity "
 +					   "between the two.\n\n"
-+					   "We want you to investigate her as you did Clayton. Check the Ferrous Moon Name Server to see if you can "
++					   "We want you to investigate her as you did Clayton. Check the Iron Meridian Name Server to see if you can "
 +					   "get her personal computer's IP address; then, go have a look around. We'll deposit 75000c to your "
 +					   "account if you can relay anything suspicious on Usagi's computer back to us.\n\n"
 +					   "And, just like before, don't do anything unnecessary. Usagi's most likely in good graces with Clayton - "
@@ -2919,7 +2919,7 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +		msg->SetBody ( "We figured we would give you more time for R and R, but the Board really wants to move things forward. "
 +					   "Thankfully, we already know what to do at this point, as there's really only one place TO go from "
 +					   "here.\n\n"
-+					   "If you've poked about Ferrous Moon's public records, then chances are that you've seen the name Noonan "
++					   "If you've poked about Iron Meridian's public records, then chances are that you've seen the name Noonan "
 +					   "pop up time to time. This is your next target.\n\n"
 +					   "Exercise extreme caution with this one, Agent. Clayton was the best hacker we've had, and Noonan was "
 +					   "able to track even him. You're going to have to do more than the usual to throw him off your tracks. "
@@ -2945,7 +2945,7 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +		msg->SetTo ( "PLAYER" );
 +		msg->SetBody ( "This is probably not the best timing, but we've been informed from our contact that Noonan never brings "
 +					   "his work home with him. If you haven't gotten to his computer yet, don't bother trying.\n\n"
-+					   "Your new target is the Ferrous Moon Local Area Network. This LAN incorporates some of the best security "
++					   "Your new target is the Iron Meridian Local Area Network. This LAN incorporates some of the best security "
 +					   "detail available, so don't get discouraged if you get stonewalled right away.\n\n"
 +					   "Good luck." );
 +		msg->Send ();
@@ -3859,14 +3859,14 @@ result-sha256 35ceec500f62d2c241611f53d04669a3e67d4d238f1a3cc4389d15b3dfd7aece
 +					   "directors, to monitor what's happening on our agents' gateways. We must remain deniable if an agent "
 +					   "must be disavowed.\n\n"
 +					   "We have three people on their way to your gateway, and they are expected to arrive within two or three "
-+					   "minutes. A representative from the board of directors, a consultant we've hired from Ferrous Moon, and "
++					   "minutes. A representative from the board of directors, a consultant we've hired from Iron Meridian, and "
 +					   "a hardware technician from the datacentre who has recently received a donation from upstairs will be "
 +					   "present. The cover story we're giving the rest of the staff in the building is that you have some "
 +					   "possibly defective hardware from a recently broken batch of CPUs, and we need to confirm the defect "
 +					   "before halting a shipment of this size. Please ignore any emails after this mission that refer to "
 +					   "hardware being replaced. They are from us.\n\n"
-+					   "This being said, we've heard from our \"consultant\" that Ferrous Moon deals directly with their "
-+					   "employees' home connections. Your best best to finding Clayton's home PC is through the Ferrous Moon "
++					   "This being said, we've heard from our \"consultant\" that Iron Meridian deals directly with their "
++					   "employees' home connections. Your best best to finding Clayton's home PC is through the Iron Meridian "
 +					   "Name Server.\n\n"
 +					   "Lastly, and we need to put emphasis on this one, this is a covert mission. Clayton cannot know that "
 +					   "you're on his computer, so do as much as you can before you seek to break into his admin menu. It won't "

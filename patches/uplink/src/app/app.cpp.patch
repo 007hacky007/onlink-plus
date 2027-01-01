@@ -1,7 +1,10 @@
 uplink-patch 1
 file uplink/src/app/app.cpp
 base-sha256 778ecfa7b731d06eba985205819f27e1886030b4eb7497ff59a942686b1c197f
-result-sha256 b41ef6dd192623cbfc223be8b1420a98611eaa2fc4515eae99c01faee752d40e
+result-sha256 f903ebd174d8401e19355ae13fae9632ed1cfdf62fbf5f0676909117ba52c66e
+@@ 6 0 2 -
++
++#include <string>
 @@ 18 0 5 -
 +#include <stdarg.h>
 +
@@ -103,9 +106,25 @@ result-sha256 b41ef6dd192623cbfc223be8b1420a98611eaa2fc4515eae99c01faee752d40e
 @@ 232 0 2 -
 +	return success;
 +
-@@ 234 1 1 App::LoadGame
+@@ 234 1 4 App::LoadGame
++// In older versions the company Iron Meridian had another name.
++// A copy is kept, because those versions cannot load the game any more
++
++void App::RenameOldCompany ( char const *filename )
+@@ 237 1 1 App::LoadGame
++	if ( !sync.hasCompany ( savegameid, "Ferrous Moon" ) ) return;
+@@ 239 1 12 App::LoadGame
++	std::string const saved = std::string ( filename ) + sync.getExtension ( PLUGIN_SQLITE );
++	CopyFilePlain ( saved.c_str (), ( saved + ".bak" ).c_str () );
++
++	sync.replaceText ( savegameid, "Ferrous Moon", "Iron Meridian" );
++	sync.replaceText ( savegameid, "@ferrousmoon.net", "@ironmeridian.net" );
++
++}
++
 +bool App::LoadGame ( char const *username )
-@@ 237 3 1 App::LoadGame
++{
++
 +	UplinkAssert ( username );
 @@ 242 1 1 App::LoadGame
 +	UplinkSnprintf ( filename, sizeof ( filename ), "%susers/%s", GetApplicationSupportPath (), username );
@@ -123,8 +142,9 @@ result-sha256 b41ef6dd192623cbfc223be8b1420a98611eaa2fc4515eae99c01faee752d40e
 +	stopwatch.Start ();
 @@ 258 1 1 App::LoadGame
 +	if ( !game ) game = new Game ();
-@@ 260 1 3 App::LoadGame
+@@ 260 1 4 App::LoadGame
 +	sync.startLoad ( savegameid );
++	RenameOldCompany ( filename );
 +	DataFormat *data = sync.loadObject ( savegameid, SAVEGAME_ROOT, 1 );
 +	UplinkAssert ( data );
 @@ 262 2 1 App::LoadGame

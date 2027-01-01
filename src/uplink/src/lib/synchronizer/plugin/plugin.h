@@ -47,6 +47,9 @@ public:
 	virtual DataFormat *loadNextObject ( char const *table ) = 0;
 	virtual void clearLoad () = 0;
 
+	virtual bool hasCompany ( char const *name ) = 0;
+	virtual void replaceText ( char const *from, char const *to ) = 0;	// In everything that is saved, before anything is loaded
+
 	virtual bool copy ( char const *copyname ) = 0;						// Of the whole file, not while it is written
 	virtual void close () = 0;
 

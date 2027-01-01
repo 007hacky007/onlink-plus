@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/app/app.h
 base-sha256 91663f0e4791e87911ab63e001a9a867197b605484325b74a0741b0394415692
-result-sha256 0257f48baceb862d395c8964b8a65b6a9cd559ff8448ebb7b3c16fb8deb73a66
+result-sha256 1cdb6b8e0f7b6c9ea182a31bee5ccea59fc24238d56fb1c22d44bc8cbbfcafe8
 @@ 15 0 4 -
 +#include <crisscross/zombiehunter.h>
 +
@@ -32,7 +32,7 @@ result-sha256 0257f48baceb862d395c8964b8a65b6a9cd559ff8448ebb7b3c16fb8deb73a66
 @@ 58 2 0 -
 @@ 66 2 1 -
 +    void Set ( char const *newpath, char const *newuserpath );		// NULL means a directory in $HOME
-@@ 74 5 10 -
+@@ 74 5 11 -
 +	bool LoadGame ();                                    // Use the username set with SetNextLoadGame
 +	bool LoadGame ( char const *username );
 +	void CloseGame ();                            // Back to the login screen
@@ -41,6 +41,7 @@ result-sha256 0257f48baceb862d395c8964b8a65b6a9cd559ff8448ebb7b3c16fb8deb73a66
 +
 +	void SetSaveFile ( char const *username );				// Save the game in a new file from now on
 +	void RenameSaveFile ( char const *username );
++	void RenameOldCompany ( char const *filename );		// In a saved game
 +	int  PatchCheck ( char const *filename, size_t &version, size_t wanted, bool isoptions );		// 0 not needed, 1 done, 2 failed
 +
 @@ 83 2 2 -

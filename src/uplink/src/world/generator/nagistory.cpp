@@ -36,7 +36,7 @@
 static char const *const LOG_FILE = "musana.log";
 static char const *const UPLINK = "internal@uplinkcorp.net";
 static char const *const MARIE = "Marie Gunsolus";
-static char const *const MARIE_ADDRESS = "usagi@ferrousmoon.net";
+static char const *const MARIE_ADDRESS = "usagi@ironmeridian.net";
 static unsigned char const KEXT_NAGI = 2;
 static int const DAYS_CHOICE = 30;
 static int const DAYS_LOST = 7;								// Until a lost file is sent again
@@ -156,7 +156,7 @@ void NagiStory::Update ( bool filesreceived )
 			   "could not read all of it, but we have seen the name Wilson, and the name of a file.\n\n"
 			   "If this program has told you about a file, then we want it. It belongs to an investigation of the board. Attach it "
 			   "to a mail to this address, and 150000c are yours. We will also clean your kernel, so that you can sleep again.\n\n"
-			   "Please do not talk to anybody at Ferrous Moon about this.\n\n"
+			   "Please do not talk to anybody at Iron Meridian about this.\n\n"
 			   "Uplink Corporation" );
 		Begin ( SEARCH, DAYS_CHOICE );
 
@@ -188,7 +188,7 @@ void NagiStory::Update ( bool filesreceived )
 		Tell ( "Death of Jesse Wilson investigated again",
 			   "Federal agents have opened the case of Jesse Wilson again, who was found dead in his home and was known as Musana.\n\n"
 			   "A log has turned up in which Wilson describes a program that he was asked to write, and the people who asked for it. "
-			   "Ferrous Moon handed it over this morning, together with its best lawyer.\n\n"
+			   "Iron Meridian handed it over this morning, together with its best lawyer.\n\n"
 			   "A few hours later a director of Uplink Corporation resigned for family reasons. The company says that there is no "
 			   "connection, and that nobody can watch the gateways of its agents." );
 

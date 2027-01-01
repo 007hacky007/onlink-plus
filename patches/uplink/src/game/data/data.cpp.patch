@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 17392cfe28a29035833260216382d9c83d2de34fe3d7922c211c3e521b430443
+result-sha256 eae4ada6358a8b93ccdd51aa4d5d434afa97fde8e012011176d83bd88fb673f0
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -1092,7 +1092,7 @@ result-sha256 17392cfe28a29035833260216382d9c83d2de34fe3d7922c211c3e521b430443
 +                                                                                        "This device serves as a tank, manufacturer, and pressure manager for liquid nitrogen systems.\n\n"
 +                                                                                        "Please refer to /hardware/liquidnitrogen.php in our research section for more information on this product.",
 +
-+							"Ice Kami",					6,		190000,	0,		0,	"FERROUS MOON ICE KAMI\n"
++							"Ice Kami",					6,		190000,	0,		0,	"IRON MERIDIAN ICE KAMI\n"
 +                                                                                        "Centralized system for use in conjuction with Frozen Hell CPU cooling systems.\n\n"
 +                                                                                        "Please refer to /hardware/frozenhell.php in our research section for more information on this product.",
 +

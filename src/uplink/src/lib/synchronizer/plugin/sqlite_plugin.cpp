@@ -292,6 +292,41 @@ bool sqlite_plugin::copy ( char const *copyname )
 	return done;
 
 }
+
+bool sqlite_plugin::hasCompany ( char const *name )
+{
+
+	std::string query = "SELECT 1 FROM \"company\" WHERE \"name\" = " + quoted ( name ) + ";";
+	sqlite3_stmt *statement = NULL;
+	bool found = sqlite3_prepare_v2 ( db, query.c_str (), -1, &statement, NULL ) == SQLITE_OK && sqlite3_step ( statement ) == SQLITE_ROW;
+	sqlite3_finalize ( statement );
+	return found;
+
+}
+
+void sqlite_plugin::replaceText ( char const *from, char const *to )
+{
+
+	std::string queries;
+	sqlite3_stmt *statement = NULL;
+	char const *columns = "SELECT t.name, c.name FROM sqlite_master t, pragma_table_info ( t.name ) c WHERE t.type = 'table' AND t.name NOT LIKE 'sqlite%';";
+	if ( sqlite3_prepare_v2 ( db, columns, -1, &statement, NULL ) != SQLITE_OK ) UplinkAssert ( false );
+
+	while ( sqlite3_step ( statement ) == SQLITE_ROW ) {
+		std::string table = (char const *) sqlite3_column_text ( statement, 0 );
+		std::string column = (char const *) sqlite3_column_text ( statement, 1 );
+		queries += "UPDATE \"" + table + "\" SET \"" + column + "\" = replace ( \"" + column + "\", " + quoted ( from ) + ", " + quoted ( to ) +
+				   " ) WHERE instr ( \"" + column + "\", " + quoted ( from ) + " ) > 0;";
+	}
+
+	sqlite3_finalize ( statement );
+
+	prepare ();
+	ExecQuery ( db, queries.c_str (), true );
+	finalize ();
+
+}
+
 void sqlite_plugin::close ()
 {
 

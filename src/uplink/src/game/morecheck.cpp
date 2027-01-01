@@ -436,7 +436,7 @@ static void Story ( char const *step )
 		if ( strcmp ( step, "locked" ) != 0 ) log->SetEncryption ( 0 );
 		Message *mail = new Message ();
 		mail->SetFrom ( "PLAYER" );
-		mail->SetTo ( strcmp ( step, "marie" ) == 0 ? "usagi@ferrousmoon.net" : "internal@uplinkcorp.net" );
+		mail->SetTo ( strcmp ( step, "marie" ) == 0 ? "usagi@ironmeridian.net" : "internal@uplinkcorp.net" );
 		mail->SetSubject ( "musana.log" );
 		mail->SetBody ( "Here it is" );
 		mail->AttachData ( log );

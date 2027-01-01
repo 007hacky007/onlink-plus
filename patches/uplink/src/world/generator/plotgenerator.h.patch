@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/generator/plotgenerator.h
 base-sha256 de662b151b629af25fc6c43ea0e408c7297bc5484f5f776a9d1c7301f9e321c4
-result-sha256 f7195cae8990eef1d281b58a11eb43dba0a953c2277c4fc664da80b2978315c6
+result-sha256 9259a8a03c85cbaa5567c8c99cb7714f8d8eed5ae8c9c20ae9a7c0ac962c783a
 @@ 27 0 15 -
 +#include "world/generator/backdoors.h"
 +#include "world/generator/filetexts.h"
@@ -93,7 +93,7 @@ result-sha256 f7195cae8990eef1d281b58a11eb43dba0a953c2277c4fc664da80b2978315c6
 +	bool spamwarned;												// Uplink has told the player about viruses
 +
 @@ 98 0 23 -
-+	void Initialise_FERROUSMOON ();
++	void Initialise_IRONMERIDIAN ();
 +	void Initialise_Others ();
 +
 +	void UpdateComputerAct1Scene2 ();								// Bring computers up to date with the plot
@@ -109,7 +109,7 @@ result-sha256 f7195cae8990eef1d281b58a11eb43dba0a953c2277c4fc664da80b2978315c6
 +	static void GenerateAndromedaScreens ( Computer *comp );
 +	static void GenerateARUNMORScreens ( Computer *comp );
 +	static void GenerateDARWINScreens ( Computer *comp );
-+	static void GenerateFerrousMoonScreens ( Computer *comp );
++	static void GenerateIronMeridianScreens ( Computer *comp );
 +	static void GenerateMiahComputerScreens ( Computer *comp );
 +	static void GenerateStevenComputerScreens ( Computer *comp );
 +	static void GenerateUplinkLaboratoriesScreens ( Computer *comp );

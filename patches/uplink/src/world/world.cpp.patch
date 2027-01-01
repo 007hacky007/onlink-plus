@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/world.cpp
 base-sha256 e1962905c792663a03a5610f59a0c9e0c2021c3da1387c8980a13783a0d5e482
-result-sha256 186b05cc6c3ccb5cf39a80b764bbbb9465304564313b94faac2f2ce1fa09d981
+result-sha256 e9e467c31bb0056a465ff20dcf93fa52459de5c8182d0ab884e7cee1fb7e2acf
 @@ 8 1 5 -
 +#include <sstream>
 +
@@ -607,9 +607,9 @@ result-sha256 186b05cc6c3ccb5cf39a80b764bbbb9465304564313b94faac2f2ce1fa09d981
 +	UplinkAssert ( company );
 +	company->logo = "logos/uplinkism.png";
 +
-+	company = GetCompany ( "Ferrous Moon" );
++	company = GetCompany ( "Iron Meridian" );
 +	UplinkAssert ( company );
-+	company->logo = "logos/ferrousmoon.png";
++	company->logo = "logos/ironmeridian.png";
 +
 +	// The one who reads the mail nobody else does
 +

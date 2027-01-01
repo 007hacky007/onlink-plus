@@ -87,6 +87,9 @@ public:
 	DataFormat *loadNextObject ( char const *table );
 	void clearLoad ();
 
+	bool hasCompany ( char const *name );
+	void replaceText ( char const *from, char const *to );
+
 	bool copy ( char const *copyname );
 	void close ();
 
