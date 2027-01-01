@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 78ff8853895f5410f916027dfea4c7d143c8ad6f334ae926e813b52e13bb92c2
+result-sha256 ffb4e7947006010350fc7d52610c5df1d4a30645404349635823c7049ff19a76
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -839,14 +839,14 @@ result-sha256 78ff8853895f5410f916027dfea4c7d143c8ad6f334ae926e813b52e13bb92c2
 +
 +							"Dual Channel Fibre Modem ( 10 Gq / s )",	2,		10000,	0,		10,	"Dual Channel Fibre Modem ( 10 Gq / s )\n\n"
 @@ 579 1 43 -
-+							"Satellite Modem ( 12 Gq / s )",	2,		12000,	0,		12,	"Satellite Modem ( 12 Gq / s )\n\n"
-+                                                                                        "A standard satellite modem",
++							"Microwave Modem ( 12 Gq / s )",	2,		12000,	0,		12,	"Microwave Modem ( 12 Gq / s )\n\n"
++                                                                                        "A standard microwave modem",
 +
-+							"Satellite Modem ( 16 Gq / s )",	2,		16000,	0,		16,	"Satellite Modem ( 16 Gq / s )\n\n"
-+                                                                                        "A very fast satellite modem developed for critical fileservers",
++							"Microwave Modem ( 16 Gq / s )",	2,		16000,	0,		16,	"Microwave Modem ( 16 Gq / s )\n\n"
++                                                                                        "A very fast microwave modem developed for critical fileservers",
 +
-+							"Dual Channel Satellite Modem ( 20 Gq / s )",	2,		20000,	0,		20,	"Satellite Modem ( 20 Gq / s )\n\n"
-+                                                                                        "A dual channel satellite modem that with maximize your connection speed to the satellite network",
++							"Dual Channel Microwave Modem ( 20 Gq / s )",	2,		20000,	0,		20,	"Microwave Modem ( 20 Gq / s )\n\n"
++                                                                                        "A dual channel microwave modem that will maximize your connection speed to the towers of your city",
 +
 +							"RAM ( 1 Gq )",				3,		300,	0,		1,	"RAM ( 1 Gq )\n\n"
 +                                                                                        "1 Gq of RAM",
@@ -913,8 +913,8 @@ result-sha256 78ff8853895f5410f916027dfea4c7d143c8ad6f334ae926e813b52e13bb92c2
 +                                                                                        "This wireless router diverts your modem connection, meaning that most attempts to trace your connection will end at the router, not your gateway.\n"
 +                                                                                        "This device is considered better than the self-destruct since it leaves the gateway intact.",
 +
-+							"Satellite Receiver",		6,		45000,	0,		0,	"Satellite Uplink\n\n"
-+                                                                                        "Allows you to connect to the satellite network, effectivly doubling your gateway's maximum bandwidth when used in conjunction with a satellite moden.",
++							"Microwave Receiver",		6,		45000,	0,		0,	"Microwave Receiver\n\n"
++                                                                                        "Doubles your gateway's maximum bandwidth when used together with a microwave modem. It has nothing to do with satellites, they need a Tracking Dish or a ground station.",
 +
 +							"Tracking Dish",			6,		55000,	0,		0,	"TRACKING DISH\n\n"
 +                                                                                        "Your own dish for satellites, in a city of your choice. No station, no rent, and twice the speed.\n"

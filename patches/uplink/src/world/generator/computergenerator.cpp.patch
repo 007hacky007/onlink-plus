@@ -1,7 +1,7 @@
 uplink-patch 3
 file uplink/src/world/generator/computergenerator.cpp
 base-sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-result-sha256 56afcf4b8ab06f9d897d03c01492dce2bdb16285970402cda3d2f49e35707676
+result-sha256 456852c2b0ceee3c5a35f0904095932ac5ef04e6b0aa8cd756e8b33e80487d1b
 @@ 1 0 3041 -
 +// ComputerGenerator.cpp: builds the computers of the world and their screens
 +
@@ -2450,7 +2450,7 @@ result-sha256 56afcf4b8ab06f9d897d03c01492dce2bdb16285970402cda3d2f49e35707676
 +			gateway2->GiveRAM ( "RAM ( 96 Gq )" );
 +
 +		gateway2->SetMemorySize ( gateway->maxmemory * 8 );
-+		gateway2->SetModemType ( "Satellite Modem", gateway->bandwidth * 2 );
++		gateway2->SetModemType ( "Microwave Modem", gateway->bandwidth * 2 );
 +
 +	}
 +

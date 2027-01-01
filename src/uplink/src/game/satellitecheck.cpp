@@ -3545,6 +3545,82 @@ bool SatelliteDay ( int number )
 }
 
 // ============================================================================
+// Agents for the owner to play with
+
+static void GiveKey ( int controls )										// Login and key of a satellite that can do this
+{
+
+	Satellites const &sats = TheSatellites ();
+	for ( int slot = 0; Satellites::Listed ( slot ); ++slot ) {
+		if ( !sats.Comp ( slot ) || !( Satellites::Controls ( slot ) & controls ) ) continue;
+		GiveLogin ( sats.Comp ( slot ) );
+		TakeKey ( slot );
+		printf ( "Driver: check tester login and key of %s\n", sats.Comp ( slot )->name );
+		return;
+	}
+
+}
+
+static void TesterSteps ( std::string const &name )
+{
+
+	Satellites &sats = TheSatellites ();
+	RemoveJobs ();
+	sats.rents.clear ();
+	Files ().setSize ( 64 );
+	std::vector <int> kinds;
+	if ( name == "first" ) {												// A station and the cheapest tools
+		Me ()->rating.SetUplinkRating ( 5 );
+		Take ( "SDR_Tuner", 1 );
+		Take ( "Downlink_Recorder", 1 );
+		Take ( "File_Viewer", 1 );
+		kinds.push_back ( SatelliteJobs::LISTEN );
+	}
+	else if ( name == "places" ) {
+		Me ()->rating.SetUplinkRating ( 7 );
+		Take ( "SDR_Tuner", 2 );
+		Take ( "Downlink_Recorder", 2 );
+		Take ( "Link_Booster", 2 );
+		Take ( "Orbit_Planner", 1 );
+		Take ( "File_Viewer", 1 );
+		Take ( "Decrypter", 7 );
+		GiveKey ( Satellites::CAMERA );
+		for ( size_t i = 0; i < sats.places.size (); ++i ) if ( sats.places [i].known && i % 2 == 0 ) GiveLogin ( At ( sats.places [i].ip.c_str () ) );
+		kinds.push_back ( SatelliteJobs::PICTURE );
+		kinds.push_back ( SatelliteJobs::FETCH );
+		kinds.push_back ( SatelliteJobs::FALSIFY );
+	}
+	else {																	// With a dish
+		Me ()->rating.SetUplinkRating ( 9 );
+		Box ()->ExchangeGateway ( game->GetWorld ()->gatewaydefs.get (5) );
+		Box ()->ExchangeGatewayComplete ();
+		Files ().setSize ( 64 );
+		Box ()->GiveHardware ( TRACKING_DISH );
+		sats.PlaceDish ( 0 );
+		Take ( "SDR_Tuner", 3 );
+		Take ( "Downlink_Recorder", 2 );
+		Take ( "Link_Booster", 3 );
+		Take ( "Orbit_Planner", 1 );
+		Take ( "Bearing_Scrambler", 2 );
+		Take ( "File_Viewer", 1 );
+		Take ( "Decrypter", 7 );
+		GiveKey ( Satellites::CAMERA );
+		GiveLogin ( sats.Comp ( 8 ) );
+		kinds.push_back ( SatelliteJobs::LOOKAWAY );
+		kinds.push_back ( SatelliteJobs::BURN );
+		kinds.push_back ( SatelliteJobs::FETCH );
+		Me ()->ChangeBalance ( 150000, "Savings" );
+	}
+	Me ()->ChangeBalance ( 30000, "Savings" );
+	for ( int i = 0; i < NUM_STATIONS; ++i ) Me ()->GiveLink ( sats.stations [i].c_str () );
+	for ( size_t i = 0; i < kinds.size (); ++i ) {
+		Mission *mission = Offer ( kinds [i] );
+		printf ( "Driver: check tester %s: %s\n", JOBNAMES [kinds [i]], mission ? mission->description : "not offered" );
+	}
+
+}
+
+// ============================================================================
 
 
 void SatelliteCheck ( char const *what, char const *step )
@@ -3561,6 +3637,7 @@ void SatelliteCheck ( char const *what, char const *step )
 	else if ( name == "tools" )		ToolSteps ( step );
 	else if ( name == "job" )		JobSteps ( step );
 	else if ( name == "secret" )		SecretSteps ( step );
+	else if ( name == "tester" )		TesterSteps ( step );
 	else							printf ( "Driver: check satellite %s is unknown\n", what );
 
 }

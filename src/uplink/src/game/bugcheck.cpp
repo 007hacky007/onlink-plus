@@ -205,9 +205,9 @@ static void CompareReceivers ()
 
 	Gateway *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
 	int const line = (int) gateway->curgatewaydef->bandwidth;
-	gateway->SetModemType ( "Satellite Modem ( 99 Gq / s )", 99 );
+	gateway->SetModemType ( "Microwave Modem ( 99 Gq / s )", 99 );
 	int const without = (int) gateway->GetBandwidth ();
-	gateway->GiveHardware ( "Satellite Receiver" );
+	gateway->GiveHardware ( "Microwave Receiver" );
 	printf ( "Driver: check line %d, modem %d, with receiver %d\n", line, without, (int) gateway->GetBandwidth () );
 
 }
@@ -674,6 +674,10 @@ void BugCheck ( char const *bug )
 	else if ( strcmp ( bug, "newlog" ) == 0 )		AddBlankLog ();
 	else if ( strcmp ( bug, "logs" ) == 0 )			TellBlankLog ();
 	else if ( strcmp ( bug, "receiver" ) == 0 )		CompareReceivers ();
+	else if ( strcmp ( bug, "modem" ) == 0 ) {
+		Gateway const *gateway = game->GetWorld ()->GetPlayer ()->GetGateway ( GATEWAYSTATUS_SOFTWARE );
+		printf ( "Driver: check modem %s, %d of %d\n", gateway->modemtype, (int) gateway->GetBandwidth (), (int) gateway->curgatewaydef->bandwidth );
+	}
 	else if ( strcmp ( bug, "gateways" ) == 0 )		ScrollGateways ();
 	else if ( strcmp ( bug, "debt" ) == 0 )			BuyInDebt ();
 	else if ( strcmp ( bug, "loan" ) == 0 )			PayLoan ();

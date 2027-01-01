@@ -1,8 +1,9 @@
 uplink-patch 1
 file uplink/src/world/computer/gateway.cpp
 base-sha256 4a0f543f59f6e1b31716a284d3a0aed9a9beea5f40a76bfaa2f8a396d0ce88c6
-result-sha256 0a4c411b216ff77785bf026b23b23a7f3bab24ba0d5633fb243fe41b40ac30b3
-@@ 3 1 1 -
+result-sha256 cbc0312d3840ec9bf6e2d58ced4fb58405350b0c77815fd3c68285c8a2e572cd
+@@ 3 1 2 -
++#include <string>
 +#include <sstream>
 @@ 6 0 3 -
 +
@@ -776,7 +777,7 @@ result-sha256 0a4c411b216ff77785bf026b23b23a7f3bab24ba0d5633fb243fe41b40ac30b3
 +
 +	// Some modems do better with a receiver
 +
-+	if ( strstr ( modemtype, "Satellite" ) && IsHWInstalled ( "Satellite Receiver" ) )
++	if ( strstr ( modemtype, "Microwave" ) && IsHWInstalled ( "Microwave Receiver" ) )
 +		bandwidth *= 2;
 +
 +	if ( strstr ( modemtype, "qBit" ) && IsHWInstalled ( "q-Bit Receiver" ) )
@@ -967,7 +968,7 @@ result-sha256 0a4c411b216ff77785bf026b23b23a7f3bab24ba0d5633fb243fe41b40ac30b3
 +	}
 +
 +	return list;
-@@ 773 0 217 -
+@@ 773 0 227 -
 +LList <char const *> *Gateway::GetUpgrades () const
 +{
 +
@@ -1150,6 +1151,16 @@ result-sha256 0a4c411b216ff77785bf026b23b23a7f3bab24ba0d5633fb243fe41b40ac30b3
 +	kernelextensions = data->getInt ( "kernelextensions" );
 +
 +	LoadLList ( (LList <UplinkObject *> *) &hardware, this, OID_HARDWARE );
++
++	// Until 1.3 the microwave modems were called satellite modems
++
++	char const *old = strstr ( modemtype, "Satellite" );
++	if ( old ) {
++		std::string const renamed = std::string ( modemtype, old - modemtype ) + "Microwave" + ( old + strlen ( "Satellite" ) );
++		UplinkStrncpy ( modemtype, renamed.c_str (), sizeof ( modemtype ) );
++	}
++	for ( size_t i = 0; i < hardware.size (); ++i )
++		if ( hardware.get (i) && strcmp ( hardware.get (i)->getName (), "Satellite Receiver" ) == 0 ) hardware.get (i)->setName ( "Microwave Receiver" );
 +
 +	AdjustRAM ();
 +
