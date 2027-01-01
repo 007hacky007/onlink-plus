@@ -10,6 +10,7 @@
 #ifndef MOD_PORT
 
 #include <math.h>
+#include <unistd.h>
 #include <sstream>
 
 #include <GL/gl.h>
@@ -38,6 +39,14 @@
 #include "interface/taskmanager/filecopier.h"
 #include "interface/taskmanager/filecatalogue.h"
 #include "interface/taskmanager/magpie.h"
+#include "interface/taskmanager/bearingscrambler.h"
+#include "interface/taskmanager/tracejammer.h"
+#include "interface/remoteinterface/dishcities.h"
+#include "world/company/companyuplink.h"
+#include "world/company/sale.h"
+#include "world/computer/computerscreen/genericscreen.h"
+#include "app/opengl_interface.h"
+#include "interface/remoteinterface/hwsalesscreen_interface.h"
 #include "interface/remoteinterface/satellitescreen_interface.h"
 #include "interface/localinterface/worldmap/satellitemap.h"
 #include "interface/localinterface/worldmap/worldmap_layout.h"
@@ -1883,6 +1892,327 @@ static void CopySteps ( std::string const &step )
 }
 
 // ============================================================================
+// The dish of the player
+
+static Gateway *Box ()
+{
+
+	return Me ()->GetGateway ( GATEWAYSTATUS_PURCHASES );
+
+}
+
+static HWSalesScreenInterface *Shop ( char const *item )			// With this one selected
+{
+
+	Computer *comp = Of ( IP_UPLINKINTERNALSERVICES );
+	bool const labs = strcmp ( item, PHASED_ARRAY ) == 0;
+	if ( labs ) comp = Of ( "216.215.44.130" );
+	RemoteInterface *remote = game->GetInterface ()->GetRemoteInterface ();
+	Route ( comp, 1 );
+	remote->SetSecurity ( "admin", 1 );
+	for ( size_t i = 0; i < comp->screens.size (); ++i )
+		if ( comp->screens.valid (i) && comp->screens.get (i)->GetOBJECTID () == OID_GENERICSCREEN && ( (GenericScreen *) comp->screens.get (i) )->SCREEN_TYPE == SCREEN_HWSALESSCREEN ) remote->RunScreen ( (int) i, comp );
+	HWSalesScreenInterface *shop = (HWSalesScreenInterface *) remote->GetInterfaceScreen ();
+	if ( !labs ) {
+		shop->RemoveMenu ();
+		shop->SetHWType ( GATEWAYUPGRADETYPE_UPGRADE );
+		shop->CreateSalesMenu ( shop->GetComputerScreen () );
+	}
+	for ( size_t i = 0; i < shop->items.size (); ++i ) if ( strcmp ( shop->items.get (i)->title, item ) == 0 ) HWSalesScreenInterface::currentselect = (int) i;
+	return shop;
+
+}
+
+static int CityRows ()
+{
+
+	int count = 0;
+	for ( int i = 0; i < 40; ++i ) {
+		char name [32];
+		UplinkSnprintf ( name, sizeof ( name ), "dish_city %d", i );
+		if ( EclGetButton ( name ) ) ++count;
+	}
+	return count;
+
+}
+
+static void ClickCity ( int city )
+{
+
+	char name [32];
+	UplinkSnprintf ( name, sizeof ( name ), "dish_city %d", city );
+	DishCities::RowClick ( EclGetButton ( name ) );
+
+}
+
+static void Later ( long seconds )
+{
+
+	SetClock ( Now () + seconds );
+	for ( int i = 0; i < 200; ++i ) game->GetWorld ()->scheduler.Update ();
+	TheSatellites ().Update ();
+
+}
+
+// A line from the dish, to a satellite or on to a place.  The dish is put where it works
+
+static bool FromDish ( bool toplace, int device = 1 )
+{
+
+	Satellites &sats = TheSatellites ();
+	if ( Me ()->IsConnected () ) Leave ();
+	sats.Unlock ();
+	sats.rents.clear ();
+	if ( device == 1 && !Box ()->IsHWInstalled ( TRACKING_DISH ) ) Box ()->GiveHardware ( TRACKING_DISH );
+	Chosen const chosen = Choose ( toplace, 3 );
+	sats.dish = sats.ReceiverSpot ( chosen.station );
+	sats.dishcity = "Test";
+	sats.dishready = 0;
+	SetClock ( chosen.pass.start + 20 );
+	sats.Update ();
+	sats.Lock ( NUM_STATIONS, chosen.slot, 3 );
+	Line ()->Reset ();
+	Line ()->AddVLocation ( sats.satellites [chosen.slot].ip.c_str () );
+	bool const open = Routes::Open ();
+	return open && ( !toplace || sats.OpenLink ( sats.places [chosen.place].ip.c_str () ) );
+
+}
+
+static int TraceSeconds ( UplinkTask *helper )				// Until it has arrived, by the loop of the game
+{
+
+	Line ()->BeginTrace ();
+	int seconds = 0;
+	for ( ; seconds < 400 && Me ()->IsConnected () && !Line ()->Traced (); ++seconds ) {
+		if ( helper ) helper->Tick ( 1 );
+		SetClock ( Now () + 1 );
+		Me ()->Update ();
+	}
+	return seconds;
+
+}
+
+static void DishSteps ( std::string const &step )
+{
+
+	Satellites &sats = TheSatellites ();
+	std::string const name = step.substr ( 0, step.find ( ':' ) ), value = step.find ( ':' ) == std::string::npos ? "" : step.substr ( step.find ( ':' ) + 1 );
+	static int chosencity = 1;
+
+	if ( name == "noslot" || name == "buy" ) {
+		Me ()->ChangeBalance ( 500000 - Me ()->GetBalance (), "Test" );
+		Box ()->curgatewaydef->SetMaxUpgrades ( name == "buy" ? 1 : 0 );
+		Shop ( TRACKING_DISH );
+		int const before = Me ()->GetBalance ();
+		HWSalesScreenInterface::AcceptClick ( NULL );
+		if ( name == "noslot" ) {
+			for ( int i = 0; i < 200; ++i ) { usleep ( 20000 ); EclUpdateAllAnimations (); }			// The text is being typed
+			printf ( "Driver: check satellite noslot %s;%d cities;%d credits\n", EclGetButton ( "hwsales_details" )->caption, CityRows (), before - Me ()->GetBalance () );
+			Leave ();
+			return;
+		}
+		int const cities = CityRows (), paid = before - Me ()->GetBalance ();
+		ClickCity ( chosencity );
+		printf ( "Driver: check satellite buy %d cities;%d credits;%d credits;%s\n", cities, paid, before - Me ()->GetBalance (), sats.HasDish () || DishCities::Visible () ? "there at once" : "not there yet" );
+		Leave ();
+	}
+	else if ( name == "installed" ) {
+		Leave ();
+		Later ( 2 * 86400 );
+		std::vector <int> const receivers = sats.Receivers ();
+		printf ( "Driver: check satellite installed level %d, stands in %s, %s\n", sats.DishLevel (), sats.ReceiverName ( NUM_STATIONS ) == Satellites::CityName ( chosencity ) ? "the city" : "another city",
+				 std::find ( receivers.begin (), receivers.end (), NUM_STATIONS ) != receivers.end () ? "can be used" : "cannot be used" );
+	}
+	else if ( name == "cities" ) {
+		sats.places [2].known = sats.places [3].known = true;
+		Box ()->GiveHardware ( TRACKING_DISH );
+		Shop ( TRACKING_DISH );
+		HWSalesScreenInterface::AcceptClick ( NULL );
+		Box ()->RemoveHardware ( TRACKING_DISH );
+	}
+	else if ( name == "route" ) {
+		Orbits::Spot const where = sats.dish;
+		std::string const city = sats.dishcity;
+		bool const open = FromDish ( false );
+		int const slot = sats.LineSlot ();
+		Me ()->GetConnection ()->Disconnect ();
+		Line ()->Reset ();
+		Line ()->AddVLocation ( IP_INTERNIC );
+		Line ()->AddVLocation ( sats.satellites [std::max ( 0, slot )].ip.c_str () );
+		Routes::Open ();
+		printf ( "Driver: check satellite route direct %s, with a hop: %s\n", open ? "open" : "closed", Page ( false ).c_str () );
+		Line ()->Reset ();
+		sats.Unlock ();
+		sats.dish = where;
+		sats.dishcity = city;
+	}
+	else if ( name == "move" ) {
+		Shop ( TRACKING_DISH );
+		HWSalesScreenInterface::AcceptClick ( NULL );
+		bool const offered = CityRows () > 0;
+		int const before = Me ()->GetBalance ();
+		chosencity = 3;
+		ClickCity ( chosencity );
+		int const paid = before - Me ()->GetBalance ();
+		if ( EclGetButton ( "msgbox_title" ) ) remove_msgbox ();
+		Leave ();
+		Later ( 86400 - 100 );
+		bool const nothing = sats.DishLevel () == 0 && sats.HasDish ();
+		Later ( 200 );
+		printf ( "Driver: check satellite move %s;%d credits;%s;%s\n", offered ? "offered" : "not offered", paid, nothing ? "nothing for a day" : "at once",
+				 sats.DishLevel () == 1 && sats.ReceiverName ( NUM_STATIONS ) == Satellites::CityName ( 3 ) ? "then it stands in the other city" : "then nothing" );
+	}
+	else if ( name == "array" ) {
+		Me ()->ChangeBalance ( 500000 - Me ()->GetBalance (), "Test" );
+		int const before = Me ()->GetBalance ();
+		Shop ( PHASED_ARRAY );
+		HWSalesScreenInterface::AcceptClick ( NULL );
+		int const paid = before - Me ()->GetBalance ();
+		Leave ();
+		Later ( 2 * 86400 );
+		printf ( "Driver: check satellite array %d credits;level %d;%s;%d device\n", paid, sats.DishLevel (), sats.ReceiverName ( NUM_STATIONS ) == Satellites::CityName ( 3 ) ? "same city" : "another city", (int) Box ()->GetNumUpgrades () );
+	}
+	else if ( name == "lost" ) {
+		FromDish ( false, 2 );
+		Box ()->RemoveHardware ( PHASED_ARRAY );
+		sats.Update ();
+		printf ( "Driver: check satellite lost %s;level %d\n", Me ()->IsConnected () ? "still open" : Page ( true ).c_str (), sats.DishLevel () );
+	}
+	else if ( name == "trace" ) {
+		FromDish ( value == "place" );
+		Line ()->BeginTrace ();
+		int const shown = Me ()->TimeRemaining (), took = TraceSeconds ( NULL );
+		printf ( "Driver: check satellite trace %s: %d %d\n", value.c_str (), took, shown );
+		if ( Me ()->IsConnected () ) Leave ();
+	}
+	else if ( name == "scrambler" || name == "jammer" ) {
+		FromDish ( false );
+		char const *const tool = name == "jammer" ? "Trace_Jammer" : "Bearing_Scrambler";
+		int const version = name == "jammer" ? 1 : atoi ( value.c_str () );
+		game->GetInterface ()->GetTaskManager ()->RunSoftware ( tool, (float) version );
+		UplinkTask *task = (UplinkTask *) SvbGetTask ( tool );
+		if ( name == "jammer" ) {
+			Line ()->BeginTrace ();
+			( (TraceJammer *) task )->Start ();
+		}
+		int const took = TraceSeconds ( task );
+		SvbRemoveTask ( task );
+		printf ( "Driver: check satellite %s %s%s%d\n", name.c_str (), value.c_str (), value.empty () ? "" : ": ", took );
+		if ( Me ()->IsConnected () ) Leave ();
+	}
+	else if ( name == "late" ) {
+		std::string text [2];
+		for ( int i = 0; i < 2; ++i ) {
+			FromDish ( false );
+			Computer *comp = sats.Comp ( sats.LineSlot () );
+			GiveLogin ( comp );
+			std::string const before = ( (LogInRecord *) comp->recordbank.GetRecordFromName ( RECORDBANK_ADMIN ) )->getPassword ();
+			Line ()->BeginTrace ();
+			SetClock ( Now () + ( i ? 40 : 20 ) );
+			Leave ();
+			text [i] = before == ( (LogInRecord *) comp->recordbank.GetRecordFromName ( RECORDBANK_ADMIN ) )->getPassword () ? "kept" : "changed";
+		}
+		printf ( "Driver: check satellite late after 20 s: %s, after 40 s: %s\n", text [0].c_str (), text [1].c_str () );
+	}
+	else if ( name == "investigation" ) {
+		std::vector <Computer *> visited;
+		int const mails = Me ()->messages.size ();
+		for ( int i = 0; i < 20; ++i ) {
+			FromDish ( i % 2 == 1 );
+			Computer *comp = Me ()->GetRemoteHost ()->GetComputer ();
+			visited.push_back ( comp );
+			visited.push_back ( sats.Comp ( sats.LineSlot () ) );
+			if ( comp->logbank.logs.used () == 0 ) printf ( "Driver: check satellite investigation found no log\n" );
+			sats.AddLog ( sats.LineSlot (), "Test" );
+			Line ()->BeginTrace ();
+			SetClock ( Now () + 10 );
+			Leave ();
+		}
+		int suspicious = 0, address = 0;
+		for ( size_t i = 0; i < visited.size (); ++i )
+			for ( size_t j = 0; j < visited [i]->logbank.logs.size (); ++j ) {
+				AccessLog const *log = visited [i]->logbank.logs.valid (j) ? visited [i]->logbank.logs.get (j) : NULL;
+				if ( !log ) continue;
+				if ( log->SUSPICIOUS ) ++suspicious;
+				if ( strcmp ( log->fromip, "unknown" ) != 0 || strcmp ( log->fromname, "PLAYER" ) == 0 ) ++address;
+			}
+		for ( int day = 0; day < 30; ++day ) {
+			SetClock ( Now () + 86400 );
+			for ( size_t i = 0; i < visited.size (); ++i ) visited [i]->CheckForSecurityBreaches ();
+		}
+		printf ( "Driver: check satellite investigation 20 visits, %d suspicious logs, %d with an address, %d mails\n", suspicious, address, (int) Me ()->messages.size () - mails );
+	}
+	else if ( name == "station" ) {
+		std::string text [2];
+		for ( int i = 0; i < 2; ++i ) {
+			Box ()->RemoveHardware ( TRACKING_DISH );
+			Chosen const chosen = Visit ( false, 3 );
+			LogBank &up = sats.Comp ( chosen.slot )->logbank, &down = Of ( sats.stations [chosen.station] )->logbank;
+			Line ()->BeginTrace ();
+			Leave ();
+			if ( i ) for ( size_t j = down.logs.size (); j-- > 0; ) if ( down.logs.valid (j) ) down.RemoveLog ( (int) j );
+			bool found = false;
+			for ( size_t j = 0; j < up.logs.size (); ++j )
+				if ( up.logs.valid (j) && up.logs.get (j)->SUSPICIOUS == LOG_SUSPICIOUS && up.LeadsToPlayer ( sats.satellites [chosen.slot].ip.c_str (), &(up.logs.get (j)->date) ) ) found = true;
+			text [i] = found ? "found" : "not found";
+			for ( size_t j = up.logs.size (); j-- > 0; ) if ( up.logs.valid (j) ) up.RemoveLog ( (int) j );
+			sats.Unlock ();
+			Later ( 7200 );
+		}
+		printf ( "Driver: check satellite station kept: %s, deleted: %s\n", text [0].c_str (), text [1].c_str () );
+	}
+	else if ( name == "hop" ) {
+
+		// Two with a transponder over the same two places, for a minute at least
+
+		float const radius = Satellites::HoldOf ( 3 );
+		GiveMoney ();
+		for ( int station = 0; station < NUM_STATIONS; ++station )
+			for ( int place = 0; place < (int) sats.places.size (); ++place )
+				for ( int pair = 0; pair < 49; ++pair ) {
+					int const one = pair / 7, two = pair % 7;
+					if ( one == two || one == 4 || one == 5 || two == 4 || two == 5 ) continue;
+					Orbits::Spot const here = sats.ReceiverSpot ( station ), there = sats.PlaceSpot ( place, Now () );
+					if ( Orbits::Distance ( here, there ) > 50 ) continue;
+					Orbits::Pass first, second;
+					if ( !Orbits::NextPass ( sats.satellites [one].orbit, here, there, radius, SATELLITE_LEAST_PASS, Now () + 1000, Now () + 86400, first ) ||
+						 !Orbits::NextPass ( sats.satellites [two].orbit, here, there, radius, SATELLITE_LEAST_PASS, first.start, first.end, second ) ) continue;
+					long const both = std::max ( first.start, second.start );
+					if ( std::min ( first.end, second.end ) - both < 60 ) continue;
+
+					SetClock ( both + 10 );
+					sats.dish = here;
+					sats.dishcity = "Test";
+					Box ()->GiveHardware ( TRACKING_DISH );
+					sats.Lock ( NUM_STATIONS, one, 3 );
+					Line ()->Reset ();
+					Line ()->AddVLocation ( sats.satellites [one].ip.c_str () );
+					Routes::Open ();
+					sats.OpenLink ( sats.places [place].ip.c_str () );
+					GiveLogin ( sats.Comp ( two ) );
+					bool const dish = sats.CanHopTo ( two );
+					Box ()->RemoveHardware ( TRACKING_DISH );
+					Box ()->GiveHardware ( PHASED_ARRAY );
+					bool const array = sats.HopTo ( two );
+					sats.Update ();
+					printf ( "Driver: check satellite array hop dish: %s, array: %s, %s\n", dish ? "yes" : "no", array ? "yes" : "no", sats.LinePlace () == place && sats.LineSlot () == two ? "same place" : "other place" );
+					Leave ();
+					return;
+				}
+		printf ( "Driver: check satellite array hop nowhere\n" );
+	}
+	else if ( name == "loaded" ) {
+		sats.PlaceDish ( 4 );
+		DataFormat data;
+		sats.Save ( &data );
+		Satellites other;
+		other.Load ( &data );
+		printf ( "Driver: check satellite dish loaded %s\n", other.dishcity == Satellites::CityName ( 4 ) && Orbits::Distance ( other.dish, Satellites::CitySpot ( 4 ) ) < 0.1f ? "the same city" : "another city" );
+	}
+
+}
+
+// ============================================================================
 
 
 void SatelliteCheck ( char const *what, char const *step )
@@ -1895,6 +2225,7 @@ void SatelliteCheck ( char const *what, char const *step )
 	else if ( name == "screen" )	ScreenSteps ( step );
 	else if ( name == "control" )	ControlSteps ( step );
 	else if ( name == "copy" )		CopySteps ( step );
+	else if ( name == "dish" )		DishSteps ( step );
 	else							printf ( "Driver: check satellite %s is unknown\n", what );
 
 }

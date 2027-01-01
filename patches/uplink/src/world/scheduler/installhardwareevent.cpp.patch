@@ -1,9 +1,11 @@
 uplink-patch 1
 file uplink/src/world/scheduler/installhardwareevent.cpp
 base-sha256 d7f7127cc1e996d11b83408fe69138a3edf3e09cecf9b5019338c8d0196a2dea
-result-sha256 9573693cd3ee4b7abd8f706600e73396a2c3e222bef68bda0c7eef6cfb4d63a9
+result-sha256 dc177237cb7ce362a2ea026712cbf87c772fc83d4800c0c60574edfce7186e10
 @@ 2 1 1 -
 +#include <sstream>
+@@ 10 0 1 -
++#include "game/data/satellitedata.h"
 @@ 11 0 1 -
 +#include "game/data/data.h"
 @@ 25 2 2 InstallHardwareEvent::InstallHardwareEvent
@@ -82,7 +84,7 @@ result-sha256 9573693cd3ee4b7abd8f706600e73396a2c3e222bef68bda0c7eef6cfb4d63a9
 +				gateway->databank.insert ( driver );
 @@ 119 1 1 InstallHardwareEvent::Run
 +			}
-@@ 121 1 25 InstallHardwareEvent::Run
+@@ 121 1 27 InstallHardwareEvent::Run
 +		}
 +
 +	}
@@ -95,6 +97,8 @@ result-sha256 9573693cd3ee4b7abd8f706600e73396a2c3e222bef68bda0c7eef6cfb4d63a9
 +
 +		GatewayDef *gd = gateway->curgatewaydef;
 +		UplinkAssert (gd);
++
++		if ( strcmp ( cu->name, PHASED_ARRAY ) == 0 ) gateway->RemoveHardware ( TRACKING_DISH );		// It takes its place
 +
 +		if ( gateway->GetNumUpgrades () + 1 > gd->maxupgrades ) {
 +			success = false;

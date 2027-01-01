@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/connection.h
 base-sha256 7fc817bff6c73a83f2a365a1784cd194f4a3de6559ff08a3ca1ab6bd630be4ff
-result-sha256 54eeb102111114f2aa9251be23ab4832a5eff2788e340508d8108e33a75b8b54
+result-sha256 9fea1579177938e322cb5f58534cf34fa19b7fe6ef41e623e27c4f6cabd515b8
 @@ 24 0 2 -
 +extern char const *SAVE_NAME_CONNECTION;		// Name of the list of addresses in a saved game
 +
@@ -33,8 +33,9 @@ result-sha256 54eeb102111114f2aa9251be23ab4832a5eff2788e340508d8108e33a75b8b54
 +	int GetSize () const;							// Returns number of nodes in connection
 +	int connectionTraceDifficulty () const;			// Of the servers on the way
 @@ 61 1 0 -
-@@ 63 3 3 -
+@@ 63 3 4 -
 +	bool TraceInProgress () const;
++	bool scrambled;										// By a Bearing_Scrambler, once for each connection
 +	bool Traced () const;
 +	bool Connected () const;
 @@ 74 3 4 -

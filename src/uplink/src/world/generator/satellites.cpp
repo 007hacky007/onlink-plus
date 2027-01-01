@@ -275,27 +275,121 @@ Satellites::Satellites ()
 	lockversion = 1;
 	warned = opening = shooting = false;
 	budget = 0;
-	lastsecond = nextcheck = 0;
+	lastsecond = nextcheck = dishready = 0;
+
+}
+
+static bool FirstMap ()								// Every map has its own places
+{
+
+	Option const *map = app->GetOptions ()->GetOption ( "graphics_worldmap" );
+	return !map || map->value == 0;
+
+}
+
+static PhysicalGatewayLocation const &City ( int city )
+{
+
+	return ( FirstMap () ? PHYSICALGATEWAYLOCATIONS : PHYSICALGATEWAYLOCATIONS_DEFCON ) [city];
+
+}
+
+int Satellites::NumCities ()
+{
+
+	return FirstMap () ? NUM_PHYSICALGATEWAYLOCATIONS : NUM_PHYSICALGATEWAYLOCATIONS_DEFCON;
+
+}
+
+std::string Satellites::CityName ( int city )
+{
+
+	return City ( city ).city;
+
+}
+
+Orbits::Spot Satellites::CitySpot ( int city )
+{
+
+	return Orbits::Spot ( (float) City ( city ).x, (float) City ( city ).y );
+
+}
+
+std::vector <int> Satellites::CityReaches ( int city ) const
+{
+
+	std::vector <int> reached;
+	long const now = Now ();
+	for ( int i = 0; i < (int) places.size (); ++i ) {
+		bool found = false;
+		Orbits::Pass pass;
+		for ( int slot = 0; slot < (int) satellites.size () && places [i].known && !found; ++slot )
+			found = Comp ( slot ) && Controls ( slot ) & TRANSPONDER && Orbits::NextPass ( satellites [slot].orbit, CitySpot ( city ), PlaceSpot ( i, now ), BestHold (), SATELLITE_LEAST_PASS, now, now + 86400L, pass );
+		if ( found ) reached.push_back ( i );
+	}
+	return reached;
+
+}
+
+void Satellites::PlaceDish ( int city )
+{
+
+	{
+		CrissCross::System::MutexHolder lock ( &m );
+		dish = CitySpot ( city );
+		dishcity = CityName ( city );
+		dishready = 0;
+	}
+	Dirty ();
+	Diary::Write ( "satellite", "dish for " + CityName ( city ) );
+
+}
+
+bool Satellites::MoveDish ( int city )
+{
+
+	if ( !DishLevel () || dishcity == CityName ( city ) || Me ()->GetBalance () < DISH_MOVE_PRICE ) return false;
+	Me ()->ChangeBalance ( -DISH_MOVE_PRICE, ( "Move of your dish to " + CityName ( city ) ).c_str () );
+	PlaceDish ( city );
+	CrissCross::System::MutexHolder lock ( &m );
+	dishready = Now () + DISH_MOVE_SECONDS;
+	return true;
+
+}
+
+static int Installed ()
+{
+
+	Gateway const *gateway = Me ()->GetGateway ( GATEWAYSTATUS_PURCHASES );
+	return gateway->IsHWInstalled ( PHASED_ARRAY ) ? 2 : gateway->IsHWInstalled ( TRACKING_DISH ) ? 1 : 0;
+
+}
+
+bool Satellites::HasDish () const
+{
+
+	return !dishcity.empty () && Installed () > 0;
 
 }
 
 int Satellites::DishLevel () const
 {
 
-	return 0;
+	return dishcity.empty () || Now () < dishready ? 0 : Installed ();
 
 }
 
 Orbits::Spot Satellites::ReceiverSpot ( int receiver ) const
 {
 
-	return SpotOf ( stations [receiver].c_str () );
+	return receiver == NUM_STATIONS ? dish : SpotOf ( stations [receiver].c_str () );
 
 }
 
 std::string Satellites::ReceiverName ( int receiver ) const
 {
 
+	if ( receiver == NUM_STATIONS ) return dishcity;
 	Computer const *comp = At ( stations [receiver] );
 	char const *const first = "Ground station ";
 	return !comp ? "" : strncmp ( comp->name, first, strlen ( first ) ) == 0 ? comp->name + strlen ( first ) : comp->name;
@@ -639,6 +733,20 @@ bool Satellites::Direct () const
 {
 
 	return LineSlot () != -1 && SlotOf ( Me ()->GetConnection ()->vlocations.get ( 1 ) ) != -1;
+
+}
+
+int Satellites::TraceTime () const
+{
+
+	return LinePlace () == -1 ? TRACE_TO_SATELLITE : TRACE_TO_PLACE;
+
+}
+
+int Satellites::TraceStep () const
+{
+
+	return TraceTime () / std::max ( 1, (int) Me ()->GetConnection ()->GetSize () - 1 );
 
 }
 
@@ -1333,8 +1441,7 @@ void Satellites::MakeStations ()
 		world->LoadMailAddress ( NameGenerator::GenerateEmailAddress ( STATION_COMPANY, "timetable" ), NULL );
 	}
 
-	Option const *map = app->GetOptions ()->GetOption ( "graphics_worldmap" );		// Every map has its own places
-	StationDef const *cities = !map || map->value == 0 ? SATELLITE_STATIONS : SATELLITE_STATIONS_DEFCON;
+	StationDef const *cities = FirstMap () ? SATELLITE_STATIONS : SATELLITE_STATIONS_DEFCON;
 	for ( int i = 0; i < NUM_STATIONS; ++i ) {
 		Computer *comp = MakeComputer ( std::string ( "Ground station " ) + cities [i].city, STATION_COMPANY, COMPUTER_TYPE_GROUNDSTATION,
 										Orbits::Spot ( (float) cities [i].x, (float) cities [i].y ), -1 );
@@ -1729,7 +1836,7 @@ void Satellites::Update ()
 }
 
 // ============================================================================
-// Lines: station;ip and satellite;ip;changed;minutes;found;keyplace;key;keyuntil;aimx;aimy;aimuntil;shotx;shoty;shot;shotuntil;launch and place;kind;ip;x;y;known and rent;slot;receiver;start;end;alarm;paid;rung and part;ip;size;up;mq;until;title
+// Lines: station;ip and satellite;ip;changed;minutes;found;keyplace;key;keyuntil;aimx;aimy;aimuntil;shotx;shoty;shot;shotuntil;launch and place;kind;ip;x;y;known and rent;slot;receiver;start;end;alarm;paid;rung and part;ip;size;up;mq;until;title and dish;x;y;ready;city
 
 
 static std::vector <std::string> Fields ( std::string const &line )
@@ -1789,6 +1896,11 @@ void Satellites::Load ( DataFormat *data )
 			part.title = fields [6];
 			if ( parts.size () < PART_MOST ) parts.push_back ( part );
 		}
+		else if ( fields.size () == 5 && fields [0] == "dish" ) {
+			dish = Orbits::Spot ( (float) atof ( fields [1].c_str () ), (float) atof ( fields [2].c_str () ) );
+			dishready = atol ( fields [3].c_str () );
+			dishcity = fields [4];
+		}
 		else if ( fields.size () == 8 && fields [0] == "rent" ) {
 			Rent rent;
 			rent.slot = atoi ( fields [1].c_str () );
@@ -1827,6 +1939,7 @@ void Satellites::Save ( DataFormat *data ) const
 		text << "rent;" << rents [i].slot << ";" << rents [i].receiver << ";" << rents [i].start << ";" << rents [i].end << ";" << rents [i].alarm << ";" << rents [i].paid << ";" << rents [i].rung << "\n";
 	for ( size_t i = 0; i < parts.size (); ++i )
 		if ( parts [i].title.find_first_of ( ";\n" ) == std::string::npos ) text << "part;" << parts [i].ip << ";" << parts [i].size << ";" << parts [i].up << ";" << parts [i].mq << ";" << parts [i].until << ";" << parts [i].title << "\n";
+	if ( !dishcity.empty () ) text << "dish;" << dish.x << ";" << dish.y << ";" << dishready << ";" << dishcity << "\n";
 	data->insert ( "satellites", text.str ().c_str (), DataFormat::TYPE_STRING );
 
 }

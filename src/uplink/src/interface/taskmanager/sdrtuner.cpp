@@ -410,7 +410,7 @@ void SdrTuner::Tick ( int n )
 	int const slot = satellites.Locked ();
 	std::string station, signal, sets, hop;
 	char text [96], link [32] = "";
-	if ( receiver == -1 )					station = satellites.DishLevel () ? "Your dish is not ready." : "No receiver. Rent a pass at a ground station.";
+	if ( receiver == -1 )					station = satellites.HasDish () ? "Your dish is on its way." : "No receiver. Rent a pass at a ground station.";
 	else if ( receiver == NUM_STATIONS )	station = "dish: " + satellites.ReceiverName ( receiver );
 	else									station = "station: " + satellites.ReceiverName ( receiver );
 

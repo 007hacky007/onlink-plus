@@ -1,9 +1,14 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/hwsalesscreen_interface.cpp
 base-sha256 456d2a87823b4d05b8d9d97ba903df535897f5468e676d7cb4da914c434ba612
-result-sha256 31287fd6437d1e426cf2fb8e230f90e44f91e28791fab2918f104af1dc3c2a79
+result-sha256 81f01bb58cc61a817e58c11fb9695ba2abdf046547e06189ed9a416d4d571797
 @@ 36 0 1 -
 +#include "interface/scrollbox.h"
+@@ 37 0 1 -
++#include "interface/remoteinterface/dishcities.h"
+@@ 38 0 2 -
++
++#include "game/data/satellitedata.h"
 @@ 78 1 1 HWSalesScreenInterface::ShowSalesMenuClick
 +void HWSalesScreenInterface::ShowSalesMenuClick ( EclButton *button )
 @@ 82 1 1 HWSalesScreenInterface::ShowSalesMenuClick
@@ -109,7 +114,7 @@ result-sha256 31287fd6437d1e426cf2fb8e230f90e44f91e28791fab2918f104af1dc3c2a79
 +				DataBank *db = &gateway->databank;
 +				size_t alldatasize = 0;
 +				for ( size_t i = 0; i < db->GetDataSize (); i++ ) {
-@@ 330 0 21 HWSalesScreenInterface::AcceptClick
+@@ 330 0 34 HWSalesScreenInterface::AcceptClick
 +		//
 +		// If this is a SATA II device, check he has the space and not the same one
 +		//
@@ -119,13 +124,26 @@ result-sha256 31287fd6437d1e426cf2fb8e230f90e44f91e28791fab2918f104af1dc3c2a79
 +			GatewayDef *gd = gateway->curgatewaydef;
 +			UplinkAssert ( gd );
 +
-+			if ( gateway->GetNumUpgrades () + 1 > gd->maxupgrades ) {
++			// A dish can be moved, and an array takes its slot and its place
++
++			bool const replaces = strcmp ( sale->title, PHASED_ARRAY ) == 0 && gateway->IsHWInstalled ( TRACKING_DISH );
++			if ( DishCities::IsDish ( sale->title ) && gateway->IsHWInstalled ( sale->title ) ) {
++				DishCities::Show ( NULL );
++				return;
++			}
++
++			if ( gateway->GetNumUpgrades () + ( replaces ? 0 : 1 ) > gd->maxupgrades ) {
 +				EclRegisterCaptionChange ( "hwsales_details", "You cannot fit this SATA II device in your gateway." );
 +				return;
 +			}
 +
 +			if ( gateway->IsHWInstalled ( sale->title ) ) {
 +				EclRegisterCaptionChange ( "hwsales_details", "You already have installed this device." );
++				return;
++			}
++
++			if ( DishCities::IsDish ( sale->title ) && !replaces ) {
++				DishCities::Show ( sale );
 +				return;
 +			}
 +
@@ -142,10 +160,24 @@ result-sha256 31287fd6437d1e426cf2fb8e230f90e44f91e28791fab2918f104af1dc3c2a79
 +				bandwidth *= 4;
 +
 +            if ( bandwidth < sv->data ) {
+@@ 347 0 12 HWSalesScreenInterface::AcceptClick
++
++		Buy ( sale );
++
++	}
++
++}
++
++void HWSalesScreenInterface::Buy ( Sale *sale )
++{
++
++	UplinkAssert ( sale );
++	SaleVersion *sv = sale->GetVersion ( 1 );
 @@ 364 1 1 HWSalesScreenInterface::AcceptClick
 +		event->SetHWSale ( sale );
 @@ 378 1 1 HWSalesScreenInterface::AcceptClick
 +		for ( int i = 0; i < NumItemsOnScreen (); ++ i ) {
+@@ 387 2 0 HWSalesScreenInterface::AcceptClick
 @@ 391 1 1 HWSalesScreenInterface::ScrollUpClick
 +void HWSalesScreenInterface::ScrollChange ( char const *scrollname, int newValue )
 @@ 393 3 0 HWSalesScreenInterface::ScrollUpClick
@@ -229,6 +261,9 @@ result-sha256 31287fd6437d1e426cf2fb8e230f90e44f91e28791fab2918f104af1dc3c2a79
 +		EclRegisterButton ( baseX, baseY + 110 - 15, 72, 15, "Exit Market", "Close the screen and return to the hardware menu", "hwsales_exit" );
 @@ 558 9 1 HWSalesScreenInterface::CreateSalesMenu
 +		ScrollBox::CreateScrollBox ( "hwsales_scroll", width - 15, 47, 15, NumItemsOnScreen () * 20, items.size (), NumItemsOnScreen (), 0, ScrollChange );
+@@ 577 0 2 HWSalesScreenInterface::Remove
++
++	DishCities::Hide ();
 @@ 592 1 1 HWSalesScreenInterface::RemoveMenu
 +	EclRemoveButton ( "hwsales_showmenu 6" );
 @@ 599 1 1 HWSalesScreenInterface::RemoveMenu
@@ -239,6 +274,8 @@ result-sha256 31287fd6437d1e426cf2fb8e230f90e44f91e28791fab2918f104af1dc3c2a79
 +	ScrollBox::RemoveScrollBox ( "hwsales_scroll" );
 @@ 633 1 1 HWSalesScreenInterface::IsVisible
 +bool HWSalesScreenInterface::IsVisible () const
+@@ 636 1 1 HWSalesScreenInterface::IsVisible
++	return ( IsVisibleMenu () || IsVisibleSalesMenu () || DishCities::Visible () );
 @@ 640 1 1 HWSalesScreenInterface::IsVisibleMenu
 +bool HWSalesScreenInterface::IsVisibleMenu () const
 @@ 647 1 1 HWSalesScreenInterface::IsVisibleSalesMenu

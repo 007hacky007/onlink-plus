@@ -1,7 +1,7 @@
 uplink-patch 2
 file uplink/src/game/data/data.cpp
 base-sha256 3052ce27a90142038ab26535531f196675ccab81776244dcbc4bd5309a5d85cc
-result-sha256 1d01ae40b0b24f6efbba7759ba7159e869ae895ce471608f25941ec78695c9bd
+result-sha256 7789a15ce8ef1a11f5fbd48d7d21a2f7b76589898d4aeef6ea05706611fbc16d
 @@ 39 1 1 -
 +								"Veteran",			1000,  
 @@ 73 1 7 -
@@ -102,7 +102,7 @@ result-sha256 1d01ae40b0b24f6efbba7759ba7159e869ae895ce471608f25941ec78695c9bd
 +                                                                                        "This action will be detected immediately",
 +
 +							"Backdoor",			4,		9000,	2,		1,	"BACKDOOR V1.0\n"
-@@ 144 0 68 -
+@@ 144 0 78 -
 +                                                                                        "Leaves an account with administrator rights on the system that you are logged in to\n"
 +                                                                                        "Requires administrator access to install\n"
 +                                                                                        "An attentive administrator will find it after 3 to 7 days",
@@ -131,6 +131,16 @@ result-sha256 1d01ae40b0b24f6efbba7759ba7159e869ae895ce471608f25941ec78695c9bd
 +							"C++_PatchUtil",			15,		5000,	2,		1,	"C++ PATCH UTILITY V1.0\n"
 +                                                                                        "TYPE: software.Other\n\n"
 +                                                                                        "Applies a patch to a program in your memory and raises its version",
++
++							"Bearing_Scrambler",			15,		16000,	2,		1,	"BEARING SCRAMBLER V1.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "A live trace to your own dish needs 40 seconds more while this runs, once for each connection\n"
++                                                                                        "It does nothing for a line through a ground station",
++
++							"Bearing_Scrambler",			15,		34000,	3,		2,	"BEARING SCRAMBLER V2.0\n"
++                                                                                        "TYPE: software.Other\n\n"
++                                                                                        "A live trace to your own dish needs 80 seconds more while this runs, once for each connection\n"
++                                                                                        "It does nothing for a line through a ground station",
 +
 +							"Compressor",				1,		600,	2,		1,	"COMPRESSOR V1.0\n"
 +                                                                                        "TYPE: software.FileUtil\n\n"
@@ -878,7 +888,7 @@ result-sha256 1d01ae40b0b24f6efbba7759ba7159e869ae895ce471608f25941ec78695c9bd
 +                                                                                        "128 Gigaquads of storage space",
 @@ 592 0 1 -
 +
-@@ 594 1 8 -
+@@ 594 1 12 -
 +                                                                                        "Often used together with a Self Destruct device.",
 +
 +							"Wireless Router",			5,		60000,	1,		0,	"Wireless Router\n\n"
@@ -886,8 +896,12 @@ result-sha256 1d01ae40b0b24f6efbba7759ba7159e869ae895ce471608f25941ec78695c9bd
 +                                                                                        "This device is considered better than the self-destruct since it leaves the gateway intact.",
 +
 +							"Satellite Receiver",		6,		45000,	0,		0,	"Satellite Uplink\n\n"
-+                                                                                        "Allows you to connect to the satellite network, effectivly doubling your gateway's maximum bandwidth when used in conjunction with a satellite moden."
-@@ 600 1 173 GetSoftwareUpgrade
++                                                                                        "Allows you to connect to the satellite network, effectivly doubling your gateway's maximum bandwidth when used in conjunction with a satellite moden.",
++
++							"Tracking Dish",			6,		55000,	0,		0,	"TRACKING DISH\n\n"
++                                                                                        "Your own dish for satellites, in a city of your choice. No station, no rent, and twice the speed.\n"
++                                                                                        "You choose the city when you buy it. It can be moved for 2000 credits."
+@@ 600 1 177 GetSoftwareUpgrade
 +/*	What Uplink Laboratories sells
 +*/
 +
@@ -1027,7 +1041,11 @@ result-sha256 1d01ae40b0b24f6efbba7759ba7159e869ae895ce471608f25941ec78695c9bd
 +
 +							"Ice Kami",					6,		190000,	0,		0,	"FERROUS MOON ICE KAMI\n"
 +                                                                                        "Centralized system for use in conjuction with Frozen Hell CPU cooling systems.\n\n"
-+                                                                                        "Please refer to /hardware/frozenhell.php in our research section for more information on this product."
++                                                                                        "Please refer to /hardware/frozenhell.php in our research section for more information on this product.",
++
++							"Phased Array",			6,		140000,	0,		0,	"PHASED ARRAY\n\n"
++                                                                                        "Three times as fast as a ground station, and it follows two satellites at once.\n"
++                                                                                        "It takes the slot and the place of a Tracking Dish. Without one you choose the city when you buy it."
 +
 +};
 +

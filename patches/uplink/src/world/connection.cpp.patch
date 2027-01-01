@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/connection.cpp
 base-sha256 d0f83b85565181b38294dad57e55d6f33017f4f5e8f885d8b7ddc977b5f342da
-result-sha256 1ed74dae731f29f4a167040d320eee76647d9a0ebc5850d3a045d40977e87bf9
+result-sha256 b1b32364d81d10f49ea7f263bc7d11956a5e676ec5f990be9b50d2e8592c0308
 @@ 8 0 4 -
 +#include "game/data/data.h"
 +
@@ -9,7 +9,9 @@ result-sha256 1ed74dae731f29f4a167040d320eee76647d9a0ebc5850d3a045d40977e87bf9
 +#include "soundgarden.h"
 @@ 14 0 1 -
 +#include "game/diary.h"
-@@ 16 0 6 -
+@@ 16 0 8 -
++#include "world/generator/satellites.h"
++#include "world/generator/orbits.h"
 +#include "world/generator/namegenerator.h"
 +#include "world/generator/satellites.h"
 +#include "world/generator/sources.h"
@@ -177,16 +179,24 @@ result-sha256 1ed74dae731f29f4a167040d320eee76647d9a0ebc5850d3a045d40977e87bf9
 @@ 173 0 2 Connection::BeginTrace
 +			CrissCross::System::MutexHolder lock ( &m );
 +
-@@ 175 0 2 Connection::BeginTrace
+@@ 175 0 9 Connection::BeginTrace
++
++			// To a dish it is not a place after the other
++
++			if ( strcmp ( owner->name, "PLAYER" ) == 0 && TheSatellites ().Direct () ) {
++				nexttrace.SetDate ( &(game->GetWorld ()->date) );
++				nexttrace.AdvanceSecond ( TheSatellites ().TraceStep () );
++			}
 +
 +			Dirty ();
 @@ 182 7 0 Connection::EndTrace
-@@ 192 0 6 Connection::Connect
+@@ 192 0 7 Connection::Connect
 +	char bouncetext [16];
 +	UplinkSnprintf ( bouncetext, sizeof ( bouncetext ), "%d", bounceid );
 +
 +	jammed = false;
 +	frozen = false;
++	scrambled = false;
 +
 @@ 193 2 10 Connection::Connect
 +
@@ -350,6 +360,8 @@ result-sha256 1ed74dae731f29f4a167040d320eee76647d9a0ebc5850d3a045d40977e87bf9
 +	if ( strcmp ( owner->name, "PLAYER" ) == 0 ) {
 @@ 361 0 1 Connection::Disconnect
 +		Diary::VisitEnds ( this );
+@@ 368 0 1 Connection::Disconnect
++        if ( TheSatellites ().Direct () ) rumbledindex = TraceInProgress () && GetOwner () == game->GetWorld ()->GetPlayer () && 2 * game->GetWorld ()->GetPlayer ()->TimeRemaining () < TheSatellites ().TraceTime () ? 0 : -1;
 @@ 373 1 1 Connection::Disconnect
 +                char *rumbledIP = vlocations.get (GetSize () - i - 1);
 @@ 396 2 7 Connection::Disconnect

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/game/data/data.h
 base-sha256 9b31003feca90233caa58ec0795d21175b08603ecb468de8ac1dc48283ef5547
-result-sha256 2156bae6acc1de5d9f5540ce5cb90df362806eb068a52d66c8cdd0b38790bfec
+result-sha256 8d2c268349debe1a79b3ca90c48ada4c26aaeec95aeec9f23a08b7aaab22d2d6
 @@ 26 2 2 -
 +#define		WORLD_START_DATE				0, 0, 0, 24, 2, 2020	
 +#define		GAME_START_DATE					0, 0, 0, 24, 3, 2020	// ;)
@@ -281,9 +281,9 @@ result-sha256 2156bae6acc1de5d9f5540ce5cb90df362806eb068a52d66c8cdd0b38790bfec
 +#define FILEHINT_DAYS 30								// Between two of one company
 +
 +extern int const NUM_STARTINGSOFTWAREUPGRADES;
-+#define NUM_STARTINGHARDWAREUPGRADES 43
++#define NUM_STARTINGHARDWAREUPGRADES 44
 +#define NUM_UPLINKLABSSOFTWAREUPGRADES 15		// Sold by Uplink Laboratories
-+#define NUM_UPLINKLABSHARDWAREUPGRADES 16
++#define NUM_UPLINKLABSHARDWAREUPGRADES 17
 +
 +extern const ComputerUpgrade GENERIC_UPGRADES   [];
 @@ 419 0 2 -

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/world/computer/logbank.cpp
 base-sha256 07a7b738d0d722b456170e6527e1123e28bb475252e397ea36ecb471fee64c8a
-result-sha256 80f03254f1940b82c1de2f39a6453eefc283e4f9fe95c51e28d60891f567f4de
+result-sha256 37039c065b9df62fd8f378de8094f1cb0c7b997dcfbdff8f4c0eb3a004810746
 @@ 2 1 4 -
 +#include <algorithm>
 +#include <sstream>
@@ -12,6 +12,9 @@ result-sha256 80f03254f1940b82c1de2f39a6453eefc283e4f9fe95c51e28d60891f567f4de
 +#include "world/vlocation.h"
 @@ 16 0 1 -
 +#include "interface/taskmanager/mimic.h"
+@@ 17 0 2 -
++#include "world/generator/satellites.h"
++#include "world/generator/orbits.h"
 @@ 18 0 2 -
 +
 +static CrissCross::System::Mutex m;
@@ -37,28 +40,36 @@ result-sha256 80f03254f1940b82c1de2f39a6453eefc283e4f9fe95c51e28d60891f567f4de
 @@ 78 1 1 LogBank::TraceLog
 +void LogBank::AddLog ( AccessLog *log, size_t index )
 @@ 81 3 1 LogBank::TraceLog
++	// A dish has no address, so nobody can follow these
+@@ 85 3 5 LogBank::TraceLog
++	if ( strcmp ( log->fromname, "PLAYER" ) == 0 && log->TYPE != LOG_TYPE_BOUNCEBEGIN && TheSatellites ().Direct () ) {
++		log->SetFromIP ( "unknown" );
++		log->SetSuspicious ( LOG_NOTSUSPICIOUS );
++		UplinkStrncpy ( log->fromname, " ", sizeof ( log->fromname ) );
++	}
+@@ 89 6 1 LogBank::TraceLog
 +	if ( index == -1 ) index = logs.size ();
-@@ 85 3 1 LogBank::TraceLog
+@@ 96 3 1 LogBank::TraceLog
 +	if ( index >= logs.size () ) {
-@@ 89 6 3 LogBank::TraceLog
+@@ 100 2 3 LogBank::TraceLog
 +		CrissCross::System::MutexHolder lock ( &m );
 +		logs.setSize ( index + 1 );
 +		Dirty ();
-@@ 96 3 1 LogBank::TraceLog
+@@ 103 1 1 LogBank::TraceLog
 +	}
-@@ 100 2 1 LogBank::TraceLog
+@@ 105 1 1 LogBank::TraceLog
 +	if ( logs.valid (index) ) {
-@@ 103 1 3 LogBank::TraceLog
+@@ 107 2 3 LogBank::TraceLog
 +		logs.get (index)->setCollectionData ( NULL, (char const *) NULL );
 +		log->SetOriginalLog ( logs.get (index) );
 +		logs.remove (index);
-@@ 105 1 1 LogBank::TraceLog
-+	}
-@@ 107 2 1 LogBank::TraceLog
-+	InsertItem ( (DArray <UplinkObject *> *) &logs, index, log, this );
 @@ 110 1 1 LogBank::TraceLog
++	}
+@@ 112 7 252 LogBank::TraceLog
++	InsertItem ( (DArray <UplinkObject *> *) &logs, index, log, this );
++
 +}
-@@ 112 7 248 LogBank::TraceLog
++
 +void LogBank::AddSortedLog ( AccessLog *log, size_t &index )
 +{
 +

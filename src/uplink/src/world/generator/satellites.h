@@ -90,6 +90,9 @@ protected:
 	std::vector <Place> places;
 	std::vector <Rent> rents;
 	std::vector <Part> parts;
+	Orbits::Spot dish;																// Where the dish of the player stands
+	std::string dishcity;															// Empty = nowhere
+	long dishready;																	// On its way until then
 	mutable CrissCross::System::Mutex m;											// All this is saved by another thread
 
 	// What the SDR_Tuner holds.  Not saved, after loading nothing is connected
@@ -161,6 +164,13 @@ public:
 
 	// Who can hear them: a station with a rented pass, or the dish.  The number NUM_STATIONS is the dish
 
+	static int NumCities ();														// Where a dish can stand, on the map that is used
+	static std::string CityName ( int city );
+	static Orbits::Spot CitySpot ( int city );
+	std::vector <int> CityReaches ( int city ) const;								// Known places that have a good pass together with it within a day
+	void PlaceDish ( int city );													// It was bought for there
+	bool MoveDish ( int city );														// For money, and it takes a day
+	bool HasDish () const;															// Also while it is on its way
 	int DishLevel () const;															// 0 = none, 1 = Tracking Dish, 2 = Phased Array
 	Orbits::Spot ReceiverSpot ( int receiver ) const;
 	std::string ReceiverName ( int receiver ) const;
@@ -197,6 +207,8 @@ public:
 	int LineSlot () const;															// The satellite that it goes over, -1 = none
 	int LinePlace () const;															// Where it ends, -1 = in the satellite
 	bool Direct () const;															// From the dish
+	int TraceTime () const;															// Seconds of a live trace to it
+	int TraceStep () const;															// For one part of the route
 	int SecondsLeft () const;														// Until it is cut
 	bool OpenLink ( char const *ip );												// From the satellite down to a place
 	bool CanHopTo ( int slot ) const;

@@ -1,7 +1,7 @@
 uplink-patch 1
 file uplink/src/interface/remoteinterface/hwsalesscreen_interface.h
 base-sha256 ec1cc5b7427ddb1284b29021720215170a3b0aca303d2acd417670a39bd61723
-result-sha256 24412c0a7f5d0d7bee77af07aafe79be15cb2f769dc4e8e8ec7ab8e73000da8d
+result-sha256 9411534f1c7d4f30bd8eacae02b42a124d7d9c9a1d71939b74c1e9adeed2abd6
 @@ 39 1 1 -
 +	static void ShowSalesMenuClick ( EclButton *button );
 @@ 43 4 4 -
@@ -15,6 +15,9 @@ result-sha256 24412c0a7f5d0d7bee77af07aafe79be15cb2f769dc4e8e8ec7ab8e73000da8d
 +	static void AcceptClick		( EclButton *button );
 +	static void ExitClick		( EclButton *button );
 +	static void ScrollChange	( char const *scrollname, int newValue );
+@@ 56 0 2 -
++
++	static void Buy ( Sale *sale );							// It has been checked that it fits
 @@ 72 3 3 -
 +	bool IsVisible () const;
 +	bool IsVisibleMenu () const;

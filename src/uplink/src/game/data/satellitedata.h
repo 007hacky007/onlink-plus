@@ -84,6 +84,17 @@ extern StationDef const SATELLITE_STATIONS_DEFCON [NUM_STATIONS];		// On the two
 #define LEAST_CAMERAS			2
 #define BURN_SHARE				15						// Percent that its owner loses
 
+// ============================================================================
+// The dish of the player
+
+#define TRACKING_DISH			"Tracking Dish"			// Names of the hardware
+#define PHASED_ARRAY			"Phased Array"
+#define DISH_MOVE_PRICE			2000
+#define DISH_MOVE_SECONDS		86400
+#define TRACE_TO_SATELLITE		60						// Seconds of a live trace, whatever else is done
+#define TRACE_TO_PLACE			90
+
+extern int const SCRAMBLER_SECONDS [2];
 extern int const TUNER_LOCK [3];						// Seconds until each version has locked a signal
 extern float const LINK_BOOST [3];						// Of the Link_Booster
 #define PART_DAYS				7						// That a part of a file is kept
