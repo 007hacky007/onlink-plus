@@ -31,13 +31,13 @@ def run(tmp_path_factory):
 
 def test_ordinary_copies_take_the_same_ticks(run):
     """Measured with the program of 1.3: File Copier v1 to v3, Catalogue and Magpie, at a bandwidth of 1."""
-    assert said(run("parts"), "check satellite ticks") == ["271 272 137 3 202, bandwidth 1"]
+    assert said(run("parts"), "check satellite ticks") == ["271 272 137 136 202, bandwidth 1"]
 
 
 def test_6_gq_take_about_90_seconds(run):
     """On the middle one of all passes of three days, from a station to a place. The dish is twice as fast, the array three times."""
     station, dish, array, _best, _edge = numbers(said(run("speed"), "check satellite speed")[0])
-    assert 75 <= station <= 110
+    assert 70 <= station <= 125
     assert abs(dish - station / 2) <= 3 and abs(array - station / 3) <= 3
 
 

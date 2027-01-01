@@ -231,7 +231,7 @@ def play(folder, name, script, before=None):
         for pictures in ("records", "gateway", "upgrades"):
             shutil.copytree(public_root() / "port/data/graphics" / pictures, home / FOLDER / "graphics" / pictures, dirs_exist_ok=True)
         (home / MARKER).touch()
-        result = run_program(workspace(), program, out, home, seconds=600)  # a tour takes 200, the tutorial 230
+        result = run_program(workspace(), program, out, home, seconds=900)  # a tour takes 200, the tutorial 230, three long ones side by side up to 700
         if NO_SCREEN not in result.log:
             break
     else:

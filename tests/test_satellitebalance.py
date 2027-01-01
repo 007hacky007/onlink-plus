@@ -65,12 +65,13 @@ def minutes(kind, dish):
 @pytest.mark.parametrize("dish", [False, True], ids=["station", "dish"])
 @pytest.mark.parametrize("kind", KINDS)
 def test_income_for_each_minute(number, jobs, kind, dish):
-    """Not more than 10 percent above the best of its tier, and not less than 45 percent of it."""
+    """Not more than 10 percent above the best of its tier, and not less than about two thirds of it."""
     _, difficulty, payment = jobs[kind]
     income = (payment * difficulty - (0 if dish else number("RENT_PRICE"))) / minutes(kind, dish)
     best = max(number(f"PAYMENT_MISSION_{old}") * hard / time for old, hard, time in OLD[TIER[kind]])
     print(f"{kind} {income:.0f} of {best:.0f}")
-    assert 0.45 * best <= income <= 1.10 * best
+    least = 0.60 if kind == "listen" else 0.65  # nobody can ever notice that one
+    assert least * best <= income <= 1.10 * best
 
 
 PROGRAMS = {  # the rating at which somebody needs it, and the least of the jobs there

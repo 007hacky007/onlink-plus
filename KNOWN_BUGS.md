@@ -5,9 +5,7 @@ source. Whoever repairs one can take it off this list. [CHANGES.md](CHANGES.md) 
 
 ## What a player can notice
 
-- **Dead ends.** Some buttons and pages do nothing or cannot be reached: "Counter Measures" in the
-  Administration Panel, some entries on personal computers, and the Source Reactor Public Server,
-  whose text is only "Todo.".
+- **Dead ends.** Some entries on personal computers do nothing.
 
 ## In the source
 
