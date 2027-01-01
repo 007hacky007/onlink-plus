@@ -17,7 +17,8 @@ def steps(*names):
 GAMES = {
     "sky": steps("noname", "numbers", "pictures", "sheet", "ship")
     + steps("show")
-    + "pause 1500\npicture sheet-of-paper\n",
+    + "pause 1500\npicture sheet-of-paper\n"
+    + steps("domains"),
     "lantern": steps("memory", "upload", "seized", "thief", "entry", "once", "prototypes"),
     "saved": steps("save"),
 }
@@ -90,3 +91,8 @@ def test_secrets_are_saved(run, tmp_path):
     line = said(run("saved"), "check satellite save")
     log, _ = play_steps(tmp_path, steps("loaded"), before=run("saved home"))
     assert line and said(log, "check satellite loaded") == line
+
+
+def test_mail_address_has_one_dot(run):
+    """Candela Tech. has written from candelatech..net."""
+    assert said(run("sky"), "check satellite domains") == ["candelatech.net, every address has one dot, all are different"]
