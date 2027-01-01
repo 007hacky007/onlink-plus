@@ -3,14 +3,15 @@
 Prices are in credits (c). The size of a program is the memory it takes, and a running one needs
 half of that as RAM. The [README](README.md) has the short version.
 
-Version 1.3 makes you the target: others frame you, break into your gateway and set traps, and you can
-find out who it was. See "You are the target". Version 1.2 added companies that remember you, a rival,
+Version 1.4 brings satellites: they cross the map, some places can only be reached over them, and there are six
+kinds of jobs for them. See "Satellites". Version 1.3 made you the target: others frame you, break into your gateway
+and set traps, and you can find out who it was. See "You are the target". Version 1.2 added companies that remember you, a rival,
 prototypes and texts in files. Saved games of older versions may load, but start a new agent to be sure
 of everything here.
 
 ## Software
 
-Uplink's shop has 180 entries instead of 73 (an entry is one version of one program). Every software company sells 5 more, and Uplink Laboratories 15. No program of 1.55 costs more or less than before.
+Uplink's shop has 191 entries instead of 73 (an entry is one version of one program). Every software company sells 5 more, and Uplink Laboratories 15. No program of 1.55 costs more or less than before.
 
 ### Sold by Uplink
 
@@ -59,6 +60,11 @@ Uplink's shop has 180 entries instead of 73 (an entry is one version of one prog
 | Traceroute | v1: 3500 | 1 | shows place, delay and owner of a server without connecting to it. What does not fit is red |
 | Task Scheduler | v1-2: 5000, 15000 | 1, 2 | gives 90% of the CPU to the program that you started last. When that one ends, v1 shares equally and v2 goes on with the next one at work. See "Interface" |
 | HUD TerminalServer | v1: 25000 | 3 | panel with all your gateways. Moves files between them, and when a line is cut, the next gateway takes over |
+| SDR Tuner | v1-3: 9000, 19000, 36000 | 2, 3, 3 | shows the satellites in reach of a rented station or of your own dish as lines in a waterfall, and locks one with a click. See "Satellites" |
+| Downlink Recorder | v1-2: 7000, 16000 | 2, 3 | writes down what a locked satellite sends, in 4 or 2 minutes. No login, no log and no trace |
+| Link Booster | v1-3: 8000, 17000, 32000 | 2, 2, 3 | makes the line over a satellite 25, 50 or 80% faster while it runs |
+| Orbit Planner | v1: 6000 | 1 | lists the next ten passes for a place and the best station for each, and shows what every city reaches where a dish can stand |
+| Bearing Scrambler | v1-2: 16000, 34000 | 2, 3 | a live trace to your own dish needs 40 or 80 seconds more, once for each connection |
 | Dependency Check | v1: 800 | 1 | tells what a source file still needs |
 | C++ Compiler | v1: 6000 | 3 | makes an object file from source code |
 | C++ Linker | v1: 4000 | 2 | makes a program from an object file |
@@ -103,7 +109,7 @@ The laboratories also sell the VDPIN Cracker for the same price as Uplink.
 
 ## Hardware and gateways
 
-Uplink sells 43 pieces instead of 19, and Uplink Laboratories 16 more.
+Uplink sells 44 pieces instead of 19, and Uplink Laboratories 17 more.
 
 ### Sold by Uplink
 
@@ -114,6 +120,7 @@ Uplink sells 43 pieces instead of 19, and Uplink Laboratories 16 more.
 - Satellite Receiver, 45000: doubles the bandwidth that the gateway allows for satellite modems.
 - RAM, a new kind of hardware: 1, 2, 4, 6, 8, 16, 24, 32, 64, 96, 128 Gq for 300, 600, 1200, 1600, 2400, 4800, 7200, 9600, 19000, 25000, 35000. A new agent has 16 Gq.
 - Bigger memory: 48, 64, 96 and 128 Gq for 15000, 20000, 27500 and 35000.
+- Tracking Dish, 55000: your own dish for satellites. It needs a SATA II slot and stands in a city of your choice.
 - Wireless Router, 60000: when a trace has found you, only the router is taken and you keep the gateway. It works once and does not help against an unpaid fine.
 
 ### Sold only by Uplink Laboratories
@@ -121,6 +128,7 @@ Uplink sells 43 pieces instead of 19, and Uplink Laboratories 16 more.
 - Async processors: Nano 240, 320, 400 for 60000, 120000, 175000 and Hyper 500 for 300000. They work like 288, 384, 475 and 600 Ghz.
 - qBit modems: 16, 24, 32 Gq/s for 16000, 24000, 32000, and Z-12 with 40 Gq/s for 50000.
 - q-Bit Receiver, 80000: allows four times the bandwidth of the gateway for qBit modems.
+- Phased Array, 140000: a better dish, for two satellites at once.
 - Cooling, which makes the processors faster: CPU Fan 3000 (+5%), Water Cooling 12000 (+15%), Processor Immersion 30000 (+30%).
 - Liquid Nitrogen Cooling, 110000 (+60%). It needs a Liquid Nitrogen Manager, 50000.
 - "Frozen Hell" Cooling, 250000 (+95%). It needs an Ice Kami, 190000.
@@ -211,8 +219,60 @@ Bigger companies have more of these. The number is the size of the company from 
 - Surprise: the client lied, and the security is one level higher. You get half of the payment on top.
 - Surprise, from rating Skilled on: the address in the job belongs to a fake server. See "Fake servers".
 - Surprises come in about one of six missions to steal, destroy or plant a file or to remove a computer, from rating Novice on.
+- Six kinds with satellites, see "Satellites".
 - Hunts for a hacker appear only when there is a trail to follow, and only once for each hacker and computer.
 - Tracing a money transfer now deals with about 100000 instead of about 1000000 credits, unless you change the option.
+
+## Satellites
+
+Ten satellites cross the map, each in about 40 minutes of game time. Every one is a computer with an owner, a login, a
+log and controls, but it only answers while it is above you. From rating Intermediate on there is always work for
+somebody who can reach them, and Uplink explains it in a mail. None of it is ever needed for other jobs.
+
+### How to reach one
+
+- You need an SDR Tuner and a receiver: one of the six stations of Meridian Ground Stations, or a dish of your own.
+- A station has a timetable, and everybody can rent a pass of one satellite for 500.
+- Speed the clock up, it goes back to normal a minute before the satellite rises. Then lock the signal in the SDR Tuner.
+- The route is hops, station, satellite. With your own dish it is only the satellite. The world map shows satellites and what they reach, as soon as you own an SDR Tuner.
+- A pass takes 4 to 8 minutes. A minute before the end you are warned, and then the line is cut. When another satellite that you can use covers the same place, one click changes to it.
+
+### Inside
+
+- Transponder: opens a line to a place below.
+- Camera: takes a picture of what is below, line by line. The File Viewer shows it.
+- Orbit: a small change moves the next passes for 3 days, a big one brings the satellite down. A new one comes weeks later.
+- Power: more for the line or more for the camera, for this pass.
+- Memory and log, as on other servers.
+- Camera, orbit and power need the command key: a file on the internal server of the owner. It changes every 14 days.
+
+### Places without a cable
+
+- Seven platforms, polar stations, ships and a data bunker have no ordinary connection. InterNIC knows five of them.
+- Copying over a satellite depends on the line only, not on your modem: about 90 seconds for 6 Gq. What has arrived is kept for 7 days, and the next pass goes on from there.
+
+### Your own dish
+
+- No rent, no station, and twice the speed, or three times with the Phased Array. Moving it to another city costs 2000 and takes a day.
+- The logs name no address of yours. But a live trace needs only 60 seconds from a satellite and 90 from a place below it, whatever your route is.
+
+### Jobs
+
+| Job | From rating | Pays about | What to do |
+|---|---|---|---|
+| Listen in | Intermediate | 6500 | record what a satellite sends |
+| Picture from above | Skilled | 10200 | photograph a place |
+| Fetch a file | Skilled | 8400 | copy a file from a place without a cable |
+| Falsify measurements | Skilled | 8800 | put another file in the place of the real one |
+| Look away | Experienced | 13300 | one pass of a satellite must not see a place |
+| Bring it down | Knowledgeable | 27000 | let a satellite burn up |
+
+- There is always one in the list, and three at most. They take no place from other jobs.
+- Each has enough passes before it is due, also over the stations and with SDR Tuner v1. You have 7 days.
+- The client of your first job of each kind explains in three sentences how it is done.
+- No surprises, races or traps in these jobs.
+
+Not every satellite is on a list, and not every picture shows only the sea.
 
 ## Companies that remember
 
@@ -295,14 +355,15 @@ begins in the 10 days after that.
 
 ## Files with texts
 
-- The File Viewer shows what is in a file: mails, memos, lists and accounts of the company. The file of a job is about that job.
+- The File Viewer also shows pictures and recordings from satellites.
+- It shows what is in a file: mails, memos, lists and accounts of the company. The file of a job is about that job.
 - Encrypted and compressed files show only signs.
 - One file in eight says something useful, for example a login. "Copy to notes" writes it into the Notepad.
 
 ## Prototypes
 
 Six programs that nobody sells. Two of them at most are somewhere in the world at the same time, encrypted, on a
-server of a technology company. Friends, allies, notes and files tell you which company. If you lose one with your
+server of a technology company or, once you own an SDR Tuner, in a place without a cable. Friends, allies, notes and files tell you which company. If you lose one with your
 gateway, it can be found again after 60 days.
 
 | Program | Size | From rating | What it does |

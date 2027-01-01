@@ -2,6 +2,7 @@
 
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 
 import pytest
 
@@ -18,6 +19,7 @@ MB = 1 << 20
 # once for each of the 147 in the world
 KEPT = ("message", "lan-system", "lan-link", "subnets")
 LOADS = 10
+VISITS = 16  # lines in the logs: about four other agents are at work at the same time
 
 
 @pytest.fixture(scope="module")
@@ -35,6 +37,8 @@ def year(tmp_path_factory):
         # And of 1.3, where strikes of companies are one kind of affair: whatever it leaves behind belongs to something, or goes
         affairs, trails, doubles, alerts = numbers(said(report, "check hostile")[0])
         assert affairs >= 3 and trails >= 1 and doubles >= 1 and alerts >= 1
+        # And of 1.4: keys, pictures, recordings and false files, and satellites that burn up
+        assert numbers(said(report, "check sky")[-1])[0] >= 18
         return home
 
     def loaded(home):
@@ -63,9 +67,20 @@ def test_a_busy_year_stays_small(year):
 
 def test_no_table_grows_for_ever(year):
     half, full = rows(year[180]), rows(year[360])
-    # By chance there are 200 logs more or less, a table that keeps everything gains 550 and more
+    # A table that keeps everything gains 550 and more. Logs: 600 to 1600 by chance, see the next test
     grown = {t: (half.get(t, 0), n) for t, n in full.items() if n > 200 and n > 1.25 * half.get(t, 0) + 200}
-    assert not {t: n for t, n in grown.items() if t not in KEPT}
+    assert not {t: n for t, n in grown.items() if t not in (*KEPT, "accesslog")}
+
+
+@pytest.mark.parametrize("day", [180, 360])
+def test_no_log_stays_longer_than_48_days(year, day):
+    """40 days, and once a week they are looked through. Those of bank accounts have a rule of their own."""
+    with sqlite3.connect(year[day] / USERS / "neo.db") as database:
+        banks = {f"{number}(logbank)" for (number,) in database.execute("SELECT logbank FROM computer")}
+        found = database.execute("SELECT date, sup_ref FROM accesslog WHERE date IS NOT NULL").fetchall()
+    dates = [text.split("T")[0].split("-") for text, owner in found if owner in banks]
+    days = [date(*map(int, parts)) for parts in dates]
+    assert len(days) > 200 and (max(days) - min(days)).days <= 48
 
 
 def test_removed_things_leave_no_rows(year):
@@ -90,7 +105,7 @@ def test_saving_and_loading_adds_nothing(year, home):
     """What happens in the few minutes of the game is a job more, not one with every save. After
     loading, one computer in a hundred has a visitor and one in 500 a new file. They go like all others."""
     before, after = rows(year[180]), rows(year[home])
-    allowed = {"accesslog": 10 * LOADS, "data": 5 * LOADS} if home == "loaded" else {"accesslog": 10}
+    allowed = {"accesslog": VISITS * LOADS, "data": 5 * LOADS} if home == "loaded" else {"accesslog": VISITS}
     assert not {
         t: (before.get(t, 0), n) for t, n in after.items() if n > before.get(t, 0) + allowed.get(t, LOADS / 2)
     }

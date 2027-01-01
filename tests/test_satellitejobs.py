@@ -18,7 +18,7 @@ def steps(*names):
 
 
 GAMES = {
-    "offer": steps("offer", "mix", "most", "tiers", "expire", "others", "extras", "mails"),
+    "offer": steps("first", "offer", "mix", "most", "tiers", "expire", "others", "extras", "mails"),
     "station": steps(*(f"end:{kind}:station" for kind in KINDS)),
     "dish": steps(*(f"end:{kind}:dish" for kind in KINDS)),
     "wrong": steps("wrong", "early", "missed", "noticed", "shifted", "late"),
@@ -84,6 +84,11 @@ def test_first_mails(run):
     assert said(log, "check satellite mail uplink") == ["0 before, 1 at Intermediate, 1 later"]
     lines = said(log, "check satellite mail kind")
     assert len(lines) == 6 and all(numbers(line)[1:] == [1, 1, 3] for line in lines)
+
+
+def test_list_is_never_without_one(run):
+    """An evening of play is only an hour or two of the game: the mail and the first job come at once, and the next soon."""
+    assert said(run("offer"), "check satellite first") == ["before 0, at Intermediate 1, a mail, taken: 1 after 11 minutes, with three of their own 0"]
 
 
 @pytest.mark.parametrize("way", ["station", "dish"])
