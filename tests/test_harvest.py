@@ -29,7 +29,7 @@ check new sniff leave
 pause 1000
 date 2
 pause 1000
-wait packetsniffer_post * = 2 GQ*
+wait packetsniffer_post * = 2 GB*
 picture list
 check new sniff back
 wait packetsniffer_collect *
@@ -156,7 +156,7 @@ def test_three_days_at_once_are_three_steps_and_are_saved(games, tmp_path):
 def test_player_installs_collects_and_removes(games):
     placed, emptied, removed = (numbers(line) for line in said(games["tool"].result()[0], "check sniff"))
     assert placed[:2] == [1, 0] and placed[3] == 0
-    assert emptied[:2] == [1, 0] and emptied[3:5] == [1, 2]  # one file of 2 GQ, the sniffer stays
+    assert emptied[:2] == [1, 0] and emptied[3:5] == [1, 2]  # one file of 2 GB, the sniffer stays
     assert removed[0] == 0 and removed[3:5] == [1, 2]
 
 

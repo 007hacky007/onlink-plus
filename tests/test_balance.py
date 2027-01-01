@@ -180,7 +180,7 @@ def test_only_the_dishes_are_about_satellites():
     hardware = text[text.index("HARDWARE_UPGRADES [] = {"):].split("};")[0]
     names = re.findall(r'^\s*"([^"]+)",\s*\d+,\s*\d+,', hardware, re.MULTILINE)
     assert [name for name in names if "Microwave" in name] == [
-        "Microwave Modem ( 12 Gq / s )", "Microwave Modem ( 16 Gq / s )", "Dual Channel Microwave Modem ( 20 Gq / s )", "Microwave Receiver"]
+        "Microwave Modem ( 12 Gbit/s )", "Microwave Modem ( 16 Gbit/s )", "Dual Channel Microwave Modem ( 20 Gbit/s )", "Microwave Receiver"]
     assert not [name for name in names if "Satellite" in name]
 
 

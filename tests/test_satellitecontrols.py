@@ -44,9 +44,9 @@ def test_tabs_by_kind(run):
 
 
 def test_command_key_opens_three_controls(run):
-    """1 GQ, encrypted, on the internal server of the operator, and only the one of these 14 days."""
+    """1 GB, encrypted, on the internal server of the operator, and only the one of these 14 days."""
     where, size, level, without, locked, with_key, old = said(run("use"), "check satellite key")[0].split(";")
-    assert where == "on the internal server" and size == "1 GQ" and level in ("level 3", "level 5")
+    assert where == "on the internal server" and size == "1 GB" and level in ("level 3", "level 5")
     assert without.startswith("Command key needed. ") and without.endswith(" keeps it on their internal server.")
     assert locked == without  # still encrypted
     assert with_key == "camera orbit power"
@@ -54,11 +54,11 @@ def test_command_key_opens_three_controls(run):
 
 
 def test_picture_comes_line_by_line(run):
-    """2 GQ at 100 Mq/s are 20 seconds at best. A cut one goes on where it was."""
+    """2 GB at 100 MB/s are 20 seconds at best. A cut one goes on where it was."""
     first, half, later, seconds, size, place = said(run("use"), "check satellite picture")[0].split(";")
     assert first == "0 lines" and half == "part stays" and later == "goes on"
     assert 20 <= int(seconds) <= 62
-    assert size == "2 GQ" and place == "shows the place"
+    assert size == "2 GB" and place == "shows the place"
 
 
 def test_picture_with_full_memory(run):

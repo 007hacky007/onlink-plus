@@ -36,7 +36,7 @@ def run(tmp_path_factory):
 @pytest.mark.parametrize(("version", "seconds"), [(1, 240), (2, 120)])
 def test_recording_takes_4_or_2_minutes(run, version, seconds):
     took, title, size = said(run("recorder"), f"check satellite record {version}:")[0].split(";")
-    assert abs(int(took) - seconds) <= 1 and title == "downlink_NAME.rec" and size == "1 GQ"
+    assert abs(int(took) - seconds) <= 1 and title == "downlink_NAME.rec" and size == "1 GB"
 
 
 def test_recorder_needs_a_lock(run):
@@ -49,7 +49,7 @@ def test_recording_that_was_cut_begins_anew(run):
 
 def test_recording_with_full_memory(run):
     """It waits until there is room."""
-    assert said(run("recorder"), "check satellite full record") == ["Your memory is full. Make room for 1 GigaQuad.;0 files;then 1 file"]
+    assert said(run("recorder"), "check satellite full record") == ["Your memory is full. Make room for 1 GB.;0 files;then 1 file"]
 
 
 def test_recording_leaves_no_log_and_no_trace(run):

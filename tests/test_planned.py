@@ -196,7 +196,7 @@ def test_pc_control_lists_backdoors_and_sniffers(run):
     mainframe, server = said(run("pccontrol"), "check pccontrol")[0].split(";")
     rows = [texts(run("pccontrol"), f"pccontrol_row {n}")[0].split(" / ") for n in range(3)]
     assert rows[0] == [mainframe, "Backdoor, 2 days"] and rows[2] == [""]
-    assert rows[1][0] == server and re.fullmatch(r"Sniffer, 2 days, [12] GQ, suspicion \d+%", rows[1][1])
+    assert rows[1][0] == server and re.fullmatch(r"Sniffer, 2 days, [12] GB, suspicion \d+%", rows[1][1])
 
 
 def test_scroll_bar_of_an_empty_list_stays_in_its_place(run):

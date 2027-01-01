@@ -196,4 +196,4 @@ def test_satellite_modem_of_older_agents_is_a_microwave_modem(tmp_path):
     report, _ = play_steps(tmp_path, "check bug modem\n", home, "again")
     name, line = said(report, "check modem")[0].split(", ")
     have, without = map(int, line.split(" of "))
-    assert name == "Microwave Modem ( 99 Gq / s )" and have == min(99, 2 * without) > without
+    assert name == "Microwave Modem ( 99 Gbit/s )" and have == min(99, 2 * without) > without

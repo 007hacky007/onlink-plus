@@ -68,7 +68,7 @@ def test_lantern_memory(run):
 
 
 def test_lantern_keeps_files(run):
-    """10 GigaQuads go up there, and neither the police nor a thief gets them."""
+    """10 GB go up there, and neither the police nor a thief gets them."""
     log = run("lantern")
     assert said(log, "check satellite upload") == ["there"]
     assert said(log, "check satellite seized") == ["still there"]

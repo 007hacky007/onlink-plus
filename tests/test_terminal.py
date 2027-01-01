@@ -29,12 +29,12 @@ def run(tmp_path_factory):
 
 
 def test_shop_sells_it(run):
-    assert said(run("files"), "check terminal shop") == ["type 11, 25000 credits, 3 GQ, bought, no longer in the list"]
+    assert said(run("files"), "check terminal shop") == ["type 11, 25000 credits, 3 GB, bought, no longer in the list"]
 
 
 def test_moves_a_file(run):
-    """A second for each GQ. The same version and contents, once, and not in the vault any more."""
-    assert said(run("files"), "check terminal move") == ["3 GQ: after 2 seconds here, after 3 there, the same"]
+    """A second for each GB. The same version and contents, once, and not in the vault any more."""
+    assert said(run("files"), "check terminal move") == ["3 GB: after 2 seconds here, after 3 there, the same"]
 
 
 def test_refuses(run):

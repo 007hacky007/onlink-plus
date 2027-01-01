@@ -24,7 +24,7 @@ Uplink's shop has 191 entries instead of 73 (an entry is one version of one prog
 | B.Monitor Bypass | v1-5: 8000, 11000, 14000, 17000, 22000 | 1 | gets past a bandwidth monitor |
 | Token Cloner | v1-3: 4000, 9000, 16000 | 2, 2, 3 | listens to a Token Lock and opens it, see "Security systems" |
 | Retina Printer | v1-3: 12000, 20000, 32000 | 4, 4, 5 | draws a copied eye on a Retina Scanner. v2 is 1.6 and v3 2.4 times as fast, and both keep a print for a week |
-| Packet Sniffer | v1-3: 9000, 19000, 38000 | 3, 3, 4 | stays on a company's server and collects its traffic, 1 Gq a day. Newer ones are found later |
+| Packet Sniffer | v1-3: 9000, 19000, 38000 | 3, 3, 4 | stays on a company's server and collects its traffic, 1 GB a day. Newer ones are found later |
 | ARP Poisoner | v1-3: 18000, 28000, 42000 | 3, 3, 4 | takes over the line between two systems of a local network for 40, 60 or 90 seconds. v2 and v3 work against higher levels |
 | Ping | v1: 1000 | 1 | shows the time of every link of your route |
 | Latency Masker | v1-3: 7000, 14000, 26000 | 2, 3, 3 | hides 100, 200 or 300 ms of your route from a Route Limiter while it runs |
@@ -113,20 +113,20 @@ Uplink sells 44 pieces instead of 19, and Uplink Laboratories 17 more.
 
 ### Sold by Uplink
 
-- Processors: Nano 240, 320 and 400 Ghz for 50000, 100000 and 150000. They need PATCH SystemProcessor v1.
-- Processor: Hyper 500 Ghz for 250000. It needs the patch v2.
-- Modems: Microwave 12 and 16 Gq/s (12000, 16000), Dual Channel Microwave 20 Gq/s (20000). They were called satellite modems until 1.3, and have nothing to do with the satellites of 1.4.
-- The 10 Gq/s modem is now called Dual Channel Fibre Modem. Same price.
+- Processors: Nano 240, 320 and 400 GHz for 50000, 100000 and 150000. They need PATCH SystemProcessor v1.
+- Processor: Hyper 500 GHz for 250000. It needs the patch v2.
+- Modems: Microwave 12 and 16 Gbit/s (12000, 16000), Dual Channel Microwave 20 Gbit/s (20000). They were called satellite modems until 1.3, and have nothing to do with the satellites of 1.4.
+- The 10 Gbit/s modem is now called Dual Channel Fibre Modem. Same price.
 - Microwave Receiver, 45000, until 1.3 Satellite Receiver: doubles the bandwidth that the gateway allows for microwave modems.
-- RAM, a new kind of hardware: 1, 2, 4, 6, 8, 16, 24, 32, 64, 96, 128 Gq for 300, 600, 1200, 1600, 2400, 4800, 7200, 9600, 19000, 25000, 35000. A new agent has 16 Gq.
-- Bigger memory: 48, 64, 96 and 128 Gq for 15000, 20000, 27500 and 35000.
+- RAM, a new kind of hardware: 1, 2, 4, 6, 8, 16, 24, 32, 64, 96, 128 GB for 300, 600, 1200, 1600, 2400, 4800, 7200, 9600, 19000, 25000, 35000. A new agent has 16 GB.
+- Bigger memory: 48, 64, 96 and 128 GB for 15000, 20000, 27500 and 35000.
 - Tracking Dish, 55000: your own dish for satellites. It needs a SATA II slot and stands in a city of your choice.
 - Wireless Router, 60000: when a trace has found you, only the router is taken and you keep the gateway. It works once and does not help against an unpaid fine.
 
 ### Sold only by Uplink Laboratories
 
-- Async processors: Nano 240, 320, 400 for 60000, 120000, 175000 and Hyper 500 for 300000. They work like 288, 384, 475 and 600 Ghz.
-- qBit modems: 16, 24, 32 Gq/s for 16000, 24000, 32000, and Z-12 with 40 Gq/s for 50000.
+- Async processors: Nano 240, 320, 400 for 60000, 120000, 175000 and Hyper 500 for 300000. They work like 288, 384, 475 and 600 GHz.
+- qBit modems: 16, 24, 32 Gbit/s for 16000, 24000, 32000, and Z-12 with 40 Gbit/s for 50000.
 - q-Bit Receiver, 80000: allows four times the bandwidth of the gateway for qBit modems.
 - Phased Array, 140000: a better dish, for two satellites at once.
 - Cooling, which makes the processors faster: CPU Fan 3000 (+5%), Water Cooling 12000 (+15%), Processor Immersion 30000 (+30%).
@@ -194,6 +194,7 @@ Bigger companies have more of these. The number is the size of the company from 
 - Ferrous Moon: a company of the greatest size with every kind of server, a local network and 12 access terminals.
 - Darwin Research Associates: a project server with the Darwinia islands, see "Stories".
 - Banks: an account can be closed.
+- Banks no longer compare accounts with their statements. Until 1.3 they did it four times a month, took money back that no statement explained, and had the owner arrested for more than 10000 credits. What counts now is what counted in Uplink: both entries of the transfer have to be gone within two minutes.
 - Consoles: new commands `ls` and, on access control servers, `validate`. `run denial` infects a computer for later attacks.
 - Denial attacks: the target goes down when enough infected computers take part. You need more than five, and more against stronger security. Each attack loses about one in ten.
 - A second credits machine and a page "Hints" on the Protovision server.
@@ -209,7 +210,7 @@ Bigger companies have more of these. The number is the size of the company from 
 - New: plant a file on somebody else's file server. The file comes by mail.
 - New: change a medical record. Only in new worlds.
 - New: shipping. Send a consignment to somebody else, change its papers or hold it at the customs before it departs. One in eight clients offers a piece of hardware instead of the credits, if you change the number of units as well.
-- New: harvest. Leave a Packet Sniffer on a company's server or in its local network, come back after some days and send what it has collected. Up to 3 Gq more than ordered are paid with 15% each, but the longer it stays, the sooner it is found.
+- New: harvest. Leave a Packet Sniffer on a company's server or in its local network, come back after some days and send what it has collected. Up to 3 GB more than ordered are paid with 15% each, but the longer it stays, the sooner it is found.
 - New: news. Withdraw a story, let it accuse somebody else, or plant one that never happened. Some days later the news have a second story about it.
 - The client's long answers are shown in full.
 - The page of a job says how the client stands to you, but not who it is. You learn the name when you accept.
@@ -249,7 +250,7 @@ somebody who can reach them, and Uplink explains it in a mail. None of it is eve
 ### Places without a cable
 
 - Seven platforms, polar stations, ships and a data bunker have no ordinary connection. InterNIC knows five of them.
-- Copying over a satellite depends on the line only, not on your modem: about 90 seconds for 6 Gq. What has arrived is kept for 7 days, and the next pass goes on from there.
+- Copying over a satellite depends on the line only, not on your modem: about 90 seconds for 6 GB. What has arrived is kept for 7 days, and the next pass goes on from there.
 
 ### Your own dish
 

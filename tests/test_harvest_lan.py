@@ -73,7 +73,7 @@ def test_lan_harvest_from_start_to_end(games, game):
     line = said(report, "check report")[0]
     paid, missions = numbers(line)
     assert line.startswith("yes") and missions == 0
-    assert paid == agreed or paid == pytest.approx(agreed * 1.15, abs=1)  # the client had ordered 3 GQ, and got 4
+    assert paid == agreed or paid == pytest.approx(agreed * 1.15, abs=1)  # the client had ordered 3 GB, and got 4
     assert said(report, "check main server") == ["never"]
     assert len(said(report, "check trace")) == 3 and all(line.startswith("sleeps") for line in said(report, "check trace"))
 
