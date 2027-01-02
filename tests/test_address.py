@@ -23,9 +23,10 @@ def review(*steps):
 
 
 WALK = own("stand") + "".join(own(f"show{i}") + "pause 400\n" for i in range(42))
-LASTING = {"first": own("is", "logs", "typed", "nobody", "sees", "counts") + "check satellite dish seenas\n", "second": own("is", "steps", "mail"), "walk": own("stand") + "picture top\n" + WALK[len(own("stand")):], "saved": own("save"),
+LASTING = {"first": own("is", "logs", "typed", "nobody", "sees", "counts") + "check satellite dish seenas\n", "walk": own("stand") + "picture top\n" + WALK[len(own("stand")):], "saved": own("save"),
            "probe": review("probe", "thief", "closed"), "dead": review("lookup", "dead"),
-           "hover": own("show7") + "pause 500\n" + review("hover") + "pause 500\npicture hover\n", "force": review("force") + "pause 500\npicture force\n"}
+           "hover": own("show7") + "pause 500\n" + review("hover") + "pause 500\npicture hover\n", "force": review("force") + "pause 500\npicture force\n",
+           "second": own("is", "steps", "mail")}  # long after the first one, see below
 ENDING = {"fresh": own("fresh"), "switching": own("switching"), "taken": own("taken"), "connected": own("connected")}
 
 
